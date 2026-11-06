@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  EXPERIMENTAL_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, ON_DEMAND_BUNDLES, RETIRED_BUNDLES,
+  ALWAYS_ON_BUNDLES, EXPERIMENTAL_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, ON_DEMAND_BUNDLES, RETIRED_BUNDLES,
   RENAMED_BUNDLES,
   SUPERSEDED_BUNDLES, SWITCHED_LAYERS,
   isExperimentalBundle, isHiddenBundle, isOnDemandBundle, isSwitchedLayer,
@@ -30,6 +30,10 @@ describe('Plugins page placement lists', () => {
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/experimental-schedule-bundle')
     expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-voice-input-bundle')
     expect(isExperimentalBundle('@qilin-agent/experimental-voice-input-bundle')).toBe(true)
+    // Forge is a built-in, always-on plugin: main list, no Experimental badge, no switch.
+    expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-forge-bundle')
+    expect(isExperimentalBundle('@qilin-agent/experimental-forge-bundle')).toBe(false)
+    expect([...ALWAYS_ON_BUNDLES]).toEqual(['@qilin-agent/experimental-forge-bundle'])
   })
 
   it('keeps the Agent Teams layer off the page because its switch lives in the conversation', () => {
@@ -48,6 +52,10 @@ describe('Plugins page placement lists', () => {
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/experimental-schedule-bundle')
     expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-voice-input-bundle')
     expect(isExperimentalBundle('@qilin-agent/experimental-voice-input-bundle')).toBe(true)
+    // Forge is a built-in, always-on plugin: main list, no Experimental badge, no switch.
+    expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-forge-bundle')
+    expect(isExperimentalBundle('@qilin-agent/experimental-forge-bundle')).toBe(false)
+    expect([...ALWAYS_ON_BUNDLES]).toEqual(['@qilin-agent/experimental-forge-bundle'])
   })
 
   it('keeps the standalone worktree bundle off the page because the change-request bundle carries the worktree tools', () => {
@@ -94,7 +102,8 @@ describe('Superseded bundles', () => {
       '@qilin-agent/experimental-forge-bundle': ['@qilin-agent/experimental-tool-worktree'],
     })
     for (const [replacing, retired] of Object.entries(SUPERSEDED_BUNDLES)) {
-      expect(isExperimentalBundle(replacing)).toBe(true)
+      // The replacing bundle is offered on the main list (the forge bundle is a built-in now).
+      expect(EXTENSION_BUNDLES.includes(replacing) || isExperimentalBundle(replacing)).toBe(true)
       // A superseded bundle is no longer offered: hidden from the page, retired at profile load.
       for (const name of retired) {
         expect(isHiddenBundle(name)).toBe(true)
