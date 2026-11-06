@@ -103,6 +103,9 @@ export const RETIRED_BUNDLES: ReadonlySet<string> = new Set([
   // Its three rows (time-context, schedule, ui-schedule) joined the default Web
   // composition, so the always-on automation surface no longer needs a bundle.
   '@qilin-agent/experimental-schedule-bundle',
+  // Superseded by the forge bundle: a profile that still selects the standalone
+  // worktree bundle drops it at load, so the forge rows are the only ones applied.
+  '@qilin-agent/experimental-tool-worktree',
 ])
 
 /**
