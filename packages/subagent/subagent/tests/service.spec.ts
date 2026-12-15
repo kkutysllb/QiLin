@@ -171,6 +171,16 @@ describe('SubagentRuntime', () => {
       .rejects.toMatchObject({ code: 'NO_PROVIDER' })
   })
 
+  it('rejects registration when a provider implements neither execution method', async () => {
+    const { ctx, subagents } = await service()
+    const added = vi.fn()
+    ctx.on('subagent/provider-added', added)
+    expect(() => subagents.registerProvider({ name: 'empty', capabilities: NO_CAPS, inheritsParentContext: false }))
+      .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_CAPABILITY' }))
+    expect(subagents.getProvider('empty')).toBeUndefined()
+    expect(added).not.toHaveBeenCalled()
+  })
+
   it('forwards external execution options and exposes no provider continuation operations', async () => {
     const { subagents } = await service()
     const provider = new StubProvider('one-shot')
@@ -644,16 +654,6 @@ describe('subagent descriptors', () => {
   })
 })
 
-it('rejects registration when a provider implements neither execution method', async () => {
-  const { ctx, subagents } = await service()
-  const added = vi.fn()
-  ctx.on('subagent/provider-added', added)
-  expect(() => subagents.registerProvider({ name: 'empty', capabilities: NO_CAPS, inheritsParentContext: false }))
-    .toThrow(expect.objectContaining({ code: 'UNSUPPORTED_CAPABILITY' }))
-  expect(subagents.getProvider('empty')).toBeUndefined()
-  expect(added).not.toHaveBeenCalled()
-})
-
 it('rejects a disposed parent before starting provider execution', async () => {
   const { ctx, subagents } = await service()
   const provider = new StubProvider('external')
@@ -688,6 +688,56 @@ describe('child route resolution at the seam', () => {
     expect(provider.lastRequest?.agentOptions).toMatchObject({ provider: 'zai-coding-cn', model: 'glm-5.3' })
   })
 
+  it.each([
+    ['external', 'removed'], ['external', 'external'], ['external', 'local'],
+    ['local', 'removed'], ['local', 'external'], ['local', 'local'],
+  ] as const)('rejects a %s provider changed to %s during directory resolution', async (kind, replacementKind) => {
+    const { ctx, subagents } = await service()
+    const external = new StubProvider('changing')
+    const provider: SubagentProvider = kind === 'external' ? external : {
+      name: 'changing', inheritsParentContext: false, capabilities: ALL_CAPS, continuable: true,
+    }
+    const unregister = subagents.registerProvider(provider)
+    const parent = await ctx.agents.create({
+      sessionId: SessionId('provider-owner'), agentOptions: { provider: 'mock', model: 'mock' },
+    })
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const ensure = ctx.workingDirectory.ensure.bind(ctx.workingDirectory)
+    const directory = vi.spyOn(ctx.workingDirectory, 'ensure').mockImplementation(async (...args) => {
+      entered.resolve(undefined)
+      await release.promise
+      return ensure(...args)
+    })
+    const replacement = new StubProvider('changing')
+    const pending = subagents.startActivation({
+      provider: 'changing',
+      label: 'changing',
+      delivery: 'caller',
+      signal: new AbortController().signal,
+      request: { prompt: [{ type: 'text', text: 'work' }], parent: parent.agent },
+    })
+    const rejection = expect(pending).rejects.toMatchObject({ code: 'PROVIDER_CHANGED' })
+    try {
+      await entered.promise
+      unregister()
+      if (replacementKind !== 'removed') {
+        subagents.registerProvider(replacementKind === 'external' ? replacement : {
+          name: 'changing', inheritsParentContext: false, capabilities: ALL_CAPS, continuable: true,
+        })
+      }
+      release.resolve(undefined)
+      await rejection
+      expect(external.startCount).toBe(0)
+      expect(replacement.startCount).toBe(0)
+      expect(ctx.agents.list()).toEqual([parent.agent])
+    } finally {
+      release.resolve(undefined)
+      await Promise.allSettled([pending])
+      directory.mockRestore()
+    }
+  })
+
   it('lets the registered user preference outrank the deployment default', async () => {
     const { subagents, provider, parent } = await started({ childRouteDefaults: DEFAULTS })
     subagents.setChildRoutePreference(() => ({ provider: 'acme', model: 'acme-large' }))
@@ -708,15 +758,31 @@ describe('child route resolution at the seam', () => {
     expect(provider.lastRequest?.agentOptions).toMatchObject({ provider: 'chosen', model: 'chosen-small' })
   })
 
-  it('rejects a route the parent Session never authorized', async () => {
+  it('rejects a route the live setting does not authorize', async () => {
     const { subagents, provider, parent } = await started()
-    parent.session.append('subagent/model-selection-policy', {
-      allowedModels: [{ provider: 'zai-coding-cn', model: 'glm-5.3' }],
-    })
-    await expect(subagents.startActivation({
-      provider: provider.name, label: 'work', delivery: 'caller', signal: new AbortController().signal,
-      request: { parent, prompt: [], agentOptions: { provider: 'zai-coding-cn', model: 'glm-9' } },
-    })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+    const dispose = subagents.setChildRoutePolicyProvider(() => [{ provider: 'zai-coding-cn', model: 'glm-5.3' }])
+    try {
+      await expect(subagents.startActivation({
+        provider: provider.name, label: 'work', delivery: 'caller', signal: new AbortController().signal,
+        request: { parent, prompt: [], agentOptions: { provider: 'zai-coding-cn', model: 'glm-9' } },
+      })).rejects.toMatchObject({ code: 'MODEL_ROUTE_NOT_ALLOWED' })
+    } finally {
+      dispose()
+    }
+    expect(provider.startCount).toBe(0)
+  })
+
+  it('limits explicit routes to the parent route while the live policy is disabled', async () => {
+    const { subagents, provider, parent } = await started()
+    const dispose = subagents.setChildRoutePolicyProvider(() => undefined)
+    try {
+      await expect(subagents.startActivation({
+        provider: provider.name, label: 'work', delivery: 'caller', signal: new AbortController().signal,
+        request: { parent, prompt: [], agentOptions: { provider: 'zai-coding-cn', model: 'glm-9' } },
+      })).rejects.toMatchObject({ code: 'MODEL_ROUTE_NOT_ALLOWED' })
+    } finally {
+      dispose()
+    }
     expect(provider.startCount).toBe(0)
   })
 })
@@ -742,5 +808,24 @@ describe('child route preference registration', () => {
       request: { parent, prompt: [] },
     })
     expect(cleared.lastRequest?.agentOptions).toBeUndefined()
+  })
+
+  it('registers, replaces, and removes the live route policy provider', async () => {
+    const { ctx, subagents } = await service()
+    const provider = new StubProvider('alpha')
+    subagents.registerProvider(provider)
+    const parent = (await ctx.agents.create({ sessionId: SessionId('policy-parent') })).agent
+    const dispose = subagents.setChildRoutePolicyProvider(() => [{ provider: 'chosen', model: 'chosen-small' }])
+    await subagents.startActivation({
+      provider: provider.name, label: 'work', delivery: 'caller', signal: new AbortController().signal,
+      request: { parent, prompt: [], agentOptions: { provider: 'chosen', model: 'chosen-small' } },
+    })
+    dispose()
+    const disposeDisabled = subagents.setChildRoutePolicyProvider(() => undefined)
+    await expect(subagents.startActivation({
+      provider: provider.name, label: 'work', delivery: 'caller', signal: new AbortController().signal,
+      request: { parent, prompt: [], agentOptions: { provider: 'chosen', model: 'chosen-small' } },
+    })).rejects.toMatchObject({ code: 'MODEL_ROUTE_NOT_ALLOWED' })
+    disposeDisabled()
   })
 })

@@ -162,10 +162,11 @@ describe('dsh-tool-subagent-control', () => {
     const prompt = loaded.events[promptIndex]
     if (prompt?.type !== 'user/message') throw new Error('expected the initial fork task')
     const texts = prompt.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
-    expect(texts[0]).toBe('fork task')
-    expect(texts[1]).toContain(`Your parent agent id is ${JSON.stringify(parent.id)}`)
-    expect(texts[1]).toContain(`send_message({ agent: ${JSON.stringify(parent.id)}`)
-    expect(texts[1]).not.toContain('report tool')
+    expect(texts[0]).toBe('Agent lead sent a message: ')
+    expect(texts[1]).toBe('fork task')
+    expect(texts[2]).toContain(`Your parent agent id is ${JSON.stringify(parent.id)}`)
+    expect(texts[2]).toContain(`send_message({ agent: ${JSON.stringify(parent.id)}`)
+    expect(texts[2]).not.toContain('report tool')
   })
 
   it('JSON-encodes a caller-supplied parent id in the initial return instruction', async () => {
@@ -225,7 +226,7 @@ describe('dsh-tool-subagent-control', () => {
       senderSessionId: started.childId,
     })
     expect(delivered[0]?.message.content).toEqual([
-      { type: 'text', text: `Agent ${started.childId} sent a message: ` },
+      { type: 'text', text: 'Agent agent-1 sent a message: ' },
       { type: 'text', text: 'CHILD_FINDING' },
     ])
 
@@ -262,7 +263,7 @@ describe('dsh-tool-subagent-control', () => {
       senderSessionId: parent.id,
     })
     expect(followUp?.type === 'user/message' && followUp.data.content).toEqual([
-      { type: 'text', text: `Agent ${parent.id} sent a message: ` },
+      { type: 'text', text: 'Agent lead sent a message: ' },
       { type: 'text', text: 'and then?' },
     ])
   })
@@ -293,8 +294,9 @@ describe('dsh-tool-subagent-control', () => {
         : [])
       : [])
     expect(prompts).toEqual([
+      'Agent lead sent a message: ',
       'long work',
-      `Agent ${parent.id} sent a message: `,
+      'Agent lead sent a message: ',
       'also consider Y',
     ])
   })
@@ -433,10 +435,11 @@ describe('dsh-tool-subagent-control interrupt_agent', () => {
         : [])
       : [])
     expect(prompts).toEqual([
+      'Agent lead sent a message: ',
       'long work',
-      `Agent ${parent.id} sent a message: `,
+      'Agent lead sent a message: ',
       'parked follow-up',
-      `Agent ${parent.id} sent a message: `,
+      'Agent lead sent a message: ',
       'wake up',
     ])
   })

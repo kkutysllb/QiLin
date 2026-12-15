@@ -97,9 +97,13 @@ describe('qilin run with Agent Teams enabled', () => {
       expect(workflowChild).toBeDefined()
       expect(workflowChild!.find(record => record.type === 'subagent/descriptor')?.data)
         .toMatchObject({ mode: 'one-shot', provider: 'spawn' })
-      expect(workflowChild!.filter(record => record.type === 'user/message'
-        && (record.data as { source: { kind: string } }).source.kind === 'user').map(record => record.data))
-        .toEqual([expect.objectContaining({ content: [{ type: 'text', text: 'TEAM_WORKFLOW_CHILD' }] })])
+      const workflowTask = workflowChild!.find(record => record.type === 'user/message'
+        && (record.data as { source: { kind: string } }).source.kind === 'agent-message')
+        ?.data as { content?: unknown } | undefined
+      expect(workflowTask?.content).toEqual([
+        { type: 'text', text: 'Agent lead sent a message: ' },
+        { type: 'text', text: 'TEAM_WORKFLOW_CHILD' },
+      ])
       const root = parsed.find((log) => {
         const header = log[0]
         return header?.type === 'session' && typeof header.parentSession !== 'string'

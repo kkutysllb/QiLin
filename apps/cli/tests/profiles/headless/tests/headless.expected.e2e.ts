@@ -782,9 +782,12 @@ describe('headless stream-json snapshots', () => {
         const workflowRows = parseJsonl(workflowChild.content)
         expect(workflowRows.find(row => row.type === 'subagent/descriptor')?.data)
           .toMatchObject({ mode: 'one-shot', provider: 'spawn' })
-        expect(workflowRows.filter(row => row.type === 'user/message'
-          && ((row.data as JsonObject).source as JsonObject).kind === 'user').map(row => row.data))
-          .toEqual([expect.objectContaining({ content: [{ type: 'text', text: 'TEAM_WORKFLOW_CHILD' }] })])
+        const workflowTask = workflowRows.find(row => row.type === 'user/message'
+          && ((row.data as JsonObject).source as JsonObject).kind === 'agent-message')
+        expect((workflowTask?.data as JsonObject | undefined)?.content).toEqual([
+          { type: 'text', text: 'Agent lead sent a message: ' },
+          { type: 'text', text: 'TEAM_WORKFLOW_CHILD' },
+        ])
         const members = rows.filter(row => row.type === 'team/member')
           .map(row => ((row.data as JsonObject).member as JsonObject))
         const tasks = rows.filter(row => row.type === 'team/task')
@@ -837,13 +840,15 @@ describe('headless stream-json snapshots', () => {
           if (log === parent || log === workflowChild) return []
           const records = parseJsonl(log.content)
           const initial = records.find(row => row.type === 'user/message'
-            && ((row.data as JsonObject).source as JsonObject).kind === 'user')
+            && ((row.data as JsonObject).source as JsonObject).kind === 'agent-message')
           if (initial === undefined) throw new Error('Teammate Session has no initial task')
           const content = (initial.data as JsonObject).content as JsonObject[]
-          // The initial task is the spawn prompt alone: teammate identity is a
-          // required system-prompt context section, never an inbox block.
-          expect(content).toHaveLength(1)
-          const task = content[0]?.text
+          // The initial task is a parent-attributed agent message carrying the
+          // spawn prompt; teammate identity is a required system-prompt context
+          // section, never an inbox block.
+          expect(content).toHaveLength(2)
+          expect(content[0]?.text).toBe('Agent lead sent a message: ')
+          const task = content[1]?.text
           if (typeof task !== 'string') throw new Error('Teammate initial task has no text block')
           const identity = records.flatMap((row) => {
             if (row.type !== 'user/message') return []

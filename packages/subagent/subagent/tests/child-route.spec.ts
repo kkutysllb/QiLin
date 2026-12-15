@@ -7,10 +7,10 @@
 
 import type { Agent } from '@qilin-agent/agent'
 import { ReasoningEffortId } from '@qilin-agent/llm'
-import { Session, SessionId, SessionSeq } from '@qilin-agent/session'
+import { Session, SessionId } from '@qilin-agent/session'
 import { describe, expect, it } from 'vitest'
 import {
-  SubagentError, assertAllowedModelRoutes, assertChildRouteAuthorized, childRoutePolicy,
+  SubagentError, assertAllowedModelRoutes, assertChildRouteAuthorized,
   resolveChildRoute, routeAllowedByPolicy,
 } from '@qilin-agent/subagent'
 import type { AllowedModelRoute, ChildRouteDefaults, SubagentProvider } from '@qilin-agent/subagent'
@@ -89,47 +89,45 @@ describe('child route resolution', () => {
   })
 })
 
-/** One policy event as the delegation tool appends it before the first request. */
-function policyEvent(routes: readonly AllowedModelRoute[]) {
-  return {
-    type: 'subagent/model-selection-policy' as const,
-    seq: SessionSeq(0),
-    time: 1,
-    data: { allowedModels: routes.map(route => ({ ...route })) },
-  }
-}
-
 /** A parent Agent over one detached Session, which is all the route reader touches. */
-function parentOn(session: Session): Agent {
-  return { id: session.id, session } as Agent
+function parentOn(session: Session, options: Agent['options'] = {}): Agent {
+  return { id: session.id, session, options } as Agent
 }
 
-describe('Session route policy', () => {
-  it('reads the recorded allowlist once and treats a policy-free Session as unbounded', () => {
-    const bounded = Session.create(SessionId('bounded'), [policyEvent(ROUTES)])
-    expect(childRoutePolicy(parentOn(bounded), undefined)).toEqual(ROUTES)
-    const unbounded = Session.create(SessionId('unbounded'))
-    expect(childRoutePolicy(parentOn(unbounded), undefined)).toBeUndefined()
+describe('live route authorization', () => {
+  const parent = parentOn(Session.create(SessionId('parent')), {
+    provider: 'zai-coding-cn',
+    model: 'glm-5.3',
   })
 
-  it('rejects a route the recorded allowlist never authorized', () => {
-    const parent = parentOn(Session.create(SessionId('bounded'), [policyEvent(ROUTES)]))
-    expect(() => { assertChildRouteAuthorized(parent, undefined, { provider: 'zai-coding-cn', model: 'glm-5.3' }) })
-      .not.toThrow()
+  it('limits explicit selection to the parent route while the setting is disabled', () => {
+    expect(() => {
+      assertChildRouteAuthorized(parent, { provider: 'zai-coding-cn', model: 'glm-5.3' }, undefined)
+    }).not.toThrow()
     let thrown: unknown
     try {
-      assertChildRouteAuthorized(parent, undefined, { provider: 'zai-coding-cn', model: 'glm-9' })
+      assertChildRouteAuthorized(parent, { provider: 'zai-coding-cn', model: 'glm-9' }, undefined)
     } catch (error: unknown) {
       thrown = error
     }
     expect(thrown).toBeInstanceOf(SubagentError)
-    expect((thrown as SubagentError).code).toBe('UNAUTHORIZED')
+    expect((thrown as SubagentError).code).toBe('MODEL_ROUTE_NOT_ALLOWED')
+    expect((thrown as Error).message).toContain('is limited to the parent route')
+  })
+
+  it('rejects a route the live allowlist does not authorize', () => {
+    expect(() => {
+      assertChildRouteAuthorized(parent, { provider: 'zai-coding-cn', model: 'glm-5.3' }, ROUTES)
+    }).not.toThrow()
+    expect(() => {
+      assertChildRouteAuthorized(parent, { provider: 'zai-coding-cn', model: 'glm-9' }, ROUTES)
+    }).toThrow('is not allowed by the current subagent model selection setting')
   })
 
   it('leaves a start without a named route unchecked', () => {
-    const parent = parentOn(Session.create(SessionId('bounded'), [policyEvent(ROUTES)]))
-    expect(() => { assertChildRouteAuthorized(parent, undefined, { reasoningEffort: ReasoningEffortId('high') }) })
-      .not.toThrow()
+    expect(() => {
+      assertChildRouteAuthorized(parent, { reasoningEffort: ReasoningEffortId('high') }, ROUTES)
+    }).not.toThrow()
   })
 })
 
@@ -143,10 +141,17 @@ describe('route authorization', () => {
     expect(routeAllowedByPolicy(ROUTES, { provider: 'zai-coding-cn', model: 'glm-4.5' })).toBe(false)
   })
 
-  it('rejects malformed or repeated route policies', () => {
+  it('rejects malformed or repeated route policies with a typed setting error', () => {
     expect(() => { assertAllowedModelRoutes([{ provider: 'a', model: 'b' }, { provider: 'a', model: 'b' }]) })
-      .toThrow(/repeats route/)
-    expect(() => { assertAllowedModelRoutes([{ provider: '', model: 'b' }]) }).toThrow(/non-empty/)
+      .toThrow('repeats route')
+    let thrown: unknown
+    try {
+      assertAllowedModelRoutes([{ provider: '', model: 'b' }])
+    } catch (error: unknown) {
+      thrown = error
+    }
+    expect(thrown).toBeInstanceOf(SubagentError)
+    expect((thrown as SubagentError).code).toBe('INVALID_MODEL_SELECTION_SETTINGS')
     expect(() => { assertAllowedModelRoutes('routes') }).toThrow(/array of routes/)
   })
 })

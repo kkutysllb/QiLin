@@ -94,7 +94,7 @@ describe('PlansBody', () => {
     expect(tabActions.openResource).toHaveBeenCalledWith(
       fileAddressFor(SESSION, ROOT, `${ROOT}/plans/alpha.md`),
     )
-    expect(tabActions.openResource).toHaveBeenCalledWith('qilin-resource://file/session/s-test/plans/alpha.md')
+    expect(tabActions.openResource).toHaveBeenCalledWith('qilin-resource://file/session/s-test//work/app/plans/alpha.md')
   })
 
   it('filters on title or path, and says so when nothing matches', async () => {

@@ -12,17 +12,32 @@
  * restarting forever. Exhaustion unregisters the server's tools and stops;
  * disposal (including HMR) is the only way back from that state.
  *
+ * A generation whose Streamable HTTP session the server forgot stays current
+ * and open for one reconnect delay: every request the server refuses for the
+ * session rejects with {@link McpSessionRefused} and its tool call is replayed
+ * on the replacement connection, while requests the server still accepts
+ * return their results.
+ *
+ * With OAuth configured, a saved grant authenticates every generation through
+ * the credential store; a committed replacement grant — from passive refresh
+ * or the explicit browser authorization flow — restarts the connection with
+ * the new grant. A missing or rejected grant stops reconnection until one
+ * commits.
+ *
  * @module
  */
 
-import { Client, type Transport } from '@modelcontextprotocol/client'
+import { Client, type AuthProvider, type FetchLike, type Transport } from '@modelcontextprotocol/client'
 import type { Context } from '@qilin-agent/kylin'
 import { assertNever, type JsonValue } from '@qilin-agent/util-values'
 import type { ServerContext } from './server-context.ts'
 import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
+import { eventStreamRefused, McpAuthorizationRequired, mcpRequestError, McpLocalError, McpToolError, oauthFailure, sessionRejected } from './diagnostic.ts'
+import type { McpOAuthCredentials } from './oauth-credentials.ts'
+import { McpSessionRefused, syncTools } from './tools.ts'
+import type { McpCallRecovery, McpToolSend, ToolBridgeOptions, ToolDisposers } from './tools.ts'
+import { McpToolLoader } from './tool-loading.ts'
 import { createTransport } from './transport.ts'
-import { syncTools } from './tools.ts'
-import type { ToolBridgeOptions, ToolDisposers } from './tools.ts'
 import type { Config } from './index.ts'
 
 /** Automatic reconnect policy for one MCP server connection. */
@@ -108,11 +123,22 @@ export interface ConnectionHandle extends ServerContext {
    */
   ready: Promise<ConnectionOutcome>
   /**
+   * Render the on-demand tool catalog.
+   * @returns catalog text, or an empty string when on-demand loading is off or no generation is published.
+   */
+  catalog(): string
+  /**
    * Stop reconnection, close the negotiating transport or live client, wait
    * for the in-flight attempt and queued tool syncs to quiesce, then
    * unregister every tool this server still owns.
    */
   dispose(): Promise<void>
+}
+
+/** Supervisor options beyond config and policy. */
+export interface ConnectionOptions {
+  /** Credential-backed OAuth grants for a streamable-http server; absence runs unauthenticated. */
+  oauth?: McpOAuthCredentials
 }
 
 /**
@@ -122,11 +148,23 @@ export interface ConnectionHandle extends ServerContext {
  * @param ctx - Cordis context providing the `tools` registry and logger.
  * @param config - Resolved plugin config selecting the transport and server identity.
  * @param policy - Resolved reconnect policy from {@link resolveReconnectPolicy}.
+ * @param options - OAuth credentials when the server configures `oauth`.
  * @returns Handle with a `ready` promise for startup-await and a `dispose` for teardown.
  */
-export function startConnection(ctx: Context, config: Config, policy: ResolvedReconnectPolicy): ConnectionHandle {
+export function startConnection(
+  ctx: Context,
+  config: Config,
+  policy: ResolvedReconnectPolicy,
+  options: ConnectionOptions = {},
+): ConnectionHandle {
   const label = `mcp-client(${config.serverName})`
   const incompleteDisposalMessage = `${label}: transport closure could not be confirmed during disposal — server shutdown may be incomplete`
+  const oauth = options.oauth
+  const loader = config.toolLoading === 'on-demand'
+    ? new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength ?? 160, {
+      register: (inner, definition) => inner.tools.register(definition),
+    })
+    : undefined
   const opts: ToolBridgeOptions = {
     registrationFailure: 'contain',
     serverName: config.serverName,
@@ -146,8 +184,17 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   let client: Client | undefined
   /** Transport-aware close operation paired with {@link client}. */
   let closeClient: (() => Promise<boolean>) | undefined
+  /** Lifetime of the current generation; aborted when the generation goes down so in-flight work fails promptly. */
+  let generationLifetime: AbortController | undefined
+  /**
+   * Present once the server refused a request for the current generation's session. The generation then stays
+   * current and open until the armed reconnect timer closes it.
+   */
+  let expiredReplacement: Promise<ReadonlyMap<string, McpToolSend> | undefined> | undefined
   /** Live tool registrations owned by this server; only {@link enqueueSync} and dispose swap it. */
   let disposers: ToolDisposers = new Map()
+  /** Resolvers of {@link McpSessionRefused.replacement} promises still waiting for a replacement generation. */
+  const pendingReplacements = new Set<(sends: ReadonlyMap<string, McpToolSend> | undefined) => void>()
   let reconnectTimer: NodeJS.Timeout | undefined
   /** Consecutive failed connection attempts within the current outage. */
   let failedAttempts = 0
@@ -155,9 +202,27 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   let connectedAt: number | undefined
   /** The real error from the first connection attempt, for startup-await diagnostics. */
   let firstAttemptError: unknown
+  /** Set once authorization is required and no saved grant satisfies it: reconnection stops until a grant commits. */
+  let waitingForAuthorization = false
+  /** The in-flight (or last settled) connection attempt; dispose awaits it for quiescence. */
+  let settling: Promise<void> = Promise.resolve()
+  /** Serializes grant-replacement restarts so concurrent commits restart once each, in order. */
+  let restartChain: Promise<void> = Promise.resolve()
 
   /** A generation may act only while it is the current one on a live plugin. */
   const isCurrent = (generation: Client): boolean => !disposed && client === generation
+
+  /** Fail every replacement promise still open; used on disposal and give-up. */
+  function abandonReplacements(): void {
+    for (const resolve of pendingReplacements) resolve(undefined)
+    pendingReplacements.clear()
+  }
+
+  /** Publish a replacement generation's attempts to every refused call still waiting. */
+  function publishSends(next: ReadonlyMap<string, McpToolSend>): void {
+    for (const resolve of pendingReplacements) resolve(next)
+    pendingReplacements.clear()
+  }
 
   /**
    * Serializes every syncTools call — initial syncs and notification re-syncs
@@ -166,21 +231,64 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
    * generation and leak another).
    */
   let syncChain: Promise<void> = Promise.resolve()
-  function enqueueSync(generation: Client, syncOpts: ToolBridgeOptions = opts): Promise<void> {
+  function enqueueSync(generation: Client, syncOpts: Readonly<ToolBridgeOptions> = opts): Promise<void> {
     const run = syncChain.then(async () => {
       if (!isCurrent(generation)) return
-      disposers = await syncTools(generation, ctx, syncOpts, disposers)
+      const recovery: McpCallRecovery = {
+        refusal: error => refusal(generation, error),
+        publish: publishSends,
+      }
+      disposers = await syncTools(
+        generation, ctx,
+        { ...syncOpts, signal: generationLifetime?.signal ?? new AbortController().signal, recovery },
+        disposers,
+      )
     })
     // The chain tail must survive a failed sync; the enqueuing caller owns reporting.
     syncChain = run.catch(() => {})
     return run
   }
 
+  /** The outcome of the connection attempt that follows a lost connection. */
+  function replacement(): Promise<ReadonlyMap<string, McpToolSend> | undefined> {
+    const outcome = Promise.withResolvers<ReadonlyMap<string, McpToolSend> | undefined>()
+    pendingReplacements.add(outcome.resolve)
+    return outcome.promise
+  }
+
+  /**
+   * Classify the rejection of one request sent on the current generation.
+   * @returns the failure to report when that generation's session expired and the server refused the request; undefined otherwise.
+   */
+  function refusal(generation: Client, error: unknown): McpSessionRefused | undefined {
+    return client === generation && expiredReplacement !== undefined && sessionRejected(error)
+      ? new McpSessionRefused(expiredReplacement)
+      : undefined
+  }
+
+  /** Abort the generation lifetime so its in-flight requests fail promptly. */
+  function generationLifetimeDown(): void {
+    // The abort reason is the closure failure itself: an in-flight request's
+    // outcome is unknown, and classification must report MCP_CONNECTION_CLOSED
+    // rather than a bare cancellation.
+    generationLifetime?.abort(new McpLocalError(`${label}: the connection closed while a request was in flight`, 'MCP_CONNECTION_CLOSED'))
+    generationLifetime = undefined
+    expiredReplacement = undefined
+  }
+
+  /** Detach the current generation and return its close operation, if it had one. */
+  function detachCurrent(): (() => Promise<boolean>) | undefined {
+    const close = closeClient
+    client = undefined
+    closeClient = undefined
+    generationLifetimeDown()
+    return close
+  }
+
   /** One disconnect decision per generation: the isCurrent guard makes racing close/error signals idempotent. */
   function generationDown(generation: Client): void {
     if (!isCurrent(generation)) return
-    client = undefined
-    closeClient = undefined
+    detachCurrent()
     scheduleReconnect()
   }
 
@@ -188,12 +296,64 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   function settleFailedGeneration(generation: Client, quiesced: boolean): void {
     if (!isCurrent(generation)) return
     if (!quiesced) {
-      client = undefined
-      closeClient = undefined
+      detachCurrent()
       ctx.logger.error(`${label}: failed generation could not confirm transport closure — reconnect stopped to avoid overlapping server processes; reload the plugin or restart the Host to retry`)
       return
     }
     generationDown(generation)
+  }
+
+  /** The server needs an authorization no saved grant satisfies: stop reconnection until a grant commits. */
+  function authorizationRequired(error: McpAuthorizationRequired): void {
+    if (disposed || waitingForAuthorization) return
+    waitingForAuthorization = true
+    stopTimers()
+    abandonReplacements()
+    clearTools()
+    const close = detachCurrent()
+    if (firstAttemptError === undefined) firstAttemptError = error
+    ctx.logger.error(`${label}: ${error.message} — authorize this server (a committed grant restarts the connection), or reload the plugin to retry now`)
+    if (close !== undefined) {
+      void close().then((confirmed) => {
+        if (!confirmed && !disposed) ctx.logger.error(incompleteDisposalMessage)
+      })
+    }
+  }
+
+  /** A committed grant replaced the stored one: restart the connection with it, in order with other restarts. */
+  function restartForNewGrant(): void {
+    if (disposed) return
+    restartChain = restartChain.then(async () => {
+      if (disposed) return
+      stopTimers()
+      waitingForAuthorization = false
+      failedAttempts = 0
+      connectedAt = undefined
+      const close = detachCurrent()
+      const attempt = settling
+      if (close !== undefined && !await close()) ctx.logger.error(incompleteDisposalMessage)
+      await attempt
+      await syncChain
+      clearTools()
+      if (disposed) return
+      settling = connectGeneration(false)
+      await settling
+    })
+    restartChain = restartChain.catch(() => {})
+  }
+
+  /** Remove every live registration and forget the generation's derived state. */
+  function clearTools(): void {
+    for (const dispose of disposers.values()) dispose()
+    disposers = new Map()
+    serverInstructions = ''
+  }
+
+  function stopTimers(): void {
+    if (reconnectTimer !== undefined) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = undefined
+    }
   }
 
   /** Wait for the transport-owned close signal without letting a broken transport wedge teardown forever. */
@@ -208,7 +368,19 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     })
   }
 
-  function scheduleReconnect(): void {
+  /**
+   * Arm the reconnect timer after a disconnect.
+   *
+   * With `keepOpen`, the current generation just learned its session expired:
+   * it stays current and open for the delay — each request the server refuses
+   * receives its own {@link McpSessionRefused}, and a request the server still
+   * accepts returns its result — and the timer closes it before dialing.
+   * Without it, the generation is already down and only the retry follows.
+   *
+   * @param keepOpen - the still-connected generation whose session expired, when that is the trigger.
+   */
+  function scheduleReconnect(keepOpen?: Client): void {
+    if (keepOpen === undefined) abandonReplacements()
     const lostEstablishedConnection = connectedAt !== undefined
     if (!policy.enabled) {
       const message = lostEstablishedConnection
@@ -217,6 +389,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
       ctx.logger.error(`${label}: ${message}`)
       return
     }
+    if (waitingForAuthorization) return
     // A connection that stayed up past the stability window (= maxDelayMs, the
     // longest backoff spacing) ended the previous outage: start a fresh budget.
     if (connectedAt !== undefined && Date.now() - connectedAt >= policy.maxDelayMs) failedAttempts = 0
@@ -225,29 +398,52 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     if (failedAttempts > policy.maxAttempts) {
       // Enqueue the give-up disposal so it cannot race an in-flight sync's
       // phase-2 swap (which checks isCurrent inside the queue).
-      syncChain = syncChain.then(() => {
-        for (const dispose of disposers.values()) dispose()
-        disposers = new Map()
-        serverInstructions = ''
-      })
+      syncChain = syncChain.then(clearTools)
+      abandonReplacements()
+      if (keepOpen !== undefined) void closeCurrentOf(keepOpen)
       ctx.logger.error(`${label}: giving up after ${policy.maxAttempts} consecutive failed reconnect attempts — tools unregistered; reload the plugin or restart the Host to reconnect`)
       return
     }
-    const delayMs = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (failedAttempts - 1))
-    const action = lostEstablishedConnection ? 'connection lost; reconnecting' : 'connection failed; retrying'
+    const delayMs = delayForAttempt(failedAttempts)
+    const action = keepOpen !== undefined
+      ? 'server session expired; reconnecting'
+      : lostEstablishedConnection ? 'connection lost; reconnecting' : 'connection failed; retrying'
     ctx.logger.warn(`${label}: ${action} in ${delayMs}ms (attempt ${failedAttempts}/${policy.maxAttempts})`)
     reconnectTimer = setTimeout(() => {
       reconnectTimer = undefined
-      settling = connectGeneration(false)
+      // Only a generation whose session expired stays current during the delay.
+      settling = (keepOpen === undefined ? Promise.resolve() : releaseGeneration(keepOpen))
+        .then(() => connectGeneration(false))
     }, delayMs)
     // An armed reconnect timer must never hold the process open on its own.
     reconnectTimer.unref()
   }
 
+  /** Backoff delay for one attempt count, shared by the lost-connection and expired-session paths. */
+  function delayForAttempt(attempt: number): number {
+    return Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (attempt - 1))
+  }
+
+  /** Close a generation that is no longer current (or is about to be released) through its close operation. */
+  async function closeCurrentOf(generation: Client): Promise<boolean> {
+    if (client === generation && closeClient !== undefined) return await closeClient()
+    return true
+  }
+
+  /**
+   * Close a generation whose session expired. Its requests still awaiting an
+   * answer fail with the closure reason instead of an unknown outcome.
+   */
+  async function releaseGeneration(generation: Client): Promise<void> {
+    if (isCurrent(generation)) detachCurrent()
+    await closeCurrentOf(generation)
+  }
+
   /**
    * One connection attempt: fresh transport + client (the MCP SDK binds a
-   * Protocol to one transport for life), connect, then queue the initial tool
-   * sync. The startup flag belongs to the attempt rather than the shared sync
+   * Protocol to one transport for life), connect — authenticated by the saved
+   * OAuth grant when configured — then queue the initial tool sync. The
+   * startup flag belongs to the attempt rather than the shared sync
    * queue, so an early notification cannot consume strict startup semantics.
    * Every failure funnels through {@link generationDown}; success arms the
    * onclose-driven disconnect path. Never rejects.
@@ -255,6 +451,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
    * @param startup - Whether this is the plugin's activation attempt.
    */
   async function connectGeneration(startup: boolean): Promise<void> {
+    if (disposed || waitingForAuthorization) return
     const generation = new Client(
       { name: 'qilin-mcp-client', version: '0.0.1' },
       {
@@ -274,17 +471,13 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     let closeObserved = false
     let transport: Transport | undefined
     const hasClosed = (): boolean => closeObserved
+    const lifetime = new AbortController()
     client = generation
-    closeClient = closeGeneration
-    generation.onclose = () => {
-      closeObserved = true
-      closed.resolve()
-      // A failed connect owns its close barrier in the catch path below. An
-      // established generation can transition down directly from this signal.
-      if (attemptSettled) generationDown(generation)
-    }
+    generationLifetime = lifetime
+    expiredReplacement = undefined
     /** Unattached probes close through their transport; attached clients must also report transport closure. */
-    async function closeGeneration(): Promise<boolean> {
+    const closeAttached = async (): Promise<boolean> => {
+      lifetime.abort(new McpLocalError(`${label}: the connection closed while a request was in flight`, 'MCP_CONNECTION_CLOSED'))
       const attached = generation.transport !== undefined
       try {
         await (attached ? generation.close() : transport?.close())
@@ -292,6 +485,40 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         if (!attached) return hasClosed()
       }
       return !attached || hasClosed() || await waitForClose(closed.promise)
+    }
+    closeClient = closeAttached
+    generation.onclose = () => {
+      closeObserved = true
+      closed.resolve()
+      // A failed connect owns its close barrier in the catch path below. An
+      // established generation can transition down directly from this signal.
+      if (attemptSettled) generationDown(generation)
+    }
+    generation.onerror = (error) => {
+      // Before startup completes, and on a connection without a session id, these statuses are ordinary answers
+      // except for an authorization failure, which stops reconnection.
+      if (connectedAt === undefined || generation.transport?.sessionId === undefined) {
+        const failure = oauth === undefined ? undefined : oauthFailure(error)
+        if (failure !== undefined) authorizationRequired(failure)
+        return
+      }
+      if (sessionRejected(error)) {
+        // The SDK transport keeps the stale session id and reports the rejection only through onerror.
+        if (!isCurrent(generation) || expiredReplacement !== undefined) return
+        expiredReplacement = replacement()
+        scheduleReconnect(generation)
+        return
+      }
+      if (eventStreamRefused(error)) {
+        // A ping the server rejects for its session reports through this handler; any other outcome changes nothing.
+        void generation.ping({ signal: undefined, timeout: config.toolCallTimeoutMs } as never).catch(() => undefined)
+        return
+      }
+      const failure = oauth === undefined ? undefined : oauthFailure(error)
+      // A committed grant replacement fails this generation's later requests with
+      // `binding` before the record-updated restart replaces the generation; that
+      // restart owns recovery, so a restart already pending owns this failure too.
+      if (failure !== undefined) authorizationRequired(failure)
     }
     async function refreshTools(): Promise<void> {
       if (!isCurrent(generation)) return
@@ -304,7 +531,15 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     }
     let instructions: string
     try {
-      transport = createTransport(config)
+      let transportAuth: { authProvider: Required<AuthProvider>; fetch: FetchLike } | undefined
+      if (oauth !== undefined && config.transport === 'streamable-http') {
+        // A missing or incompatible grant rejects here; the catch path reports
+        // waiting-authorization instead of entering the reconnect loop.
+        const grant = await oauth.read(new URL(config.url).href, lifetime.signal)
+        const auth = oauth.transport(grant, lifetime.signal, (url, init) => globalThis.fetch(url, init))
+        transportAuth = { authProvider: auth.authProvider, fetch: auth.fetch }
+      }
+      transport = createTransport(config, transportAuth)
       await generation.connect(transport)
       if (hasClosed()) {
         attemptSettled = true
@@ -312,21 +547,26 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         return
       }
       if (!isCurrent(generation)) {
-        if (!await closeGeneration()) ctx.logger.error(incompleteDisposalMessage)
+        if (!await closeAttached()) ctx.logger.error(incompleteDisposalMessage)
         return
       }
       const serverText = generation.getInstructions()?.trimEnd() ?? ''
       instructions = serverText ? `### MCP server: ${config.serverName}\n\n${serverText}` : ''
       if (Buffer.byteLength(instructions) > maxInstructionBytes) {
-        throw new Error(`${label}: server instructions exceed maxInstructionBytes (${maxInstructionBytes})`)
+        throw new McpLocalError(`${label}: server instructions exceed maxInstructionBytes (${maxInstructionBytes})`, 'MCP_INSTRUCTIONS_TOO_LARGE')
       }
       await enqueueSync(generation, startup ? startupOpts : opts)
     } catch (error) {
+      if (error instanceof McpAuthorizationRequired) {
+        attemptSettled = true
+        authorizationRequired(error)
+        return
+      }
       if (firstAttemptError === undefined) firstAttemptError = error
       // Disposal clears current ownership before it closes the generation, so
       // only a live supervisor reports an attempt failure.
       if (isCurrent(generation)) ctx.logger.warn(`${label}: connection attempt failed: ${String(error)}`)
-      const quiesced = await closeGeneration()
+      const quiesced = await closeAttached()
       attemptSettled = true
       settleFailedGeneration(generation, quiesced)
       return
@@ -339,22 +579,26 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     if (!isCurrent(generation)) return
     serverInstructions = instructions
     connectedAt = Date.now()
+    waitingForAuthorization = false
     if (failedAttempts > 0) ctx.logger.info(`${label}: reconnected and re-synced tools (attempt ${failedAttempts}/${policy.maxAttempts})`)
   }
 
-  /** The in-flight (or last settled) connection attempt; dispose awaits it for quiescence. */
-  let settling = connectGeneration(true)
+  if (oauth !== undefined) {
+    ctx.on('credentials/record-updated', (key) => {
+      if (String(key) !== String(oauth.key)) return
+      restartForNewGrant()
+    })
+  }
+
+  settling = connectGeneration(true)
 
   // The ready promise settles when the first attempt finishes (regardless of
   // success). If the first attempt fails and reconnect is enabled, the
   // supervisor is already scheduling a retry — ready just reports the outcome.
+  // Note: settling.then() is a microtask; stdio onclose is a macrotask — so
+  // a server that crashes AFTER a successful initial sync cannot flip client
+  // to undefined before this continuation runs.
   const ready: Promise<ConnectionOutcome> = settling.then(() => {
-    // After settling: if client is set the initial connect+sync succeeded.
-    // If not, the supervisor either scheduled a retry (error logged) or gave
-    // up (error logged). Either way the outcome is reported with the real error.
-    // Note: settling.then() is a microtask; stdio onclose is a macrotask — so
-    // a server that crashes AFTER a successful initial sync cannot flip client
-    // to undefined before this continuation runs.
     if (client !== undefined) return {}
     /* v8 ignore next -- defensive: firstAttemptError is always set when connect/sync fails */
     return { error: firstAttemptError ?? new Error(`${label}: initial connection failed`) }
@@ -363,45 +607,47 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   return {
     ready,
     instructions: () => serverInstructions,
+    catalog: () => loader?.catalog() ?? '',
     resources: {
       async request(request, exec): Promise<JsonValue> {
         const generation = client
-        if (!generation || connectedAt === undefined) throw new Error(`${label}: server is disconnected`)
+        if (!generation || connectedAt === undefined) throw new McpToolError(`${label}: server is disconnected`, 'MCP_SERVER_UNAVAILABLE')
         const options = { signal: exec.signal, timeout: config.toolCallTimeoutMs }
-        // The SDK answers an unadvertised capability with the same empty page, but
-        // writes a console.debug line to stdout, which the ACP profile reserves for JSON-RPC.
-        const listable = generation.getServerCapabilities()?.resources !== undefined
-        switch (request.method) {
-          case 'resources/list':
-            return listable
-              ? await generation.listResources(
-                request.cursor === undefined ? undefined : { cursor: request.cursor }, options,
-              ) as JsonValue
-              : { resources: [] }
-          case 'resources/templates/list':
-            return listable
-              ? await generation.listResourceTemplates(
-                request.cursor === undefined ? undefined : { cursor: request.cursor }, options,
-              ) as JsonValue
-              : { resourceTemplates: [] }
-          case 'resources/read':
-            return await generation.readResource({ uri: request.uri }, options) as JsonValue
-          /* v8 ignore next 2 -- resource requests are the closed, typed tool operation union */
-          default:
-            return assertNever(request)
+        try {
+          // The SDK answers an unadvertised capability with the same empty page, but
+          // writes a console.debug line to stdout, which the ACP profile reserves for JSON-RPC.
+          const listable = generation.getServerCapabilities()?.resources !== undefined
+          switch (request.method) {
+            case 'resources/list':
+              return listable
+                ? await generation.listResources(
+                  request.cursor === undefined ? undefined : { cursor: request.cursor }, options,
+                ) as JsonValue
+                : { resources: [] }
+            case 'resources/templates/list':
+              return listable
+                ? await generation.listResourceTemplates(
+                  request.cursor === undefined ? undefined : { cursor: request.cursor }, options,
+                ) as JsonValue
+                : { resourceTemplates: [] }
+            case 'resources/read':
+              return await generation.readResource({ uri: request.uri }, options) as JsonValue
+            /* v8 ignore next 2 -- resource requests are the closed, typed tool operation union */
+            default:
+              return assertNever(request)
+          }
+        } catch (error) {
+          exec.signal.throwIfAborted()
+          throw refusal(generation, error) ?? mcpRequestError(error, request.method)
         }
       },
     },
     async dispose(): Promise<void> {
       disposed = true
       serverInstructions = ''
-      if (reconnectTimer !== undefined) {
-        clearTimeout(reconnectTimer)
-        reconnectTimer = undefined
-      }
-      const close = closeClient
-      client = undefined
-      closeClient = undefined
+      stopTimers()
+      abandonReplacements()
+      const close = detachCurrent()
       if (close !== undefined && !await close()) {
         ctx.logger.error(incompleteDisposalMessage)
       }
@@ -409,6 +655,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
       // sync before settling, so awaiting both leaves `disposers` final.
       await settling
       await syncChain
+      await restartChain
       for (const dispose of disposers.values()) dispose()
       disposers = new Map()
     },

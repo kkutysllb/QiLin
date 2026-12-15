@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Context } from '@qilin-agent/kylin'
 import JsonlSessionPersistence from '@qilin-agent/session-persistence-jsonl'
-import { type ContinuableCreateSpec, type SubagentStartRequest } from '@qilin-agent/subagent'
+import { type SubagentStartRequest } from '@qilin-agent/subagent'
 import { onTestFinished } from 'vitest'
 
 /**
@@ -41,19 +41,22 @@ export async function startTestActivation(
 }
 
 /**
- * Supply a test-selected seed through a temporary preparation provider.
+ * Start through a temporary continuable provider.
  * @param request - child task and exact live parent.
- * @param prepared - detached local creation inputs.
+ * @param options.inheritsParentContext - whether the manager forks the parent's conversation into the child.
  * @returns The published local activation and assertion aliases.
  */
-export function startPreparedActivation(request: SubagentStartRequest, prepared: ContinuableCreateSpec = {}) {
+export function startPreparedActivation(
+  request: SubagentStartRequest,
+  { inheritsParentContext = false }: { inheritsParentContext?: boolean } = {},
+) {
   const ctx = request.parent.ctx
   const provider = `prepared-${randomUUID()}`
   const unregister = ctx.get('subagents')!.registerProvider({
     name: provider,
     capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
-    inheritsParentContext: prepared.seed !== undefined,
-    prepareContinuable: () => Promise.resolve(prepared),
+    inheritsParentContext,
+    continuable: true,
   })
   return startTestActivation(ctx, provider, request).finally(() => { unregister() })
 }

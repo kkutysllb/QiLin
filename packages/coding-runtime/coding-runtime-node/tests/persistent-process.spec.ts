@@ -1,7 +1,7 @@
 import { Duplex, PassThrough } from 'node:stream'
 import { expect, it, onTestFinished } from 'vitest'
 import { JsonChannel } from '../src/channel.ts'
-import { runPersistentMain, type PersistentProcess } from '../src/persistent-process.ts'
+import { runPersistentMain } from '../src/persistent-process.ts'
 import { decodePtcJsonWire, encodePtcJsonWire } from '../src/json-wire.ts'
 import type { ProgramBootData } from '../src/protocol.ts'
 
@@ -12,7 +12,21 @@ async function setup(limit = 4096, chdir: (cwd: string) => void = () => {}) {
   const host = Duplex.from({ readable: second, writable: first })
   child.on('error', () => {})
   host.on('error', () => {})
-  const state: PersistentProcess = { env: { FIXTURE_SECRET: 'test', PATH: '/native' }, stdout: { write: () => true }, stderr: { write: () => true }, chdir }
+  const listeners = new Map<'unhandledRejection' | 'uncaughtException', Set<(error: unknown) => void>>()
+  const state = {
+    env: { FIXTURE_SECRET: 'test', PATH: '/native' } as NodeJS.ProcessEnv, stdout: { write: () => true }, stderr: { write: () => true }, chdir,
+    on: (event: 'unhandledRejection' | 'uncaughtException', listener: (error: unknown) => void) => {
+      let set = listeners.get(event)
+      if (!set) { set = new Set(); listeners.set(event, set) }
+      set.add(listener)
+    },
+    off: (event: 'unhandledRejection' | 'uncaughtException', listener: (error: unknown) => void) => {
+      listeners.get(event)?.delete(listener)
+    },
+    emitProcessError: (event: 'unhandledRejection' | 'uncaughtException', error: unknown) => {
+      for (const listener of listeners.get(event) ?? []) listener(error)
+    },
+  }
   const nativeEnvironment = state.env
   const ready = Promise.withResolvers<true>()
   const pending = new Map<number, ReturnType<typeof Promise.withResolvers<Record<string, unknown>>>>()
@@ -32,11 +46,11 @@ async function setup(limit = 4096, chdir: (cwd: string) => void = () => {}) {
   const close = async () => { peer.close(); host.destroy(); child.destroy(); await main }
   onTestFinished(close)
   await ready.promise
-  const run = (code: string, namespaces: ProgramBootData['namespaces'] = [], maxOutputBytes = 1024) => {
+  const run = (code: string, namespaces: ProgramBootData['namespaces'] = [], maxOutputBytes = 1024, extra: Partial<ProgramBootData> = {}) => {
     const id = ++sequence
     const result = Promise.withResolvers<Record<string, unknown>>()
     pending.set(id, result)
-    void peer.send({ type: 'run', id, cwd: '/', data: { code, namespaces, maxOutputBytes } })
+    void peer.send({ type: 'run', id, cwd: '/', data: { code, namespaces, maxOutputBytes, ...extra } })
     return result.promise
   }
   return { state, nativeEnvironment, run, seen, peer, main, close, host, setCall: (handler: typeof onCall) => { onCall = handler } }
@@ -136,6 +150,60 @@ it('rejects unfinished binding waits when a program returns', async () => {
   h.setCall(() => {})
   await h.run('let rejected; void tools.echo({}).catch(error => { rejected = error.message });', [{ global: 'tools', names: ['echo'] }])
   expect(decodePtcJsonWire((await h.run('rejected')).value)).toContain('ended before the binding completed')
+})
+
+it('rejects switching evaluator format within one persistent process', async () => {
+  const h = await setup()
+  await h.run('1')
+  const failed = await h.run('1', [], 1024, { programFormat: 'script' })
+  expect(failed).toMatchObject({ error: { kind: 'exception' } })
+  expect((failed.error as { message: string }).message).toContain('cannot switch from repl to script')
+})
+
+it('runs a disableNodeApi REPL without exposing process', async () => {
+  const h = await setup()
+  const result = await h.run('[typeof process, typeof setTimeout]', [], 1024, { disableNodeApi: true })
+  expect(result.error).toBeUndefined()
+  expect(decodePtcJsonWire(result.value)).toEqual(['undefined', 'function'])
+})
+
+it('routes process-level async failures to idle or active evaluations without crashing', async () => {
+  const h = await setup()
+  const logs = () => h.seen.filter(item => item.type === 'log').map(item => item.text as string).join('')
+  h.state.emitProcessError('uncaughtException', new Error('\"\n'.repeat(3000)))
+  h.state.emitProcessError('uncaughtException', new Error('overflow-dropped'))
+  expect(decodePtcJsonWire((await h.run('1 + 1', [], 8192)).value)).toBe(2)
+  expect(logs()).toContain('[background async error]')
+  expect(logs()).not.toContain('overflow-dropped')
+
+  const pending = h.run('await new Promise(() => {})')
+  await new Promise(resolve => setImmediate(resolve))
+  h.state.emitProcessError('unhandledRejection', new Error('active process rejection'))
+  expect(((await pending).error as { message: string }).message).toContain('active process rejection')
+
+  const alsActive = await h.run('setImmediate(() => process.emitProcessError("unhandledRejection", new Error("als active"))); await new Promise(() => {})')
+  expect((alsActive.error as { message: string }).message).toContain('als active')
+
+  await h.run('let fire; new Promise(r => { fire = r }).then(() => process.emitProcessError("unhandledRejection", new Error("als completed"))); globalThis.__fire = () => fire();')
+  await h.run('globalThis.__fire(); await new Promise(r => setImmediate(r))')
+  const after = await h.run('42')
+  expect(after.error).toBeUndefined()
+  expect(decodePtcJsonWire(after.value)).toBe(42)
+  expect(logs()).toContain('als completed')
+})
+
+it('formats idle async failures safely and renders inspect output', async () => {
+  const h = await setup()
+  const noStack = new Error('no stack')
+  Object.defineProperty(noStack, 'stack', { value: undefined })
+  h.state.emitProcessError('uncaughtException', noStack)
+  h.state.emitProcessError('uncaughtException', { toString() { throw new Error('unrenderable') } })
+  const result = await h.run('inspect({ nested: [1, 2] })')
+  expect(result.error).toBeUndefined()
+  const logs = h.seen.filter(item => item.type === 'log').map(item => item.text as string).join('')
+  expect(logs).toContain('no stack')
+  expect(logs).toContain('program threw an unrenderable value')
+  expect(logs).toContain('nested: [ 1, 2 ]')
 })
 
 it.each([0, 1.5, 4294967296])('rejects an invalid control limit %s', async (limit) => {

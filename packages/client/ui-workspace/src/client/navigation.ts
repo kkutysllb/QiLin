@@ -18,6 +18,8 @@ import type { SessionId } from '@qilin-agent/session/types'
 import type {} from '@qilin-agent/client-ui-layout/client'
 import type { DraftInitializationOptions } from '@qilin-agent/client-ui-conversation/client'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
+import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
+import { RecentSessionViews } from './recent-views.ts'
 import type { RowToast } from './contract/slots.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
 
@@ -155,6 +157,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     {}, { persist: { name: 'qilin.sessions.current' } },
   )
   private mainReference: SessionReference | undefined
+  private readonly recentViews: RecentSessionViews
 
   /**
    * @param ctx - Client root Context.
@@ -163,6 +166,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * @param sessions - pure Session Controller.
    * @param view - the browser's viewing-store write set, which owns saved Session order.
    * @param notify - show one notice through the Workspace notice channel.
+   * @param recentViewLimit - count of recently viewed Sessions needing no attention kept besides the main-view Session.
    */
   constructor(
     ctx: Context,
@@ -171,16 +175,25 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     private readonly sessions: ISessions,
     private readonly view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder'>,
     private readonly notify: (toast: RowToast) => void,
+    recentViewLimit: ObservableSnapshot<number | undefined>,
   ) {
     super(ctx, 'uiWorkspace')
+    this.recentViews = new RecentSessionViews(
+      sessions,
+      workspaces,
+      ctx.get('uiSession.sessionStatus') as ObservableSnapshot<SessionStatusSnapshot>,
+      recentViewLimit,
+    )
     ctx.effect(() => {
       const stop = this.watchNavigation()
+      const stopRecentViews = this.recentViews.start()
       return () => {
         stop()
         this.lifetime.abort()
         const reference = this.mainReference
         this.mainReference = undefined
         reference?.release()
+        stopRecentViews()
       }
     }, 'ui-workspace: Workspace navigation policy')
   }
@@ -409,6 +422,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const previous = this.mainReference
     this.mainReference = undefined
     this.selection.set({})
+    this.recentViews.show(undefined)
     previous?.release()
     this.ctx.layout.selectPanel(null)
   }
@@ -440,6 +454,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
     const previous = this.mainReference
     this.mainReference = reference
+    // Both main references are held here, so the previous Session moves to the recent views without a gap.
+    this.recentViews.show(reference.sessionId)
     previous?.release()
     void this.sessions.refreshProjections(reference.sessionId)
     this.ctx.layout.selectPanel(null)

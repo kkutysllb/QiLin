@@ -36,7 +36,7 @@ const MODE = webSnapshotMode()
 const LABEL = 'event-sourcing researcher'
 const ONE_SHOT_LABEL = 'event-sourcing reviewer'
 const NESTED_LABEL = 'example editor'
-const CHILD_TITLE = 'Explain event sourcing in one'
+const CHILD_TITLE = 'Now give the same explanation'
 const PARENT_PROMPT = 'Ask a research subagent to explain event sourcing.'
 const INITIAL_PROMPT = 'Explain event sourcing in one sentence.'
 /** The grandchild's own first message; its arrival is what says its history finished loading. */
@@ -407,7 +407,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.getByRole('button', { name: '2 subagents' }).hover()
     await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByRole('button', { name: `Open ${LABEL} in sidebar`, exact: true }).click()
     const sidebarChat = page.locator('[data-sidebar-chat]')
-    await sidebarChat.getByText(/^Explain event sourcing in one sentence\.Your parent agent id is /).waitFor({ timeout: 15_000 })
+    await sidebarChat.getByRole('button', { name: /^Task message received/ }).waitFor({ timeout: 15_000 })
     await compareOrRefreshGolden(
       SIDEBAR_CHAT_EXPECTED,
       await captureStableAria(page, '[data-sidebar-chat]', scaffold.workspaceCwd),
@@ -430,7 +430,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.getByRole('button', { name: '2 subagents' }).hover()
     await page.getByRole('treeitem', { name: new RegExp(LABEL) }).click()
     await expect.poll(
-      () => page.getByText(/^Explain event sourcing in one sentence\.Your parent agent id is /).count(),
+      () => page.getByRole('button', { name: /^Task message received/ }).count(),
       { timeout: 15_000 },
     ).toBe(1)
     if (scaffold.ctx.agents.get(childId) !== undefined) {
@@ -466,7 +466,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       await expect.poll(() => requested, { timeout: 15_000 }).toBe(true)
       expect(await page.getByText('This subagent is read-only for now', { exact: true }).count()).toBe(0)
       expect(await page.getByRole('navigation', { name: 'Session hierarchy' }).count()).toBe(0)
-      expect(await page.getByText(/^Explain event sourcing in one sentence\.Your parent agent id is /).count()).toBe(0)
+      expect(await page.getByRole('button', { name: /^Task message received/ }).count()).toBe(0)
       releaseCatalog()
       await page.getByRole('button', { name: `Switch subagent: ${LABEL}` }).waitFor({ timeout: 15_000 })
       const input = page.getByRole('textbox', { name: 'Message or run a task, / commands, @ files or sessions' })
@@ -520,6 +520,49 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await compareOrRefreshGolden(AVAILABLE_CHILD_EXPANDED_EXPECTED, expanded, MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
+  })
+
+  it('selects a model for a settled child from its composer without activating it', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-model'))
+    const trigger = page.getByRole('button', { name: /^Select model, current/ })
+    const defaults = scaffold.ctx.agentDefaultModel.currentSelection()
+
+    await trigger.click()
+    await page.getByRole('menuitem', { name: /^Model\b/ }).click()
+    await page.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash-Vision-Exp', exact: true }).click()
+    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 }).toContain('Vision-Exp')
+    await expect.poll(() => trigger.getAttribute('aria-expanded'), { timeout: 10_000 }).toBe('false')
+    expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
+    expect(scaffold.ctx.agentDefaultModel.currentSelection()).toEqual(defaults)
+    expect((await readPersistedEvents(scaffold, childId)).filter(event => event.type === 'model/selection').at(-1)?.data)
+      .toMatchObject({ provider: 'deepseek-official', model: 'deepseek-v4-flash-vision-exp' })
+
+    await trigger.click()
+    await page.getByRole('menuitem', { name: /^Model\b/ }).click()
+    await page.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash', exact: true }).click()
+    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
+      .toBe('Select model, current DeepSeek-V4-Flash')
+    await expect.poll(() => trigger.getAttribute('aria-expanded'), { timeout: 10_000 }).toBe('false')
+    expect(scaffold.ctx.agentDefaultModel.currentSelection()).toEqual(defaults)
+  })
+
+  it('keeps the inherited workspace permission on a child and switches it from the composer', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-permission'))
+    const trigger = page.locator('[aria-label^="Access mode, current:"]')
+    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
+      .toBe('Access mode, current: Workspace Write')
+
+    await trigger.click()
+    await page.getByRole('menuitem', { name: 'Read Only' }).click()
+    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
+      .toBe('Access mode, current: Read Only')
+    expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
+
+    await trigger.click()
+    await page.getByRole('menuitem', { name: 'Workspace Write' }).click()
+    await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
+      .toBe('Access mode, current: Workspace Write')
+    await expect.poll(() => trigger.isDisabled(), { timeout: 10_000 }).toBe(false)
   })
 
   it('opens an unavailable persisted grandchild after recording the available child', async () => {

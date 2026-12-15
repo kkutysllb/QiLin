@@ -82,6 +82,11 @@ const BASE_SURFACE_SCROLLERS: readonly {
   },
   {
     file: 'ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    selector: '.updateContent',
+    reason: 'The update dialog step body scrolls on the dialog body, a base rung below the elevated card the sheet paints.',
+  },
+  {
+    file: 'ui-plugin-manager/src/client/PluginManagerPage.module.css',
     selector: '.installContent',
     reason: 'The install step body scrolls inside the wizard dialog over the page background; the elevated surface belongs to the dialog frame, not this scroller.',
   },

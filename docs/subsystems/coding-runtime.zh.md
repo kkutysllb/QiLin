@@ -159,16 +159,44 @@ type CodingJsonValue = null | boolean | number | string | CodingJsonValue[] | { 
 ```
 
 ```ts type-equiv
+/** Source evaluation form, independent of retained program state. */
+type CodingProgramFormat = 'function-body' | 'repl' | 'script' | 'scoped-repl'
+```
+
+```ts public-api
+/** A binding result whose unchanged object or array displays the supplied text when inspected directly. */
+declare class CodingInspectableValue {
+  readonly [key: string]: CodingJsonValue;
+  /** The JSON object or array delivered unchanged to the program. */
+  readonly value: CodingJsonValue[] | { [key: string]: CodingJsonValue };
+  /** Text shown by a direct inspection of the unchanged value; empty text emits nothing. */
+  readonly text: string;
+  /**
+   * Associate an object or array with its host-authored inspection text.
+   * @param value - Lossless JSON data retained for programmatic access.
+   * @param text - Text to display instead of generic object formatting.
+   */
+  constructor(value: CodingJsonValue[] | { [key: string]: CodingJsonValue }, text: string);
+}
+```
+
+提供方通过 `programFormat` 报告其语法。绑定可以返回 `CodingInspectableValue`：其无损 JSON 值原样送达程序，而 Host 编写的文本仅在直接检查该未改动值时显示。绑定还会收到求值作用域的 `AbortSignal`，在完成、超时、取消或释放时中止。
+
+```ts type-equiv
 /**
  * One host-side function exposed to the program as an async callable. The
  * runtime bridges calls to it (possibly across a serialization boundary), so
- * `args` and the resolution value MUST be lossless JSON. A runtime rejects a
- * lossy or non-cloneable value with a descriptive error rather than corrupting
- * the run. No seam-level byte cap applies to a binding resolution. A rejection
- * of this function surfaces inside the program as a rejection of the
- * corresponding call.
+ * `args` must be lossless JSON; resolutions also support a host-issued
+ * {@link CodingInspectableValue} whose JSON value is delivered to the program
+ * and whose text is shown only when that unchanged value is inspected
+ * directly. A runtime rejects a lossy or non-cloneable value with a
+ * descriptive error rather than corrupting the run. No seam-level byte cap
+ * applies to a binding resolution. A rejection of this function surfaces
+ * inside the program as a rejection of the corresponding call. The runtime
+ * passes an `AbortSignal` that aborts as soon as the evaluation ends or is
+ * interrupted (normal completion, timeout, cancellation or disposal).
  */
-type CodingBindingFunction = (args: unknown) => Promise<CodingJsonValue>
+type CodingBindingFunction = (args: unknown, signal?: AbortSignal) => Promise<CodingJsonValue | CodingInspectableValue>
 ```
 
 ## 捕获的输出与失败分类体系

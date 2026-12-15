@@ -9,7 +9,7 @@ import type {
 } from '@qilin-agent/client-store'
 import type {
   FactoryComponentPropsOf, FactoryLocalComponentPropsOf,
-  InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore,
+  InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore, SlotMap,
 } from '@qilin-agent/client-ui-slots'
 import type { SessionPendingInteraction } from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-layout/client'
@@ -507,16 +507,20 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
   onActiveChange: (active: boolean) => void
 }
 
-/** Full props of the resident composer bar. */
-export type ComposerBarProps =
+/**
+ * Full props of the resident composer bar. The default child keys are the ones
+ * the built-in composer bar declares, so a plugin replacement keeps its type
+ * when the built-in composer gains a slot; a replacement can pass
+ * `keyof typeof children` to derive its render keys from its own child table.
+ */
+export type ComposerBarProps<K extends keyof SlotMap & string =
+  | 'conversation.input.attachments' | 'conversation.input.overlay'
+  | 'conversation.input.permission'
+  | 'conversation.input.left' | 'conversation.input.plan'
+  | 'conversation.input.right' | 'conversation.input.model' | 'conversation.input.activity'
+  | 'conversation.composer.dock'> =
   PropsRuntime<'conversation.composer.bar'>
-  & PropsRenderSlots<
-    | 'conversation.input.attachments' | 'conversation.input.overlay'
-    | 'conversation.input.permission'
-    | 'conversation.input.left' | 'conversation.input.plan'
-    | 'conversation.input.right' | 'conversation.input.model' | 'conversation.input.activity'
-    | 'conversation.composer.dock'
-  >
+  & PropsRenderSlots<K>
   & InjectFace<ComposerBarInjected>
   & PropsLocale<'conversation'>
 

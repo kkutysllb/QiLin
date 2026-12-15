@@ -3,7 +3,12 @@
 - banner:
   - navigation "Session hierarchy":
     - button "{{workspace}}" [disabled]
+  - text: Agent Teams
+  - switch "Agent Teams"
   - button "Open right sidebar"
+  - tablist:
+    - tab "Chat" [selected]
+  - button "More conversation views"
 - text: Inspect the protected operation, but do not run it unless authorized. {{clock}}
 - button "Copy"
 - button "Edit this message and resend"
@@ -27,7 +32,12 @@
 - banner:
   - navigation "Session hierarchy":
     - button "{{workspace}}" [disabled]
+  - text: Agent Teams
+  - switch "Agent Teams"
   - button "Open right sidebar"
+  - tablist:
+    - tab "Chat" [selected]
+  - button "More conversation views"
 - text: Inspect the protected operation, but do not run it unless authorized. {{clock}}
 - button "Copy"
 - button "Edit this message and resend"

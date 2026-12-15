@@ -63,13 +63,17 @@ function throwIfAborted(signal: AbortSignal | undefined, verb: string): void {
  * error taxonomy — the streaming/write paths translate it the same way).
  */
 async function readFileAbortable(absolutePath: string, verb: 'read' | 'edit', signal?: AbortSignal): Promise<Buffer> {
+  let data: Buffer
   try {
-    return await readFile(absolutePath, signal ? { signal } : {})
+    data = await readFile(absolutePath, signal ? { signal } : {})
   } catch (error: unknown) {
     /* v8 ignore next 2 -- a non-abort readFile rejection needs a permission/IO fault racing an open file. */
     if (!isAbortError(error)) throw error
     throw new FsError(`${verb} aborted`, 'FS_ABORTED')
   }
+  // A cancellation that arrives while the last read reaches EOF must not be lost.
+  throwIfAborted(signal, verb)
+  return data
 }
 
 /** Opaque version token from high-resolution identity and freshness metadata. */

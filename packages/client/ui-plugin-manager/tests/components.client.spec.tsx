@@ -81,6 +81,7 @@ const IDLE_INSTALL: InstallState = {
 const READY: PluginManagerState = {
   status: 'ready',
   refreshStatus: 'idle',
+  refreshProgress: null,
   packages: [],
   busy: [],
   notice: null,
@@ -146,6 +147,7 @@ function renderTab(
     ensureVersions: vi.fn(),
     openUpdate: vi.fn(),
     runUpdate: vi.fn(),
+    approveUpdateBuildsAndRetry: vi.fn(),
     closeUpdate: vi.fn(),
     toggleUpdateOutput: vi.fn(),
   }
@@ -537,7 +539,7 @@ describe('PluginManagerPage', () => {
     expect(screen.queryByRole('status', { name: en.loading })).toBeNull()
     expect(screen.getByRole('status').querySelector('[data-state="idle"]')).not.toBeNull()
     set({ status: 'error' })
-    expect(screen.getByRole('alert').querySelector('[data-state="error"]')).not.toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(en.error)
     fireEvent.click(screen.getByRole('button', { name: en.retry }))
     expect(actions.refresh).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: en.refresh }))
@@ -686,7 +688,7 @@ describe('PluginManagerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
     expect(screen.queryByRole('alert')).toBeNull()
     set({ status: 'error' })
-    expect(screen.getByRole('alert').querySelector('[data-state="error"]')).not.toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(en.error)
     fireEvent.click(screen.getByRole('button', { name: en.retry }))
     expect(actions.refresh).toHaveBeenCalledTimes(1)
     // The detail keeps showing the kept data behind the alert.
@@ -2786,6 +2788,12 @@ describe('registry versions and updates', () => {
     expect(screen.getByText(en.updatesFailed)).toBeTruthy()
   })
 
+  it('shows a refresh check count on the button and keeps the toolbar note as a status announcement', () => {
+    renderTab({ packages: [updatable()], refreshStatus: 'refreshing', refreshProgress: { phase: 'checking', current: 2, total: 3 } })
+    expect(screen.getByRole('button', { name: en.refresh }).textContent).toContain('2/3')
+    expect(screen.getByRole('status').textContent).toBe(en.refreshChecking.replace('{current}', '2').replace('{total}', '3'))
+  })
+
   const base: UpdateState = { packageName: 'dsh-better-sidebar', from: '1.3.0', to: '1.4.0', registry: MIRROR, phase: 'confirm', steps: [], result: null, outputOpen: false }
   const change = (application: ChangeResult['application'], more: Partial<ChangeResult> = {}): ChangeResult => ({
     changed: true, application, stage: 'install', target: 'dsh-better-sidebar', ...more,
@@ -2801,6 +2809,18 @@ describe('registry versions and updates', () => {
     expect(actions.runUpdate).toHaveBeenCalledOnce()
     fireEvent.click(within(dialog()).getByRole('button', { name: en.cancel }))
     expect(actions.closeUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('offers build-script approval for a failed update and retries the same update', () => {
+    const pending = change('failed', { pendingBuilds: ['native'] })
+    const { actions } = renderTab({ packages: [updatable()], update: {
+      ...base, phase: 'done', result: { from: '1.3.0', to: '1.4.0', step: 'install', result: pending },
+    } })
+    const group = screen.getByRole('group', { name: en.installApprovalTitle })
+    expect(within(group).getByText('native')).toBeTruthy()
+    fireEvent.click(within(group).getByRole('button', { name: en.installApproveAndRetry }))
+    expect(actions.approveUpdateBuildsAndRetry).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: en.updateFinish }).className).not.toContain('primary')
   })
 
   it('names a package that left the list by its package name', () => {

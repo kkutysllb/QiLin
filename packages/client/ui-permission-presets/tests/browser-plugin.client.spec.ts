@@ -84,7 +84,21 @@ async function bench(options: { writableNamespace?: boolean } = {}) {
       }),
     }
     : mock.remote.settings
-  const remote = new TestRemote(ctx, { settings, permissionPresets })
+  const addressed = new Set<SessionId>()
+  const childSwitches: Array<{ childSessionId: SessionId; preset: string }> = []
+  let childSwitchOk = true
+  const remote = new TestRemote(ctx, {
+    settings,
+    permissionPresets,
+    subagents: {
+      setPermissionByUser: (request: { childSessionId: SessionId; preset: string }) => {
+        childSwitches.push(request)
+        return Promise.resolve(childSwitchOk
+          ? { ok: true as const, value: { currentValue: request.preset } }
+          : { ok: false as const, error: { code: 'gateway/internal', message: 'boom' } })
+      },
+    },
+  })
   ctx.provide('connection', {
     generation: {
       getSnapshot: () => ({ id: 1, host: { home: '/host', isLoopback: true } }),
@@ -136,12 +150,17 @@ async function bench(options: { writableNamespace?: boolean } = {}) {
   })
   ctx.provide('sessions', {
     binding: (id: SessionId) => (values.has(id) ? { sessionId: id, session: session(id) } : undefined),
+    subagentAddress: (id: SessionId) => addressed.has(id)
+      ? { parentSessionId: sid('parent'), childSessionId: id, mode: 'continuable' as const }
+      : undefined,
   })
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   await vi.waitFor(() => { expect(catalogCalls).toBe(1) })
   return {
-    ctx, fiber, locale, values, commands, remote, dismissed,
+    ctx, fiber, locale, values, commands, remote, dismissed, childSwitches,
+    addressChild: (id: SessionId) => { addressed.add(id) },
+    setChildSwitchOk: (ok: boolean) => { childSwitchOk = ok },
     catalogCalls: () => catalogCalls,
     setCatalog: (value: PermissionCatalog) => {
       catalog = value
@@ -351,6 +370,19 @@ describe('ui-permission browser plugin', () => {
     // An unmaterialized session throws before any submit.
     await expect(b.popup().onSelect({ id: 'read-only', label: 'read-only' }, { sessionId: sid('ghost') }))
       .rejects.toThrow(/not materialized/)
+  })
+
+  it('routes a continuable child pick through the subagent Remote instead of the command', async () => {
+    const b = await bench()
+    const child = sid('child')
+    b.values.set(child, { currentValue: 'workspace-write' })
+    b.addressChild(child)
+    await b.popup().onSelect({ id: 'danger-full-access', label: 'danger-full-access' }, { sessionId: child })
+    expect(b.childSwitches).toEqual([{ childSessionId: child, preset: 'danger-full-access' }])
+    expect(b.commands).toEqual([])
+    b.setChildSwitchOk(false)
+    await expect(b.popup().onSelect({ id: 'workspace-write', label: 'workspace-write' }, { sessionId: child }))
+      .rejects.toThrow(/permission switch failed/)
   })
 
   it('disposal removes the decoration (HMR safety)', async () => {

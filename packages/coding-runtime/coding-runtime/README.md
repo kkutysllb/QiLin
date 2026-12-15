@@ -78,11 +78,11 @@ The exhaustive semantics live in the [coding runtime subsystem reference](../../
 
 ### Vocabulary
 
-`CodingRunRequest` carries the program, host bindings, cancellation and optional execution choices. `CodingRunSpec` requires the resolved cwd and an explicit numeric or null deadline choice. `CodingBindingNamespace` declares program globals and optional typed rejection constructors. `CodingRunResult` separates logs/value, failure and `CodingRunSandbox` facts; exact fields and provider obligations live in [`src/types.ts`](src/types.ts).
+`CodingRunRequest` carries the program, host bindings, cancellation and optional execution choices. `CodingProgramFormat` names the evaluation syntax a provider reports (`function-body`, `repl`, `script`, or `scoped-repl`). `CodingRunSpec` requires the resolved cwd and an explicit numeric or null deadline choice. `CodingBindingNamespace` declares program globals and optional typed rejection constructors; each `CodingBindingFunction` receives the evaluation-scoped `AbortSignal` and may resolve a `CodingInspectableValue` carrying lossless JSON plus host-rendered inspection text. `CodingRunResult` separates logs/value, failure and `CodingRunSandbox` facts; exact fields and provider obligations live in [`src/types.ts`](src/types.ts).
 
 ### Portable identifiers
 
-Binding-global and error-class names are language-portable: they must match the identifier subset `[A-Za-z_][A-Za-z0-9_]*` (no JS-only `$`) and clear the seam-exported exclusion sets, so one `bindings` list is valid against every backend. The package exports the contract every backend enforces — `PORTABLE_RESERVED_WORDS` (ECMAScript ∪ Python reserved words), `RESERVED_BINDING_GLOBALS` (backend-owned globals such as `console` and `__qilin_main__`), `RESERVED_ERROR_MEMBERS` and `DUNDER_MEMBER` (error-member exclusions) — so a name like `$tools`, `lambda`, or `__qilin_main__` makes `run()` reject as seam misuse on any backend. See `src/index.ts` for the exact sets.
+Binding-global and error-class names are language-portable: they must match the identifier subset `[A-Za-z_][A-Za-z0-9_]*` (no JS-only `$`) and clear the seam-exported exclusion sets, so one `bindings` list is valid against every backend. The package exports the contract every backend enforces — `PORTABLE_RESERVED_WORDS` (ECMAScript ∪ Python reserved words), `RESERVED_BINDING_GLOBALS` (backend-owned globals such as `console`, `inspect` and `__qilin_main__`), `RESERVED_ERROR_MEMBERS` and `DUNDER_MEMBER` (error-member exclusions) — so a name like `$tools`, `lambda`, or `__qilin_main__` makes `run()` reject as seam misuse on any backend. See `src/index.ts` for the exact sets.
 
 ### Source map
 

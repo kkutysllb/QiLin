@@ -43,6 +43,15 @@ export const EMPTY_RESPONSE_CODE = 'EMPTY_RESPONSE'
  */
 export const INVALID_CREDENTIAL_CODE = 'INVALID_CREDENTIAL'
 
+/**
+ * Canonical provider-neutral code for a response whose protocol was intact but
+ * whose completed tool-call arguments the model produced as invalid JSON or as
+ * a non-object value. The attempt fails before any of its tools run and adds
+ * nothing to model history; a new request samples fresh output, so retry
+ * policy repeats it by default. Protocol violations keep `MALFORMED_RESPONSE`.
+ */
+export const INVALID_TOOL_ARGUMENTS_CODE = 'INVALID_TOOL_ARGUMENTS'
+
 /** Structured codes and plain phrases that explicitly name a context bound being exceeded. */
 const STRUCTURED_CONTEXT_OVERFLOW = new RegExp(
   String.raw`(?:^|[^a-z0-9])context[\s_-](?:length|window)[\s_-]`

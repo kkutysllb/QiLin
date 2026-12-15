@@ -32,7 +32,7 @@ import {
   apply as storageDomainApply, Config as storageDomainConfig, inject as storageDomainInject, name as storageDomainName,
 } from '@qilin-agent/storage-domain'
 import SessionProjectionCache from '../src/index.ts'
-import { checkpointRow, projectionCacheDomainSpec } from '../src/spec.ts'
+import { checkpointRecord, projectionCacheDomainSpec } from '../src/spec.ts'
 
 // Declarations must match the shipped title unit's exactly (the repo-wide
 // compile face sees both).
@@ -175,22 +175,29 @@ describe('checkpoint JSON preservation', () => {
     expect(JSON.stringify(onDisk.record.rows)).toBe(JSON.stringify(archived.record.rows))
   })
 
-  it.each([
-    ['undefined', undefined], ['function', () => {}], ['symbol', Symbol('opaque')], ['bigint', 1n],
-    ['nonfinite number', Number.NaN], ['infinity', Number.POSITIVE_INFINITY],
-    ['class instance', new Date(0)], ['map', new Map([['saved', true]])],
-  ])('rejects non-JSON checkpoint state: %s', (_name, val) => {
-    expect(checkpointRow.safeParse({ ver: 1, seq: 0, val }).success).toBe(false)
+  it('reads a stored row in place, without walking or copying its state', () => {
+    // The read path checks the row's identity fields and leaves the state
+    // alone: each projection validates the state with its own schema before
+    // use, and the write path rejects a state that is not lossless JSON.
+    const val = { marks: ['kept'], opaque: (): void => {} }
+    const rows = { 'cache-test/marks': { ver: 1, seq: 0, val } }
+    const parsed = checkpointRecord.parse({ identity: { createdAt: 0 }, rows })
+    expect(parsed.rows['cache-test/marks']?.val).toBe(val)
   })
 
-  it('rejects cycles and JSON-lossy nested values without changing valid state objects', () => {
-    const cyclic: { self?: unknown } = {}
-    cyclic.self = cyclic
-    for (const val of [cyclic, { nested: { value: undefined } }, [undefined], [, 'hole'], { negativeZero: -0 }]) {
-      expect(() => checkpointRow.parse({ ver: 1, seq: 0, val })).toThrow()
-    }
-    const val = JSON.parse('{"__proto__":{"saved":true},"constructor":{"saved":false},"nested":{"__proto__":[null,true,4,"text"]}}') as Record<string, unknown>
-    expect(checkpointRow.parse({ ver: 1, seq: 0, val }).val).toBe(val)
+  it.each([
+    ['a missing ver', { seq: 0, val: null }],
+    ['a negative ver', { ver: -1, seq: 0, val: null }],
+    ['a fractional ver', { ver: 1.5, seq: 0, val: null }],
+    ['a missing seq', { ver: 1, val: null }],
+    ['a seq below -1', { ver: 1, seq: -2, val: null }],
+    ['a fractional seq', { ver: 1, seq: 0.5, val: null }],
+    ['a missing val', { ver: 1, seq: 0 }],
+  ])('rejects a row with %s', (_name, row) => {
+    expect(checkpointRecord.safeParse({
+      identity: { createdAt: 0 },
+      rows: { 'cache-test/marks': row },
+    }).success).toBe(false)
   })
 })
 
@@ -290,6 +297,14 @@ describe('archived version recovery', () => {
       asOfSeq: 2,
       values: { title: 'older title' },
     })
+    // The same read through the option: a predecessor record, named keys only.
+    expect(cache.cachedSnapshot(listed('older'), ['title'], { checkSchemaVersion: false })).toEqual({
+      asOfSeq: 2,
+      values: { title: 'older title' },
+    })
+    // The option inverts the format check: the header's own format is refused.
+    expect(cache.cachedSnapshot(listed('current'), ['title'], { checkSchemaVersion: false })).toBeUndefined()
+    expect(cache.cachedSnapshot(listed('newer'), ['title'], { checkSchemaVersion: false })).toBeUndefined()
     expect(cache.cachedPredecessorTitle(listed('current'))).toBeUndefined()
     expect(cache.cachedPredecessorTitle(listed('newer'))).toBeUndefined()
     expect(cache.cachedPredecessorTitle(listed('stale-title'))).toBeUndefined()

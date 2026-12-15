@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Agents can load Word, PowerPoint, and Excel workflows that use the bundled Python environment by default and respect explicit user or AGENTS.md environment choices. The skills cover creation, focused edits, structural checks, and file delivery. When supplied by the environment, the LibreOffice Kit CLI directly renders selected pages or worksheet ranges, converts requested PDFs, and recalculates workbooks into new files. Visual QA requires image input support, reuses unchanged-source previews, and ends when applicable checks pass; ordinary delivery does not require installing a renderer.
+One `office` skill carries the Word, PowerPoint, and Excel workflows, the structural checker, and the render, convert, and recalculate routes. It uses the bundled Python environment by default and respects explicit user or AGENTS.md environment choices. The per-format authoring rules live in `docx.md`, `pptx.md`, and `xlsx.md` beside the skill body, read on demand. When the deployment mounts the document tools, `document_render`, `document_convert`, and `document_recalculate` are the routes; the LibreOffice Kit CLI falls back when they are absent. Visual QA requires image input support, reuses unchanged-source previews, and ends when applicable checks pass; ordinary delivery does not require installing a renderer.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Agents can load Word, PowerPoint, and Excel workflows that use the bundled Pytho
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this provider beside the skill registry and `qilin-tool-skill` to expose `office-docx`, `office-pptx`, and `office-xlsx` in the session catalog. The provider supplies instructions and scripts; the deployment supplies its interpreters, authoring libraries, execution tools, and file delivery tool.
+Mount this provider beside the skill registry and `qilin-tool-skill` to expose `office` in the session catalog. The provider supplies instructions and scripts; the deployment supplies its interpreters, authoring libraries, execution tools, and file delivery tool.
 
 ### Minimal configuration
 
@@ -35,13 +35,13 @@ Mount this provider beside the skill registry and `qilin-tool-skill` to expose `
 
 | Field | Default | Meaning |
 |---|---|---|
-| `assetRoot` | Packaged `assets/` | Absolute resource directory containing the three skill folders and shared `scripts/`; deployments can place it outside an application archive. |
+| `assetRoot` | Packaged `assets/` | Absolute resource directory containing the `office` skill folder and the shared `scripts/`; deployments can place it outside an application archive. |
 | `node` | Current standalone Node process | Absolute Node executable; Electron and SDK executables must supply a standalone Node. |
 | `cli` | Installed kit’s `lib/cli.js` | Absolute CLI entry; `false` explicitly disables the CLI. |
 
 Relative paths, missing resources, and skill files without a YAML frontmatter description reject activation. Disposing the plugin removes its candidates. Project and user skill precedence remains owned by the skill registry.
 
-Loaded skills append an `Installed LibreOffice Kit` section with absolute `libreofficeKit.node` and `libreofficeKit.cli` paths. Agents use the bundled binaries unless the user explicitly opts out, passing the CLI as Node’s first argument without relying on the working directory or searching PATH. A bundled CLI failure is reported rather than replaced with a system executable. Activation checks both paths are files. npm deployments use their installed kit by default; Desktop supplies standalone Node and the complete unpacked Office dependencies; the Python SDK supplies standalone Node and its adjacent Office directory. Custom Python-only deployments must set `cli: false` or supply standalone Node.
+The loaded skill appends an `Installed LibreOffice Kit` section with absolute `libreofficeKit.node` and `libreofficeKit.cli` paths. Agents use the bundled binaries unless the user explicitly opts out, passing the CLI as Node’s first argument without relying on the working directory or searching PATH. A bundled CLI failure is reported rather than replaced with a system executable. Activation checks both paths are files. npm deployments use their installed kit by default; Desktop supplies standalone Node and the complete unpacked Office dependencies; the Python SDK supplies standalone Node and its adjacent Office directory. Custom Python-only deployments must set `cli: false` or supply standalone Node.
 
 ### Structural checks
 
@@ -57,12 +57,14 @@ Excel data and formula tasks skip visual inspection; formatting, layout, chart a
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The provider registers three bundled candidates and reads their descriptions from the shipped YAML frontmatter at activation. Loaded instruction bodies exclude that metadata. Each loaded skill exposes its own filesystem directory, so the execution tool can resolve the shared checker without relying on the task working directory. Configurable external resources support carriers whose application archive is not readable by Python.
+The provider registers one bundled candidate and reads its description from the shipped YAML frontmatter at activation. The loaded instruction body excludes that metadata. The skill exposes its own filesystem directory, so the execution tool can resolve the shared checker and the format guidance without relying on the task working directory. Configurable external resources support carriers whose application archive is not readable by Python.
 
 | File | Responsibility |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Provider registration and configured resource paths. |
-| [`assets/`](assets/) | Three workflows and the read-only OOXML checker. |
+| [`assets/office/SKILL.md`](assets/office/SKILL.md) | The skill body: routing, environment, checks, and the render, convert, and recalculate routes. |
+| [`assets/office/docx.md`](assets/office/docx.md), [`assets/office/pptx.md`](assets/office/pptx.md), [`assets/office/xlsx.md`](assets/office/xlsx.md) | Per-format authoring rules the model reads on demand. |
+| [`assets/scripts/`](assets/scripts/) | The read-only OOXML checker. |
 
 </details>
 
@@ -74,7 +76,8 @@ The provider registers three bundled candidates and reads their descriptions fro
 - [Skill registry](../skill/README.md) — discovery and precedence.
 - [Skill tool](../tool-skill/README.md) — model-visible catalogs and bodies.
 - [File delivery](../../deliverables/tool-present/README.md) — current source-path delivery.
-- [Office reading](../../document/tool-office-read/README.md) — the `office_read` tool for content without a converter; these skills own authoring and rendering.
+- [Office reading](../../document/tool-office-read/README.md) — the `office_read` tool for content without a converter.
+- [Office tools](../../document/tool-document/README.md) — `document_render`, `document_convert`, and `document_recalculate` over the shared Office service.
 
 -----
 
@@ -85,7 +88,7 @@ Indirectly, through `qilin-tool-skill`, which renders the catalog entries and se
 
 #### KV Cache effect
 
-Mounting the provider adds three catalog entries; loading a skill adds its body at the existing skill-tool insertion point. The provider does not add separate prompt sections.
+Mounting the provider adds one catalog entry; loading the skill adds its body at the existing skill-tool insertion point. The provider does not add separate prompt sections.
 
 ## Known Limitations and Deferred Work
 
@@ -94,6 +97,8 @@ Mounting the provider adds three catalog entries; loading a skill adds its body 
 - The provider depends on LibreOffice Kit but does not install Python or authoring libraries. The checker requires Python 3.9 or later.
 - Structural checks do not judge pagination, clipping, fonts, chart appearance, or Excel recalculation.
 - The checker accepts DOCX, PPTX, and XLSX only; legacy, encrypted, and macro-enabled formats require an appropriate separate workflow.
+- **The document tools are optional** — the skill names `document_render`, `document_convert`, and `document_recalculate`, but a deployment that mounts no document tools reaches those operations through the LibreOffice Kit CLI instead.
+- **Format guidance needs a readable skill directory** — a deployment whose session cannot read the skill's host directory loses `docx.md`, `pptx.md`, and `xlsx.md`; the skill body still carries the core rules.
 
 <a id="dev-note"></a>
 ### Dev Note

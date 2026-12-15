@@ -161,7 +161,11 @@ describe('web e2e: coding mode round renders nested sub-calls', () => {
     if (call?.type !== 'tool/call') throw new Error('recorded coding call missing')
     const args = JSON.parse(call.data.arguments) as { code: string; description: string }
     // This assertion reads the NATIVE trajectory ledger of the shipped
-    // composition.
+    // composition. At the default viewport the stacked detail pane is wider
+    // than this recorded line, so narrow the sidebar until unwrapped source
+    // overflows and the wrap toggle is measured against a real scrollport.
+    const originalViewport = page.viewportSize() ?? { width: 1_680, height: 1000 }
+    await page.setViewportSize({ width: 900, height: originalViewport.height })
     await openTrajectoryTab(page)
     const row = page.locator('tr[data-kind="tool"]').filter({ hasText: 'run_code' }).first()
     await row.click()
@@ -196,6 +200,7 @@ describe('web e2e: coding mode round renders nested sub-calls', () => {
     expect(await source.textContent()).toBe(args.code.endsWith('\n') ? args.code.slice(0, -1) : args.code)
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
     expect(await wrap.getAttribute('aria-pressed')).toBe('true')
+    await page.setViewportSize(originalViewport)
   })
 
   it.skipIf(MODE === 'record')('stayed clean: no page errors, no reconnect churn', () => {

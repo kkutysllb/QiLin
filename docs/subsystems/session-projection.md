@@ -93,8 +93,9 @@ interface ProjectionSnapshot {
 ```ts type-equiv
 /**
  * Change-feed listener: one unit's raw `view` result changed by `Object.is`
- * for one session. `value` is the schema-validated output; `seq` is the
- * unit's watermark at emission (the seq of the event that caused the change).
+ * for one session, or this view pass compared the unit for the first time.
+ * `value` is the schema-validated output; `seq` is the unit's watermark at
+ * emission: the driven event's seq, the log position the value reflects through.
  */
 type ProjectionChangeListener = (
   session: Session,
@@ -133,6 +134,15 @@ The persisted projection cache service. Opens the `session_projcache` domain at 
  * `cwd`, `isSeeded`) and not the inherited cut: within one format
  * generation the cut is fixed at fork time, so it distinguishes no
  * lifecycle the other fields do not, and a viewed value never seeds a fold.
+ * With `checkSchemaVersion: false` the record must instead predate the
+ * header's Session format: a cache checkpoint can lag the log but cannot
+ * lead it because writes flush the log first, so a lifecycle-matching
+ * predecessor row is a genuine, possibly stale, fact from this Session, and
+ * the registry still requires the current row version and schema of every
+ * served key. Format normalization can change the meaning of other
+ * predecessor keys, so a caller passes `keys` naming only those whose text is
+ * invariant across the adjacent format edges, such as `title`; omitting
+ * `keys` serves every matching row.
  * The view is as stale as the last durable checkpoint but never wrong and
  * never from an unrelated log. Its `asOfSeq` is the lowest watermark among
  * the served rows: the stored record's own position, which the header
@@ -141,10 +151,11 @@ The persisted projection cache service. Opens the `session_projcache` domain at 
  * connected Session produces supersede it whatever this number says.
  * @param meta - the listed session's header (identity witness; no log read).
  * @param keys - optional projection keys required by the caller's audience.
+ * @param options - whether the record's Session format version must equal the header's.
  * @returns the viewed block, or `undefined` when no usable row exists for
- *   this lifecycle at the current Session format.
+ *   this lifecycle at the accepted Session formats.
  */
-cachedSnapshot( meta: SessionHeader, keys?: readonly Extract<keyof SessionProjectionMap, string>[], ): ProjectionSnapshot | undefined
+cachedSnapshot( meta: SessionHeader, keys?: readonly Extract<keyof SessionProjectionMap, string>[], options?: CachedSnapshotOptions, ): ProjectionSnapshot | undefined
 
 /**
  * Drop one session's cached checkpoint after its stored log is removed.
@@ -167,6 +178,10 @@ async forget(sessionId: SessionId): Promise<void>
  * projection's row version and schema. No other predecessor projection is
  * exposed: format normalization can change their current meaning, and the
  * {@link cachedSnapshot} / hydration paths continue to reject them.
+ * The read is the {@link cachedSnapshot} face with `checkSchemaVersion: false`
+ * and the fixed title key; a caller that names its own trusted keys reads
+ * that face directly, and this method stays as the compatibility alias for
+ * the callers that still name the title key.
  * @param meta - authoritative listed Session header.
  * @returns a title-only block at the stored title row's watermark, or
  *   `undefined` when the record is current, newer, unrelated, missing, or
@@ -220,7 +235,7 @@ Source: [`packages/session/session-projection-cache/src/index.ts`](../../package
 
 ### `ctx.sessionProjections` — `SessionProjectionRegistry`
 
-`ctx.sessionProjections`: the projection unit table and its drive. The service subscribes to `session/event` once; every committed event passes every registered unit's `apply` (eager drive). A changed state reference computes the next client view; the change feed is notified only when its raw result changes by `Object.is`. Cells build lazily — a unit registered after events flowed, or a session older than the registry, folds `init` over the in-memory log on first touch (event or read). Registration is an effect (disposer rides the calling fiber): an unloaded domain plugin's key disappears from live drives, restores, and client snapshots, while checkpoints keep each Session's last cell of it until the key registers again and the new unit refolds the log. A host reader either declares `sessionProjections` in its plugin `inject` or fails explicitly when the registry or required key is absent. Contributors may preserve optional registration through `ctx.inject(['sessionProjections'], ...)`. Registrants sharing a key share one unit and are counted: the same tool package mounted in N agent presets registers N times, and the key survives until the last one unloads.
+`ctx.sessionProjections`: the projection unit table and its drive. The service subscribes to `session/event` once and runs two passes: `deriveState` folds every registered unit's state through the event, then `publishView` compares each client-visible unit's state with the reference it last compared and notifies the change feed only when its raw view changes by `Object.is`. Cells build lazily — a unit registered after events flowed, or a session older than the registry, folds `init` over the in-memory log on first touch (event or read). Registration is an effect (disposer rides the calling fiber): an unloaded domain plugin's key disappears from live drives, restores, and client snapshots, while checkpoints keep each Session's last cell of it until the key registers again and the new unit refolds the log. A host reader either declares `sessionProjections` in its plugin `inject` or fails explicitly when the registry or required key is absent. Contributors may preserve optional registration through `ctx.inject(['sessionProjections'], ...)`. Registrants sharing a key share one unit and are counted: the same tool package mounted in N agent presets registers N times, and the key survives until the last one unloads.
 
 ```ts cordis-catalog
 /**
@@ -244,7 +259,8 @@ register<K extends string, S>(definition: ProjectionDefinition<K, S>): Projectio
 /**
  * Subscribe to the change feed. The registration is an effect on the
  * calling context's fiber.
- * @param listener - called once per client-visible unit whose raw view changed by `Object.is`, per committed event.
+ * @param listener - called once per client-visible unit whose raw view changed by `Object.is` or that this pass
+ *   compares for the first time, per driven event; `seq` is the driven event's seq, the watermark the value reflects through.
  * @returns the exact disposer that unsubscribes.
  */
 onChanged(listener: ProjectionChangeListener): () => void
@@ -256,7 +272,8 @@ onChanged(listener: ProjectionChangeListener): () => void
  * driven and after every {@link onChanged} call for that event. If a unit or
  * an {@link onChanged} listener throws during that drive, the listener still
  * receives the changes made before the throw.
- * @param listener - called once per committed event that changed at least one client-visible unit's raw view by `Object.is`.
+ * @param listener - called once per driven event that changed at least one client-visible unit's raw view by
+ *   `Object.is`, or compared one for the first time; `seq` is that event's seq, the watermark the values reflect through.
  * @returns the exact disposer that unsubscribes.
  */
 onEventChanged(listener: ProjectionEventChangeListener): () => void

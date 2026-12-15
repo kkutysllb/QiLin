@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { stripTypeScriptTypes } from 'node:module'
 import { isAbsolute } from 'node:path'
 import { Context } from '@qilin-agent/kylin'
-import type { CodingRunRequest, CodingRunSpec, CodingRunResult, CodingRunSandbox, CodingRunFailure, CodingBindingNamespace, CodingJsonValue } from '@qilin-agent/coding-runtime'
+import type { CodingProgramFormat, CodingRunRequest, CodingRunSpec, CodingRunResult, CodingRunSandbox, CodingRunFailure, CodingBindingNamespace, CodingJsonValue } from '@qilin-agent/coding-runtime'
 import { clampTimeout } from '@qilin-agent/timeout'
 import { SandboxUnavailableError, classifyRunnerFailure, isRunnerSpawnFailure } from '@qilin-agent/sandbox'
 import type { ConfinedArgv, SandboxExecutionPolicy } from '@qilin-agent/sandbox'
@@ -32,6 +32,7 @@ interface Evaluation {
   spec: CodingRunSpec
   bindings: Map<string, CodingBindingNamespace>
   reply: typeof replyToBinding
+  controller: AbortController
   pending: number
   pendingBytes: number
   admit(text: string): void
@@ -61,6 +62,7 @@ class Kernel {
   constructor(
     private readonly ctx: Context, private readonly config: ResolvedConfig,
     readonly policy: SandboxExecutionPolicy, processes: PolicyProcesses,
+    private readonly format: CodingProgramFormat,
   ) {
     this.unregister = processes.register(policy, () => this.dispose())
   }
@@ -105,10 +107,14 @@ class Kernel {
     const onAbort = (): void => { evaluation.finish({ kind: 'abort', message: 'execution canceled; retained variables were cleared' }, undefined, true) }
     const evaluation: Evaluation = {
       id: ++this.sequence,
-      data: { code, maxOutputBytes: this.config.maxOutputBytes, namespaces: [...bindings.values()].map(binding => ({
-        global: binding.global, names: Object.keys(binding.functions), ...binding.errorClass ? { errorClass: binding.errorClass } : {},
-      })) },
-      spec, bindings, reply: AsyncLocalStorage.bind(replyToBinding), pending: 0, pendingBytes: 0,
+      data: {
+        code, maxOutputBytes: this.config.maxOutputBytes, programFormat: this.format,
+        ...this.config.disableNodeApi ? { disableNodeApi: true } : {},
+        namespaces: [...bindings.values()].map(binding => ({
+          global: binding.global, names: Object.keys(binding.functions), ...binding.errorClass ? { errorClass: binding.errorClass } : {},
+        })),
+      },
+      spec, bindings, reply: AsyncLocalStorage.bind(replyToBinding), controller: new AbortController(), pending: 0, pendingBytes: 0,
       admit: (text) => {
         if (!output.admit(text, logs)) {
           logs.push(text)
@@ -117,6 +123,7 @@ class Kernel {
       },
       finish: (error, value, discard = false) => {
         if (this.active !== evaluation) return
+        evaluation.controller.abort(new Error(error?.message ?? 'evaluation settled'))
         clearTimeout(timer)
         spec.signal?.removeEventListener('abort', onAbort)
         this.active = undefined
@@ -266,7 +273,7 @@ class Kernel {
         const fn = functions && Object.hasOwn(functions, payload.name) ? functions[payload.name] : undefined
         const id = payload.id
         void (async () => {
-          const reply = await evaluation.reply(id, fn, args).finally(() => {
+          const reply = await evaluation.reply(id, fn, args, evaluation.controller.signal).finally(() => {
             evaluation.pending -= 1
             evaluation.pendingBytes -= bytes
           })
@@ -281,16 +288,16 @@ class Kernel {
 
 /** Sandboxed, best-effort retained state; restart, disposal, and interrupted execution clear it. */
 export class InMemoryExecution {
-  /**
-   * Model-facing rules for retained variables, authority, output, and recovery.
-   * @returns Usage guidance appended to the run_code schema.
-   */
-  get executionInstructions(): string {
-    return 'The program contains TypeScript REPL statements; only erasable syntax is accepted, with no enum or namespaces. Type annotations are advisory. Top-level declarations and await are supported; top-level return is not supported. Emit output with console.log(...) or a final lossless JSON expression. Only printed values and that final expression become program output. Variables, functions, and imported modules remain in memory for this Agent across calls. Use await import(...) for modules. Direct filesystem access follows this execution\'s sandbox policy; process.env starts empty. Changing the session sandbox mode clears retained variables. An approved sandbox escalation runs in a separate temporary environment: it cannot access retained variables, and its declarations are discarded afterward. Restart, Agent disposal, cancellation, timeout, output overflow, or process failure clears the environment. If a variable is undefined, recreate it and reacquire its resources. State is not restored from the conversation, and failed evaluations can leave earlier mutations in memory. Redeclaring an existing let, const, or class name fails; assign to a mutable binding or use a new name. Await all tool calls; background callbacks cannot call tools after their evaluation ends. Await child-process completion before ending an evaluation; raw subprocess output belongs to whichever evaluation is active when it arrives.'
-  }
   private readonly owners = new WeakMap<object, Kernel>()
   private readonly kernels = new Set<Kernel>()
+  private readonly format: CodingProgramFormat
   private disposed = false
+
+  /** Whether this execution mode retains state between calls for one state owner. */
+  get retainsState(): boolean {
+    return this.config.executionMode === 'persistent-in-memory'
+      || (this.config.executionMode === 'vm-script' && this.config.scriptPersistence)
+  }
 
   /**
    * Own retained execution resources under the existing Node provider.
@@ -300,6 +307,7 @@ export class InMemoryExecution {
    */
   constructor(private readonly ctx: Context, private readonly config: ResolvedConfig, private readonly processes: PolicyProcesses) {
     if (this.config.launch.kind === 'embedded') throw new Error('Persistent coding requires a node-script launch')
+    this.format = config.executionMode === 'vm-script' ? 'script' : config.replScoped ? 'scoped-repl' : 'repl'
     ctx.effect(() => async () => {
       this.disposed = true
       const results = await Promise.allSettled([...this.kernels].map(kernel => kernel.dispose()))
@@ -330,20 +338,27 @@ export class InMemoryExecution {
   async run(spec: CodingRunSpec): Promise<CodingRunResult> {
     if (this.disposed) throw new Error('persistent coding: run after disposal')
     if (spec.sandboxPolicy === undefined || !isAbsolute(spec.cwd) || (spec.timeoutMs !== null && (!Number.isFinite(spec.timeoutMs) || spec.timeoutMs <= 0 || spec.timeoutMs > this.config.maxTimeoutMs))) throw new Error('persistent coding: run requires resolved inputs with a sandbox policy')
-    const bindings = validateBindings(spec)
-    let kernel = spec.stateOwner === undefined ? undefined : this.owners.get(spec.stateOwner)
+    const bindings = validateBindings(spec, this.format)
+    const owner = this.retainsState ? spec.stateOwner : undefined
+    let kernel = owner === undefined ? undefined : this.owners.get(owner)
     kernel?.assertIdle()
     if (kernel && !kernel.closed && (kernel.policy.mode !== spec.sandboxPolicy.mode
       || kernel.policy.workspaceRoot !== spec.sandboxPolicy.workspaceRoot
       || kernel.policy.sessionId !== spec.sandboxPolicy.sessionId)) {
-      throw new Error('persistent coding: release the retained environment before changing its sandbox policy')
+      // A changed policy, including a switched Workspace, retires the old environment before the next run.
+      const retired = kernel
+      this.kernels.delete(retired)
+      // A cached kernel exists only for a defined owner.
+      this.owners.delete(owner as object)
+      await retired.dispose()
+      kernel = undefined
     }
     let code: string
     try { code = stripTypeScriptTypes(spec.program) } catch (error: unknown) {
       const output = persistentOutput(this.config.maxOutputBytes)
       const outcome = output.failure([], { kind: 'exception', message: messageOf(error) })
-      if (outcome.error?.kind === 'output-limit' && spec.stateOwner !== undefined) {
-        try { await this.release(spec.stateOwner) } catch (failure: unknown) {
+      if (outcome.error?.kind === 'output-limit' && owner !== undefined) {
+        try { await this.release(owner) } catch (failure: unknown) {
           return output.failure([], { kind: 'worker-exit', message: `managed process cleanup failed: ${messageOf(failure)}` })
         }
       }
@@ -351,12 +366,22 @@ export class InMemoryExecution {
     }
     if (!kernel || kernel.closed) {
       if (kernel) this.kernels.delete(kernel)
-      kernel = new Kernel(this.ctx, this.config, { ...spec.sandboxPolicy }, this.processes)
+      kernel = new Kernel(this.ctx, this.config, { ...spec.sandboxPolicy }, this.processes, this.format)
       this.kernels.add(kernel)
-      if (spec.stateOwner !== undefined) this.owners.set(spec.stateOwner, kernel)
+      if (owner !== undefined) this.owners.set(owner, kernel)
     }
-    try { return await kernel.run(spec, bindings, code) } finally {
-      if (spec.stateOwner === undefined) this.kernels.delete(kernel)
+    let effectiveSpec = spec
+    if (owner === undefined) {
+      const copy = { ...spec }
+      Reflect.deleteProperty(copy, 'stateOwner')
+      effectiveSpec = copy
+    }
+    try { return await kernel.run(effectiveSpec, bindings, code) } finally {
+      if (owner === undefined) {
+        this.kernels.delete(kernel)
+        /* v8 ignore next 2 -- a temporary kernel cleanup failure warns and keeps the completed evaluation result. */
+        await kernel.dispose().catch((error: unknown) => { this.ctx.logger.warn(messageOf(error)) })
+      }
     }
   }
 

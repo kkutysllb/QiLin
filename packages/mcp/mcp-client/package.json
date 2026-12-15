@@ -30,8 +30,14 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/attachment": "workspace:*",
+    "@qilin-agent/authorization": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/credentials": "workspace:*",
+    "@qilin-agent/host-webserver": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
+    "@qilin-agent/output-retention": "workspace:*",
     "@qilin-agent/scope": "workspace:*",
     "@qilin-agent/subprocess": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
@@ -43,12 +49,19 @@
   "dependencies": {
     "@qilin-agent/schemastery": "workspace:~",
     "@modelcontextprotocol/client": "2.2.0",
+    "@modelcontextprotocol/core": "2.2.0",
     "@qilin-agent/util-values": "workspace:*"
   },
   "devDependencies": {
+    "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/attachment-local": "workspace:*",
+    "@qilin-agent/authorization": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/credentials": "workspace:*",
+    "@qilin-agent/host-webserver": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
+    "@qilin-agent/output-retention": "workspace:*",
     "@qilin-agent/scope": "workspace:*",
     "@qilin-agent/subprocess": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
@@ -68,6 +81,12 @@
       "optional": true
     },
     "@qilin-agent/system-prompt": {
+      "optional": true
+    },
+    "@qilin-agent/authorization": {
+      "optional": true
+    },
+    "@qilin-agent/host-webserver": {
       "optional": true
     }
   }

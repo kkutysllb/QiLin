@@ -58,6 +58,9 @@
     },
     {
       "path": "../ui-sidebar"
+    },
+    {
+      "path": "../../subagent/subagent"
     }
   ]
 }

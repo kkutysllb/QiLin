@@ -47,6 +47,8 @@ async function loadComposition(
   const fresh = options.reuseRoot === undefined
   root = options.reuseRoot ?? await mkdtemp(join(tmpdir(), 'dsh-llm-composition-'))
   vi.stubEnv('DSH_HOME', root)
+  // The loopback mock is not under deepseek.com; allow it for the upload tests.
+  vi.stubEnv('QILIN_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS', new URL(options.baseURL).hostname)
   const settingsPath = join(root, 'profile', 'cordis.patch.yml')
   const credentialsPath = join(root, '.credentials.yaml')
   if (options.withDynamic && fresh) {

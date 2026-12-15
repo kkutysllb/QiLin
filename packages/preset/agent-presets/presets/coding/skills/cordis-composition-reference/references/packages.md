@@ -76,7 +76,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
 | `@qilin-agent/client-ui-context-menu` | no | Typed, plugin-extensible context menus with captured targets and shared Web presentation |
 | `@qilin-agent/client-ui-conversation` | no | Target-neutral Conversation assembly, shell, composer, queue, and view navigation |
-| `@qilin-agent/client-ui-deepseek-model-label-1017` | no | Temporary 1017 release badge for official DeepSeek Flash model labels |
 | `@qilin-agent/client-ui-deliverables` | no | Changed-files card with per-file comparison tabs, delivery cards, and clickable final-response file references for Web |
 | `@qilin-agent/client-ui-directory-picker-browse` | no | In-app directory browsing surface: the workspace directory-flow owner rendering the host's listing and creation primitives |
 | `@qilin-agent/client-ui-directory-picker-native` | no | Native directory-picker surface: the renderless workspace directory-flow occupant driving the local Desktop or Host OS chooser |
@@ -97,6 +96,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-renderer` | no | Browser UI renderer: React slot bindings, ctx.uiRenderer, and the assembled application root |
 | `@qilin-agent/client-ui-schedule` | no | Host task management page and Session reminder catalog |
 | `@qilin-agent/client-ui-session` | no | Session Controller adapter for React and session-scoped slots |
+| `@qilin-agent/client-ui-session-status` | no | Client Session status table over Host reading records: running state, the effective pending interaction, and read or unread reminders shared by clients of one Host |
 | `@qilin-agent/client-ui-settings` | no | Settings domain base plugin: the settings-namespace scope service and the canonical settings slot-type contract |
 | `@qilin-agent/client-ui-settings-general` | no | Settings shell plugin: the General section, shell trigger/header chrome content, and settings dictionaries |
 | `@qilin-agent/client-ui-settings-mcp` | no | MCP servers page in Web Settings: patch-layer CRUD over the mcpServers Remote |
@@ -188,6 +188,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@qilin-agent/office-to-pdf` | yes | Shared Office-to-PDF conversion with bounded queues and caching |
+| `@qilin-agent/tool-document` | yes | Model-facing document_render, document_convert, and document_recalculate tools over the shared Office service |
 | `@qilin-agent/tool-office-read` | yes | Model-facing office_read tool over the read-only Office document reader |
 
 ## experimental
@@ -208,6 +209,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-computer-use-cua-driver-mcp` | yes | Experimental computer use through an installed Cua Driver MCP executable |
 | `@qilin-agent/experimental-computer-use-cua-driver-native` | no | Experimental computer-use provider embedding the Cua Driver native npm SDK |
 | `@qilin-agent/experimental-cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
+| `@qilin-agent/experimental-deepseek-chat-import` | yes | Import DeepSeek chat exports as stored Sessions in a chosen Workspace |
 | `@qilin-agent/experimental-forge` | yes | Provider-neutral change request registry with shared status polling |
 | `@qilin-agent/experimental-forge-github` | yes | GitHub provider for the experimental forge registry, read through the GitHub CLI on the host |
 | `@qilin-agent/experimental-forge-session` | yes | Binds change requests to the Session that created, pushed, or tracked them |
@@ -224,7 +226,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-translator` | yes | Machine translation with reusable Session results |
 | `@qilin-agent/experimental-webhook` | no | Fire-and-forget webhook rule runtime that creates Workspace-backed QiLin Sessions |
 | `@qilin-agent/experimental-webhook-github` | yes | Signed GitHub HTTP webhook adapter for the QiLin webhook runtime |
-| `@qilin-agent/experimental-worktree` | yes | Git worktree creation that enters the new checkout through the Session working directory |
+| `@qilin-agent/experimental-worktree` | yes | Creates a named Git worktree, records it in the Session log, and reclaims it when the Session is archived |
 
 ## extensions
 
@@ -421,6 +423,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/skill` | yes | Agent skill provider registry for the QiLin |
 | `@qilin-agent/skill-filesystem` | yes | Local filesystem skill provider for the QiLin |
 | `@qilin-agent/skill-office` | yes | Bundled Word, PowerPoint, and Excel workflows and structural checks |
+| `@qilin-agent/skill-research` | yes | Bundled scientific research workflows: literature review, evidence-driven writing, experiments, statistics, figures, review, citation audit, and grant writing |
 | `@qilin-agent/tool-skill` | yes | Model-facing skill loading tool for the QiLin |
 | `@qilin-agent/tool-workspace-dependencies` | yes | The load_workspace_dependencies tool: absolute paths into a bundled Python, Node.js, and pnpm payload |
 

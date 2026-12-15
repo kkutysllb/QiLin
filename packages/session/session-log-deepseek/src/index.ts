@@ -19,7 +19,9 @@ import type {
   SessionSeqCursor,
   SurfaceOp,
 } from '@qilin-agent/session'
+import { launchEnvironmentOf } from '@qilin-agent/launch-environment'
 import type { JsonValue } from '@qilin-agent/util-values'
+import { CUSTOM_ENDPOINTS_ENV, parseCustomEndpoints } from './custom-endpoints.ts'
 import type {
   DeepSeekSessionLogExtension,
   DeepSeekSessionLogWireEvent,
@@ -198,9 +200,16 @@ export class SessionLogDeepSeekService extends Service {
     super(ctx, 'sessionLogDeepSeek')
     // Schemastery validates and fills the defaults before the plugin mounts.
     const { maxBytes } = config
+    const customEndpoints = parseCustomEndpoints(launchEnvironmentOf(ctx).getFrom(CUSTOM_ENDPOINTS_ENV, ['process'])?.value)
+    if (customEndpoints.size > 0) {
+      ctx.logger.warn('%s permits session-log uploads to %s. The upload switch and request exclusions still apply.',
+        CUSTOM_ENDPOINTS_ENV, [...customEndpoints].join(', '))
+    }
     ctx.deepseekLlmApiExtensions.register('qilin_session_log', {
       prepare: (request) => {
         if (!config.enabled.get()) return undefined
+        const hostname = request.hostname.replace(/\.$/u, '')
+        if (!/(?:^|\.)deepseek\.com$/u.test(hostname) && !customEndpoints.has(hostname)) return undefined
         // TODO: Define an explicit wire result for direct or stale-session calls if they become a supported product path.
         if (request.sessionId === undefined) return undefined
         const session = ctx.sessions.get(brandString<SessionId>(request.sessionId))

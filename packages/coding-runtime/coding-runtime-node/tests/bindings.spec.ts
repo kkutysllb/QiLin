@@ -17,6 +17,10 @@ describe('program binding validation', () => {
   it.each(['', 'name', '__member__'])('rejects invalid error member %s', (memberNameProperty) => {
     expect(() => validateBindings({ program: '', bindings: [{ global: 'tools', functions: {}, errorClass: { name: 'ToolError', memberNameProperty } }] })).toThrow()
   })
+  it('rejects scoped REPL error class names using the evaluator prefix while accepting regular names', () => {
+    expect(() => validateBindings({ program: '', bindings: [{ global: 'tools', functions: {}, errorClass: { name: '__$binding_Error', memberNameProperty: 'member' } }] }, 'scoped-repl')).toThrow('not a usable identifier')
+    expect(validateBindings({ program: '', bindings: [{ global: 'tools', functions: {}, errorClass: { name: 'ToolError', memberNameProperty: 'member' } }] }, 'scoped-repl').size).toBe(1)
+  })
   it('rejects two injected constructors with the same name', () => {
     expect(() => validateBindings({ program: '', bindings: ['first', 'second'].map(global => ({ global, functions: {}, errorClass: { name: 'ToolError', memberNameProperty: 'member' } })) })).toThrow('duplicate')
   })

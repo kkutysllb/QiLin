@@ -173,6 +173,17 @@
     },
     {
       "doc": "docs/subsystems/coding-runtime.md",
+      "symbol": "CodingInspectableValue",
+      "source": "packages/coding-runtime/coding-runtime/src/inspectable-value.ts",
+      "projection": "public-api"
+    },
+    {
+      "doc": "docs/subsystems/coding-runtime.md",
+      "symbol": "CodingProgramFormat",
+      "source": "packages/coding-runtime/coding-runtime/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/coding-runtime.md",
       "symbol": "CodingRunFailure",
       "source": "packages/coding-runtime/coding-runtime/src/types.ts"
     },
@@ -2091,16 +2102,6 @@
       "doc": "docs/subsystems/subagent.md",
       "symbol": "AgentMessageSource",
       "source": "packages/subagent/subagent/src/continuation-messages.ts"
-    },
-    {
-      "doc": "docs/subsystems/subagent.md",
-      "symbol": "ContinuableCreateRequest",
-      "source": "packages/subagent/subagent/src/types.ts"
-    },
-    {
-      "doc": "docs/subsystems/subagent.md",
-      "symbol": "ContinuableCreateSpec",
-      "source": "packages/subagent/subagent/src/types.ts"
     },
     {
       "doc": "docs/subsystems/subagent.md",

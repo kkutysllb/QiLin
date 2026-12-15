@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-在宿主计算机上将 Office 文档转换为 PDF。声明了原生 LibreOffice 引擎的目标使用原生引擎，其余目标使用 Node WASM。提供方支持 DOC、DOCX、XLS、XLSX、PPT 和 PPTX。OOXML 转换返回缺失字体名称；二进制 Office 转换返回空列表。
+在宿主计算机上转换、重算并渲染 Office 文档。声明了原生 LibreOffice 引擎的目标使用原生引擎，其余目标使用 Node WASM。提供方可将 DOC、DOCX、XLS、XLSX、PPT 和 PPTX 转为 PDF，可在 Office 与 OpenDocument 格式之间转换，可重算工作簿，并把文档或 PDF 渲染为 PNG 图像。OOXML 操作返回缺失字体名称；二进制 Office 格式返回空列表。
 
 ## 目录
 
@@ -29,6 +29,8 @@ kind: "package-reference"
 
 调用方通过 `ctx.officeToPdf.convert()` 提交已授权源的标识、版本、可选字节数、延迟的有界读取、Office 扩展名和调度优先级。源版本变化会拒绝转换。结果包含调用方拥有的 PDF 字节、缺失字体、缓存键和转换 generation；配置替换后 generation 随之改变。取消以原因为拒绝值，转换失败使用 `OfficeToPdfError`。
 
+`convertTo()`、`recalculate()` 和 `renderImages()` 供面向模型的 Office 工具调用。每个方法接受一个已授权源、操作相关的选择项，以及调用方施加的图像或文件限额；提供方按与 PDF 转换相同的并发和源字节预算准入工作，在该预留容量内读取源文件，并在私有临时目录中运行引擎。`convertTo()` 和 `recalculate()` 将结果写入提供方的私有输出存储并返回其绝对路径；`renderImages()` 返回 PNG 字节、页数、光栅分辨率和光栅引擎。输出存储把每个文件放在按所有者隔离的私有目录中，所有者结束或保留期到期时释放文件，并清理早期进程遗留的过期文件。
+
 此 provider 依赖独立发布的 [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-harness/libreoffice-kit/tree/main/packages/entry) npm API，kit 版本为 `0.1.0`。应用打包选择 kit 的 `optionalDependencies` 中声明的匹配原生包；目标没有声明原生包时选择 WASM。已声明的原生引擎缺失时拒绝打包，不会选择 WASM。[平台引擎决策](../../../.agents/notes/implemented/architecture/2026-09-15-platform-office-engines.zh.md)定义安装与打包策略；[发布归属决策](../../../.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.zh.md)定义独立 kit 与 Harness 各自的职责。
 
 浏览器通过 `officeToPdf.render` Remote 方法请求 PDF，参数为 Session 标识、Office 路径和优先级。此入口使用 `workspaceFiles` 完成授权和源版本检查，再通过 `fs.readBytes` 在转换预留容量内读取原始字节。进程内 `convert()` 不要求这些服务。响应保留源文件路径与版本，携带 base64 PDF、缺失字体和转换 generation。`officeToPdf.generation` Remote 方法返回当前提供方 generation；`api/remotes` 负责挂载生成的 Client 描述符。
@@ -41,6 +43,9 @@ kind: "package-reference"
 | `maxOutputBytes` | `104857600` | 最大完整 PDF 字节数。 |
 | `maxImageResolution` | `192` | 最大光栅图像 DPI；覆盖 kit 的默认值 `144`。 |
 | `fontFallbacks` | kit 默认值 | 有序字体族优先组；每组至少包含两个含非空白字符的名称。 |
+| `outputDirectory` | `$QILIN_HOME/office/outputs` | 保存转换与重算文件的绝对目录。 |
+| `outputRetentionMs` | `86400000` | 转换与重算文件的保留时长（毫秒）。 |
+| `maxOutputStoreBytes` | `536870912` | 保留的转换与重算文件总字节上限；最旧的先移除。 |
 
 [配置目录](../../../docs/config-catalog.zh.md#qilin-agentoffice-to-pdf)定义全部字体、归档和图像设置。`fontDirectories` 接受绝对目录；省略时使用 kit 的平台默认值。显式 `fontFallbacks` 替换 kit 的默认分组。已安装的请求字体仍优先使用，缺失字形仍可由其他系统字体提供。原生引擎可能在应用这些优先规则前选中已安装的度量兼容字体。
 
@@ -81,7 +86,7 @@ Remote 文件读取在查询转换缓存前重新检查内容读取授权和源�
 <a id="model-experience"></a>
 ## 模型体验
 
-无，因为此包仅转换字节，不提供面向模型的工具、消息或 Session 事件。
+无，因为此包只运行引擎操作，不提供面向模型的工具、消息或 Session 事件。模型通过 [`tool-document`](../tool-document/README.zh.md) 使用它。
 
 #### KV Cache effect
 
@@ -93,6 +98,8 @@ Remote 文件读取在查询转换缓存前重新检查内容读取授权和源�
 
 - 转换保真度和已安装的原生/WASM 资产由 `@deepseek-ai/libreoffice-kit` 负责；此提供方不查找系统 LibreOffice，也不在运行时下载引擎。
 - `timeoutMs` 仅在 kit 开始转换时计时，不限制队列等待时间。
+- **单一光栅路径** — 提供方通过内置引擎渲染（PDF 源使用 PDFium）；它没有 Poppler 后端，也不提供渲染器选择。
+- **输出文件位于工作区之外** — 转换结果可从工具返回的宿主路径读取，但模型必须自行复制到工作区。
 
 <a id="dev-note"></a>
 ### 开发备注

@@ -300,9 +300,6 @@
 
     - id: tool-fs
       name: '@qilin-agent/tool-fs'
-      config:
-        # Set true to add the apply_patch tool beside edit.
-        applyPatch: false
 
     - id: tool-fs-search
       name: '@qilin-agent/tool-fs-search'

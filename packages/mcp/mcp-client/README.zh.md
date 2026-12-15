@@ -65,10 +65,23 @@ kind: "package-reference"
 | `reconnect.initialDelayMs` | `500` | 首次重连延迟；每次连续失败尝试翻倍 |
 | `reconnect.maxDelayMs` | `30,000` | 退避上限；同时是重置尝试预算所需的正常运行时长 |
 | `reconnect.maxAttempts` | `10` | 每次中断内连续失败尝试次数上限，超出后放弃 |
+| `toolLoading` | `eager` | `eager` 注册全部工具；`on-demand` 将工具列入提示词，经加载工具按需装载 |
+| `catalogDescriptionMaxLength` | `160` | 按需模式：目录中每条摘要的最大字符数 |
+| `oauth.credentialKey` | — | streamable-http：该服务器授权凭据的 `mcp-client/<id>` 凭据记录地址；需要已挂载的凭据提供方 |
+| `oauth.clientId` / `oauth.scope` | — | 预注册的 OAuth 客户端与请求的 scope；缺省时启用动态注册并采用服务器质询的 scope |
+| `oauth.requestTimeoutMs` | `10,000` | 每次授权服务器请求的截止时间 |
+| `oauth.authorizationTimeoutMs` | `600,000` | 浏览器回调与令牌交换的整体截止时间 |
+| `closeTimeoutMs` | `5,000` | streamable-http：授权清理与结算的截止时间 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agentmcp-client)是每个受支持字段的穷尽式真源。
 
 启动后，服务器的工具会以 `mcp__<serverName>__<tool>` 形式出现——试着用一条提示词调用其中一个。如果初始连接失败，harness 仍会启动，但该服务器的工具不会出现，并会记录一条错误。设置 `failOnStartupError: true` 会拒绝插件激活；[app-boot 的启动策略](../../boot/app-boot/README.zh.md)仍允许可选 MCP 配置项失败，而不中止 harness。
+
+### OAuth 授权
+
+要求 OAuth 的 streamable-http 服务器通过凭据存储完成认证。将 `oauth.credentialKey` 设为 `mcp-client/<id>` 地址；该地址上已保存的授权凭据会为每条连接完成认证，临近过期的令牌会在后台刷新——下一个请求直接使用轮换后的令牌，无需重启。新的授权凭据一旦提交，连接立即以新凭据重启；凭据缺失、过期或被拒时重连停止，直到新凭据提交为止。
+
+授权凭据以不透明凭据记录保存，取值不会出现在配置或日志中；OAuth 请求被限制在 HTTPS 端点（回环 HTTP 除外）并拒绝重定向。本包导出驱动浏览器授权流程并提交凭据的授权 owner（`McpOAuthAuthorization`）；需要「登录」按钮的组合加载 `@qilin-agent/authorization` 与 `@qilin-agent/host-webserver`，并把 owner 的 `start` 接到自己的界面入口。
 
 ### 工具命名与共存
 
@@ -91,6 +104,16 @@ kind: "package-reference"
 服务器的工具会在 harness 开始首个轮次之前出现。服务器更改工具列表时，模型的工具集会自动更新；更新失败时，上一组工具继续可用。
 
 服务器连接断开时——例如本地服务器进程崩溃——插件会以从 500 ms 起逐次翻倍、上限 30 s 的延迟自动重连，并刷新工具集；重连进度在日志中可见。中断期间最后已知的工具仍会列出，但对它们的调用会失败，直到服务器恢复。连续失败十次后，该服务器的工具会被移除，重连停止，直到你重载配置或重启 harness；服务器持续连接一段时间后，该计数会重置。设置 `reconnect.enabled: false` 可禁用自动重连——此时工具在断开后仍会列出，但调用失败，直到你重载。编辑配置项会在原地重载服务器连接，未变的名称保持不变。
+
+当 Streamable HTTP 服务器遗忘自己的会话时，插件会把过期连接保持打开一个重连延迟，而不是立即拆除。被服务器以过期会话为由拒绝的调用会报告「未运行」，并在替换连接上再次发送，模型不必重复一次已知失败的调用；延迟期间服务器仍接受的调用照常返回结果，仍在等待答复的调用以连接关闭失败。
+
+### 按需工具加载
+
+设置 `toolLoading: on-demand` 可把一个大型服务器的工具移出模型的工具列表。系统提示词改为在 `On-demand tools from MCP server <serverName>` 下列出服务器的工具，每条附一行摘要（上限为 `catalogDescriptionMaxLength`），并附带名为 `mcp__<serverName>__load_tools` 的加载工具。模型调用加载工具并给出所需名称后，这些工具只为该 agent 注册并在其生命周期内保持可用；agent 结束时随其移除，世代变更删掉的工具也会移除。此后工具调用只携带加载器与已加载工具，完整列表仍随时可通过一次加载调用取得。
+
+### 失败代码
+
+工具与资源失败携带稳定代码：`MCP_TOOL_ERROR`（服务器以错误结果应答）、`MCP_INVALID_RESULT`（结果违反 MCP schema 或工具声明的输出 schema）、`MCP_CONNECTION_CLOSED`（请求进行中连接关闭）、`MCP_TIMEOUT`、`MCP_SERVER_UNAVAILABLE`（服务器未连接，或因遗忘会话拒绝请求且重放未成功），其他协议失败为 `MCP_REQUEST_FAILED`。授权缺口以 `MCP_AUTHORIZATION_REQUIRED` 呈现（附原因：`missing`、`expired`、`rejected`、`scope` 或 `binding`），本地 OAuth 失败为 `MCP_OAUTH_FAILED`。
 
 -----
 
@@ -119,6 +142,11 @@ kind: "package-reference"
 | [`src/server-context.ts`](src/server-context.ts) | 资源提供方注册与字面服务器指令 |
 | [`src/tools.ts`](src/tools.ts) | 工具桥接：发现、命名、注册交换、执行、图片投影 |
 | [`src/transport.ts`](src/transport.ts) | 传输工厂：带清洗环境的 stdio spawn、Streamable HTTP |
+| [`src/diagnostic.ts`](src/diagnostic.ts) | 失败分类：本地与请求失败的稳定错误代码 |
+| [`src/oauth.ts`](src/oauth.ts) | 显式浏览器授权 owner：回调、流程与清理归属同一次尝试 |
+| [`src/oauth-credentials.ts`](src/oauth-credentials.ts) | 持久化授权凭据记录与由凭据存储串行化的被动刷新 |
+| [`src/oauth-options.ts`](src/oauth-options.ts) | OAuth 配置校验与授权预算 |
+| [`src/tool-loading.ts`](src/tool-loading.ts) | 按 agent 的按需加载工具、提示词目录与已加载工具作用域 |
 
 导出的 `createMcpToolDefinition(ctx, options)` 将上游工具 schema 和原始结果回调适配到相同的规范值、错误和持久化图像投影。每次回调都收到原样的 `ToolExecution`，包括其 Agent 和取消信号；SDK 的规范类型校验会在投影前检查返回结果。调用方负责注册、取消截止时间和提供方卸载。原生 Cua Driver 提供方使用此适配函数，无需打开 MCP 传输。
 
@@ -130,7 +158,11 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器�
 
 ### 工具执行内部细节
 
-工具调用向 SDK 提供原始名称、完整工具定义、JSON 参数、取消信号及配置的超时。SDK 负责协议校验、已声明输出 schema 的校验和现代协议请求 header。成功结果规范值为 `{ content: JsonValue[], structuredContent? }`，为编程调用方及 coding 模式保留有效的 MCP JSON 块。MCP `isError` 结果会在图片持久化前抛出。桥接器在保存前校验整批图片；拒绝时将每张图片投影为诊断文本。对于未声明 `resources` 的服务器，资源与模板列表直接返回空页而不调用 SDK，因为 SDK 的回退会在 stdout 写诊断，而 ACP 配置在 stdout 上承载 JSON-RPC。
+工具调用向 SDK 提供原始名称、完整工具定义、JSON 参数、取消信号及配置的超时。桥接器在发现时校验声明的输出 schema：不在支持子集内的 schema 会标记该工具，使其每次调用都以 `MCP_INVALID_RESULT` 失败；成功结果违反 schema 时同样失败。失败经由 `mcpRequestError` 分类，调用方按 `code` 路由而不必解析消息文本。被服务器以过期会话为由拒绝的调用携带 `McpSessionRefused` 句柄，其 `replacement` promise 以替换世代的尝试函数表解决；`sendAgain` 在其上重放一次调用。成功结果规范值为 `{ content: JsonValue[], structuredContent? }`，为编程调用方及 coding 模式保留有效的 MCP JSON 块。MCP `isError` 结果会在图片持久化前抛出。桥接器在保存前校验整批图片；拒绝时将每张图片投影为诊断文本。对于未声明 `resources` 的服务器，资源与模板列表直接返回空页而不调用 SDK，因为 SDK 的回退会在 stdout 写诊断，而 ACP 配置在 stdout 上承载 JSON-RPC。
+
+### OAuth 凭据与被动刷新
+
+授权凭据记录绑定端点、issuer、客户端注册及配置的客户端 ID 与 scope；不再匹配的记录以 `binding` 失败，不会发出请求。被动刷新在凭据存储的 `modifyRecord` 写锁内运行：过期的访问令牌触发一次 `refreshAuthorization` 调用，并发轮换通过比较访问令牌检出并保留已轮换的记录，响应令牌连同新的过期时间写回记录。Streamable HTTP 传输收到一个在每次请求前读取当前凭据的令牌提供方和一个刷新一次并重试的 `onUnauthorized` 钩子；每次 OAuth 请求都拒绝重定向与非 HTTPS 端点。显式授权 owner 在凭据键的 hash 之下注册一条浏览器回调路由，以常量时间校验 `state`、校验 issuer 回显，并把交换得到的凭据经凭据存储提交，由授权 seam 确认。
 
 ### 环境清洗（stdio）
 
@@ -198,6 +230,20 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器�
 
 未变化的指令保留相同提示词文本。更新或移除指令会改变下一次组装的系统消息及其可复用前缀。
 
+### 按需工具目录
+
+#### 模型看到什么
+
+设置 `toolLoading: on-demand` 后，服务器的工具以目录段落出现——按原始名称排序、每条一行封顶摘要——外加一个接受待加载名称的加载工具。加载只为该 agent 注册所选工具；模型随后像调用原生工具一样调用它们，agent 或世代释放时随之移除。
+
+#### Token 影响
+
+目录取代工具 schema：每条目录目只花一行摘要，而非完整的描述与输入 schema；加载器额外增加一条工具定义。已加载工具在加载时加入完整 schema，并在该 agent 生命周期内保持。
+
+#### KV Cache 影响
+
+服务器工具列表不变时目录文本保持稳定；世代变更会重写目录，已加载定义跟随 agent 的历史。加载一个工具只影响该 agent 的后续请求。
+
 ## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
@@ -211,6 +257,8 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器�
 - **图片是唯一的持久丰富结果桥接**——PNG、JPEG、WebP 与 GIF 在确切能力得到证明后进入 Native 上下文。音频与嵌入资源载荷仍只存在于执行局部并带明确诊断，资源链接只以文本保留名称与 URI。
 - **无效的协议结果或输出 schema 由 SDK 拒绝**——桥接器不接受旧式 `toolResult` 替代结果，也不绕过已声明的 schema 校验。
 - **要求基于任务的 MCP 工具在调用时被拒绝**——要求使用基于任务的执行（task-based execution）扩展的工具会抛出异常而非被桥接；该扩展未实现。
+- **OAuth 没有内置登录入口**——授权 owner 供提供入口的组合使用；没有这样的入口时，要求 OAuth 的服务器保持在等待状态，直到凭据经凭据存储提交。
+- **按需加载以 agent 为界，不以会话为界**——新 agent 只带加载器启动，需要重新加载；已加载集合不在 agent 之间共享。
 
 <a id="dev-note"></a>
 ### 开发备注

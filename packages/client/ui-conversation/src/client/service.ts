@@ -158,6 +158,10 @@ export class ConversationController extends Service implements IConversation {
   /** Live upload state per file-kind draft; images never appear here. */
   readonly fileUploads: SnapshotStore<Record<string, DraftFileUpload>> = createSnapshotStore<Record<string, DraftFileUpload>>({})
   private readonly draftAttachments = new Map<DraftAttachmentId, ComposerAttachment>()
+  /** Draft attachment ids per owning Session; they outlive that Session's composer so a return re-adopts them. */
+  private readonly sessionDraftIds = new Map<SessionId, Set<DraftAttachmentId>>()
+  /** Reverse ownership lookup for release and Workspace rebinding. */
+  private readonly draftAttachmentSession = new Map<DraftAttachmentId, SessionId>()
   private readonly fileUploadOperations = new Map<DraftAttachmentId, {
     readonly controller: AbortController
     readonly done: Promise<void>
@@ -196,6 +200,8 @@ export class ConversationController extends Service implements IConversation {
         if (attachment.kind === 'image') revokePreview(attachment.previewUrl)
       }
       this.draftAttachments.clear()
+      this.sessionDraftIds.clear()
+      this.draftAttachmentSession.clear()
       this.fileUploads.set({})
     }, 'conversation draft attachments')
   }
@@ -292,6 +298,9 @@ export class ConversationController extends Service implements IConversation {
     }
     const result = await session.prompt(content, mode, signal, submission.requestId)
     if (!result.ok) return { kind: 'error' }
+    // An accepted message's attachments leave the draft: a later composer must not re-adopt them,
+    // while the registry keeps them until the echo settles their previews.
+    for (const attachment of attachments) this.forgetDraftAttachment(attachment.id)
     if (retirement !== undefined && (await retirement).reason !== 'observed') return { kind: 'error' }
     return { kind: 'success' }
   }
@@ -311,6 +320,7 @@ export class ConversationController extends Service implements IConversation {
       if (isImageMediaType(file.type)) {
         const attachment = browserDraftAttachment(file)
         this.draftAttachments.set(attachment.id, attachment)
+        this.ownDraftAttachment(sessionId, attachment.id)
         probeDimensions(attachment)
         return attachment
       }
@@ -320,6 +330,7 @@ export class ConversationController extends Service implements IConversation {
         file,
       }
       this.draftAttachments.set(attachment.id, attachment)
+      this.ownDraftAttachment(sessionId, attachment.id)
       this.beginFileUpload(sessionId, attachment)
       return attachment
     })
@@ -345,7 +356,9 @@ export class ConversationController extends Service implements IConversation {
   rebindDraftFiles(sessionId: SessionId, ids: readonly DraftAttachmentId[]): void {
     for (const id of ids) {
       const attachment = this.draftAttachments.get(id)
-      if (attachment?.kind === 'file') this.beginFileUpload(sessionId, attachment)
+      if (attachment?.kind !== 'file') continue
+      this.ownDraftAttachment(sessionId, id)
+      this.beginFileUpload(sessionId, attachment)
     }
   }
 
@@ -473,6 +486,7 @@ export class ConversationController extends Service implements IConversation {
     this.fileUploadOperations.delete(id)
     operation?.controller.abort()
     this.draftAttachments.delete(id)
+    this.forgetDraftAttachment(id)
     if (attachment.kind === 'image') {
       revokePreview(attachment.previewUrl)
       return
@@ -481,6 +495,53 @@ export class ConversationController extends Service implements IConversation {
     this.fileUploads.set(Object.fromEntries(
       Object.entries(this.fileUploads.getSnapshot()).filter(([key]) => key !== id),
     ))
+  }
+
+  /**
+   * Draft attachment ids a Session still owns after its composer retired.
+   * @param sessionId - owning Session identity.
+   * @returns registered ids in registration order.
+   */
+  draftAttachmentIds(sessionId: SessionId): readonly DraftAttachmentId[] {
+    return [...this.sessionDraftIds.get(sessionId) ?? []]
+  }
+
+  /**
+   * Sessions that still own registered draft attachments.
+   * @returns Session identities with at least one registered attachment.
+   */
+  draftAttachmentSessions(): readonly SessionId[] {
+    return [...this.sessionDraftIds.keys()]
+  }
+
+  /**
+   * Release every draft attachment one removed Session owns.
+   * @param sessionId - removed Session identity.
+   */
+  releaseDraftSession(sessionId: SessionId): void {
+    for (const id of this.draftAttachmentIds(sessionId)) this.releaseDraftAttachment(id)
+  }
+
+  /** Record, or move after a Workspace rebind, one draft attachment's owning Session. */
+  private ownDraftAttachment(sessionId: SessionId, id: DraftAttachmentId): void {
+    this.forgetDraftAttachment(id)
+    this.draftAttachmentSession.set(id, sessionId)
+    let ids = this.sessionDraftIds.get(sessionId)
+    if (ids === undefined) {
+      ids = new Set()
+      this.sessionDraftIds.set(sessionId, ids)
+    }
+    ids.add(id)
+  }
+
+  /** Forget one draft attachment's owning Session. */
+  private forgetDraftAttachment(id: DraftAttachmentId): void {
+    const sessionId = this.draftAttachmentSession.get(id)
+    if (sessionId === undefined) return
+    this.draftAttachmentSession.delete(id)
+    const ids = this.sessionDraftIds.get(sessionId)
+    ids?.delete(id)
+    if (ids?.size === 0) this.sessionDraftIds.delete(sessionId)
   }
 
   /**
@@ -566,6 +627,7 @@ export class ConversationController extends Service implements IConversation {
         continue
       }
       this.draftAttachments.delete(attachment.id)
+      this.forgetDraftAttachment(attachment.id)
       if (ref !== undefined && 'mediaType' in ref
         && uiConversation?.seedImageUrl(sessionId, ref, attachment.previewUrl) === true) continue
       revokePreview(attachment.previewUrl)

@@ -18,6 +18,16 @@ declare module '@qilin-agent/llm' {
   }
 }
 
+declare module '@qilin-agent/session/types' {
+  interface SessionEventMap {
+    /**
+     * Complete validated model selection requested for subsequent prompt
+     * assembly. Log-only: it never enters derived model history.
+     */
+    'model/selection': ModelSelection
+  }
+}
+
 /** Complete provider, model, and optional reasoning effort selected for one live Agent. */
 export interface ModelSelection {
   /** Registered provider route. */

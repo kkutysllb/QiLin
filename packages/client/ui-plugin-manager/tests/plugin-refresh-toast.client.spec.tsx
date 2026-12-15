@@ -17,7 +17,7 @@ const IDLE_INSTALL: InstallState = {
 }
 
 const BASE: PluginManagerState = {
-  status: 'ready', refreshStatus: 'idle', packages: [], busy: [], notice: null,
+  status: 'ready', refreshStatus: 'idle', refreshProgress: null, packages: [], busy: [], notice: null,
   install: IDLE_INSTALL, confirm: null, highlight: null, versions: {}, update: null,
 }
 

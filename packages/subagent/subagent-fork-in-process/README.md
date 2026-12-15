@@ -69,21 +69,21 @@ This section explains the design decisions behind the backend and where the beha
 
 ### Design concept
 
-This backend supplies the balanced completed-turn prefix of the parent log as the child session seed. The subagent service records the inherited range so results contain only the child’s own output.
+This backend declares `continuable: true` and `inheritsParentContext: true`. The subagent manager captures the balanced completed-turn prefix of the parent log at fork creation as the child session seed and records the inherited range, so results contain only the child’s own output.
 
 ### Source map
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Provider registration: prefix computation, `Config` schema, capability declaration |
+| [`src/index.ts`](src/index.ts) | Provider registration: `Config` schema, capability declaration, `continuable` and inheritance declaration |
 
 ### Run flow
 
-`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service applies persona, tool filtering, and structured output for this activation. The provider advertises the same agent options, output, depth, filter, and persona capabilities as spawn.
+`startActivation()` delegates to the manager, which snapshots the parent’s completed-turn prefix once at creation and creates the child with that seed; the subagent service applies persona, tool filtering, and structured output for this activation. The provider advertises the same agent options, output, depth, filter, and persona capabilities as spawn.
 
 ### Lifecycle binding
 
-The delegation tool creates a background activation and returns a stable child session id. Parent and child share the same messaging tool definitions and ordering; the parent id and return guidance follow inherited history in the initial task. Workflows await results with caller delivery and send no completion notice to the parent.
+The delegation tool creates a background activation and returns a stable child session id. Parent and child share the same messaging tool definitions and ordering; the initial delegated task follows inherited history as a parent-attributed `agent-message` with the return guidance, while direct human messages keep their `user` source. Workflows await results with caller delivery and send no completion notice to the parent.
 
 </details>
 

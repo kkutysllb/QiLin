@@ -144,7 +144,7 @@ describe('ConversationController', () => {
     await b.runtime.dispose()
   })
 
-  it('releases draft previews when their session scope is disposed', async () => {
+  it('keeps draft previews registered when their session scope is disposed and the session survives', async () => {
     const b = await bench()
     const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:draft-1')
     const revoked = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined)
@@ -156,8 +156,8 @@ describe('ConversationController', () => {
       b.root.input.for(b.runtime.sessions.scope('s1')!).addAttachments([attachment.id])
       b.reference.release()
       await b.runtime.flush()
-      expect(b.root.resolveDraftAttachments([attachment.id])).toEqual([])
-      expect(revoked).toHaveBeenCalledWith('blob:draft-1')
+      expect(b.root.draftAttachmentIds('s1' as SessionId)).toContain(attachment.id)
+      expect(revoked).not.toHaveBeenCalledWith('blob:draft-1')
     } finally {
       created.mockRestore()
       revoked.mockRestore()

@@ -40,11 +40,13 @@ it('retains workspace write access while refusing a sibling path', async () => {
   await expect(readFile(join(root, 'outside.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
-it('refuses reuse under another policy until the owner has been released', async () => {
+it('retires retained state when the policy or Workspace changes', async () => {
   const { cwd, runtime, owner, run } = await setup()
   expect((await run('var retained = 42;')).error).toBeUndefined()
   const spec = runtime.resolve({ program: 'typeof retained', bindings: [], stateOwner: owner, sandboxPolicy: { mode: 'workspace-write', workspaceRoot: cwd } })
-  await expect(runtime.run(spec)).rejects.toThrow('release the retained environment')
+  const retired = await runtime.run(spec)
+  expect(retired.error).toBeUndefined()
+  expect(retired.value).toBe('undefined')
   await runtime.release(owner)
   expect((await runtime.run(spec)).value).toBe('undefined')
 })

@@ -12,7 +12,7 @@ The `subagentCatalog` projection exposes `SubagentCatalogEntry[]` in parent even
 
 ## Two kinds of capability, discovered two ways
 
-A provider advertises its **start-time** features on a static descriptor the service checks BEFORE a one-shot run exists; a request that needs one the provider lacks is rejected loud (`SubagentError('UNSUPPORTED_CAPABILITY')`), never accepted-then-ignored. Those flags describe only the one-shot [`start()`](#the-provider-contract-subagentprovider) path, where the provider composes the child. **Continuable** children are composed by the continuation manager itself, so they are gated by one optional method whose presence IS the capability, with TS narrowing as the discovery mechanism: [`SubagentProvider.prepareContinuable`](#the-provider-contract-subagentprovider).
+A provider advertises its **start-time** features on a static descriptor the service checks BEFORE a one-shot run exists; a request that needs one the provider lacks is rejected loud (`SubagentError('UNSUPPORTED_CAPABILITY')`), never accepted-then-ignored. Those flags describe both local continuation and one-shot [`start()`](#the-provider-contract-subagentprovider) requests. A provider declares `continuable: true` to run local Agents under the continuation manager, or implements `start()` to execute one external run; `inheritsParentContext` selects whether the manager forks the parent's completed turns for a continuable child.
 
 ```ts type-equiv
 /**
@@ -22,7 +22,7 @@ A provider advertises its **start-time** features on a static descriptor the ser
  * degradation" rule). These flags describe the ONE-SHOT
  * {@link SubagentProvider.start} path, where the provider composes the child;
  * continuable children are composed by the continuation manager itself and are
- * gated by {@link SubagentProvider.prepareContinuable} instead. Each flag
+ * gated by {@link SubagentProvider.continuable} instead. Each flag
  * corresponds one-to-one to a {@link SubagentStartRequest} option: `depthLimit`
  * to `maxDepth`; the other names match.
  */
@@ -128,7 +128,7 @@ persisted Session
        -> zero or more owned child Activations
 ```
 
-`SubagentRuntime.startContinuable()` reserves the stable child id, snapshots the versioned `subagent/descriptor` payload, asks the named provider for its detached `ContinuableCreateSpec`, creates the child Agent through a private activation-owner scope, establishes any continuable-parent ownership, and submits the initial prompt. It resolves with `{ childId, messageId }` when inbox acceptance yields the message id — without waiting for the turn to start or for the message to enter the Session log. Every failure before that acceptance rejects with neither id, disposing any created handle and rolling back the Activation and parent ownership.
+`SubagentRuntime.startActivation()` reserves the stable child id, snapshots the versioned `subagent/descriptor` payload, selects parent history through the provider's `inheritsParentContext` declaration (fresh for spawn, a completed-turn prefix for fork), creates the child Agent through a private activation-owner scope, establishes any continuable-parent ownership, and submits the initial prompt as a parent-attributed `agent-message` with a leading `Agent <name> sent a message: ` block. It resolves with `{ childId, messageId }` when inbox acceptance yields the message id — without waiting for the turn to start or for the message to enter the Session log. Every failure before that acceptance rejects with neither id, disposing any created handle and rolling back the Activation and parent ownership.
 
 `SubagentRuntime.sendMessage()` is the sole model-authored message operation. It accepts the exact live sender plus a target id, permits only a direct parent or direct continuable child, derives sender attribution itself, and routes a direct-child target by Activation residency:
 
@@ -253,47 +253,7 @@ interface SettlementFlushReport {
 }
 ```
 
-The provider participates only in preparing the initial creation spec, where `spawn` and `fork` differ. Its returned spec carries only detached provider-specific creation inputs — the optional parent-history seed — and no Agent, `AgentHandle`, prompt delivery, result, disposal, or resume operation. Cold resume does not dispatch through a provider at all: the manager folds the generic descriptor, calls `ctx.agents.resume()` through the same activation-owner scope, and submits the waiting turn.
-
-```ts type-equiv
-/**
- * What the continuation manager asks a provider for while materializing one
- * continuable child's FIRST activation. The manager has already reserved the
- * durable child identity and owns every later operation, so this request
- * carries only what distinguishes a fresh child from one seeded with parent
- * history.
- */
-interface ContinuableCreateRequest {
-  /** Absolute initial directory captured before provider preparation. */
-  readonly cwd: string
-  /** The reserved durable child session id, for provider diagnostics. */
-  readonly sessionId: SessionId
-  /** The delegating parent agent whose history a seeding provider reads. */
-  readonly parent: Agent
-  /**
-   * Caller cancellation, which owns preparation only until the manager accepts
-   * the initial prompt into the child's inbox.
-   */
-  readonly signal: AbortSignal
-}
-```
-
-```ts type-equiv
-/**
- * A provider's detached contribution to one continuable child's creation. This
- * is DATA, never a capability: it carries no Agent, `AgentHandle`, prompt
- * delivery, result, disposal, or resume operation, because the continuation
- * manager owns the child's whole lifecycle after preparation.
- */
-interface ContinuableCreateSpec {
-  /**
-   * Completed-turn prefix of the parent's log to seed the child session with,
-   * or absent for a fresh child. Same durable contract as
-   * `CreateAgentOptions.seed`: contiguous from seq 0, lossless JSON, balanced.
-   */
-  readonly seed?: readonly SessionEvent[]
-}
-```
+The provider declares how the manager composes continuable children: `continuable: true` makes the provider a local backend, and `inheritsParentContext` decides whether the manager seeds the child with the parent's completed-turn prefix. Fresh children start without a seed; fork children receive one detached balanced prefix captured once at creation. Cold resume does not dispatch through a provider at all: the manager folds the generic descriptor, calls `ctx.agents.resume()` through the same activation-owner scope, and submits the waiting turn.
 
 The descriptor (`SubagentDescriptorData` in [descriptor.ts](../../packages/subagent/subagent/src/descriptor.ts)) is a mode-discriminated durable identity for every session-backed subagent. Both modes carry the provider name. A `one-shot` descriptor optionally carries a caller-owned display `label`; a `continuable` descriptor requires the delegation `description` as its durable creation label and additionally snapshots resolved child `agentOptions.provider`/`model`/`reasoningEffort` and optional `persona`/`toolFilter` for cold resume. It never snapshots the merge-extensible `AgentOptions` object, so an unrelated extension value cannot break continuation and a later composition input is a deliberate version change. It omits `subagentDepth` (cold resume trusts the persisted header's `delegationDepth` as the monotone floor) and `outputSchema` (one run or Activation's result contract, not durable identity).
 
@@ -425,7 +385,7 @@ A local one-shot run MUST publish an ordinary child agent/session before `start(
 
 ## The provider contract: `SubagentProvider`
 
-Each provider is a named child-agent transport, and multiple providers may coexist. The service validates requested start-time capabilities before `start()`, and rejects a continuable start on a provider without `prepareContinuable`. `inheritsParentContext` describes only conversation seeding (`fork`: true; `spawn` and `acp`: false), allowing consumers to generate accurate model-facing wording without implying inherited tools, services, or authority. A provider whose one-shot route has static provider-owned defaults publishes optional immutable `agentRouteDefaults`, allowing a Consumer to merge model/tool overrides against the correct baseline before preflight.
+Each provider is a named child-agent transport, and multiple providers may coexist. The service validates requested start-time capabilities before start, and rejects a start on a provider with neither the `continuable` declaration nor `start()`. `continuable: true` makes the provider a local backend run by the manager; otherwise the provider executes one external run through `start()`. `inheritsParentContext` decides whether the manager forks the parent's completed-turn prefix for a continuable child (`fork`: true; `spawn` and `acp`: false), allowing consumers to generate accurate model-facing wording without implying inherited tools, services, or authority. A provider whose one-shot route has static provider-owned defaults publishes optional immutable `agentRouteDefaults`, allowing a Consumer to merge model/tool overrides against the correct baseline before preflight. The live Host model-selection setting authorizes explicit routes through `setChildRoutePolicyProvider`, rejecting routes outside the current setting with `MODEL_ROUTE_NOT_ALLOWED`.
 
 ```ts type-equiv
 /**
@@ -442,9 +402,10 @@ interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child sees the parent's completed-turn prefix. This is descriptive, not a
-   * service-validated start capability: the model-facing tool derives truthful wording from it.
-   * It says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child starts with the parent's completed turns. The subagent manager forks a
+   * {@link SubagentProvider.continuable} provider's child there; a `start()` provider that sets
+   * it gives its child the same history. The model-facing tool derives its wording from it. It
+   * says nothing about tool registration, injected services, or authority inheritance.
    */
   readonly inheritsParentContext: boolean
   /**
@@ -454,6 +415,15 @@ interface SubagentProvider {
    * is detached immutable data and requires `agentOptions` support.
    */
   readonly agentRouteDefaults?: Readonly<{ provider: string; model: string }>
+  /**
+   * Run children as local continuable Agents. The continuation manager owns identity
+   * reservation, history selection from {@link SubagentProvider.inheritsParentContext},
+   * composition, Agent creation, prompt delivery, cold resume, ownership, and disposal, so the
+   * provider never sees the child's Agent, handle, turns, or teardown, and its `start` is not
+   * called. Without this declaration the provider executes through `start` and its children do
+   * not accept subsequent messages.
+   */
+  readonly continuable?: true
   /**
    * Establish a ONE-SHOT child and return its handle after publication.
    * The service has already validated that every requested start-time
@@ -466,22 +436,6 @@ interface SubagentProvider {
    * result settlement, and disposal remain independent for each run.
    */
   start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>
-  /**
-   * OPTIONAL (continuable-creation capability): contribute the detached
-   * creation inputs that distinguish this provider's continuable children —
-   * only whether the child session is seeded with parent history. Method
-   * presence IS the capability: the service rejects continuable starts on
-   * providers without it, while a provider that has it may still serve
-   * ordinary one-shot delegations.
-   *
-   * This is the provider's ONLY participation in a continuable child. The
-   * continuation manager owns identity reservation, composition, Agent
-   * creation, prompt delivery, cold resume, ownership, and disposal, so a
-   * provider never sees the child's Agent, handle, turns, or teardown.
-   * Distinct preparations may overlap; each follows its own signal and returns
-   * data belonging only to `request.sessionId`.
-   */
-  prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>
 }
 ```
 
@@ -494,7 +448,7 @@ The spawn and fork backends create an ordinary one-shot agent through `parent.ct
 - **Delegated permission** is captured before the first await. Auto and Full access parents append their captured `permission/preset` identity to the fresh child after fork seeding and sandbox/approval overrides. One-shot and continuable children share this path; cold resume reads only the child log. Read Only and Workspace Write retain the inherited sandbox override plus `approval: never`, so unmatched bundles remain `custom`. Each Auto child call is reviewed independently using existing `parentSession`, creation prompt, and authenticated human/direct-parent messages. The [Auto review decision](../../.agents/notes/implemented/feature/2026-08-28-auto-review.md) defines low/medium/high semantics; no delegation records, receipt, Header field, descriptor field, or Session format is added.
 
 - **Delegation depth** is durable `SessionHeader.delegationDepth` plus the merge-extensible runtime field `AgentOptions.subagentDepth`; absence means top-level depth zero, and the greater present value is authoritative. The seam owns both fields — the loop neither sets nor reads them — so an in-process child persists parent depth + 1, cold resume cannot lower it, and every start rejects a derived depth outside the safe-integer domain or above a defined absolute `request.maxDepth` cap.
-- **Fork seeding** uses [`CreateAgentOptions.seed`](core.md#creation-and-ownership) (a `SessionEvent[]` prefix threaded through `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })`, the same primitive `ctx.agents.resume()` uses). The fork backend passes a *balanced completed-turn prefix* of the parent's log — the parent's events up to and including its last `turn/end` — so the seed is contiguous-from-0 (the in-flight, unbalanced turn is excluded).
+- **Fork seeding** uses [`CreateAgentOptions.seed`](core.md#creation-and-ownership) (a `SessionEvent[]` prefix threaded through `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })`, the same primitive `ctx.agents.resume()` uses). For a provider declaring `inheritsParentContext: true`, the subagent manager passes a *balanced completed-turn prefix* of the parent's log — the parent's events up to and including its last `turn/end` — so the seed is contiguous-from-0 (the in-flight, unbalanced turn is excluded).
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 
@@ -508,14 +462,24 @@ Generated from source by `scripts/gen-kylin-catalog.ts` (verified fresh by `pnpm
 
 ### `ctx.subagentModelSelection` — `SubagentModelSelectionConfig`
 
-Singleton settings owner read when delegation tools are composed for a Session.
+Host settings owner whose current value authorizes explicit child routes in every Session.
 
 ```ts cordis-catalog
 /**
- * Read a detached selection preference for the next eligible Session composition.
- * @returns the enabled state and exact allowed routes.
+ * Read the routes the setting currently authorizes. Each call samples the
+ * live setting, so an edit applies to the next delegation in every Session.
+ * @returns a detached route list, or undefined when the setting is disabled.
+ * @throws {SubagentError} `INVALID_MODEL_SELECTION_SETTINGS` when the enabled setting has no route,
+ *   or its routes are malformed or repeated. Disabled settings do not read or validate routes.
  */
-current(): SubagentModelSelectionSettings
+allowedRoutes(): AllowedModelRoute[] | undefined
+
+/**
+ * Read the route a child uses when its delegation names none. Each call
+ * samples the live setting, independently of `enabled` and `allowedModels`.
+ * @returns a detached route, or undefined when the setting names none.
+ */
+defaultRoute(): AllowedModelRoute | undefined
 ```
 
 Source: [`packages/subagent/tool-subagent/src/model-selection-settings.ts`](../../packages/subagent/tool-subagent/src/model-selection-settings.ts)
@@ -546,6 +510,15 @@ resolveMaxDepth(configured?: number | 'provider-managed'): number | undefined
 setChildRoutePreference(preference: ChildRoutePreference): () => void
 
 /**
+ * Register the live child-route authorization provider read when a start
+ * names an explicit route. The most recently registered provider wins; its
+ * disposer clears the registration.
+ * @param provider - reads the current allowed routes, or undefined while selection is disabled.
+ * @returns disposer that clears the registered provider.
+ */
+setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void
+
+/**
  * Start a local child under its reserved identity.
  * @param spec - local task, reserved child id, and result recipient.
  * @returns activation with its accepted initial message id.
@@ -558,6 +531,13 @@ startActivation(spec: SubagentActivationSpec & { readonly childId: SessionId }):
  * @returns activation with a message id only for local children.
  */
 startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>
+
+/**
+ * Observe the shared concurrency capacity of the caller's subagent tree.
+ * @param caller - exact live root or resident tree member.
+ * @returns occupied slots and the current limit; this observation reserves no capacity.
+ */
+capacityOf(caller: Agent): SubagentCapacity
 
 /**
  * Join progressing descendants without cancelling them. Idle descendants whose
@@ -631,6 +611,30 @@ async sendMessage( sender: Agent, targetId: SessionId, content: ContentBlock[], 
  *   live target.
  */
 interrupt(targetSessionId: SessionId, authority: SubagentInterruptAuthority): void
+
+/**
+ * Record one local child's next model choice without changing user defaults.
+ * A live child records the event through its own Session; a cold continuable
+ * child records it durably without loading an Agent.
+ * @param childId - durable child Session id.
+ * @param selection - complete route and optional explicit effort.
+ * @param authority - trusted user operation or exact live ancestor Agent.
+ * @param signal - cancellation before selection is recorded.
+ * @returns the recorded choice after its durability barrier.
+ */
+async selectModel( childId: SessionId, selection: Readonly<ModelSelection>, authority: SubagentModelSelectAuthority, signal: AbortSignal, ): Promise<ModelSelection>
+
+/**
+ * Switch one local child's permission preset without changing parent or
+ * deployment defaults. A cold continuable child is briefly restored under
+ * its live direct parent and closed after the switch persists.
+ * @param childId - durable child Session id.
+ * @param preset - configured preset name or live Auto.
+ * @param authority - trusted user operation or exact live ancestor Agent.
+ * @param signal - cancellation before the switch.
+ * @returns the effective permission value after the switch.
+ */
+async setPermission( childId: SessionId, preset: string, authority: SubagentPermissionSetAuthority, signal: AbortSignal, ): Promise<string>
 
 /**
  * Close subagent admission below exact live parent Agents, stop only their
@@ -738,6 +742,22 @@ listDescendants(rootSessionId: SessionId, signal?: AbortSignal): Promise<Subagen
 @Remote('interruptByParent') interruptByParent( childSessionId: SessionId, parentSessionId: SessionId, mode: 'continuable', ): SubagentInterruptReceipt
 
 /**
+ * Select a local child's next model under the caller's target-Session permission.
+ * @param request - target and complete model choice; omitted effort uses adapter defaults.
+ * @param signal - caller cancellation before selection is recorded.
+ * @returns the recorded choice after confirmed persistence.
+ */
+@Remote({ name: 'selectModelByUser', resources: { session: request => request.childSessionId } }) async selectModelByUser(request: SubagentSelectModelRequest, signal: AbortSignal): Promise<SubagentSelectModelReceipt>
+
+/**
+ * Switch one child's permission preset under the caller's target-Session access.
+ * @param request - target child and selected preset name.
+ * @param signal - caller cancellation before the switch.
+ * @returns the child's effective permission value.
+ */
+@Remote({ name: 'setPermissionByUser', resources: { session: request => request.childSessionId } }) async setPermissionByUser(request: SubagentSetPermissionRequest, signal: AbortSignal): Promise<SubagentSetPermissionReceipt>
+
+/**
  * Register a provider under its name. Registration is effect-scoped and HMR
  * safe; removing a provider blocks new starts but does not revoke runs that
  * were already returned to their holders. Providers without either execution
@@ -761,7 +781,7 @@ getProvider(name: string): SubagentProvider | undefined
 list(): string[]
 ```
 
-Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [SessionId](core.md)
+Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [ModelSelection](core.md) · [SessionId](core.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 

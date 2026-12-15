@@ -50,6 +50,7 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-product-analytics": "workspace:*",
+    "@qilin-agent/client-store": "workspace:*",
     "@qilin-agent/client-ui-sidebar": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-sidebar-right": "workspace:*",

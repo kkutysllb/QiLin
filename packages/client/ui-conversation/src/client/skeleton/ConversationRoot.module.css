@@ -19,10 +19,11 @@
   border-bottom: 1px solid var(--qilin-alias-border-l3);
 }
 
-/* A second registered View brings back the tab strip and the two-row header:
-   10px top inset, the 30px title row, the strip's 10px margin and 16px line,
-   and its 9px bottom inset, so the rule still meets the Sidebar's pane chrome
-   (ui-dockkit `.tabStrip` 38px + the pane header's 38px) at the column edge. */
+/* The tab strip (one or more Views plus the More launcher) uses the two-row
+   header: 10px top inset, the 30px title row, the strip's 10px margin and
+   16px line, and its 9px bottom inset, so the rule still meets the Sidebar's
+   pane chrome (ui-dockkit `.tabStrip` 38px + the pane header's 38px) at the
+   column edge. */
 .header:has(.tabs) {
   display: block;
   height: 76px;

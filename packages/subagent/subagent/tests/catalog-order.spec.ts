@@ -4,7 +4,7 @@
  */
 
 import { mountWorkingDirectoryFixture } from './working-directory-fixture.ts'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,6 +18,7 @@ import JsonlSessionPersistence from '@qilin-agent/session-persistence-jsonl'
 import SubagentRuntime from '../src/index.ts'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { TestSessionQuery } from './test-session-query.ts'
+import { managerState } from './manager-internals.ts'
 
 const roots: string[] = []
 const contexts: Context[] = []
@@ -42,19 +43,22 @@ async function setup() {
   await mountWorkingDirectoryFixture(ctx)
   await ctx.plugin(SubagentRuntime)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('first done'), textResponse('second done')]))
-  let preparations = 0
   const releaseFirst = { resolve: () => {} }
   const firstGate = new Promise<void>((resolve) => { releaseFirst.resolve = resolve })
   ctx.subagents.registerProvider({
     name: 'ordered',
     capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
     inheritsParentContext: false,
-    prepareContinuable: () => {
-      preparations += 1
-      if (preparations === 1) return firstGate.then(() => ({}))
-      releaseFirst.resolve()
-      return Promise.resolve({})
-    },
+    continuable: true,
+  })
+  const agents = managerState(ctx).ownerCtx.agents
+  const create = agents.create.bind(agents)
+  let creations = 0
+  vi.spyOn(agents, 'create').mockImplementation(async (options) => {
+    creations += 1
+    if (creations === 1) await firstGate
+    else releaseFirst.resolve()
+    return create(options)
   })
   const parent: Agent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
   return { ctx, parent }

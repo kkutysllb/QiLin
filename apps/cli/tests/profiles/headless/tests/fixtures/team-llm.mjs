@@ -194,8 +194,10 @@ class TeamFixtureAdapter extends LlmAdapter {
     if (tools.includes('subagent') || tools.includes('subagent_fork')) {
       throw new Error('Team profile exposes a direct subagent tool')
     }
-    const initial = options.messages.findLast(message => message.role === 'user' && message.source.kind === 'user')
-    const identity = initial?.content[0]?.text?.trimEnd()
+    const initial = options.messages.findLast(message => message.role === 'user'
+      && (message.source.kind === 'user' || message.source.kind === 'agent-message'))
+    const taskBlocks = initial?.source.kind === 'agent-message' ? initial.content.slice(1) : initial?.content ?? []
+    const identity = taskBlocks[0]?.type === 'text' ? taskBlocks[0].text.trimEnd() : undefined
     if (identity !== 'TEAM_WORKFLOW_CHILD' && (!tools.includes('spawn_teammate') || !tools.includes('workflow'))) {
       throw new Error('Team profile is missing teammate or workflow tools')
     }

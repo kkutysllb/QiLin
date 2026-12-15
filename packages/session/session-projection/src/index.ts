@@ -132,8 +132,9 @@ export interface ProjectionDefinition<K extends string, S = unknown> {
 
 /**
  * Change-feed listener: one unit's raw `view` result changed by `Object.is`
- * for one session. `value` is the schema-validated output; `seq` is the
- * unit's watermark at emission (the seq of the event that caused the change).
+ * for one session, or this view pass compared the unit for the first time.
+ * `value` is the schema-validated output; `seq` is the unit's watermark at
+ * emission: the driven event's seq, the log position the value reflects through.
  */
 export type ProjectionChangeListener = (
   session: Session,
@@ -143,11 +144,12 @@ export type ProjectionChangeListener = (
 ) => void
 
 /**
- * Event-level change-feed listener: one committed event changed the raw `view`
- * result of at least one client-visible unit by `Object.is` for one session.
+ * Event-level change-feed listener: one driven event changed the raw `view`
+ * result of at least one client-visible unit by `Object.is`, or compared a
+ * unit for the first time, for one session.
  * `changes` holds one entry per such unit in registration order, each with the
  * unit's `key` and its schema-validated view as `val`; `seq` is the seq of the
- * causing event.
+ * driven event, the log position the values reflect through.
  */
 export type ProjectionEventChangeListener = (
   session: Session,
@@ -223,11 +225,17 @@ interface ErasedDefinition {
   stateVersion: number
 }
 
-/** Per-session per-unit watermark and fixed live-drive view buffer. */
+/** Per-session per-unit watermark, the view pass's comparison point, and fixed live-drive view buffer. */
 interface UnitCell {
   state: unknown
   /** Seq of the last event passed through `apply` (regardless of change). */
   observedSeq: SessionSeqCursor
+  /**
+   * The state reference `publishView` last compared; moved only by that pass. No construction site
+   * sets it: an absent property means never compared, so a read cannot consume a publication and the
+   * unit's first driven event publishes its current view.
+   */
+  previousState?: unknown
   /** `[previousView, currentView]`; undefined slots mean no cached comparison. */
   readonly views: [unknown, unknown]
 }
@@ -263,10 +271,10 @@ function cursorBefore(offset: SessionLogOffset): SessionSeqCursor {
 
 /**
  * `ctx.sessionProjections`: the projection unit table and its drive. The
- * service subscribes to `session/event` once; every committed event passes
- * every registered unit's `apply` (eager drive). A changed state reference
- * computes the next client view; the change feed is notified only when its
- * raw result changes by `Object.is`.
+ * service subscribes to `session/event` once and runs two passes: `deriveState`
+ * folds every registered unit's state through the event, then `publishView`
+ * compares each client-visible unit's state with the reference it last compared
+ * and notifies the change feed only when its raw view changes by `Object.is`.
  * Cells build lazily — a unit registered after events flowed, or a session
  * older than the registry, folds `init` over the in-memory log on first
  * touch (event or read). Registration is an effect (disposer rides the
@@ -398,7 +406,8 @@ export class SessionProjectionRegistry extends Service {
   /**
    * Subscribe to the change feed. The registration is an effect on the
    * calling context's fiber.
-   * @param listener - called once per client-visible unit whose raw view changed by `Object.is`, per committed event.
+   * @param listener - called once per client-visible unit whose raw view changed by `Object.is` or that this pass
+   *   compares for the first time, per driven event; `seq` is the driven event's seq, the watermark the value reflects through.
    * @returns the exact disposer that unsubscribes.
    */
   onChanged(listener: ProjectionChangeListener): () => void {
@@ -418,7 +427,8 @@ export class SessionProjectionRegistry extends Service {
    * driven and after every {@link onChanged} call for that event. If a unit or
    * an {@link onChanged} listener throws during that drive, the listener still
    * receives the changes made before the throw.
-   * @param listener - called once per committed event that changed at least one client-visible unit's raw view by `Object.is`.
+   * @param listener - called once per driven event that changed at least one client-visible unit's raw view by
+   *   `Object.is`, or compared one for the first time; `seq` is that event's seq, the watermark the values reflect through.
    * @returns the exact disposer that unsubscribes.
    */
   onEventChanged(listener: ProjectionEventChangeListener): () => void {
@@ -815,61 +825,100 @@ export class SessionProjectionRegistry extends Service {
       if (event === undefined || event.seq !== seq) {
         throw new Error(`session projection ${JSON.stringify(def.key)} cannot advance across missing seq ${String(seq)}`)
       }
-      const next = def.apply(cell.state, event)
-      if (!Object.is(next, cell.state)) {
-        cell.views[0] = cell.views[1]
-        cell.views[1] = undefined
-      }
-      cell.state = next
+      // A read advances the state and the watermark only: the views belong to
+      // the view pass, whose comparison point a read must not consume.
+      cell.state = def.apply(cell.state, event)
       cell.observedSeq = SessionSeq(seq)
     }
   }
 
-  /** Eager drive: pass one committed event through every live unit; notify on changed raw view references. */
   /**
-   * Eager drive: pass one committed event through every unit; notify per-key
-   * listeners on each changed raw view reference, then event listeners once.
-   * When a unit or a per-key listener throws, event listeners still receive
-   * the changes collected before the throw, and the error then propagates.
+   * Eager drive: run the state pass, then the view pass. A unit whose
+   * `apply` throws aborts the state pass; the view pass still publishes the
+   * changes the earlier units made, and the error then propagates to the
+   * Session's listener containment.
    */
   private drive(session: Session, event: SessionEvent): void {
+    let failure: { readonly error: unknown } | undefined
+    try {
+      this.deriveState(session, event)
+    } catch (error: unknown) {
+      failure = { error }
+    }
+    this.publishView(session, event)
+    if (failure !== undefined) throw failure.error
+  }
+
+  /**
+   * State pass of the eager drive: fold every registered unit through the
+   * committed event — lazily build or catch up its cell over the log prefix,
+   * then apply — advancing only `state` and `observedSeq`; `previousState` and
+   * `views` belong to {@link publishView}.
+   */
+  private deriveState(session: Session, event: SessionEvent): void {
+    for (const registration of this.registrations.values()) {
+      if (registration.refs === 0) continue
+      let cell = registration.cells.get(session)
+      if (cell === undefined) {
+        // Late build mid-stream: fold history before this event (seq = log
+        // index, so the prefix slice is exact), then apply this event below.
+        cell = this.buildCell(
+          registration.def,
+          session.header,
+          session.inheritedEventCount,
+          // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
+          session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(event.seq)),
+        )
+        registration.cells.set(session, cell)
+      } else {
+        this.advanceCell(
+          registration.def,
+          cell,
+          session,
+          event.seq === 0 ? -1 : SessionSeq(event.seq - 1),
+        )
+      }
+      // A read ahead of the drive may have folded this event already: the
+      // watermark guards the apply only, never the unit's publication.
+      if (cell.observedSeq >= event.seq) continue
+      cell.state = registration.def.apply(cell.state, event)
+      cell.observedSeq = event.seq
+    }
+  }
+
+  /**
+   * View pass of the eager drive: compare each client-visible unit's state
+   * with the reference this pass last compared — a unit without one publishes
+   * its current view once — notify per-key listeners on each changed raw view
+   * reference, then event listeners once. It runs only on the event whose seq
+   * is the log's folded watermark, so a published seq is the watermark its
+   * values reflect through. When a per-key listener throws, event listeners
+   * still receive the changes collected before the throw, and the error then
+   * propagates.
+   */
+  private publishView(session: Session, event: SessionEvent): void {
+    // A batch enters the log whole before its members publish in order: earlier
+    // members dispatch while a read may already have folded the state past
+    // them, so only the event at the log watermark labels a frame.
+    if (event.seq !== session.seq - 1) return
     const observed = this.listeners.size > 0 || this.eventListeners.size > 0
     const changes: { key: Extract<keyof SessionProjectionMap, string>; val: unknown }[] = []
     try {
       for (const registration of this.registrations.values()) {
         if (registration.refs === 0) continue
-        let cell = registration.cells.get(session)
-        if (cell !== undefined && cell.observedSeq >= event.seq) continue
-        if (cell === undefined) {
-          // Late build mid-stream: fold history before this event (seq = log
-          // index, so the prefix slice is exact), then take the normal gate.
-          cell = this.buildCell(
-            registration.def,
-            session.header,
-            session.inheritedEventCount,
-            // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
-            session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(event.seq)),
-          )
-          registration.cells.set(session, cell)
-        } else {
-          this.advanceCell(
-            registration.def,
-            cell,
-            session,
-            event.seq === 0 ? -1 : SessionSeq(event.seq - 1),
-          )
-        }
-        const previousState = cell.state
-        const next = registration.def.apply(previousState, event)
-        const changed = !Object.is(next, previousState)
-        cell.state = next
-        cell.observedSeq = event.seq
+        const cell = registration.cells.get(session)
+        /* v8 ignore next -- deriveState installs a cell for every live registration on the same event. */
+        if (cell === undefined) continue
+        const state = cell.state
+        // A property check, not `=== undefined`: the state itself may be undefined.
+        const changed = !Object.hasOwn(cell, 'previousState') || !Object.is(state, cell.previousState)
+        cell.previousState = state
         const wire = registration.def.wire
         if (changed && wire !== undefined) {
           const views = cell.views
           views[0] = views[1]
           if (observed) {
-            views[1] = wire.view(next)
+            views[1] = wire.view(state)
             if (!Object.is(views[0], views[1])) {
               const key = registration.def.key as Extract<keyof SessionProjectionMap, string>
               const value = wire.viewSchema.parse(views[1])

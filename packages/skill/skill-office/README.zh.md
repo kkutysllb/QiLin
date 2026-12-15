@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-Agent（智能体）可以加载 Word、PowerPoint 和 Excel 工作流，默认使用内置 Python 环境，并遵循用户或 AGENTS.md 明确指定的环境。这些 skill（技能）涵盖创建、局部编辑、结构检查和文件交付。环境提供 LibreOffice Kit CLI 时，可直接渲染选定页面或工作表区域、转换所需 PDF，并将重新计算后的工作簿保存为新文件。视觉检查要求模型支持图片输入，复用源文件未变时的预览，并在适用检查通过后结束；普通交付不要求安装渲染器。
+一个 `office` 技能承载 Word、PowerPoint 和 Excel 工作流、结构检查器，以及渲染、转换与重算三条路径。它默认使用内置 Python 环境，并遵循用户或 AGENTS.md 明确指定的环境。各格式的编写规则放在技能正文旁的 `docx.md`、`pptx.md` 和 `xlsx.md` 中，按需读取。部署挂载文档工具时，这些路径走 `document_render`、`document_convert` 和 `document_recalculate`；未挂载时改走 LibreOffice Kit CLI。视觉检查要求模型支持图片输入，复用源文件未变时的预览，并在适用检查通过后结束；普通交付不要求安装渲染器。
 
 ## 目录
 
@@ -25,7 +25,7 @@ Agent（智能体）可以加载 Word、PowerPoint 和 Excel 工作流，默认�
 <a id="use-this-package"></a>
 ## 使用本包
 
-将本提供方与 skill 注册表及 `qilin-tool-skill` 一同挂载，即可在会话目录中提供 `office-docx`、`office-pptx` 和 `office-xlsx`。提供方携带指令和脚本；部署提供解释器、编写库、执行工具与文件交付工具。
+将本提供方与 skill 注册表及 `qilin-tool-skill` 一同挂载，即可在会话目录中提供 `office`。提供方携带指令和脚本；部署提供解释器、编写库、执行工具与文件交付工具。
 
 ### 最小配置
 
@@ -35,7 +35,7 @@ Agent（智能体）可以加载 Word、PowerPoint 和 Excel 工作流，默认�
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
-| `assetRoot` | 包内的 `assets/` | 包含三个 skill 文件夹和共享 `scripts/` 的绝对资源目录；部署可将其放在应用归档之外。 |
+| `assetRoot` | 包内的 `assets/` | 包含 `office` 技能文件夹和共享 `scripts/` 的绝对资源目录；部署可将其放在应用归档之外。 |
 | `node` | 当前独立 Node 进程 | Node 可执行文件的绝对路径；Electron 和独立 SDK 可执行文件必须显式提供。 |
 | `cli` | 已安装 kit 的 `lib/cli.js` | CLI 入口的绝对路径；`false` 显式禁用 CLI。 |
 
@@ -57,12 +57,14 @@ Excel 数据和公式任务跳过视觉检查；涉及格式、排版、图表�
 <details>
 <summary>实现细节——点击展开</summary>
 
-提供方注册三个内置候选项，并在激活时从随包 YAML frontmatter 读取描述。加载后的指令正文不包含这些元数据。加载后的每个 skill 暴露自己的文件系统目录，因此执行工具可以定位共享检查器，而不依赖任务工作目录。可配置的外部资源支持 Python 无法读取应用归档的分发方式。
+提供方注册一个内置候选项，并在激活时从随包 YAML frontmatter 读取描述。加载后的指令正文不包含这些元数据。该技能暴露自己的文件系统目录，因此执行工具可以定位共享检查器和格式指导，而不依赖任务工作目录。可配置的外部资源支持 Python 无法读取应用归档的分发方式。
 
 | 文件 | 职责 |
 |---|---|
 | [`src/index.ts`](src/index.ts) | 提供方注册与配置资源路径。 |
-| [`assets/`](assets/) | 三种工作流和只读 OOXML 检查器。 |
+| [`assets/office/SKILL.md`](assets/office/SKILL.md) | 技能正文：路由、环境、检查，以及渲染、转换与重算路径。 |
+| [`assets/office/docx.md`](assets/office/docx.md)、[`assets/office/pptx.md`](assets/office/pptx.md)、[`assets/office/xlsx.md`](assets/office/xlsx.md) | 按需读取的各格式编写规则。 |
+| [`assets/scripts/`](assets/scripts/) | 只读 OOXML 检查器。 |
 
 </details>
 
@@ -74,7 +76,8 @@ Excel 数据和公式任务跳过视觉检查；涉及格式、排版、图表�
 - [skill 注册表](../skill/README.zh.md)——发现与优先级。
 - [skill 工具](../tool-skill/README.zh.md)——模型可见目录与正文。
 - [文件交付](../../deliverables/tool-present/README.zh.md)——当前源路径交付。
-- [Office 读取](../../document/tool-office-read/README.zh.md)——无需转换器的 `office_read` 工具；本技能负责创作与渲染。
+- [Office 读取](../../document/tool-office-read/README.zh.md)——无需转换器的 `office_read` 工具。
+- [Office 工具](../../document/tool-document/README.zh.md)——基于共享 Office 服务的 `document_render`、`document_convert` 和 `document_recalculate`。
 
 -----
 
@@ -85,7 +88,7 @@ Excel 数据和公式任务跳过视觉检查；涉及格式、排版、图表�
 
 #### KV 缓存影响
 
-挂载提供方会增加三个目录项；加载 skill 时，其正文进入既有 skill 工具的插入位置。提供方不另增提示词分区。
+挂载提供方会增加一个目录项；加载 skill 时，其正文进入既有 skill 工具的插入位置。提供方不另增提示词分区。
 
 ## 已知限制与暂缓事项
 
@@ -94,6 +97,8 @@ Excel 数据和公式任务跳过视觉检查；涉及格式、排版、图表�
 - 提供方依赖 LibreOffice Kit，但不安装 Python 或编写库。检查器要求 Python 3.9 或更高版本。
 - 结构检查不判断分页、裁切、字体、图表外观或 Excel 重算。
 - 检查器只接受 DOCX、PPTX 和 XLSX；传统格式、加密文件和启用宏的格式需要合适的其他工作流。
+- **文档工具是可选的** — 技能提到 `document_render`、`document_convert` 和 `document_recalculate`，但未挂载文档工具的部署改走 LibreOffice Kit CLI 完成这些操作。
+- **格式指导需要可读的技能目录** — 会话无法读取技能宿主目录的部署会失去 `docx.md`、`pptx.md` 和 `xlsx.md`；技能正文仍保留核心规则。
 
 <a id="dev-note"></a>
 ### 开发备注

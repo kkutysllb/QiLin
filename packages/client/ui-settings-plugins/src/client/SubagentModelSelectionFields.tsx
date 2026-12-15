@@ -1,4 +1,4 @@
-/** User control for model-selectable subagent delegation in new sessions. */
+/** User control for model-selectable subagent delegation in every session. */
 
 import { useId } from 'react'
 import { Switch } from '@qilin-agent/client-ui-primitives'

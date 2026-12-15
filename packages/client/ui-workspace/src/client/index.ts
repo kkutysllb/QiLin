@@ -9,6 +9,7 @@
  * packages/client/AGENTS.md.
  */
 import type { Context } from '@qilin-agent/kylin'
+import z from '@qilin-agent/schemastery'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -67,8 +68,21 @@ declare module '@qilin-agent/client-ui-slots' {
 declare module '@qilin-agent/api-session-controller/client' {
   interface SessionReferenceSourceMap {
     workspaceOperation: unknown
+    /** Recently viewed Sessions kept receiving history after leaving the main view. */
+    recentViews: unknown
   }
 }
+
+/** Workspace plugin runtime configuration. */
+export interface Config {
+  /** Count of recently viewed Sessions needing no attention kept besides the main-view Session. */
+  recentViewLimit?: number
+}
+
+/** Validated workspace plugin configuration. */
+export const Config: z<Config> = z.object({
+  recentViewLimit: z.natural().default(10),
+})
 
 /** Localized follow-up text for the archive notice. */
 export interface ArchiveNotice {
@@ -124,8 +138,9 @@ export const inject = [
  * ledger. Inject factories return plain callbacks; data reads use the
  * framework's global hooks.
  * @param ctx - client root context.
+ * @param config - validated navigation configuration.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: Context, config: Config = Config({})): void {
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
   // One viewing-store instance: the browser declares the handle and the
@@ -141,8 +156,9 @@ export function apply(ctx: Context): void {
   const workspaceActionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)
   let toastSeq = 0
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
+  const recentViewLimit = createSnapshotStore<number | undefined>(config.recentViewLimit)
   const uiWorkspace = new UiWorkspaceService(
-    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify)
+    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, recentViewLimit)
   ctx.slots.provideRoot({ hooks: { workspaces: workspaces.list } })
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workspace: dictionaries')
   const shortcutControls = createWorkspaceShortcutControls()

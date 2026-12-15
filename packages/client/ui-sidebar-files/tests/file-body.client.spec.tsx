@@ -57,11 +57,11 @@ describe('FileBody', () => {
 
   it('reads the tab\'s file whole on mount, seeds the tree, and shows the surface when ready', async () => {
     const { view, edits, script, controller } = await settled()
-    expect(edits.readWhole).toHaveBeenCalledWith(SESSION, PATH, controller.signal)
+    expect(edits.readWhole).toHaveBeenCalledWith(SESSION, `${ROOT}/${PATH}`, controller.signal)
     expect(script.list).toHaveBeenCalledWith(SESSION, ROOT, expect.any(AbortSignal))
     expect(view.container.querySelector('[data-file-state="ready"]')).not.toBeNull()
     expect(view.container.querySelector('[data-file-host] .cm-editor')).not.toBeNull()
-    expect(view.container.querySelector('[data-file-path]')?.textContent).toBe(PATH)
+    expect(view.container.querySelector('[data-file-path]')?.textContent).toBe(`${ROOT}/${PATH}`)
     // The tree pane lists the workspace root.
     expect(view.container.querySelector(`[data-files-path="${ROOT}/src"]`)).not.toBeNull()
   })
@@ -114,7 +114,7 @@ describe('FileBody', () => {
     expect(view.container.querySelector('[data-file-dirty]')).not.toBeNull()
     expect(instance.getSnapshot().edits[TAB]!.draft).toBe('one\ntwo!')
     fireEvent.click(view.container.querySelector('[data-file-save]')!)
-    expect(edits.write).toHaveBeenCalledWith(SESSION, PATH, 'one\ntwo!', { baseVersion: 'v1' }, expect.any(AbortSignal))
+    expect(edits.write).toHaveBeenCalledWith(SESSION, `${ROOT}/${PATH}`, 'one\ntwo!', { baseVersion: 'v1' }, expect.any(AbortSignal))
     await act(() => edits.settleWrite({ ok: true, value: { absolutePath: '/work/a.ts', version: 'v2' } }))
     expect(view.container.querySelector('[data-file-dirty]')).toBeNull()
     expect(view.container.querySelector('[data-file-status]')?.textContent).toBe(zh['file.saved'])
@@ -125,7 +125,7 @@ describe('FileBody', () => {
     act(() => { instance.actions.editDraft(TAB, 'typed') })
     const content = view.container.querySelector('.cm-content')!
     fireEvent(content, new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true }))
-    expect(edits.write).toHaveBeenCalledWith(SESSION, PATH, 'typed', { baseVersion: 'v1' }, expect.any(AbortSignal))
+    expect(edits.write).toHaveBeenCalledWith(SESSION, `${ROOT}/${PATH}`, 'typed', { baseVersion: 'v1' }, expect.any(AbortSignal))
   })
 
   it('a stale save raises the conflict banner; overwrite drops the version, reload discards the draft', async () => {
@@ -141,7 +141,7 @@ describe('FileBody', () => {
     expect(instance.getSnapshot().edits[TAB]).toMatchObject({ draft: 'mine', conflict: true })
     edits.write.mockClear()
     fireEvent.click(view.container.querySelector('[data-file-conflict-overwrite]')!)
-    expect(edits.write).toHaveBeenCalledWith(SESSION, PATH, 'mine', {}, expect.any(AbortSignal))
+    expect(edits.write).toHaveBeenCalledWith(SESSION, `${ROOT}/${PATH}`, 'mine', {}, expect.any(AbortSignal))
     await act(() => edits.settleWrite({ ok: true, value: { absolutePath: '/work/a.ts', version: 'v9' } }))
     expect(view.container.querySelector('[data-file-conflict-banner]')).toBeNull()
     expect(instance.getSnapshot().edits[TAB]).toMatchObject({ text: 'mine', version: 'v9' })

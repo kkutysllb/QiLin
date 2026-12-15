@@ -14,7 +14,7 @@ import type { Agent } from '@qilin-agent/agent'
 import type { UserMessage } from '@qilin-agent/session'
 import { assertNever, deepFreeze, snapshotJsonValue, type JsonValue } from '@qilin-agent/util-values'
 import type { PromptSection, ToolProviderResult } from '@qilin-agent/system-prompt'
-import type { CodingRuntime } from '@qilin-agent/coding-runtime'
+import type { CodingProgramFormat, CodingRuntime } from '@qilin-agent/coding-runtime'
 import type {} from '@qilin-agent/sandbox-policy'
 // Type-only: makes `ctx.get('approval')` resolve to the ApprovalService
 // augmentation. The seam stays optional at runtime — see `serviceAsk`.
@@ -62,10 +62,10 @@ declare module '@qilin-agent/llm' {
  */
 const CODING_ONLY_INSTRUCTION = `\`${RUN_CODE_NAME}\` is the only tool you can call directly — a tool call naming any other tool fails. Reach every tool the SDK declares below from inside the program.`
 
-const SDK_RENDERERS: Record<string, (schemas: ToolSdkSchema[], programFormat: 'function-body' | 'repl') => string> = {
+const SDK_RENDERERS: Record<string, (schemas: ToolSdkSchema[], programFormat: CodingProgramFormat) => string> = {
   typescript: renderToolsSdk,
   python: renderToolsSdkPy,
-} satisfies Record<CodingSdkLanguage, (schemas: ToolSdkSchema[], programFormat: 'function-body' | 'repl') => string>
+} satisfies Record<CodingSdkLanguage, (schemas: ToolSdkSchema[], programFormat: CodingProgramFormat) => string>
 
 export {
   defineTool,
@@ -1606,7 +1606,9 @@ export class ToolRuntime extends Service {
         ? toolAbortedResult(result)
         : result
     } catch (error: unknown) {
-      return toolErrorResult(error)
+      return isAborted(signal) && isUnclassifiedCancellation(error, signal)
+        ? cancellationErrorResult(error, state.bodyInvoked)
+        : toolErrorResult(error)
     } finally {
       fused.dispose()
       exec.signal = wrapperSignal
@@ -1648,7 +1650,12 @@ export class ToolRuntime extends Service {
           : resultWithDeferredContexts,
       }
     } catch (error: unknown) {
-      return { kind: 'final-result', result: toolErrorResult(error) }
+      const state = this.cancellationStates.get(exec)
+      const cancelled = state !== undefined && isAborted(state.callerSignal) && isUnclassifiedCancellation(error, state.callerSignal)
+      return {
+        kind: 'final-result',
+        result: cancelled ? cancellationErrorResult(error, state.bodyInvoked) : toolErrorResult(error),
+      }
     }
   }
 
@@ -1922,8 +1929,38 @@ function createExecutionToken(): ToolExecutionToken {
   return Symbol('qilin.tool.execution') as ToolExecutionToken
 }
 
-function toolErrorResult(error: unknown): ToolExecutionResult {
-  const info = errorInfo(error)
+/** Whether a thrown value is an unclassified cancellation of the active signal. */
+function isUnclassifiedCancellation(error: unknown, signal: AbortSignal): boolean {
+  if (errorInfo(error) !== undefined) return false
+  try {
+    return error === signal.reason || (error instanceof Error && error.name === 'AbortError')
+  } catch {
+    // A value whose prototype or name cannot be read is not a recognizable cancellation.
+    return false
+  }
+}
+
+/**
+ * Result for a recognized cancellation: the thrown message, or the canonical
+ * abort message when the thrown value is an object without a string message,
+ * such as an `AgentCancelCause` signal reason.
+ */
+function cancellationErrorResult(error: unknown, bodyInvoked: boolean): ToolExecutionResult {
+  if (isMessagelessObject(error)) return bodyInvoked ? toolAbortedResult() : toolAbortedBeforeDispatchResult()
+  return toolErrorResult(error, { name: 'AbortError', code: bodyInvoked ? TOOL_ABORTED : TOOL_ABORTED_BEFORE_DISPATCH })
+}
+
+/** Whether a thrown value is a non-Error object without a string message; its own toString is not consulted. */
+function isMessagelessObject(error: unknown): boolean {
+  try {
+    return typeof error === 'object' && error !== null && !(error instanceof Error)
+      && !('message' in error && typeof error.message === 'string')
+  } catch {
+    return false
+  }
+}
+
+function toolErrorResult(error: unknown, info = errorInfo(error)): ToolExecutionResult {
   const message = errorMessage(error)
   return {
     content: [{ type: 'text', text: `Error: ${message}` }],

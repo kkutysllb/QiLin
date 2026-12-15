@@ -71,6 +71,8 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
 
 `ctx.uiWorkspace.openSession(target)` 会同步替换其拥有的 `mainView` reference，并让主区域返回 Conversation，而不等待 `reference.ready`，因此历史加载会显示在已经选中的 Session 视图内。目标可以是已知 Session id，也可以是持久的直接父子 subagent 地址；显式地址不要求预先加载 parent catalog。`openWorkspace(id, beforeOpen?)` 和 `forkSession(id)` 仅在请求未被后续导航替代时打开结果；新会话使用 `openWorkspace`。可选的同步准备回调在目标被 retain 后执行，并且仅对仍有效的 Workspace 请求执行，因此过期请求不会搬移 composer 草稿。后续导航或 owner 释放会阻止晚到的 UI 提交，但不取消底层 Session 创建。归档主 Session 会释放其 reference 并清除主选择。选择失败时保留当前全局面板。Session 行读取 `usePanelInfo`，在全局面板活跃时不显示 Session 选中样式；仅把焦点移到搜索框或目录选择器不会离开该面板。
 
+离开主视图时，导航通过 `recentViews` reference 保留该 Session 已加载的历史窗口（默认上限 10；空白、已归档、已移除、运行中、等待交互与未读完成 Session 不计入淘汰）。切回最近访问的 Session 时会复用常驻的 Session 作用域与已加载事件窗口，而不是重新从磁盘打开，因此对话无需点击「加载更早」即可直接恢复显示；置顶 Session 在非置顶 Session 之后才被淘汰，被淘汰的 Session 只有在主视图再次离开它之后才会重新进入。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

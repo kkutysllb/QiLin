@@ -2,18 +2,13 @@
 import type { GenericCallView } from '@qilin-agent/tools'
 
 /**
- * Render provider-directory inspection.
+ * Render one inspection call: the provider directory, or one provider query.
+ * @param args - optional target platform, provider, and method.
  * @returns replay-safe generic call presentation.
  */
-export function presentInspectListCall(): GenericCallView {
-  return { card: 'generic', kind: 'read', title: 'List Kylin Inspect Providers' }
-}
-
-/**
- * Render one provider query.
- * @param args - target platform, provider, and method.
- * @returns replay-safe generic call presentation.
- */
-export function presentInspectQueryCall(args: { platform: string; provider: string; method: string }): GenericCallView {
-  return { card: 'generic', kind: 'read', title: `Query Kylin ${args.platform} ${args.provider}.${args.method}` }
+export function presentInspectCall(args: { query?: { platform: string; provider: string; method: string } }): GenericCallView {
+  const query = args.query
+  return query === undefined
+    ? { card: 'generic', kind: 'read', title: 'List Kylin Inspect Providers' }
+    : { card: 'generic', kind: 'read', title: `Query Kylin ${query.platform} ${query.provider}.${query.method}` }
 }

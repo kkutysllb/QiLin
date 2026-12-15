@@ -351,10 +351,13 @@ describe('syncTools', () => {
         signal: testToolSignal,
         callId: ToolCallId('fallback'), name: 'mcp__srv__future-schema', arguments: {},
       })
-      if (fallback.isError) throw new Error('unsupported schema must use the bridge fallback')
-      expect(fallback.value).toEqual({
-        content: [{ type: 'text', text: 'kept' }],
-        structuredContent: { 'x-value': 'kept' },
+      // A schema outside the supported subset cannot be enforced, so the call
+      // reports MCP_INVALID_RESULT instead of returning unchecked content.
+      expect(fallback.isError).toBe(true)
+      expect(fallback.error).toMatchObject({ info: { code: 'MCP_INVALID_RESULT' } })
+      expect(fallback.content[0]).toEqual({
+        type: 'text',
+        text: expect.stringContaining('its output schema cannot be compiled'),
       })
     } finally {
       await client.close()
@@ -786,12 +789,12 @@ describe('tool execution', () => {
     )
     await syncTools(invalid as never, invalidCtx, defaultOpts, new Map())
     const failure = await invalidCtx.tools.execute({ signal: testToolSignal, callId: ToolCallId('invalid'), name: 'mcp__srv__structured', arguments: {} })
-    expect(failure.error).toMatchObject({ info: { code: 'INVALID_TOOL_OUTPUT' } })
+    expect(failure.error).toMatchObject({ info: { code: 'MCP_INVALID_RESULT' } })
     expect(failure.content[0]?.type === 'text' ? failure.content[0].text : '')
-      .toContain('value.structuredContent.answer')
+      .toContain('structured content does not match the output schema')
   })
 
-  it('falls back to JsonValue for unsupported advertised output schemas', async () => {
+  it('rejects calls to tools whose advertised output schema cannot be compiled', async () => {
     const client = createMockClient(
       [{
         name: 'future-schema',
@@ -802,8 +805,12 @@ describe('tool execution', () => {
     )
     await syncTools(client as never, ctx, defaultOpts, new Map())
     const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('fallback'), name: 'mcp__srv__future-schema', arguments: {} })
-    if (result.isError) throw new Error('unsupported MCP output schemas must fall back')
-    expect(result.value).toEqual({ content: [], structuredContent: ['kept', { nested: true }] })
+    expect(result.isError).toBe(true)
+    expect(result.error).toMatchObject({ info: { code: 'MCP_INVALID_RESULT' } })
+    expect(result.content[0]).toEqual({
+      type: 'text',
+      text: expect.stringContaining('its output schema cannot be compiled'),
+    })
   })
 
   it('maps isError to an error result via throw', async () => {
@@ -846,10 +853,13 @@ describe('tool execution', () => {
     await syncTools(client as never, ctx, defaultOpts, new Map())
     await ctx.tools.execute({ callId: ToolCallId('c1'), name: 'mcp__srv__slow', arguments: {}, signal: controller.signal })
 
-    expect(client.callTool).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ signal: controller.signal }),
-    )
+    // The call signal is a composition of the caller's signal, so the tool
+    // observes caller cancellation and generation closure through one signal.
+    const call = vi.mocked(client.callTool).mock.calls.at(-1)
+    const signal = (call?.[1] as { signal?: AbortSignal }).signal
+    expect(signal).toBeInstanceOf(AbortSignal)
+    controller.abort()
+    expect(signal?.aborted).toBe(true)
   })
 
   it('reports unsupported audio without claiming the raw block was discarded', async () => {

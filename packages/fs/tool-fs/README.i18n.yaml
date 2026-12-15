@@ -24,8 +24,8 @@
   en: d61b4476dc64203e
   zh: e4ce53db68d70551
 /qilin-agent-tool-fs/use-this-package/configuration:
-  en: 14acb4bea7fac461
-  zh: 1e925e514a8479d9
+  en: 95515a96715958d9
+  zh: 73454d4595b80c5d
 /qilin-agent-tool-fs/use-this-package/policy-and-sandbox-behavior:
   en: 245b4be79ea4cc6b
   zh: ff15b41e778fadab
@@ -68,9 +68,9 @@
 /qilin-agent-tool-fs/model-experience/system-prompt/what-the-model-sees/edit-guidance:
   en: 28f07502a411303b
   zh: 437897dc99fc4360
-/qilin-agent-tool-fs/model-experience/system-prompt/what-the-model-sees/apply-patch-guidance-registered-only-with-applypatch-true:
-  en: 2d104f952af8129f
-  zh: 190a4c64fba67386
+/qilin-agent-tool-fs/model-experience/system-prompt/what-the-model-sees/apply-patch-guidance-registered-when-applypatch-resolves-true:
+  en: 24e36e62d001ddb3
+  zh: 66fe77801e6d36ec
 /qilin-agent-tool-fs/model-experience/system-prompt/token-effect:
   en: 7a44cabe439a879a
   zh: 1adf9bf3de7658b6

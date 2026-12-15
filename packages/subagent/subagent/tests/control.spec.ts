@@ -5,13 +5,14 @@ import { mountWorkingDirectoryFixture } from './working-directory-fixture.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import AttachmentStore, { AttachmentError } from '@qilin-agent/attachment'
-import type { MessageId } from '@qilin-agent/llm'
+import { LlmError, type MessageId } from '@qilin-agent/llm'
 import { SessionId } from '@qilin-agent/session'
 import SubagentRuntime, {
   SubagentError,
   type SubagentPromptRequestId,
 } from '@qilin-agent/subagent'
 import { deliverSubagentPrompt, type HostPromptDeliverer } from '@qilin-agent/subagent/internal'
+import { rejectModelSelection, rejectPermissionSwitch } from '../src/control.ts'
 import type { PeerId, Principal, RemoteInvocation } from '@qilin-agent/typert-protocol'
 
 declare module '@qilin-agent/typert-protocol' {
@@ -304,6 +305,91 @@ describe('subagent prompt Remote', () => {
 
     await expect(subagents.prompt(promptRequest(), signal))
       .rejects.toMatchObject({ code: 'gateway/cancelled' })
+  })
+})
+
+describe('subagent model selection Remote', () => {
+  it('rejects empty child and route fields through the control schema', async () => {
+    const { subagents } = await bench()
+    await expect(subagents.selectModelByUser({
+      childSessionId: SessionId(''),
+      provider: 'mock',
+      model: 'mock',
+    }, signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    await expect(subagents.selectModelByUser({
+      childSessionId: CHILD,
+      provider: '',
+      model: 'mock',
+    }, signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  })
+
+  it('maps each model-selection failure to its stable Remote code', () => {
+    const aborted = new AbortController()
+    aborted.abort()
+    expect(() => rejectModelSelection(
+      new SubagentError('uncertain', 'PERSISTENCE_UNCONFIRMED'), CHILD, aborted.signal,
+    )).toThrow(expect.objectContaining({ code: 'subagent/model-selection-unconfirmed' }))
+    expect(() => rejectModelSelection(
+      new SubagentError('cancelled', 'CANCELLED'), CHILD, signal,
+    )).toThrow(expect.objectContaining({ code: 'gateway/cancelled' }))
+    expect(() => rejectModelSelection(new LlmError('bad route', 'INVALID_MODEL'), CHILD, signal))
+      .toThrow(expect.objectContaining({ code: 'subagent/model-unavailable' }))
+    expect(() => rejectModelSelection(
+      new SubagentError('missing', 'MODEL_UNAVAILABLE'), CHILD, signal,
+    )).toThrow(expect.objectContaining({ code: 'subagent/model-unavailable' }))
+    expect(() => rejectModelSelection(
+      new SubagentError('foreign', 'UNAUTHORIZED'), CHILD, signal,
+    )).toThrow(expect.objectContaining({ code: 'subagent/unauthorized' }))
+    for (const code of ['NOT_RESUMABLE', 'UNSUPPORTED_CAPABILITY', 'NOT_CONTINUABLE']) {
+      expect(() => rejectModelSelection(new SubagentError(code, code), CHILD, signal))
+        .toThrow(expect.objectContaining({ code: 'subagent/not-resumable' }))
+    }
+    for (const code of ['DRAINING', 'ACTIVATION_CLOSING', 'ACTIVATION_LIMIT_REACHED', 'CONTINUATION_UNAVAILABLE', 'PERSISTENCE_UNAVAILABLE']) {
+      expect(() => rejectModelSelection(new SubagentError(code, code), CHILD, signal))
+        .toThrow(expect.objectContaining({ code: 'subagent/model-selection-unavailable' }))
+    }
+    expect(() => rejectModelSelection(new SubagentError('other', 'OTHER'), CHILD, signal))
+      .toThrow(expect.objectContaining({ code: 'gateway/internal' }))
+    expect(() => rejectModelSelection(new Error('boom'), CHILD, signal))
+      .toThrow(expect.objectContaining({ code: 'gateway/internal' }))
+  })
+})
+
+describe('subagent permission Remote', () => {
+  it('rejects empty child and preset fields through the control schema', async () => {
+    const { subagents } = await bench()
+    await expect(subagents.setPermissionByUser({
+      childSessionId: SessionId(''), preset: 'workspace-write',
+    }, signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+    await expect(subagents.setPermissionByUser({
+      childSessionId: CHILD, preset: '',
+    }, signal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  })
+
+  it('maps each permission-switch failure to a stable Remote code', () => {
+    const aborted = new AbortController()
+    aborted.abort()
+    expect(() => rejectPermissionSwitch(
+      new SubagentError('cancelled', 'CANCELLED'), CHILD, aborted.signal,
+    )).toThrow(expect.objectContaining({ code: 'gateway/cancelled' }))
+    expect(() => rejectPermissionSwitch(
+      new SubagentError('foreign', 'UNAUTHORIZED'), CHILD, signal,
+    )).toThrow(expect.objectContaining({ code: 'subagent/unauthorized' }))
+    for (const code of ['NOT_RESUMABLE', 'UNSUPPORTED_CAPABILITY']) {
+      expect(() => rejectPermissionSwitch(new SubagentError(code, code), CHILD, signal))
+        .toThrow(expect.objectContaining({ code: 'subagent/not-resumable' }))
+    }
+    for (const code of ['DRAINING', 'ACTIVATION_CLOSING', 'ACTIVATION_LIMIT_REACHED', 'CONTINUATION_UNAVAILABLE', 'PERSISTENCE_UNAVAILABLE']) {
+      expect(() => rejectPermissionSwitch(new SubagentError(code, code), CHILD, signal))
+        .toThrow(expect.objectContaining({ code: 'subagent/delivery-unavailable' }))
+    }
+    expect(() => rejectPermissionSwitch(
+      new SubagentError('uncertain', 'PERSISTENCE_UNCONFIRMED'), CHILD, signal,
+    )).toThrow(expect.objectContaining({ code: 'subagent/model-selection-unconfirmed' }))
+    expect(() => rejectPermissionSwitch(new SubagentError('other', 'OTHER'), CHILD, signal))
+      .toThrow(expect.objectContaining({ code: 'gateway/internal' }))
+    expect(() => rejectPermissionSwitch(new Error('unknown preset'), CHILD, signal))
+      .toThrow(expect.objectContaining({ code: 'gateway/bad-request' }))
   })
 })
 

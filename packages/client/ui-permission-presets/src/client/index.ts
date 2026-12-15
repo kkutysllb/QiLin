@@ -58,7 +58,7 @@ export type {
 /** Required services (cordis fiber inject). */
 export const inject = [
   'commandUi', 'connection', 'sessions', 'slots', 'locale', 'remote',
-  'remote.permissionPresets', 'remote.settings',
+  'remote.permissionPresets', 'remote.settings', 'remote.subagents',
   'configForms', 'settingsSchema',
 ]
 
@@ -121,6 +121,18 @@ export function apply(ctx: ClientContext): void {
   const sessionFor = (session: ClientSessionContext): SessionFace | undefined =>
     sessions.binding(session.sessionId)?.session
   const submit = async (sessionId: SessionId, preset: string): Promise<boolean> => {
+    const address = sessions.subagentAddress(sessionId)
+    if (address !== undefined) {
+      if (address.mode !== 'continuable') throw new Error('this subagent cannot change permission')
+      const result = await ctx.remote.subagents.setPermissionByUser({
+        childSessionId: sessionId,
+        preset,
+      })
+      if (!result.ok) {
+        throw new Error(`permission switch failed: ${result.error.code}: ${result.error.message}`)
+      }
+      return true
+    }
     const live = sessions.binding(sessionId)?.session
     if (live === undefined) throw new Error('this session is not materialized yet')
     const result = await live.command(`/permission ${preset}`)

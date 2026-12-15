@@ -170,6 +170,12 @@
   background: var(--qilin-alias-bg-base);
 }
 
+/* The first dock column is the right sidebar's leading edge; it draws the
+   separator between the sidebar and the conversation. */
+.tabCell[data-dockkit-host='dock'][data-dockkit-column='0'] > .tabHost {
+  border-left: 1px solid var(--qilin-alias-border-l4);
+}
+
 .tabHostHeader {
   flex: none;
 }

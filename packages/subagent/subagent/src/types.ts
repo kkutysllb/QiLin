@@ -12,11 +12,19 @@
 import type { Agent, AgentOptions } from '@qilin-agent/agent'
 import type { Branded } from '@qilin-agent/brand'
 import type { ContentBlock, MessageId } from '@qilin-agent/llm'
-import type { SessionEvent, SessionId } from '@qilin-agent/session'
+import type { SessionId } from '@qilin-agent/session'
 import type { ObjectJsonSchema, ToolRestriction } from '@qilin-agent/tools'
 
 /** Identifies one accepted subagent run across its lifecycle event pair. */
 export type SubagentRunId = Branded<'SubagentRunId'>
+
+/** Shared concurrency capacity of one subagent tree. */
+export interface SubagentCapacity {
+  /** Occupied slots, including starting, resident, and stopping children; excludes the root. */
+  readonly running: number
+  /** Configured maximum; running may exceed it after the limit is lowered. */
+  readonly limit: number
+}
 
 /** One exact child LLM route a Session authorized or a deployment pinned as its default. */
 export interface AllowedModelRoute {
@@ -30,21 +38,6 @@ export interface AllowedModelRoute {
 export interface ChildRouteDefaults extends AllowedModelRoute {
   /** Adapter-owned reasoning effort the pinned route starts on; omitted keeps the model default. */
   readonly reasoningEffort?: string
-}
-
-declare module '@qilin-agent/session/types' {
-  interface SessionEventMap {
-    /**
-     * Records the child LLM routes this Session may select explicitly for a
-     * delegation. Appended before the definition can reach a model request;
-     * absence means no allowlist bounds selection. Log-only: it carries no
-     * `surfaceOp` and never enters model history.
-     */
-    'subagent/model-selection-policy': {
-      /** Exact routes this Session may select explicitly for a child. */
-      allowedModels: AllowedModelRoute[]
-    }
-  }
 }
 
 /**
@@ -92,6 +85,16 @@ export interface ContinuableStart {
  */
 export type SubagentInterruptAuthority =
   | { readonly kind: 'user'; readonly parentSessionId: SessionId }
+  | { readonly kind: 'ancestor'; readonly agent: Agent }
+
+/** Trusted authority for selecting a local child's next model. */
+export type SubagentModelSelectAuthority =
+  | { readonly kind: 'user' }
+  | { readonly kind: 'ancestor'; readonly agent: Agent }
+
+/** Trusted authority for switching a local child's permission preset. */
+export type SubagentPermissionSetAuthority =
+  | { readonly kind: 'user' }
   | { readonly kind: 'ancestor'; readonly agent: Agent }
 
 /** Options for one model-authored message between adjacent Agents. */
@@ -181,7 +184,7 @@ export interface SubagentRunEndInfo {
  * degradation" rule). These flags describe the ONE-SHOT
  * {@link SubagentProvider.start} path, where the provider composes the child;
  * continuable children are composed by the continuation manager itself and are
- * gated by {@link SubagentProvider.prepareContinuable} instead. Each flag
+ * gated by {@link SubagentProvider.continuable} instead. Each flag
  * corresponds one-to-one to a {@link SubagentStartRequest} option: `depthLimit`
  * to `maxDepth`; the other names match.
  */
@@ -328,42 +331,6 @@ export interface ResolvedSubagentStartRequest extends SubagentStartRequest {
 }
 
 /**
- * What the continuation manager asks a provider for while materializing one
- * continuable child's FIRST activation. The manager has already reserved the
- * durable child identity and owns every later operation, so this request
- * carries only what distinguishes a fresh child from one seeded with parent
- * history.
- */
-export interface ContinuableCreateRequest {
-  /** Absolute initial directory captured before provider preparation. */
-  readonly cwd: string
-  /** The reserved durable child session id, for provider diagnostics. */
-  readonly sessionId: SessionId
-  /** The delegating parent agent whose history a seeding provider reads. */
-  readonly parent: Agent
-  /**
-   * Caller cancellation, which owns preparation only until the manager accepts
-   * the initial prompt into the child's inbox.
-   */
-  readonly signal: AbortSignal
-}
-
-/**
- * A provider's detached contribution to one continuable child's creation. This
- * is DATA, never a capability: it carries no Agent, `AgentHandle`, prompt
- * delivery, result, disposal, or resume operation, because the continuation
- * manager owns the child's whole lifecycle after preparation.
- */
-export interface ContinuableCreateSpec {
-  /**
-   * Completed-turn prefix of the parent's log to seed the child session with,
-   * or absent for a fresh child. Same durable contract as
-   * `CreateAgentOptions.seed`: contiguous from seq 0, lossless JSON, balanced.
-   */
-  readonly seed?: readonly SessionEvent[]
-}
-
-/**
  * Why a subagent run ended. Merge-extensible (a backend may add variants);
  * consumers branch on the known cases and fall through `default`. The known
  * cases mirror the harness turn-end vocabulary so the tool layer can map a
@@ -467,9 +434,10 @@ export interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child sees the parent's completed-turn prefix. This is descriptive, not a
-   * service-validated start capability: the model-facing tool derives truthful wording from it.
-   * It says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child starts with the parent's completed turns. The subagent manager forks a
+   * {@link SubagentProvider.continuable} provider's child there; a `start()` provider that sets
+   * it gives its child the same history. The model-facing tool derives its wording from it. It
+   * says nothing about tool registration, injected services, or authority inheritance.
    */
   readonly inheritsParentContext: boolean
   /**
@@ -479,6 +447,15 @@ export interface SubagentProvider {
    * is detached immutable data and requires `agentOptions` support.
    */
   readonly agentRouteDefaults?: Readonly<{ provider: string; model: string }>
+  /**
+   * Run children as local continuable Agents. The continuation manager owns identity
+   * reservation, history selection from {@link SubagentProvider.inheritsParentContext},
+   * composition, Agent creation, prompt delivery, cold resume, ownership, and disposal, so the
+   * provider never sees the child's Agent, handle, turns, or teardown, and its `start` is not
+   * called. Without this declaration the provider executes through `start` and its children do
+   * not accept subsequent messages.
+   */
+  readonly continuable?: true
   /**
    * Establish a ONE-SHOT child and return its handle after publication.
    * The service has already validated that every requested start-time
@@ -491,20 +468,4 @@ export interface SubagentProvider {
    * result settlement, and disposal remain independent for each run.
    */
   start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>
-  /**
-   * OPTIONAL (continuable-creation capability): contribute the detached
-   * creation inputs that distinguish this provider's continuable children —
-   * only whether the child session is seeded with parent history. Method
-   * presence IS the capability: the service rejects continuable starts on
-   * providers without it, while a provider that has it may still serve
-   * ordinary one-shot delegations.
-   *
-   * This is the provider's ONLY participation in a continuable child. The
-   * continuation manager owns identity reservation, composition, Agent
-   * creation, prompt delivery, cold resume, ownership, and disposal, so a
-   * provider never sees the child's Agent, handle, turns, or teardown.
-   * Distinct preparations may overlap; each follows its own signal and returns
-   * data belonging only to `request.sessionId`.
-   */
-  prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>
 }

@@ -250,7 +250,6 @@
 }
 
 .status,
-.failure p,
 .empty {
   margin: 0;
   font-size: 13px;
@@ -258,11 +257,92 @@
   color: var(--qilin-alias-label-tertiary);
 }
 
+/* A failure the page retries in place, with the geometry of `.approval`. */
 .failure {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--qilin-alias-state-error-primary) 18%, transparent);
+  border-radius: var(--qilin-radius-lg);
+  background: var(--qilin-alias-interactive-bg-hover-danger);
+}
+
+/* The 16px glyph is centred on the first row, whose 28px height the retry button sets. */
+.failureIcon {
+  flex: none;
+  margin-block: 6px;
   color: var(--qilin-alias-state-error-primary);
+}
+
+/* The sentence, a wrapped retry, and the failure rows start at the same inline position. */
+.failureBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The retry stays at the trailing edge until the sentence would be narrower than 240px, then moves under it. */
+.failureHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 12px;
+}
+
+.failureText {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  padding-block: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--qilin-alias-label-primary);
+}
+
+/* The button has a fixed height, so its label stays on one line and the button keeps its own width. */
+.failureRetry {
+  flex: none;
+  white-space: nowrap;
+}
+
+.failureList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.failureName {
+  display: block;
+  font-weight: 500;
+  color: var(--qilin-alias-label-primary);
+}
+
+.failureMessage {
+  display: block;
+  color: var(--qilin-alias-label-secondary);
+}
+
+.progressAnnouncement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.refreshCount {
+  font-variant-numeric: tabular-nums;
 }
 
 .statusWithDot {
@@ -755,7 +835,8 @@
 }
 
 /* The spec screen's content scrolls inside the card when the guide is open on a short viewport; the footer stays put. */
-.installContent {
+.installContent,
+.updateContent {
   min-height: 0;
   overflow-y: auto;
 }
@@ -2130,6 +2211,7 @@ button.versionSummary:focus-visible {
 /* The update dialog: the versions it moves between, then the Host's steps and the outcome. */
 .updateDialog {
   width: min(460px, 100%);
+  max-height: min(800px, 100%);
 }
 
 .updateBody {

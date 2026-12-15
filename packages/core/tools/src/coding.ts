@@ -17,6 +17,7 @@ declare module '@qilin-agent/llm' {
 }
 
 import type { ContentBlock, ToolCallId, ToolSchema } from '@qilin-agent/llm'
+import { CodingInspectableValue } from '@qilin-agent/coding-runtime'
 import type { CodingBindingFunction, CodingRunResult, CodingRunSandbox, CodingRuntime } from '@qilin-agent/coding-runtime'
 import { approveEscalation, ESCALATION_TARGETS, validateEscalationArgs } from '@qilin-agent/sandbox'
 import type { SandboxExecutionPolicy } from '@qilin-agent/sandbox'
@@ -83,10 +84,14 @@ function runCodeFlavor(language: string, execution = {
   }
 }
 
-const TYPESCRIPT_FLAVOR = runCodeFlavor('TypeScript')
+const TYPESCRIPT_FLAVOR = runCodeFlavor('TypeScript', {
+  programDescription: 'the program to execute',
+  outputInstruction: 'Show selected text and images with inspect(...values).',
+  codeDescription: 'The TypeScript program to execute, following this tool\'s execution instructions.',
+})
 const TYPESCRIPT_FUNCTION_FLAVOR = runCodeFlavor('TypeScript', {
   programDescription: 'the BODY of an async function (erasable syntax only; top-level `await` and `return` work)',
-  outputInstruction: 'Only what you print or return is program output — curate it.',
+  outputInstruction: 'Show selected text and images with inspect(...values).',
   codeDescription: 'The program: the body of an async TypeScript function.',
 })
 const PYTHON_FLAVOR = runCodeFlavor('Python')
@@ -563,9 +568,12 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
         // would be narrowed away by control flow analysis.
         const runOver = (): boolean => runController.signal.aborted
 
-        const binding = (schema: ToolSchema): CodingBindingFunction => async (rawArgs: unknown): Promise<JsonValue> => {
+        const binding = (schema: ToolSchema): CodingBindingFunction => async (
+          rawArgs: unknown,
+          runtimeSignal?: AbortSignal,
+        ): Promise<JsonValue | CodingInspectableValue> => {
           const { name } = schema
-          if (runOver()) {
+          if (runOver() || runtimeSignal?.aborted === true) {
             throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name} not dispatched`)
           }
           // Count before normalizing or queuing: repeatedly failed calls exhaust the allowance too.
@@ -585,9 +593,9 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
             arguments: normalized.dispatched,
             ...exec.agent ? { agent: exec.agent } : {},
             parent: exec.token,
-            signal: runController.signal,
+            signal: runtimeSignal === undefined ? runController.signal : AbortSignal.any([runController.signal, runtimeSignal]),
           }
-          type DispatchOutcome = { isError: true; message: string } | { isError: false; value: JsonValue }
+          type DispatchOutcome = { isError: true; message: string } | { isError: false; value: JsonValue | CodingInspectableValue }
           const scheduler = registry[TOOL_RUNTIME_SCHEDULER]
           const outcome = await new Promise<DispatchOutcome>((resolve, reject) => {
             // Set by the dispatch stage (or start() for a pre-settled result): what commit() finalizes in submission order.
@@ -601,9 +609,18 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
               // settlement drains logWork so every settle event is still appended
               // inside the open turn (shapeDispatchLog is contained, so this
               // chain cannot reject).
-              resolve(result.isError
-                ? { isError: true, message: result.error.message }
-                : { isError: false, value: result.value })
+              if (result.isError) {
+                resolve({ isError: true, message: result.error.message })
+              } else {
+                const value = result.value
+                const text = result.content.every(block => block.type === 'text')
+                  ? (result.content as Array<{ type: 'text'; text: string }>).map(block => block.text).join('\n')
+                  : undefined
+                const inspectable = value !== null && typeof value === 'object' && text !== undefined
+                  ? new CodingInspectableValue(value, text)
+                  : value
+                resolve({ isError: false, value: inspectable })
+              }
               const agent = exec.agent
               if (agent === undefined) return
               const task: Promise<void> = (async () => {

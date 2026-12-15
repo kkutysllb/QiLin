@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EventEmitter } from 'node:events'
-import { LogBuffer, makeBindingErrorClasses, makeConsoleShim, makeNamespaces, captureStreamWrites, prepareCompletion, prepareException, runProgram, wireReplies } from '../src/bootstrap.ts'
-import type { BootstrapPort, PatchableStream, PendingCall } from '../src/bootstrap.ts'
+import { LogBuffer, makeBindingErrorClasses, makeConsoleShim, makeInspect, makeNamespaces, captureStreamWrites, prepareCompletion, prepareException, runProgram, wireReplies } from '../src/bootstrap.ts'
+import type { BindingInspection, BootstrapPort, PatchableStream, PendingCall } from '../src/bootstrap.ts'
 import type { ReplyMessage, ProgramToHost } from '../src/protocol.ts'
 import { decodePtcJsonWire, encodePtcJsonWire } from '../src/json-wire.ts'
 
@@ -84,6 +84,140 @@ describe('LogBuffer', () => {
     fullBuffer.push('12')
     fullBuffer.push('no-prefix-fits')
     expect(exactlyFull).toEqual(['12'])
+  })
+})
+
+describe('LogBuffer discard', () => {
+  it('marks a buffer overflowed without emitting additional output', () => {
+    const seen: string[] = []
+    let limits = 0
+    const buffer = new LogBuffer(100, text => seen.push(text), () => { limits += 1 })
+    expect(buffer.overflowed).toBe(false)
+    buffer.discard()
+    expect(buffer.overflowed).toBe(true)
+    buffer.discard()
+    expect(seen).toEqual([])
+    expect(limits).toBe(0)
+  })
+})
+
+describe('makeInspect', () => {
+  it('renders values without preview limits, separates multiple arguments, and emits a blank line for no arguments', () => {
+    const seen: string[] = []
+    const inspect = makeInspect(new LogBuffer(10_000, text => seen.push(text)))
+    inspect()
+    inspect('plain', { a: [1, 2] })
+    inspect('x'.repeat(120), 'y'.repeat(120))
+    expect(seen[0]).toBe('\n')
+    expect(seen[1]).toBe('plain { a: [ 1, 2 ] }\n')
+    expect(seen[2]).toBe(`${'x'.repeat(120)} ${'y'.repeat(120)}\n`)
+  })
+
+  it('renders host inspection text for the unchanged value only', () => {
+    const seen: string[] = []
+    const value = { nested: { n: 1 }, list: [1, null, 'text'] }
+    const inspections = new WeakMap<object, BindingInspection>()
+    inspections.set(value, { snapshot: { nested: { n: 1 }, list: [1, null, 'text'] } as BindingInspection['snapshot'], text: 'HOST TEXT' })
+    const inspect = makeInspect(new LogBuffer(10_000, text => seen.push(text)), inspections)
+    inspect(value)
+    inspect(value)
+    expect(seen).toEqual(['HOST TEXT\n', 'HOST TEXT\n'])
+
+    const ending = { a: 1 }
+    inspections.set(ending, { snapshot: { a: 1 } as BindingInspection['snapshot'], text: 'WITH NEWLINE\n' })
+    const empty = { b: 2 }
+    inspections.set(empty, { snapshot: { b: 2 } as BindingInspection['snapshot'], text: '' })
+    inspect(ending, empty)
+    expect(seen.at(-1)).toBe('WITH NEWLINE\n')
+
+    inspect(null, 42, 'text')
+    expect(seen.at(-1)).toBe('null 42 text\n')
+  })
+
+  it.each<[string, (result: Record<string, unknown>) => unknown]>([
+    ['extra key', (result) => { result.extra = 1; return result }],
+    ['replaced key', (result) => { delete result.a; result.b = 1; return result }],
+    ['primitive mutation', (result) => { result.a = 2; return result }],
+    ['null mutation', (result) => { result.a = null; return result }],
+    ['object replacing null', (result) => { result.nil = {}; return result }],
+    ['object replacing primitive', (result) => { result.a = {}; return result }],
+    ['nested mutation', (result) => { (result.child as { n: number }).n = 2; return result }],
+    ['getter', (result) => { Object.defineProperty(result, 'a', { enumerable: true, get() { return 1 } }); return result }],
+    ['non-enumerable', (result) => { Object.defineProperty(result, 'a', { enumerable: false, value: 1 }); return result }],
+    ['prototype change', (result) => { Object.setPrototypeOf(result, null); return result }],
+    ['proxy nested', (result) => { result.child = new Proxy({ n: 1 }, {}); return result }],
+  ])('falls back to formatting after a %s', (_name, mutate) => {
+    const seen: string[] = []
+    const copy = () => ({ a: 1, nil: null, child: { n: 1 } })
+    const result = copy()
+    const snapshot = copy()
+    const inspections = new WeakMap<object, BindingInspection>()
+    inspections.set(result, { snapshot: snapshot as BindingInspection['snapshot'], text: 'HOST' })
+    const inspect = makeInspect(new LogBuffer(10_000, text => seen.push(text)), inspections)
+    const current = mutate(result)
+    inspect(current)
+    expect(seen.join('')).not.toContain('HOST')
+    expect(seen.join('')).not.toMatch(/^HOST$/)
+  })
+
+  it('formats a revoked proxy and stops after output overflow', () => {
+    const seen: string[] = []
+    const buffer = new LogBuffer(10_000, text => seen.push(text))
+    const inspect = makeInspect(buffer)
+    const { proxy, revoke } = Proxy.revocable({}, {})
+    revoke()
+    inspect(proxy)
+    expect(seen.join('')).toContain('<Revoked Proxy>')
+    const overflowed: string[] = []
+    const full = new LogBuffer(4, text => overflowed.push(text))
+    full.push('123456')
+    const inspectFull = makeInspect(full)
+    inspectFull('ignored')
+    expect(overflowed.join('')).not.toContain('ignored')
+  })
+
+  it('rethrows formatting failures without emitting buffered text', () => {
+    const seen: string[] = []
+    const inspect = makeInspect(new LogBuffer(10_000, text => seen.push(text)))
+    const value = { [Symbol.for('nodejs.util.inspect.custom')]() { throw new Error('formatter failed') } }
+    expect(() => { inspect('before', value, 'after') }).toThrow('formatter failed')
+    expect(seen).toEqual(['before\n'])
+  })
+})
+
+describe('wireReplies inspection', () => {
+  it('stores host inspection text for unchanged object values and ignores duplicate or stray replies', async () => {
+    const port = new FakePort()
+    const pending = new Map<number, PendingCall>()
+    const inspections = new WeakMap<object, BindingInspection>()
+    wireReplies(port, pending, inspections)
+    const first = Promise.withResolvers<unknown>()
+    pending.set(1, { resolve: first.resolve, reject: first.reject })
+    const value = { a: 1 }
+    port.deliver({ type: 'reply', id: 1, ok: true, value: encodePtcJsonWire(value), inspection: 'HOST' })
+    port.deliver({ type: 'reply', id: 1, ok: true, value: encodePtcJsonWire(value) })
+    port.deliver({ type: 'reply', id: 99, ok: true, value: encodePtcJsonWire(value) })
+    expect(await first.promise).toEqual(value)
+    const stored = inspections.get(await first.promise as object)
+    expect(stored).toEqual({ snapshot: { a: 1 }, text: 'HOST' })
+
+    const nullReply = Promise.withResolvers<unknown>()
+    pending.set(2, { resolve: nullReply.resolve, reject: nullReply.reject })
+    port.deliver({ type: 'reply', id: 2, ok: true, value: encodePtcJsonWire(null), inspection: 'IGNORED' })
+    expect(await nullReply.promise).toBeNull()
+
+    const scalarReply = Promise.withResolvers<unknown>()
+    pending.set(3, { resolve: scalarReply.resolve, reject: scalarReply.reject })
+    port.deliver({ type: 'reply', id: 3, ok: true, value: encodePtcJsonWire('scalar'), inspection: 'IGNORED' })
+    expect(await scalarReply.promise).toBe('scalar')
+
+    const noMap = Promise.withResolvers<unknown>()
+    const otherPending = new Map<number, PendingCall>()
+    const otherPort = new FakePort()
+    wireReplies(otherPort, otherPending)
+    otherPending.set(4, { resolve: noMap.resolve, reject: noMap.reject })
+    otherPort.deliver({ type: 'reply', id: 4, ok: true, value: encodePtcJsonWire(value), inspection: 'IGNORED' })
+    expect(await noMap.promise).toEqual(value)
   })
 })
 

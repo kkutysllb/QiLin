@@ -301,9 +301,11 @@ describe('the shipped Web composition', () => {
       // excluded for the reason the TUI composition e2e excludes them — they
       // depend on ripgrep being present on the machine.
       expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual([
-        'ask_user_question', 'bash', 'cordis_inspect_list', 'cordis_inspect_query', 'create_goal',
+        'apply_patch', 'ask_user_question', 'bash', 'cordis_inspect', 'create_goal',
+        'document_convert', 'document_recalculate', 'document_render',
         'edit', 'exit_plan_mode', 'get_goal', 'job_kill', 'job_list', 'job_output',
-        'list_agents', 'plugin_manager', 'present', 'read', 'read_image', 'run_code', 'send_message',
+        'list_agents', 'list_subagent_models', 'office_read', 'plugin_manager', 'present', 'read',
+        'read_image', 'run_code', 'schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view', 'send_message',
         'sidebar_open', 'skill', 'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_fetch',
         'web_search', 'working_directory', 'write',
       ])
@@ -313,7 +315,7 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('applies the default-off subagent model allowlist only to new sessions', async () => {
+  it('reads the default-off subagent model allowlist live for existing sessions', async () => {
     await ctx.settings.update(SUBAGENT_MODEL_SELECTION_SETTINGS_NAMESPACE, {
       enabled: false,
       allowedModels: [],
@@ -331,15 +333,21 @@ describe('the shipped Web composition', () => {
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'coding').then(() => undefined),
     })
     try {
-      expect(toolNames(ctx, disabled.agent)).not.toContain('list_subagent_models')
-      expect(toolParameterNames(ctx, disabled.agent, 'subagent')).not.toEqual(expect.arrayContaining([
+      expect(toolNames(ctx, disabled.agent)).toContain('list_subagent_models')
+      expect(toolParameterNames(ctx, disabled.agent, 'subagent')).toEqual(expect.arrayContaining([
         'model', 'provider', 'reasoning_effort',
       ]))
+      expect(ctx.subagentModelSelection.allowedRoutes()).toEqual([
+        { provider: 'deepseek-official', model: 'deepseek-flash' },
+      ])
+      for (const agent of [disabled.agent, enabled.agent]) {
+        expect(agent.session.snapshotEvents().some(event => event.type === 'subagent/model-selection-policy')).toBe(false)
+      }
       expect(toolNames(ctx, enabled.agent)).toContain('list_subagent_models')
       expect(toolParameterNames(ctx, enabled.agent, 'subagent')).toEqual(expect.arrayContaining([
         'model', 'provider', 'reasoning_effort',
       ]))
-      expect(toolNames(ctx, disabled.agent)).not.toContain('list_subagent_models')
+      expect(toolNames(ctx, disabled.agent)).toContain('list_subagent_models')
     } finally {
       await ctx.settings.update(SUBAGENT_MODEL_SELECTION_SETTINGS_NAMESPACE, { enabled: false })
       await enabled.dispose()
@@ -399,7 +407,7 @@ describe('the shipped Web composition', () => {
     try {
       const tools = toolNames(ctx, handle.agent)
       expect(tools).toEqual(expect.arrayContaining([
-        'cordis_inspect_list', 'cordis_inspect_query', 'plugin_manager',
+        'cordis_inspect', 'plugin_manager',
       ]))
       for (const removed of ['cordis_define', 'cordis_run', 'cordis_stop', 'cordis_undefine', 'cordis_inspect_self']) {
         expect(tools).not.toContain(removed)

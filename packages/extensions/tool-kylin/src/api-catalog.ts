@@ -2092,6 +2092,38 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
+        signature: 'readonly outputDirectory: string',
+        description: 'Absolute Host directory holding converted and recalculated files.',
+        parameters: [],
+      },
+      {
+        signature: 'async convertTo( request: OfficeConvertRequest, owner: string, name: string, signal?: AbortSignal, ): Promise<OfficeFileResult>',
+        description: 'Convert an authorized Office source into another format and keep the result in the provider\'s output store.',
+        parameters: [{ name: 'request', description: 'authorized source, target format, and optional worksheet name.' }, { name: 'owner', description: 'opaque owner identity of the stored file, such as a Session id.' }, { name: 'name', description: 'file name the consumer sees; only its final path component is used.' }, { name: 'signal', description: 'caller cancellation; provider disposal also stops active work.' }],
+        returns: 'the stored file\'s absolute path, its size, and the fonts the engine substituted.',
+        throws: ['{OfficeToPdfError} Invalid input, unusable output, or engine failure.'],
+      },
+      {
+        signature: 'async recalculate( request: OfficeRecalculateRequest, owner: string, name: string, signal?: AbortSignal, ): Promise<OfficeFileResult>',
+        description: 'Recalculate an authorized workbook and keep the result in the provider\'s output store.',
+        parameters: [{ name: 'request', description: 'authorized source and target workbook format.' }, { name: 'owner', description: 'opaque owner identity of the stored file, such as a Session id.' }, { name: 'name', description: 'file name the consumer sees; only its final path component is used.' }, { name: 'signal', description: 'caller cancellation; provider disposal also stops active work.' }],
+        returns: 'the stored file\'s absolute path, its size, and the fonts the engine substituted.',
+        throws: ['{OfficeToPdfError} Invalid input, unusable output, or engine failure.'],
+      },
+      {
+        signature: 'renderImages(request: OfficeImagesRequest, signal?: AbortSignal): Promise<OfficeImagesResult>',
+        description: 'Render an authorized Office or PDF source to images.',
+        parameters: [{ name: 'request', description: 'authorized source, page and worksheet selection, and image bounds.' }, { name: 'signal', description: 'caller cancellation; provider disposal also stops active work.' }],
+        returns: 'the rendered images, the page count, the raster resolution, and the fonts the engine substituted.',
+        throws: ['{OfficeToPdfError} Invalid input, an unreadable source, or an output beyond the request\'s bounds.'],
+      },
+      {
+        signature: 'releaseOutputs(owner: string): Promise<void>',
+        description: 'Delete every stored file of one owner.',
+        parameters: [{ name: 'owner', description: 'owner whose files are released.' }],
+        returns: 'completion after deletion settles.',
+      },
+      {
         signature: 'convert(request: OfficeToPdfRequest, signal?: AbortSignal): Promise<OfficeToPdfResult>',
         description: 'Convert Office bytes without modifying the source or writing Session events.',
         parameters: [{ name: 'request', description: 'authorized metadata and deferred bounded source read.' }, { name: 'signal', description: 'caller cancellation; provider disposal also stops active work.' }],
@@ -2251,7 +2283,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: '@Remote async updateBundle(name: string, version: string, options?: UpdateBundleOptions): Promise<PluginUpdateResult>',
         description: 'Replace an installed registry bundle with a newer published version. The target is checked on the registry first: it must exist, declare a bundle, and accept the running QiLin version, or nothing changes. With HMR the installed version is removed, so its plugins stop, and the target is installed with the same selection; when that installation fails or is cancelled, the removed version is installed again from the registry it came from. Without HMR the target is installed over the running version and the result reports the restart.',
-        parameters: [{ name: 'name', description: 'Installed profile dependency name.' }, { name: 'version', description: 'Exact published version newer than the installed one.' }, { name: 'options', description: 'The registry asked first, as for `listVersions`, and the request id naming the progress and the target installation\'s logs and cancellation.' }],
+        parameters: [{ name: 'name', description: 'Installed profile dependency name.' }, { name: 'version', description: 'Exact published version newer than the installed one.' }, { name: 'options', description: 'The registry asked first, as for `listVersions`; the request id naming the progress and the target installation\'s logs and cancellation; and the pending build scripts to allow, saved before anything is removed.' }],
         returns: 'The versions, the last step that ran with its result, and the reinstallation when one ran.',
       },
       {
@@ -2809,10 +2841,10 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'The persisted projection cache service. Opens the `session_projcache` domain at init, checkpoints live sessions on a throttled write-behind (count/interval triggers from Config) plus three mandatory points — session creation, `turn/end`, and session disposal (the live-to-cold moment) — and serves the cached rows for a session header. Every durable write is fail-soft: failures log a warning and the cache self-heals on the next write.',
     methods: [
       {
-        signature: 'cachedSnapshot( meta: SessionHeader, keys?: readonly Extract<keyof SessionProjectionMap, string>[], ): ProjectionSnapshot | undefined',
-        description: 'The zero-I/O listing read: whole values viewed straight from the stored rows (version-matching keys only) of the record bound to the caller\'s lifecycle. The header is the only identity witness a listing holds, so this face matches the lifecycle identity (`formatVersion`, `createdAt`, `cwd`, `isSeeded`) and not the inherited cut: within one format generation the cut is fixed at fork time, so it distinguishes no lifecycle the other fields do not, and a viewed value never seeds a fold. The view is as stale as the last durable checkpoint but never wrong and never from an unrelated log. Its `asOfSeq` is the lowest watermark among the served rows: the stored record\'s own position, which the header cannot relate to the log the caller later opens. The Session list therefore labels the block as cached, and the client lets every value the connected Session produces supersede it whatever this number says.',
-        parameters: [{ name: 'meta', description: 'the listed session\'s header (identity witness; no log read).' }, { name: 'keys', description: 'optional projection keys required by the caller\'s audience.' }],
-        returns: 'the viewed block, or `undefined` when no usable row exists for this lifecycle at the current Session format.',
+        signature: 'cachedSnapshot( meta: SessionHeader, keys?: readonly Extract<keyof SessionProjectionMap, string>[], options?: CachedSnapshotOptions, ): ProjectionSnapshot | undefined',
+        description: 'The zero-I/O listing read: whole values viewed straight from the stored rows (version-matching keys only) of the record bound to the caller\'s lifecycle. The header is the only identity witness a listing holds, so this face matches the lifecycle identity (`formatVersion`, `createdAt`, `cwd`, `isSeeded`) and not the inherited cut: within one format generation the cut is fixed at fork time, so it distinguishes no lifecycle the other fields do not, and a viewed value never seeds a fold. With `checkSchemaVersion: false` the record must instead predate the header\'s Session format: a cache checkpoint can lag the log but cannot lead it because writes flush the log first, so a lifecycle-matching predecessor row is a genuine, possibly stale, fact from this Session, and the registry still requires the current row version and schema of every served key. Format normalization can change the meaning of other predecessor keys, so a caller passes `keys` naming only those whose text is invariant across the adjacent format edges, such as `title`; omitting `keys` serves every matching row. The view is as stale as the last durable checkpoint but never wrong and never from an unrelated log. Its `asOfSeq` is the lowest watermark among the served rows: the stored record\'s own position, which the header cannot relate to the log the caller later opens. The Session list therefore labels the block as cached, and the client lets every value the connected Session produces supersede it whatever this number says.',
+        parameters: [{ name: 'meta', description: 'the listed session\'s header (identity witness; no log read).' }, { name: 'keys', description: 'optional projection keys required by the caller\'s audience.' }, { name: 'options', description: 'whether the record\'s Session format version must equal the header\'s.' }],
+        returns: 'the viewed block, or `undefined` when no usable row exists for this lifecycle at the accepted Session formats.',
       },
       {
         signature: 'async forget(sessionId: SessionId): Promise<void>',
@@ -2821,7 +2853,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'cachedPredecessorTitle(meta: SessionHeader): ProjectionSnapshot | undefined',
-        description: 'Read only a predecessor checkpoint\'s title as a zero-I/O listing hint.\n\nThe authoritative Session header supplies the lifecycle identity. A cache checkpoint can lag that log but cannot lead it because writes flush the log first, so a matching predecessor title is a genuine (possibly stale) fact from this Session. The registry still requires the current title projection\'s row version and schema. No other predecessor projection is exposed: format normalization can change their current meaning, and the cachedSnapshot / hydration paths continue to reject them.',
+        description: 'Read only a predecessor checkpoint\'s title as a zero-I/O listing hint.\n\nThe authoritative Session header supplies the lifecycle identity. A cache checkpoint can lag that log but cannot lead it because writes flush the log first, so a matching predecessor title is a genuine (possibly stale) fact from this Session. The registry still requires the current title projection\'s row version and schema. No other predecessor projection is exposed: format normalization can change their current meaning, and the cachedSnapshot / hydration paths continue to reject them. The read is the cachedSnapshot face with `checkSchemaVersion: false` and the fixed title key; a caller that names its own trusted keys reads that face directly, and this method stays as the compatibility alias for the callers that still name the title key.',
         parameters: [{ name: 'meta', description: 'authoritative listed Session header.' }],
         returns: 'a title-only block at the stored title row\'s watermark, or `undefined` when the record is current, newer, unrelated, missing, or incompatible with the title unit.',
       },
@@ -2848,7 +2880,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'sessionProjections',
     summary: '`ctx.sessionProjections`: the projection unit table and its drive.',
-    description: '`ctx.sessionProjections`: the projection unit table and its drive. The service subscribes to `session/event` once; every committed event passes every registered unit\'s `apply` (eager drive). A changed state reference computes the next client view; the change feed is notified only when its raw result changes by `Object.is`. Cells build lazily — a unit registered after events flowed, or a session older than the registry, folds `init` over the in-memory log on first touch (event or read). Registration is an effect (disposer rides the calling fiber): an unloaded domain plugin\'s key disappears from live drives, restores, and client snapshots, while checkpoints keep each Session\'s last cell of it until the key registers again and the new unit refolds the log. A host reader either declares `sessionProjections` in its plugin `inject` or fails explicitly when the registry or required key is absent. Contributors may preserve optional registration through `ctx.inject([\'sessionProjections\'], ...)`. Registrants sharing a key share one unit and are counted: the same tool package mounted in N agent presets registers N times, and the key survives until the last one unloads.',
+    description: '`ctx.sessionProjections`: the projection unit table and its drive. The service subscribes to `session/event` once and runs two passes: `deriveState` folds every registered unit\'s state through the event, then `publishView` compares each client-visible unit\'s state with the reference it last compared and notifies the change feed only when its raw view changes by `Object.is`. Cells build lazily — a unit registered after events flowed, or a session older than the registry, folds `init` over the in-memory log on first touch (event or read). Registration is an effect (disposer rides the calling fiber): an unloaded domain plugin\'s key disappears from live drives, restores, and client snapshots, while checkpoints keep each Session\'s last cell of it until the key registers again and the new unit refolds the log. A host reader either declares `sessionProjections` in its plugin `inject` or fails explicitly when the registry or required key is absent. Contributors may preserve optional registration through `ctx.inject([\'sessionProjections\'], ...)`. Registrants sharing a key share one unit and are counted: the same tool package mounted in N agent presets registers N times, and the key survives until the last one unloads.',
     methods: [
       {
         signature: 'register<K extends keyof SessionProjectionMap, S>( definition: Omit<ProjectionDefinition<K, S>, \'wire\'> & { wire: NonNullable<ProjectionDefinition<K, S>[\'wire\']> }, ): ProjectionRegistration<S>',
@@ -2865,13 +2897,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: 'onChanged(listener: ProjectionChangeListener): () => void',
         description: 'Subscribe to the change feed. The registration is an effect on the calling context\'s fiber.',
-        parameters: [{ name: 'listener', description: 'called once per client-visible unit whose raw view changed by `Object.is`, per committed event.' }],
+        parameters: [{ name: 'listener', description: 'called once per client-visible unit whose raw view changed by `Object.is` or that this pass compares for the first time, per driven event; `seq` is the driven event\'s seq, the watermark the value reflects through.' }],
         returns: 'the exact disposer that unsubscribes.',
       },
       {
         signature: 'onEventChanged(listener: ProjectionEventChangeListener): () => void',
         description: 'Subscribe to the event-level change feed. The registration is an effect on the calling context\'s fiber. The listener runs synchronously inside the committed event\'s `session/event` handling, once after every unit has been driven and after every onChanged call for that event. If a unit or an onChanged listener throws during that drive, the listener still receives the changes made before the throw.',
-        parameters: [{ name: 'listener', description: 'called once per committed event that changed at least one client-visible unit\'s raw view by `Object.is`.' }],
+        parameters: [{ name: 'listener', description: 'called once per driven event that changed at least one client-visible unit\'s raw view by `Object.is`, or compared one for the first time; `seq` is that event\'s seq, the watermark the values reflect through.' }],
         returns: 'the exact disposer that unsubscribes.',
       },
       {
@@ -3619,14 +3651,21 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'subagentModelSelection',
-    summary: 'Singleton settings owner read when delegation tools are composed for a Session.',
-    description: 'Singleton settings owner read when delegation tools are composed for a Session.',
+    summary: 'Host settings owner whose current value authorizes explicit child routes in every Session.',
+    description: 'Host settings owner whose current value authorizes explicit child routes in every Session.',
     methods: [
       {
-        signature: 'current(): SubagentModelSelectionSettings',
-        description: 'Read a detached selection preference for the next eligible Session composition.',
+        signature: 'allowedRoutes(): AllowedModelRoute[] | undefined',
+        description: 'Read the routes the setting currently authorizes. Each call samples the live setting, so an edit applies to the next delegation in every Session.',
         parameters: [],
-        returns: 'the enabled state and exact allowed routes.',
+        returns: 'a detached route list, or undefined when the setting is disabled.',
+        throws: ['{SubagentError} `INVALID_MODEL_SELECTION_SETTINGS` when the enabled setting has no route, or its routes are malformed or repeated. Disabled settings do not read or validate routes.'],
+      },
+      {
+        signature: 'defaultRoute(): AllowedModelRoute | undefined',
+        description: 'Read the route a child uses when its delegation names none. Each call samples the live setting, independently of `enabled` and `allowedModels`.',
+        parameters: [],
+        returns: 'a detached route, or undefined when the setting names none.',
       },
     ],
   },
@@ -3648,6 +3687,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'disposer that clears the registered preference.',
       },
       {
+        signature: 'setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void',
+        description: 'Register the live child-route authorization provider read when a start names an explicit route. The most recently registered provider wins; its disposer clears the registration.',
+        parameters: [{ name: 'provider', description: 'reads the current allowed routes, or undefined while selection is disabled.' }],
+        returns: 'disposer that clears the registered provider.',
+      },
+      {
         signature: 'startActivation(spec: SubagentActivationSpec & { readonly childId: SessionId }): Promise<SubagentActivation & { readonly messageId: MessageId }>',
         description: 'Start a local child under its reserved identity.',
         parameters: [{ name: 'spec', description: 'local task, reserved child id, and result recipient.' }],
@@ -3658,6 +3703,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Start a local or external child.',
         parameters: [{ name: 'spec', description: 'task, backend, and result recipient.' }],
         returns: 'activation with a message id only for local children.',
+      },
+      {
+        signature: 'capacityOf(caller: Agent): SubagentCapacity',
+        description: 'Observe the shared concurrency capacity of the caller\'s subagent tree.',
+        parameters: [{ name: 'caller', description: 'exact live root or resident tree member.' }],
+        returns: 'occupied slots and the current limit; this observation reserves no capacity.',
       },
       {
         signature: 'async waitForChildren(parent: Agent): Promise<boolean>',
@@ -3690,6 +3741,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Interrupt one live child\'s current execution under a human parent address or an exact live ancestor Agent. Fire-and-return: the cancel signal is issued before this returns, but the target may keep running until it observes the signal. Unclaimed pending inbox work, the Activation, and published descendants are preserved; claimed work is not requeued. Once the interrupted Agent is idle, a waking send resumes the parked FIFO queue. External backends stop their single execution. An absent target is an accepted no-op, as is a manager-less composition, which cannot own a live Activation.',
         parameters: [{ name: 'targetSessionId', description: 'the durable child session id to interrupt.' }, { name: 'authority', description: 'the human parent address or exact live ancestor Agent.' }],
         throws: ['{SubagentError} `UNAUTHORIZED` when the authority does not own the live target.'],
+      },
+      {
+        signature: 'async selectModel( childId: SessionId, selection: Readonly<ModelSelection>, authority: SubagentModelSelectAuthority, signal: AbortSignal, ): Promise<ModelSelection>',
+        description: 'Record one local child\'s next model choice without changing user defaults. A live child records the event through its own Session; a cold continuable child records it durably without loading an Agent.',
+        parameters: [{ name: 'childId', description: 'durable child Session id.' }, { name: 'selection', description: 'complete route and optional explicit effort.' }, { name: 'authority', description: 'trusted user operation or exact live ancestor Agent.' }, { name: 'signal', description: 'cancellation before selection is recorded.' }],
+        returns: 'the recorded choice after its durability barrier.',
+      },
+      {
+        signature: 'async setPermission( childId: SessionId, preset: string, authority: SubagentPermissionSetAuthority, signal: AbortSignal, ): Promise<string>',
+        description: 'Switch one local child\'s permission preset without changing parent or deployment defaults. A cold continuable child is briefly restored under its live direct parent and closed after the switch persists.',
+        parameters: [{ name: 'childId', description: 'durable child Session id.' }, { name: 'preset', description: 'configured preset name or live Auto.' }, { name: 'authority', description: 'trusted user operation or exact live ancestor Agent.' }, { name: 'signal', description: 'cancellation before the switch.' }],
+        returns: 'the effective permission value after the switch.',
       },
       {
         signature: 'async drainDescendants(parents: readonly Agent[]): Promise<void>',
@@ -3739,6 +3802,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'childSessionId', description: 'durable child session id to interrupt.' }, { name: 'parentSessionId', description: 'durable direct parent whose authority is claimed.' }, { name: 'mode', description: 'required continuable-address discriminator.' }],
         returns: 'acknowledgement that the cancel signal was admitted, not that the target is quiescent.',
         throws: ['{RemoteError} `gateway/bad-request` for an empty id, `subagent/unauthorized` when the address does not own the live target, otherwise `gateway/internal`.'],
+      },
+      {
+        signature: '@Remote({ name: \'selectModelByUser\', resources: { session: request => request.childSessionId } }) async selectModelByUser(request: SubagentSelectModelRequest, signal: AbortSignal): Promise<SubagentSelectModelReceipt>',
+        description: 'Select a local child\'s next model under the caller\'s target-Session permission.',
+        parameters: [{ name: 'request', description: 'target and complete model choice; omitted effort uses adapter defaults.' }, { name: 'signal', description: 'caller cancellation before selection is recorded.' }],
+        returns: 'the recorded choice after confirmed persistence.',
+      },
+      {
+        signature: '@Remote({ name: \'setPermissionByUser\', resources: { session: request => request.childSessionId } }) async setPermissionByUser(request: SubagentSetPermissionRequest, signal: AbortSignal): Promise<SubagentSetPermissionReceipt>',
+        description: 'Switch one child\'s permission preset under the caller\'s target-Session access.',
+        parameters: [{ name: 'request', description: 'target child and selected preset name.' }, { name: 'signal', description: 'caller cancellation before the switch.' }],
+        returns: 'the child\'s effective permission value.',
       },
       {
         signature: 'registerProvider(provider: SubagentProvider): () => void',
@@ -5911,6 +5986,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ButtonProps {\n    readonly label: string;\n    readonly hotkey?: string | undefined;\n    readonly disabled?: boolean | undefined;\n    readonly onPress?: (() => unknown) | undefined;\n}',
   },
   {
+    name: 'CachedSnapshotOptions',
+    declaration: 'export interface CachedSnapshotOptions {\n    readonly checkSchemaVersion?: boolean;\n}',
+  },
+  {
     name: 'ChangeRequestCheck',
     declaration: 'export interface ChangeRequestCheck {\n    readonly name: string;\n    readonly state: CheckState;\n    readonly url: string | null;\n    readonly workflow: string | null;\n    readonly startedAt: string | null;\n    readonly completedAt: string | null;\n    readonly rerun: ForgeCheckId | null;\n}',
   },
@@ -5959,6 +6038,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type CheckState = \'pending\' | \'success\' | \'failure\' | \'neutral\' | \'skipped\' | \'cancelled\';',
   },
   {
+    name: 'ChildRoutePolicyProvider',
+    declaration: 'export type ChildRoutePolicyProvider = () => readonly AllowedModelRoute[] | undefined;',
+  },
+  {
     name: 'ChildRoutePreference',
     declaration: 'export type ChildRoutePreference = () => AllowedModelRoute | undefined;',
   },
@@ -5972,7 +6055,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CodingBindingFunction',
-    declaration: 'export type CodingBindingFunction = (args: unknown) => Promise<CodingJsonValue>;',
+    declaration: 'export type CodingBindingFunction = (args: unknown, signal?: AbortSignal) => Promise<CodingJsonValue | CodingInspectableValue>;',
   },
   {
     name: 'CodingBindingNamespace',
@@ -5981,6 +6064,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CodingDispatchLog',
     declaration: 'export interface CodingDispatchLog {\n    readonly exec: ToolExecution;\n    readonly agent?: Agent;\n    readonly subCallId: ToolCallId;\n    readonly name: string;\n    readonly isError: boolean;\n    readonly content: ContentBlock[];\n}',
+  },
+  {
+    name: 'CodingInspectableValue',
+    declaration: 'export class CodingInspectableValue {\n    readonly [key: string]: CodingJsonValue;\n    readonly value: CodingJsonValue[] | {\n        [key: string]: CodingJsonValue;\n    };\n    readonly text: string;\n    constructor(value: CodingJsonValue[] | {\n        [key: string]: CodingJsonValue;\n    }, text: string);\n}',
   },
   {
     name: 'CodingJsonValue',
@@ -6163,14 +6250,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ContentBlockType = keyof ContentBlockMap;',
   },
   {
-    name: 'ContinuableCreateRequest',
-    declaration: 'export interface ContinuableCreateRequest {\n    readonly cwd: string;\n    readonly sessionId: SessionId;\n    readonly parent: Agent;\n    readonly signal: AbortSignal;\n}',
-  },
-  {
-    name: 'ContinuableCreateSpec',
-    declaration: 'export interface ContinuableCreateSpec {\n    readonly seed?: readonly SessionEvent[];\n}',
-  },
-  {
     name: 'CordisDynamicPackageId',
     declaration: 'export type CordisDynamicPackageId = Branded<\'CordisDynamicPackageId\'>;',
   },
@@ -6288,7 +6367,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'DeepSeekLlmApiExtensionRequest',
-    declaration: 'export interface DeepSeekLlmApiExtensionRequest {\n    readonly body: Readonly<Record<string, DeepSeekLlmApiJson>>;\n    readonly sessionId?: string;\n    readonly purpose?: string;\n    readonly signal: AbortSignal;\n}',
+    declaration: 'export interface DeepSeekLlmApiExtensionRequest {\n    readonly hostname: string;\n    readonly body: Readonly<Record<string, DeepSeekLlmApiJson>>;\n    readonly sessionId?: string;\n    readonly purpose?: string;\n    readonly signal: AbortSignal;\n}',
   },
   {
     name: 'DeepSeekLlmApiJson',
@@ -7587,8 +7666,52 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ObjectJsonSchema = JsonSchemaNode & {\n    type: \'object\';\n};',
   },
   {
+    name: 'OfficeConversionFormat',
+    declaration: 'export type OfficeConversionFormat = \'pdf\' | \'docx\' | \'odt\' | \'txt\' | \'xlsx\' | \'ods\' | \'csv\' | \'pptx\' | \'odp\';',
+  },
+  {
+    name: 'OfficeConvertRequest',
+    declaration: 'export interface OfficeConvertRequest extends OfficeFileRequest {\n    readonly format: OfficeConversionFormat;\n    readonly sheet?: string;\n}',
+  },
+  {
+    name: 'OfficeDocumentExtension',
+    declaration: 'export type OfficeDocumentExtension = \'doc\' | \'docx\' | \'odt\' | \'xls\' | \'xlsx\' | \'ods\' | \'ppt\' | \'pptx\' | \'odp\';',
+  },
+  {
     name: 'OfficeExtension',
     declaration: 'export type OfficeExtension = \'doc\' | \'docx\' | \'xls\' | \'xlsx\' | \'ppt\' | \'pptx\';',
+  },
+  {
+    name: 'OfficeFileRequest',
+    declaration: 'export interface OfficeFileRequest {\n    readonly extension: OfficeDocumentExtension | OfficeWorkbookExtension;\n    readonly source: OfficeSource;\n}',
+  },
+  {
+    name: 'OfficeFileResult',
+    declaration: 'export interface OfficeFileResult {\n    readonly path: string;\n    readonly bytes: number;\n    readonly missingFonts: string[];\n}',
+  },
+  {
+    name: 'OfficeImageInputExtension',
+    declaration: 'export type OfficeImageInputExtension = OfficeDocumentExtension | \'pdf\';',
+  },
+  {
+    name: 'OfficeImagesRequest',
+    declaration: 'export interface OfficeImagesRequest {\n    readonly extension: OfficeImageInputExtension;\n    readonly source: OfficeSource;\n    readonly pages?: readonly number[];\n    readonly sheet?: string;\n    readonly range?: string;\n    readonly dpi?: number;\n    readonly maxImages: number;\n    readonly maxPixels: number;\n    readonly maxDimension: number;\n    readonly maxBytes: number;\n}',
+  },
+  {
+    name: 'OfficeImagesResult',
+    declaration: 'export interface OfficeImagesResult {\n    readonly images: readonly OfficeRenderedImage[];\n    readonly pageCount: number;\n    readonly dpi: number;\n    readonly missingFonts: string[];\n    readonly renderer: \'libreoffice\' | \'pdfium\';\n}',
+  },
+  {
+    name: 'OfficeRecalculateRequest',
+    declaration: 'export interface OfficeRecalculateRequest extends OfficeFileRequest {\n    readonly format: OfficeRecalculationFormat;\n}',
+  },
+  {
+    name: 'OfficeRecalculationFormat',
+    declaration: 'export type OfficeRecalculationFormat = \'xlsx\' | \'ods\';',
+  },
+  {
+    name: 'OfficeSource',
+    declaration: 'export interface OfficeSource {\n    readonly key: OfficeSourceKey;\n    readonly version: string;\n    readonly bytes?: number;\n    read(signal: AbortSignal, maxBytes: number): Promise<{\n        readonly bytes: Uint8Array;\n        readonly version: string;\n    }>;\n}',
   },
   {
     name: 'OfficeSourceKey',
@@ -7608,11 +7731,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'OfficeToPdfRequest',
-    declaration: 'export interface OfficeToPdfRequest {\n    readonly extension: OfficeExtension;\n    readonly priority: OfficeToPdfPriority;\n    readonly source: {\n        readonly key: OfficeSourceKey;\n        readonly version: string;\n        readonly bytes?: number;\n        read(signal: AbortSignal, maxBytes: number): Promise<{\n            readonly bytes: Uint8Array;\n            readonly version: string;\n        }>;\n    };\n}',
+    declaration: 'export interface OfficeToPdfRequest {\n    readonly extension: OfficeExtension;\n    readonly priority: OfficeToPdfPriority;\n    readonly source: OfficeSource;\n}',
   },
   {
     name: 'OfficeToPdfResult',
     declaration: 'export interface OfficeToPdfResult {\n    readonly pdf: Uint8Array;\n    readonly missingFonts: string[];\n    readonly cacheKey: OfficeToPdfKey;\n    readonly generation: OfficeToPdfGeneration;\n}',
+  },
+  {
+    name: 'OfficeWorkbookExtension',
+    declaration: 'export type OfficeWorkbookExtension = \'xls\' | \'xlsx\' | \'ods\';',
   },
   {
     name: 'OneShotScheduleRecord',
@@ -9283,6 +9410,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SubagentCapabilities {\n    readonly agentOptions: boolean;\n    readonly outputSchema: boolean;\n    readonly depthLimit: boolean;\n    readonly toolFilter: boolean;\n    readonly persona: boolean;\n}',
   },
   {
+    name: 'SubagentCapacity',
+    declaration: 'export interface SubagentCapacity {\n    readonly running: number;\n    readonly limit: number;\n}',
+  },
+  {
     name: 'SubagentCatalogEntry',
     declaration: 'export type SubagentCatalogEntry = {\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly name?: string;\n} & ({\n    readonly mode: \'one-shot\';\n    readonly label?: string;\n} | {\n    readonly mode: \'continuable\';\n    readonly label: string;\n} | {\n    readonly mode: \'unknown\';\n    readonly label?: string;\n} | {\n    readonly mode: \'external\';\n    readonly label?: string;\n});',
   },
@@ -9307,6 +9438,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SubagentListEntry = SubagentCatalogRow & {\n    readonly kind: \'child\';\n    readonly hasChildren: boolean;\n} | {\n    readonly kind: \'diagnostic\';\n    readonly id: SessionId;\n    readonly reason: \'corrupt\' | \'unsupported\' | \'unavailable\';\n};',
   },
   {
+    name: 'SubagentModelSelectAuthority',
+    declaration: 'export type SubagentModelSelectAuthority = {\n    readonly kind: \'user\';\n} | {\n    readonly kind: \'ancestor\';\n    readonly agent: Agent;\n};',
+  },
+  {
+    name: 'SubagentPermissionSetAuthority',
+    declaration: 'export type SubagentPermissionSetAuthority = {\n    readonly kind: \'user\';\n} | {\n    readonly kind: \'ancestor\';\n    readonly agent: Agent;\n};',
+  },
+  {
     name: 'SubagentPromptReceipt',
     declaration: 'export interface SubagentPromptReceipt {\n    readonly messageId: MessageId;\n}',
   },
@@ -9320,7 +9459,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubagentProvider',
-    declaration: 'export interface SubagentProvider {\n    readonly name: string;\n    readonly capabilities: SubagentCapabilities;\n    readonly inheritsParentContext: boolean;\n    readonly agentRouteDefaults?: Readonly<{\n        provider: string;\n        model: string;\n    }>;\n    start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>;\n    prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>;\n}',
+    declaration: 'export interface SubagentProvider {\n    readonly name: string;\n    readonly capabilities: SubagentCapabilities;\n    readonly inheritsParentContext: boolean;\n    readonly agentRouteDefaults?: Readonly<{\n        provider: string;\n        model: string;\n    }>;\n    readonly continuable?: true;\n    start?(request: ResolvedSubagentStartRequest): Promise<SubagentRun>;\n}',
   },
   {
     name: 'SubagentResult',
@@ -9344,11 +9483,27 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SubagentRuntime',
-    declaration: 'export class SubagentRuntime extends TypertRemoteService {\n    static Config;\n    static inject;\n    constructor(ctx: Context, private config: Config);\n    resolveMaxDepth(configured?: number | \'provider-managed\'): number | undefined;\n    setChildRoutePreference(preference: ChildRoutePreference): () => void;\n    startActivation(spec: SubagentActivationSpec & {\n        readonly childId: SessionId;\n    }): Promise<SubagentActivation & {\n        readonly messageId: MessageId;\n    }>;\n    startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>;\n    async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>;\n    async waitForChildren(parent: Agent): Promise<boolean>;\n    async flushSettlementNotices(parent: Agent, options: SettlementFlushOptions): Promise<SettlementFlushReport>;\n    async awaitStopped(childId: SessionId): Promise<void>;\n    async sendMessage(sender: Agent, targetId: SessionId, content: ContentBlock[], options: SubagentSendMessageOptions): Promise<MessageId>;\n    interrupt(targetSessionId: SessionId, authority: SubagentInterruptAuthority): void;\n    async drainDescendants(parents: readonly Agent[]): Promise<void>;\n    async drainChildren(parent: Agent, childIds: readonly SessionId[]): Promise<void>;\n    listChildren(parentSessionId: SessionId, signal?: AbortSignal): Promise<SubagentCatalogEntry[]>;\n    async resolveName(parent: Agent, reference: string, signal?: AbortSignal): Promise<SessionId>;\n    listDescendants(rootSessi /* …truncated — full shape in source */',
+    declaration: 'export class SubagentRuntime extends TypertRemoteService {\n    static Config;\n    static inject;\n    constructor(ctx: Context, private config: Config);\n    resolveMaxDepth(configured?: number | \'provider-managed\'): number | undefined;\n    setChildRoutePreference(preference: ChildRoutePreference): () => void;\n    setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void;\n    startActivation(spec: SubagentActivationSpec & {\n        readonly childId: SessionId;\n    }): Promise<SubagentActivation & {\n        readonly messageId: MessageId;\n    }>;\n    startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>;\n    async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>;\n    capacityOf(caller: Agent): SubagentCapacity;\n    async waitForChildren(parent: Agent): Promise<boolean>;\n    async flushSettlementNotices(parent: Agent, options: SettlementFlushOptions): Promise<SettlementFlushReport>;\n    async awaitStopped(childId: SessionId): Promise<void>;\n    async sendMessage(sender: Agent, targetId: SessionId, content: ContentBlock[], options: SubagentSendMessageOptions): Promise<MessageId>;\n    interrupt(targetSessionId: SessionId, authority: SubagentInterruptAuthority): void;\n    async selectModel(childId: SessionId, selection: Readonly<ModelSelection>, authority: SubagentModelSelectAuthority, signal: AbortSignal): Promise<ModelSelection>;\n    async setPermission(childId: SessionId, preset: string, authority: SubagentPermission /* …truncated — full shape in source */',
+  },
+  {
+    name: 'SubagentSelectModelReceipt',
+    declaration: 'export interface SubagentSelectModelReceipt {\n    readonly selected: {\n        readonly provider: string;\n        readonly model: string;\n        readonly reasoningEffort?: string;\n    };\n}',
+  },
+  {
+    name: 'SubagentSelectModelRequest',
+    declaration: 'export interface SubagentSelectModelRequest {\n    readonly childSessionId: SessionId;\n    readonly provider: string;\n    readonly model: string;\n    readonly reasoningEffort?: string;\n}',
   },
   {
     name: 'SubagentSendMessageOptions',
     declaration: 'export interface SubagentSendMessageOptions {\n    readonly signal: AbortSignal;\n}',
+  },
+  {
+    name: 'SubagentSetPermissionReceipt',
+    declaration: 'export interface SubagentSetPermissionReceipt {\n    readonly currentValue: string;\n}',
+  },
+  {
+    name: 'SubagentSetPermissionRequest',
+    declaration: 'export interface SubagentSetPermissionRequest {\n    readonly childSessionId: SessionId;\n    readonly preset: string;\n}',
   },
   {
     name: 'SubagentStartRequest',
@@ -9984,7 +10139,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'UpdateBundleOptions',
-    declaration: 'export interface UpdateBundleOptions {\n    readonly registry?: Registry;\n    readonly requestId?: PluginInstallRequestId;\n}',
+    declaration: 'export interface UpdateBundleOptions {\n    readonly registry?: Registry;\n    readonly requestId?: PluginInstallRequestId;\n    readonly approvedBuilds?: string[];\n}',
   },
   {
     name: 'UpdateTeamTaskRequest',

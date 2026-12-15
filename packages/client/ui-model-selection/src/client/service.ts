@@ -22,7 +22,7 @@ import { WeakMapWithValues } from '@qilin-agent/util-values'
 import { ModelAvailability } from './availability.ts'
 import { ModelCatalogDirectory } from './catalog.ts'
 import type { ModelCatalogState } from './catalog.ts'
-import { ModelDirectory } from './directory.ts'
+import { ModelDirectory, modelSelectable } from './directory.ts'
 
 declare module '@qilin-agent/kylin' {
   interface Context {
@@ -38,7 +38,7 @@ interface LiveState {
 
 /** The `ctx.modelDirectories` session model-selection service. */
 export class ModelDirectoryResolver extends Service {
-  static inject = ['sessions', 'remote', 'remote.session']
+  static inject = ['sessions', 'remote', 'remote.session', 'remote.subagents']
 
   private readonly live: LiveState = { directories: new WeakMapWithValues() }
   private readonly catalog: ModelCatalogDirectory
@@ -107,12 +107,19 @@ export class ModelDirectoryResolver extends Service {
     const existing = live.directories.get(binding)
     if (existing !== undefined) return existing
     const directory = new ModelDirectory(
-      this.ctx.remote.session,
-      sessionId,
-      () => sessions.subagentAddress(sessionId) === undefined,
+      (selection) => {
+        const address = sessions.subagentAddress(sessionId)
+        return address === undefined
+          ? this.ctx.remote.session.selectModel({ sessionId, ...selection })
+          : this.ctx.remote.subagents.selectModelByUser({
+            childSessionId: sessionId, ...selection,
+          })
+      },
+      () => modelSelectable(sessions.subagentAddress(sessionId)),
       this.catalog,
       binding.session.projections.faceOf('modelSelection'),
       this.availability,
+      () => sessions.subagentAddress(sessionId),
     )
     live.directories.set(binding, directory)
     // The composer cannot read this plugin (the dependency runs one way), so

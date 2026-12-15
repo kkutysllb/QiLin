@@ -23,7 +23,7 @@ import type { InputNotice } from './contract/input.ts'
 import { createConversationStore, readConversationViewPreference } from './stores.ts'
 import type { ReferenceInsert } from './contract/draft-editor.ts'
 import { formatFileMention } from '@qilin-agent/file-reference/grammar'
-import { relativizeToCwd, workspaceTitleOf } from '@qilin-agent/util-workspace-path'
+import { workspaceTitleOf } from '@qilin-agent/util-workspace-path'
 import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from './service.ts'
 import type { IConversation } from './service.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
@@ -467,7 +467,6 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           }
           const uploads: File[] = []
           const references: ReferenceInsert[] = []
-          const cwd = sessions.list.getSnapshot().byId[sessionId]?.cwd
           for (const file of files) {
             const directory = directories.has(file)
             if (bridge === undefined && directory) return t('attachment.directoryDesktopOnly')
@@ -477,9 +476,9 @@ export function apply(ctx: Context, config: Config = Config({})): void {
               uploads.push(file)
               continue
             }
-            const relative = relativizeToCwd(path, cwd)
+            // The dropped path stays absolute, so the sent text names the same file after the Session's directory moves.
             // A completed directory chip needs closed quotes; the directory grammar keeps them open for drill.
-            const mention = formatFileMention({ path: directory ? `${relative}/` : relative, kind: 'file' }, false)
+            const mention = formatFileMention({ path: directory ? `${path}/` : path, kind: 'file' }, false)
             if (mention === undefined) return t('attachment.pathUnsupported')
             const label = workspaceTitleOf(path) || file.name
             references.push({

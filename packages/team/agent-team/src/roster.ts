@@ -392,7 +392,9 @@ export class TeamRoster {
         const loaded = await readPersistedSession(this.ctx.sessionPersistence, member.id, signal)
         const suffix = loaded.events.slice(loaded.inheritedEventCount)
         const descriptor = foldSubagentDescriptor(suffix)
-        const acceptedInitialPrompt = messageAccepted(suffix, message => message.source.kind === 'user')
+        const acceptedInitialPrompt = messageAccepted(suffix, message =>
+          message.source.kind === 'user'
+          || (message.source.kind === 'agent-message' && message.source.senderSessionId === root.id))
         if (loaded.header.parentSession === root.id
           && descriptor?.mode === 'continuable'
           && descriptor.provider === member.provider

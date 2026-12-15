@@ -15,6 +15,7 @@ import type {} from '@qilin-agent/api-session-controller'
 import { ScheduleRuntime, type ScheduleRuntimeLimits } from './runtime.ts'
 import { scheduleDomain, scheduleTaskSchema, type ScheduleTask } from './storage.ts'
 import { deliveryHistoryPage } from './delivery-history.ts'
+import { cleanupFailure } from './cleanup-failure.ts'
 import { createScheduleRecord, updateScheduleRecord } from './update.ts'
 import {
   ScheduleInputError, ScheduleId, MIN_EVERY_INTERVAL_SECONDS,
@@ -241,6 +242,8 @@ export class ScheduleService extends TypertRemoteService {
   private readonly limits: ScheduleRuntimeLimits
   private readonly ready: Promise<Domain<typeof scheduleDomain>>
   private readonly initialized: PromiseLike<unknown>
+  /** Injected child that owns the Web Session controller binding. */
+  private readonly controllerChild: ReturnType<Context['inject']>
   private chain: Promise<unknown> = Promise.resolve()
   private notifications: Promise<void> = Promise.resolve()
   private runtime: ScheduleRuntime | undefined
@@ -253,7 +256,7 @@ export class ScheduleService extends TypertRemoteService {
    */
   constructor(ctx: Context, config: Config) {
     super(ctx, 'schedule')
-    ctx.inject(['sessionController'], (webCtx) => {
+    this.controllerChild = ctx.inject(['sessionController'], (webCtx) => {
       webCtx.effect(() => {
         this.resolveWebAgent = async (sessionId) => {
           const resolved = await webCtx.sessionController.resolveAgent(sessionId)
@@ -296,15 +299,19 @@ export class ScheduleService extends TypertRemoteService {
       try {
         cleanup = ctx.effect(() => async () => {
           this.stopping = true
-          await this.runtime?.dispose()
-          await this.chain // The chain contains failures after returning them to their callers.
-          await this.notifications // Each notice contains its own delivery failure.
+          try {
+            await this.runtime?.dispose()
+            await this.chain // The chain contains failures after returning them to their callers.
+            await this.notifications // Each notice contains its own delivery failure.
+          } catch (error: unknown) {
+            // A failed drain must not skip the storage close that still owns the domain.
+            throw await cleanupFailure(error, () => domain.close())
+          }
           await domain.close()
         })
-      } catch (error) {
+      } catch (error: unknown) {
         this.stopping = true
-        await domain.close()
-        throw error
+        throw await cleanupFailure(error, () => domain.close())
       }
       const tasks = domain.table('tasks')
       this.runtime = new ScheduleRuntime(ctx,
@@ -316,10 +323,7 @@ export class ScheduleService extends TypertRemoteService {
         },
         () => { this.emitChanged() },
         this.limits,
-        (sessionId) => {
-          if (this.resolveWebAgent === undefined) throw new Error('schedule: no Session activation provider')
-          return this.resolveWebAgent(sessionId)
-        })
+        sessionId => this.borrowWebAgent(sessionId))
       this.runtime.requestDrive()
       return cleanup
     })
@@ -618,6 +622,28 @@ export class ScheduleService extends TypertRemoteService {
   private async getDomain(): Promise<Domain<typeof scheduleDomain>> {
     await this.initialized
     return this.ready
+  }
+
+  /**
+   * Restore a Session's live Agent through the Web Session controller.
+   *
+   * The provider's global visibility and its owned binding settle separately: a
+   * restarting provider stays readable while its own binding is unloaded, so the
+   * binding is awaited before it is read. A Host without that provider refuses
+   * the restoration.
+   * @param sessionId - Session whose Agent is restored.
+   * @returns The Session's live Agent.
+   */
+  private async borrowWebAgent(sessionId: SessionId): Promise<Agent> {
+    if (this.resolveWebAgent === undefined) {
+      if (this.ctx.get('sessionController') === undefined) {
+        throw new Error('schedule: no Session activation provider')
+      }
+      await this.controllerChild.await()
+    }
+    const resolve = this.resolveWebAgent
+    if (resolve === undefined) throw new Error('schedule: no Session activation provider')
+    return resolve(sessionId)
   }
 
   /**

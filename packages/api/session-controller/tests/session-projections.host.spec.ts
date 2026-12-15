@@ -421,10 +421,12 @@ describe('session.history projections block', () => {
 
     seedMessages(session, 1)
     const changed = await iterator.next()
-    expect(changed).toMatchObject({
-      done: false,
-      value: { type: 'projection', changes: [{ key: 'sessionListMetadata' }] },
-    })
+    expect(changed.done).toBe(false)
+    if (changed.done || changed.value.type !== 'projection') throw new Error('expected a projection frame')
+    expect(changed.value.changes.map(change => change.key)).toEqual(expect.arrayContaining([
+      'inbox', 'modelSelection', 'sessionListMetadata', 'imageLimits',
+    ]))
+    expect(changed.value.changes.map(change => change.key)).not.toContain('test/internal-count')
     abort.abort()
     await iterator.return?.()
 
@@ -783,25 +785,34 @@ describe('Session control projection frames', () => {
 
     const frames = await collected
     const pushes = frames.filter((f): f is Extract<SessionControlFrame, { type: 'projection' }> => f.type === 'projection')
-    expect(pushes).toEqual([
-      {
-        type: 'projection', sessionId: session.id, seq: 0, changes: [
-          { key: 'test/last-user', val: { text: 'm0' } },
-          { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
-        ],
-      },
-      {
-        type: 'projection', sessionId: session.id, seq: 1, changes: [
-          { key: 'sessionListMetadata', val: { blank: false, lastPromptAt: 100 } },
-        ],
-      },
-      {
-        type: 'projection', sessionId: session.id, seq: 2, changes: [
-          { key: 'test/last-user', val: { text: 'm0' } },
-          { key: 'sessionListMetadata', val: { blank: false, lastPromptAt: 300 } },
-        ],
-      },
-    ])
+    expect(pushes).toHaveLength(3)
+    expect(pushes[0]).toMatchObject({ type: 'projection', sessionId: session.id, seq: 0 })
+    expect(pushes[0]?.changes).toEqual(expect.arrayContaining([
+      { key: 'inbox', val: { 'next-step': [], 'next-turn': [] } },
+      { key: 'test/last-user', val: { text: 'm0' } },
+      { key: 'modelSelection', val: { lastUsed: null, next: null } },
+      { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
+      { key: 'imageLimits', val: {
+        maxImageBytes: 5242880,
+        maxImageDimension: 2000,
+        maxImagePixels: 40000000,
+        maxImagesPerMessage: 20,
+        maxMessageImageBytes: 104857600,
+        mediaTypes: ['image/png'],
+      } },
+    ]))
+    expect(pushes[0]?.changes).toHaveLength(5)
+    expect(pushes[1]).toEqual({
+      type: 'projection', sessionId: session.id, seq: 1, changes: [
+        { key: 'sessionListMetadata', val: { blank: false, lastPromptAt: 100 } },
+      ],
+    })
+    expect(pushes[2]).toEqual({
+      type: 'projection', sessionId: session.id, seq: 2, changes: [
+        { key: 'test/last-user', val: { text: 'm0' } },
+        { key: 'sessionListMetadata', val: { blank: false, lastPromptAt: 300 } },
+      ],
+    })
     // Frame seq aligns with the tail block's asOfSeq vocabulary (higher-seq-wins compatible).
     const tail = await opening(proxy, session.id)
     expect(tail.projections.asOfSeq).toBe(pushes.at(-1)?.seq)

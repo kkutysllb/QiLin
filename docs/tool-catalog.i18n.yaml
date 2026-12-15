@@ -9,14 +9,14 @@
   en: dd81e27c4521158a
   zh: 01417e2b5c61928a
 /tool-schema-catalog/tool-package-map:
-  en: f0aa6540a4f1a0a7
-  zh: fb850c65ea3c85b1
+  en: b5aed120a81cf8a7
+  zh: f6624cdbbf4ee16d
 /tool-schema-catalog/qilin-agent-plugin-manager:
   en: 45c8b03d92db06ad
   zh: 45c8b03d92db06ad
 /tool-schema-catalog/qilin-agent-plugin-manager/plugin-manager:
-  en: 1d33b503d04ce743
-  zh: 66a6d1765273ad57
+  en: 3204c6f3073686c3
+  zh: 9e6cf51510c3779f
 /tool-schema-catalog/qilin-agent-plugin-market:
   en: 3d7faa2c68e7d9fe
   zh: 3d7faa2c68e7d9fe
@@ -66,8 +66,8 @@
   en: 3c5021cae5c63c12
   zh: 3c5021cae5c63c12
 /tool-schema-catalog/qilin-agent-tools/run-code:
-  en: e84dde30e8b4beca
-  zh: e5e49556fcc87856
+  en: c058e63189939814
+  zh: 822ffb7c103ba8bf
 /tool-schema-catalog/qilin-agent-plan-mode:
   en: bc5f4eaa8fada891
   zh: bc5f4eaa8fada891
@@ -95,12 +95,9 @@
 /tool-schema-catalog/qilin-agent-tool-kylin:
   en: 0f704145b132ec5c
   zh: 0f704145b132ec5c
-/tool-schema-catalog/qilin-agent-tool-kylin/cordis-inspect-list:
-  en: 110e0e7f0817aa37
-  zh: a8c81e723d1dfa7a
-/tool-schema-catalog/qilin-agent-tool-kylin/cordis-inspect-query:
-  en: 6795d3e6db7e821d
-  zh: 131512bc1b19d19f
+/tool-schema-catalog/qilin-agent-tool-kylin/cordis-inspect:
+  en: 19d4bf8bc64b2c99
+  zh: a4f0db9259d70566
 /tool-schema-catalog/qilin-agent-tool-bash-persistent:
   en: e954a757033b68a8
   zh: e954a757033b68a8
@@ -122,6 +119,9 @@
 /tool-schema-catalog/qilin-agent-tool-fs:
   en: b96aa3a0a1e29702
   zh: b96aa3a0a1e29702
+/tool-schema-catalog/qilin-agent-tool-fs/apply-patch:
+  en: 882f2fa9fac236d6
+  zh: a7c19606f2f2d52e
 /tool-schema-catalog/qilin-agent-tool-fs/edit:
   en: 5b6a252adde51af6
   zh: 7aa172a5d8b9cbd2
@@ -231,11 +231,11 @@
   en: 5d379676a15d54bf
   zh: 5d379676a15d54bf
 /tool-schema-catalog/qilin-agent-tool-subagent/list-subagent-models:
-  en: c89084b31ffccbce
-  zh: d7b3b7000f2d2be9
+  en: 1fa8a23ffccd029f
+  zh: f0e587fd17c2a793
 /tool-schema-catalog/qilin-agent-tool-subagent/subagent:
-  en: 5e4a03fa1a6a8bf7
-  zh: a61d2d116906a001
+  en: 7aa627ab506cfc9e
+  zh: d32ba33f79201af3
 /tool-schema-catalog/qilin-agent-tool-subagent-control:
   en: ebb7523dfa723b57
   zh: ebb7523dfa723b57
@@ -243,8 +243,8 @@
   en: 9190a32df5e10ddd
   zh: 6ceef33e63c58df3
 /tool-schema-catalog/qilin-agent-tool-subagent-control/list-agents:
-  en: 1a66959b9432fef0
-  zh: 86cc46549bf17350
+  en: 900a286c2323f6f4
+  zh: 19a635f4ae0986c3
 /tool-schema-catalog/qilin-agent-tool-subagent-control/send-message:
   en: 3fd6b1d1ef2ec696
   zh: 8ed347982bdde58d
@@ -324,8 +324,20 @@
   en: f64758228125a057
   zh: f64758228125a057
 /tool-schema-catalog/qilin-agent-tool-office-read/office-read:
-  en: d91bef64f8329b40
-  zh: 1a0f6441924d06fa
+  en: 127384e3a38d90a0
+  zh: 943731b8edb7f259
+/tool-schema-catalog/qilin-agent-tool-document:
+  en: 1abaac43d5a15e3c
+  zh: 1abaac43d5a15e3c
+/tool-schema-catalog/qilin-agent-tool-document/document-convert:
+  en: 5151990d020481ad
+  zh: 23658e71465d7393
+/tool-schema-catalog/qilin-agent-tool-document/document-recalculate:
+  en: ef9a10084bff2772
+  zh: 01140a105842833c
+/tool-schema-catalog/qilin-agent-tool-document/document-render:
+  en: 8ccf18e872e1e1b3
+  zh: deae82eb9f3d0edb
 /tool-schema-catalog/qilin-agent-tool-web:
   en: 65dca0692b139b9a
   zh: 65dca0692b139b9a

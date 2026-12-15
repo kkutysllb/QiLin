@@ -61,6 +61,7 @@
     "@deepseek-ai/libreoffice-kit": "^0.1.5",
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/home-paths": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "zod": "^4.4.3"
   }

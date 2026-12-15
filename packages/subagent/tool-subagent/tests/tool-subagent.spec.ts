@@ -74,6 +74,20 @@ describe('dsh-tool-subagent', () => {
     expect(text(result)).toMatch(/^started subagent /)
   })
 
+  it('forwards a requested child name into the parent catalog', async () => {
+    const ctx = await setup({ provider: 'mock' })
+    const parent = modelSelectionSetupAgent(ctx)
+    const result = await callSubagent(ctx, {
+      description: 'named work',
+      prompt: 'work',
+      name: 'worker',
+    }, { agent: parent })
+    expect(result.isError).toBe(false)
+    const catalog = parent.session.snapshotEvents().find(event => event.type === 'subagent/catalog')
+    expect(catalog?.type === 'subagent/catalog' && 'name' in catalog.data ? catalog.data.name : undefined)
+      .toBe('worker')
+  })
+
   it('resolves an explicit child directory without changing the parent directory', async () => {
     let childCwd: string | undefined
     const ctx = await setup({ provider: 'mock' }, {
@@ -459,7 +473,7 @@ describe('dsh-tool-subagent', () => {
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
       inheritsParentContext: false,
       start: async () => { throw new Error('lifecycle test does not start a child') },
-      prepareContinuable: async () => ({}),
+      continuable: true,
     })
     const mounted = await ctx.plugin(tool, {
       provider: 'continuable',
@@ -567,13 +581,13 @@ describe('dsh-tool-subagent', () => {
     // load with "cannot get property … without inject". Guard the shape directly.
     expect('default' in tool).toBe(false)
     expect(tool.name).toBe('tool-subagent')
-    expect(tool.inject).toEqual(['tools', 'subagents', 'systemPrompt', 'sessionProjections'])
+    expect(tool.inject).toEqual(['tools', 'subagents', 'systemPrompt'])
 
     const loader = Object.create(Loader.prototype) as Loader
     const unwrapped = loader.unwrapExports(tool) as Record<string, unknown>
     expect(unwrapped).toBe(tool)
     expect(unwrapped.name).toBe('tool-subagent')
-    expect(unwrapped.inject).toEqual(['tools', 'subagents', 'systemPrompt', 'sessionProjections'])
+    expect(unwrapped.inject).toEqual(['tools', 'subagents', 'systemPrompt'])
     expect(typeof unwrapped.apply).toBe('function')
     expect(unwrapped.Config).toBeDefined()
   })
@@ -789,7 +803,7 @@ describe('dsh-tool-subagent local activation', () => {
     expect(assembly.sections.find(section => section.name === 'tool:subagent')?.text).toBe('')
   })
 
-  it('isolates a cancelled continuable preparation from a concurrent sibling', async () => {
+  it('isolates a cancelled continuable start from a concurrent sibling', async () => {
     const { ctx, parent } = await continuableSetup()
     const bothPreparing = Promise.withResolvers<undefined>()
     const releasePreparations = Promise.withResolvers<undefined>()
@@ -797,19 +811,23 @@ describe('dsh-tool-subagent local activation', () => {
     let preparationCount = 0
     let cancelledChildId: ReturnType<typeof SessionId> | undefined
     let survivingChildId: ReturnType<typeof SessionId> | undefined
+    ctx.on('session/event', (session, event) => {
+      if (session !== parent.session || event.type !== 'subagent/catalog') return
+      if (event.data.label === 'cancelled sibling') cancelledChildId = event.data.childId
+      if (event.data.label === 'surviving sibling') survivingChildId = event.data.childId
+    })
+    const ensure = ctx.workingDirectory.ensure.bind(ctx.workingDirectory)
+    vi.spyOn(ctx.workingDirectory, 'ensure').mockImplementation(async (...args) => {
+      preparationCount += 1
+      if (preparationCount === 2) bothPreparing.resolve(undefined)
+      await releasePreparations.promise
+      return ensure(...args)
+    })
     ctx.subagents.registerProvider({
       name: 'gated',
       capabilities: { agentOptions: false, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
       inheritsParentContext: false,
-      start: async () => { throw new Error('continuable policy must not start a one-shot child') },
-      prepareContinuable: async (request) => {
-        preparationCount += 1
-        if (request.signal === cancelled.signal) cancelledChildId = request.sessionId
-        else survivingChildId = request.sessionId
-        if (preparationCount === 2) bothPreparing.resolve(undefined)
-        await releasePreparations.promise
-        return {}
-      },
+      continuable: true,
     })
     tool.apply(ctx, {
       provider: 'gated',

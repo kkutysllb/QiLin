@@ -2,8 +2,9 @@
  * @module @qilin-agent/subagent/activation
  */
 
+import { foldConsumedWork } from '@qilin-agent/agent'
 import type { Agent, AgentHandle } from '@qilin-agent/agent'
-import type { SessionId, SessionLogOffset } from '@qilin-agent/session'
+import type { SessionId, SessionLogOffset, TurnEndReason } from '@qilin-agent/session'
 import { assertNever } from '@qilin-agent/util-values'
 import { finalAssistantOutput } from './assistant-output.ts'
 import { epochStopReason } from './lifecycle.ts'
@@ -15,6 +16,9 @@ import type { SubagentResult, SubagentRun } from './types.ts'
 /** Process-local slots shared through uninterrupted continuable parent links. */
 export class ActivationPool {
   private readonly slots = new Set<symbol>()
+
+  /** Occupied slots, including starting, resident, and stopping children; excludes the root. */
+  get size(): number { return this.slots.size }
 
   /**
    * Reserve before reconstruction; release also tolerates unpublished rollback.
@@ -152,20 +156,40 @@ export function observeLocalFailure(activation: LocalActivation, wake: () => voi
 /**
  * Capture local output and retain failures without a later committed turn ending.
  * @param activation - the settled local execution and any structured result.
- * @returns final output, stop reason, and committed structured value.
+ * @returns final output, stop reason, committed structured value, and, when the
+ *   accounting turn failed or the user stopped it, a diagnostic saying so.
  */
 export function captureLocalResult(activation: LocalActivation): SubagentResult {
   // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
   const events = activation.handle.agent.session.snapshotEvents(activation.outputStart)
   const output = finalAssistantOutput(events) ?? []
+  const work = foldConsumedWork(events)
   const stopReason = activation.failureAt === undefined ? epochStopReason(events) : 'error'
+  const diagnostic = activation.failureAt === undefined ? endingDiagnostic(work.end?.data.reason) : undefined
+  const result: SubagentResult = diagnostic === undefined ? { output, stopReason } : { output, stopReason, diagnostic }
   const structured = activation.structured
   if (structured !== undefined) {
     const captured = structured.captured()
-    if (captured !== undefined) return { output, stopReason, structured: captured.value }
+    if (captured !== undefined) return { ...result, structured: captured.value }
     if (stopReason === 'completed') return { output, stopReason: 'error' }
   }
-  return { output, stopReason }
+  return result
+}
+
+/**
+ * Say why the accounting turn ended when the stop reason alone hides it: an
+ * error by its code and any HTTP status, omitting its message, which may carry
+ * a raw response body, and a stop the user requested.
+ * @param ending - the accounting turn's recorded ending, if any.
+ * @returns the diagnostic text, or `undefined` for every other ending.
+ */
+function endingDiagnostic(ending: TurnEndReason | undefined): string | undefined {
+  if (ending?.kind === 'error') {
+    const { code, status } = ending.error
+    return `Subagent failure (code: ${code}${status === undefined ? '' : `; HTTP status: ${status}`})`
+  }
+  if (ending?.kind === 'aborted' && ending.reason.kind === 'user') return 'The user stopped this subagent.'
+  return undefined
 }
 
 /** Serialize each durable child's delivery, release, and disposal. */

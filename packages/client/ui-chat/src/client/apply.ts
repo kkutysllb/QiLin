@@ -29,7 +29,7 @@ import type {
 import type { ChatSnapshot } from './contract/snapshot.ts'
 import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
-import { sessionFilePath } from './file-path.ts'
+import { sessionDirectory, sessionFilePath } from './file-path.ts'
 import { ChatFlow } from './chat/ChatFlow.tsx'
 import { ChatView } from './chat/ChatView.tsx'
 import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
@@ -218,10 +218,13 @@ export function apply(ctx: Context): void {
           },
           // Files open in the right Sidebar, not in a desktop application: the
           // content stays in the product, beside the conversation that produced
-          // it. A relative path, or an absolute one inside the session's
-          // workspace, is addressed under this session's scope,
-          // `qilin-resource://file/session/<id>/<path>`; an absolute path
-          // elsewhere keeps its absolute spelling in the same Session's address.
+          // it. An absolute path names its file wherever the Session works. A
+          // relative path resolves from the Session's directory at click time,
+          // so one written before a directory move follows the move. The
+          // address, `qilin-resource://file/session/<id>/<absolute path>`,
+          // carries the resolved path: the opened tab keeps its file across
+          // later moves. Which tab type claims the address is the Sidebar's
+          // decision, not this call site's.
           // A renderable document names the preview viewer, so reading the
           // delivery is the first open; the viewer's edit affordance reaches
           // the editor. Everything else takes the ranked claim. A line travels
@@ -230,8 +233,8 @@ export function apply(ctx: Context): void {
           // 400, so the same tab is revealed and told where to land — and a
           // line names the code view, so it keeps the ranked claim.
           openFile: async (path, options) => {
-            const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
-            const url = fileAddressFor(sessionId, cwd, path)
+            const directory = sessionDirectory(ctx.sessions, sessionId)
+            const url = fileAddressFor(sessionId, directory, path)
             if (options?.line !== undefined) ctx.sidebarRight.openResource(url, { params: { line: options.line } })
             else if (previewedPath(path)) ctx.sidebarRight.openResource(url, { kind: 'text' })
             else ctx.sidebarRight.openResource(url)

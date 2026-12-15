@@ -192,7 +192,7 @@ else:
       },
     })
     const calls = events.flatMap(event => event.type === 'tool/call' ? [event.data] : [])
-    expect(calls.some(call => call.name === 'skill' && call.arguments.includes('office-xlsx'))).toBe(true)
+    expect(calls.some(call => call.name === 'skill' && call.arguments.includes('office'))).toBe(true)
     expect(calls.some(call => call.name === 'load_workspace_dependencies')).toBe(true)
     const commands = calls.filter(call => call.name === 'bash' || call.name === 'pwsh')
       .map(call => (JSON.parse(call.arguments) as { command: string }).command).join('\n')

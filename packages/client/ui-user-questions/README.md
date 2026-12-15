@@ -25,7 +25,7 @@ When an agent asks a question in the Web client, this package replaces the chat 
 <a id="use-this-package"></a>
 ## Use this package
 
-When the agent asks a question, the composer becomes the question surface: answer each question, navigate with the pager, or skip it. A single-select question's first recommended choice starts selected, as does every recommended choice of a multi-select question; those preselections stay unsubmitted drafts and do not pause a timed countdown. Single-select choices advance immediately; Enter continues the flow and submits once every question is answered or skipped, while Shift+Enter breaks a line instead (during IME composition Enter only confirms the input candidate without advancing).
+When the agent asks a question, the composer becomes the question surface: answer each question, navigate with the pager, or skip it. A single-select question's first recommended choice starts selected, as does every recommended choice of a multi-select question; those preselections stay unsubmitted drafts and do not pause a timed countdown. A submitted answer names the option without its recommendation marker, unless another option of the same question already uses the bare label. Single-select choices advance immediately; Enter continues the flow and submits once every question is answered or skipped, while Shift+Enter breaks a line instead (during IME composition Enter only confirms the input candidate without advancing).
 
 ### Answering
 
@@ -42,6 +42,8 @@ A `plan-review` intent — set by `qilin-plan-mode` on the `exit_plan_mode` revi
 ### Failure and recovery
 
 The generic question flow keeps its current page, selected labels, custom text, and explicit skips in a non-persisted Slot store scoped to the owning Session generation and keyed by the pending request's local render identity. Switching from Session A to B retires A when no other reference owns it, so returning to A starts an empty question draft; another reference that keeps A's generation alive also keeps that draft. A different request identity reads an empty draft and replaces the previous value on its first edit; a successful answer or cancellation clears the matching value. The host remains authoritative for whether the request is pending.
+
+When a request ends before this browser settles it and its call does not stay answerable — a `run_code` deadline, a stopped turn, another browser's answer, or lost delivery — the mounted card moves its answers to the end of the Session's composer draft as it leaves, once even when the card is shown in several places: each question before the one on screen and each question whose answer the user changed, with the answer a submission would send, written as the copy action of an answered question writes it. Questions without an answer, skipped ones included, and unchanged questions from the one on screen onward are left out.
 
 -----
 
@@ -97,6 +99,7 @@ These limits define draft durability and composer ownership; they are current pa
 
 - **Unsubmitted drafts have page-and-Session lifetime** — Session navigation preserves them while that Session scope remains in the page, but a full page reload, Session pruning, or a newly delivered pending-request identity starts with an empty draft. The store never writes them to the Host, `localStorage`, or disk.
 - **One request owns the composer at a time** — later pending requests remain in the session snapshot and become visible after the earlier request resolves.
+- **Only a mounted card moves answers** — a request that ends while its panel is hidden or another Session is on screen leaves its draft to the next prune.
 
 <a id="dev-note"></a>
 ### Dev Note

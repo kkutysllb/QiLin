@@ -12,6 +12,8 @@ import { mountAgentLoopTestDependencies } from '@qilin-agent/agent-loop-testkit'
 import { SessionId } from '@qilin-agent/session'
 import type { SessionEvent, SessionEventMap } from '@qilin-agent/session'
 import JsonlSessionPersistence from '@qilin-agent/session-persistence-jsonl'
+import PermissionPresetService from '@qilin-agent/permission-presets'
+import ApprovalService from '@qilin-agent/user-approval'
 import * as SubagentSpawn from '@qilin-agent/subagent-spawn-in-process'
 import * as SubagentFork from '@qilin-agent/subagent-fork-in-process'
 import * as SubagentControl from '@qilin-agent/tool-subagent-control'
@@ -143,7 +145,8 @@ function hasAssistantText(events: readonly SessionEvent[], text: string): boolea
 /** Caller-supplied user message texts in log order (runtime-context snapshots excluded). */
 function userTexts(events: readonly SessionEvent[]): string[] {
   return events.flatMap(event => event.type === 'user/message' && event.data.source.kind !== 'runtime-context'
-    ? event.data.content.flatMap(block => block.type === 'text'
+    ? event.data.content.flatMap((block, index) => block.type === 'text'
+      && !(event.data.source.kind === 'agent-message' && index === 0)
       && !block.text.startsWith('Your parent agent id is ')
       ? [block.text]
       : [])
@@ -1150,7 +1153,7 @@ describe('direct-child Queue residency routing', () => {
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
       inheritsParentContext: false,
       start: async () => { throw new Error('one-shot start is not used') },
-      prepareContinuable: () => Promise.resolve({}),
+      continuable: true,
     })
     const starts: SubagentRunInfo[] = []
     const ends: SubagentRunEndInfo[] = []
@@ -1379,6 +1382,33 @@ describe('continuable human steering delivery', () => {
       && event.data.target === 'next-step'
       && event.data.inserted.some(message => message.id === receipt.messageId))).toBe(true)
     expect(hasUserText(loaded.events, 'cold steer')).toBe(true)
+  })
+
+  it('records the initial task as a parent agent message and keeps human prompts as user messages', async () => {
+    const { ctx, parent } = await setup([textResponse('first'), textResponse('second')])
+    parkParent(ctx, parent)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await waitNoActivation(ctx, started.childId)
+
+    await humanPrompt(ctx, parent, started.childId, 'human follow-up', 'queue')
+    await waitNoActivation(ctx, started.childId)
+    const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
+    const messages = loaded.events.flatMap(event => event.type === 'user/message' ? [event.data] : [])
+    const task = messages.find(message => message.content.some(block =>
+      block.type === 'text' && block.text === 'child task'))
+    expect(task?.source).toEqual({
+      kind: 'agent-message',
+      form: 'relay',
+      senderSessionId: parent.id,
+    })
+    expect(task?.content).toEqual([
+      { type: 'text', text: 'Agent lead sent a message: ' },
+      { type: 'text', text: 'child task' },
+    ])
+    const human = messages.find(message => message.content.some(block =>
+      block.type === 'text' && block.text === 'human follow-up'))
+    expect(human?.source).toMatchObject({ kind: 'user', rpcId: 'request-human follow-up' })
+    expect(human?.content).toEqual([{ type: 'text', text: 'human follow-up' }])
   })
 })
 
@@ -2930,7 +2960,7 @@ describe('continuable adjacent-Agent delivery', () => {
       senderSessionId: started.childId,
     })
     expect(delivered?.content).toEqual([
-      { type: 'text', text: `Agent ${started.childId} sent a message: ` },
+      { type: 'text', text: 'Agent agent-1 sent a message: ' },
       { type: 'text', text: 'an explicit message' },
     ])
 
@@ -3107,6 +3137,48 @@ describe('continuable settlement delivery', () => {
     )
   })
 
+  it('tells the parent which failure ended the child turn', async () => {
+    const rateLimited: StreamChunk[] = [{
+      type: 'finish',
+      reason: { kind: 'error', failure: { message: 'raw provider body', code: 'RATE_LIMIT', status: 429 } },
+    }]
+    const { ctx, parent } = await setup([rateLimited, textResponse('parent ack')])
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await waitNoActivation(ctx, started.childId)
+
+    await vi.waitFor(() => { expect(settlementNotices(parent)).toHaveLength(1) })
+    await expect(started.result).resolves.toEqual({
+      output: [],
+      stopReason: 'error',
+      diagnostic: 'Subagent failure (code: RATE_LIMIT; HTTP status: 429)',
+    })
+    expect(settlementNotices(parent)[0]!.text).toBe(
+      `Background subagent ${started.childId} failed before it finished.\nIt left no closing message.\n`
+      + 'Subagent failure (code: RATE_LIMIT; HTTP status: 429)',
+    )
+  })
+
+  it('tells the parent that the user stopped the child', async () => {
+    const release = Promise.withResolvers<undefined>()
+    const adapter = new GatedAdapter([
+      { chunks: textResponse('working'), gate: release.promise },
+      { chunks: textResponse('parent ack') },
+    ])
+    const { ctx, parent } = await setupWith(adapter)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
+
+    ctx.subagents.interrupt(started.childId, { kind: 'user', parentSessionId: parent.id })
+    release.resolve(undefined)
+    await waitNoActivation(ctx, started.childId)
+
+    await vi.waitFor(() => { expect(settlementNotices(parent)).toHaveLength(1) })
+    expect(settlementNotices(parent)[0]!.text).toBe(
+      `Background subagent ${started.childId} was stopped before it finished.\nIt left no closing message.\n`
+      + 'The user stopped this subagent.',
+    )
+  })
+
   it('tells the parent a policy-rejected delivery was declined, not finished', async () => {
     const { ctx, parent } = await setup([textResponse('parent ack')])
     // A pre-step rejection on the child — a UserPromptSubmit deny, a policy
@@ -3151,7 +3223,8 @@ describe('continuable settlement delivery', () => {
     const child = await loadStoredSession(ctx.sessionPersistence, started.childId)
     expect(hasUserText(child.events, 'second task')).toBe(false)
     expect(settlementNotices(parent)[0]!.text).toBe(
-      `Background subagent ${started.childId} failed before it finished.\nIts closing message:\nthe answer`,
+      `Background subagent ${started.childId} failed before it finished.\nIts closing message:\nthe answer\n`
+      + 'Subagent failure (code: UNKNOWN)',
     )
   })
 
@@ -4284,5 +4357,162 @@ describe('child teardown settlement by durable id', () => {
     await vi.waitFor(() => { expect(managerState(b.ctx).resident.get(started.childId)).toBeDefined() })
     await b.ctx.subagents.drainChildren(b.parent, [started.childId])
     await expect(b.ctx.subagents.awaitStopped(started.childId)).resolves.toBeUndefined()
+  })
+})
+
+describe('subagent model selection', () => {
+  it('applies a live ancestor selection to the resumed child and rejects a stranger', async () => {
+    const gate = Promise.withResolvers<undefined>()
+    const adapter = new GatedAdapter([
+      { chunks: textResponse('first'), gate: gate.promise },
+      { chunks: textResponse('second') },
+    ])
+    const { ctx, parent } = await setupWith(adapter)
+    parkParent(ctx, parent)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
+    const child = ctx.agents.get(started.childId)!
+    const stranger = (await ctx.agents.create({ sessionId: SessionId('stranger') })).agent
+    await expect(ctx.subagents.selectModel(
+      started.childId, { provider: 'mock', model: 'mock-alt' }, { kind: 'ancestor', agent: stranger }, testSignal,
+    )).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+
+    await expect(ctx.subagents.selectModel(
+      started.childId, { provider: 'mock', model: 'mock-alt' }, { kind: 'ancestor', agent: parent }, testSignal,
+    )).resolves.toEqual({ provider: 'mock', model: 'mock-alt' })
+    expect(child.session.snapshotEvents().filter(event => event.type === 'model/selection').at(-1)?.data)
+      .toEqual({ provider: 'mock', model: 'mock-alt' })
+    gate.resolve(undefined)
+    await waitNoActivation(ctx, started.childId)
+
+    await queuePrompt(ctx, parent, started.childId, message('second'))
+    await waitNoActivation(ctx, started.childId)
+    expect(adapter.requests).toHaveLength(2)
+    expect(adapter.requests[1]).toMatchObject({ provider: 'mock', model: 'mock-alt' })
+  })
+
+  it('records a cold continuable child selection without loading an Agent', async () => {
+    const { ctx, parent, adapter } = await setup([textResponse('first'), textResponse('resumed')])
+    parkParent(ctx, parent)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await waitNoActivation(ctx, started.childId)
+    const before = await loadStoredSession(ctx.sessionPersistence, started.childId)
+
+    await expect(ctx.subagents.selectModelByUser({
+      childSessionId: started.childId, provider: 'mock', model: 'mock-alt',
+    }, testSignal)).resolves.toEqual({ selected: { provider: 'mock', model: 'mock-alt' } })
+    expect(ctx.agents.get(started.childId)).toBeUndefined()
+    const after = await loadStoredSession(ctx.sessionPersistence, started.childId)
+    expect(after.events.length).toBeGreaterThan(before.events.length)
+    expect(after.events.filter(event => event.type === 'model/selection')).toEqual([
+      expect.objectContaining({ data: { provider: 'mock', model: 'mock-alt' } }),
+    ])
+    expect(after.events.find(event => event.type === 'subagent/descriptor')?.data).toEqual(
+      before.events.find(event => event.type === 'subagent/descriptor')?.data,
+    )
+
+    await queuePrompt(ctx, parent, started.childId, message('resumed'))
+    await waitNoActivation(ctx, started.childId)
+    expect(adapter.requests).toHaveLength(2)
+    expect(adapter.requests[1]).toMatchObject({ provider: 'mock', model: 'mock-alt' })
+  })
+
+  it('rejects cold selections for one-shot, absent, stranger, and invalid-route children', async () => {
+    const { ctx, parent } = await setup([textResponse('one-shot')])
+    parkParent(ctx, parent)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent', mode: 'one-shot' })
+    await started.result
+    await waitNoActivation(ctx, started.childId)
+    await expect(ctx.subagents.selectModel(
+      started.childId, { provider: 'mock', model: 'mock-alt' }, { kind: 'user' }, testSignal,
+    )).rejects.toMatchObject({ code: 'NOT_RESUMABLE' })
+    await expect(ctx.subagents.selectModel(
+      SessionId('absent'), { provider: 'mock', model: 'mock-alt' }, { kind: 'user' }, testSignal,
+    )).rejects.toMatchObject({ code: 'NOT_RESUMABLE' })
+    await expect(ctx.subagents.selectModel(
+      started.childId, { provider: 'mock', model: 'mock-alt' }, { kind: 'ancestor', agent: parent }, testSignal,
+    )).rejects.toMatchObject({ code: 'NOT_RESUMABLE' })
+    await expect(ctx.subagents.selectModelByUser({
+      childSessionId: started.childId, provider: 'absent', model: 'missing',
+    }, testSignal)).rejects.toMatchObject({ code: 'subagent/model-unavailable' })
+  })
+})
+
+async function mountPermissions(ctx: Context): Promise<void> {
+  ctx.provide('shell', { sandboxMode: 'workspace-write' } as never)
+  await ctx.plugin(ApprovalService, { policy: 'ask' })
+  await ctx.plugin(PermissionPresetService, {
+    presets: {
+      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+      'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },
+    },
+    defaultPreset: 'workspace-write',
+  })
+}
+
+describe('subagent permission selection', () => {
+  it('keeps a delegated child on the inherited workspace preset and switches it while live', async () => {
+    const gate = Promise.withResolvers<undefined>()
+    const adapter = new GatedAdapter([{ chunks: textResponse('done'), gate: gate.promise }])
+    const { ctx, parent } = await setupWith(adapter)
+    parkParent(ctx, parent)
+    await mountPermissions(ctx)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
+    const child = ctx.agents.get(started.childId)!
+    expect(ctx.permissionPresets.current(child.session)).toBe('workspace-write')
+    const stranger = (await ctx.agents.create({ sessionId: SessionId('perm-stranger') })).agent
+    await expect(ctx.subagents.setPermission(
+      started.childId, 'danger-full-access', { kind: 'ancestor', agent: stranger }, testSignal,
+    )).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+    await expect(ctx.subagents.setPermission(
+      started.childId, 'danger-full-access', { kind: 'ancestor', agent: parent }, testSignal,
+    )).resolves.toBe('danger-full-access')
+    expect(ctx.permissionPresets.current(parent.session)).toBe('workspace-write')
+    expect(child.session.snapshotEvents().filter(event => event.type === 'permission/preset').at(-1)?.data)
+      .toEqual({ preset: 'danger-full-access' })
+    gate.resolve(undefined)
+    await waitNoActivation(ctx, started.childId)
+  })
+
+  it('switches a cold child permission through the Remote and persists effective knobs', async () => {
+    const { ctx, parent } = await setup([textResponse('done')])
+    parkParent(ctx, parent)
+    await mountPermissions(ctx)
+    const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
+    await waitNoActivation(ctx, started.childId)
+    await expect(ctx.subagents.setPermissionByUser({
+      childSessionId: started.childId, preset: 'danger-full-access',
+    }, testSignal)).resolves.toEqual({ currentValue: 'danger-full-access' })
+    expect(ctx.agents.get(started.childId)).toBeUndefined()
+    await expect(ctx.subagents.setPermissionByUser({
+      childSessionId: started.childId, preset: 'workspace-write',
+    }, testSignal)).resolves.toEqual({ currentValue: 'workspace-write' })
+    const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
+    expect(loaded.events.filter(event => event.type === 'permission/preset').map(event => event.data.preset))
+      .toEqual(expect.arrayContaining(['danger-full-access', 'workspace-write']))
+    expect(loaded.events.filter(event => event.type === 'approval/policy').at(-1)?.data)
+      .toEqual({ policy: 'ask' })
+    expect(ctx.permissionPresets.current(parent.session)).toBe('workspace-write')
+  })
+
+  it('refuses unknown presets and one-shot child permission switches', async () => {
+    const { ctx, parent } = await setup([textResponse('one-shot')])
+    parkParent(ctx, parent)
+    await mountPermissions(ctx)
+    const started = await ctx.subagents.startActivation({
+      ...startSpec(parent), delivery: 'parent', mode: 'one-shot',
+    })
+    await started.result
+    await waitNoActivation(ctx, started.childId)
+    await expect(ctx.subagents.setPermission(
+      SessionId('absent'), 'danger-full-access', { kind: 'user' }, testSignal,
+    )).rejects.toMatchObject({ code: 'NOT_RESUMABLE' })
+    await expect(ctx.subagents.setPermission(
+      started.childId, 'danger-full-access', { kind: 'user' }, testSignal,
+    )).rejects.toMatchObject({ code: 'NOT_RESUMABLE' })
+    await expect(ctx.subagents.setPermissionByUser({
+      childSessionId: started.childId, preset: 'unknown-preset',
+    }, testSignal)).rejects.toMatchObject({ code: 'gateway/bad-request' })
   })
 })

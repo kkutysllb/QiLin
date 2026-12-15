@@ -36,6 +36,7 @@
   "license": "MIT",
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/launch-environment": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~"
   },

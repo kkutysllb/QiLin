@@ -339,6 +339,27 @@ describe('Conversation inject API', () => {
     await b.runtime.dispose()
   })
 
+  it('cites shell-named files and folders by their absolute path', async () => {
+    const b = await bench()
+    onTestFinished(() => b.runtime.dispose())
+    const paths = new Map([
+      ['project', '/Users/me/my project'],
+      ['notes.md', '/Users/me/notes.md'],
+    ])
+    vi.stubGlobal('__QILIN_HOST_PATHS__', { pathFor: (file: File) => paths.get(file.name) ?? '' })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+
+    const composer = b.composerApi(ROOT)
+    const { state } = b.inputApi(ROOT)
+    const folder = new File([], 'project')
+    const note = new File([Uint8Array.of(1)], 'notes.md', { type: 'text/markdown' })
+
+    expect(composer.addFiles?.([folder, note], new Set([folder]))).toBeNull()
+    // The Session works in `/proj`; each path still stays absolute, so it names
+    // the same file after the Session's directory moves.
+    expect(state.getSnapshot().draft).toBe('@"/Users/me/my project/" @/Users/me/notes.md ')
+  })
+
   it('fails loud for an unknown binding or an unloaded scoped service', async () => {
     const b = await bench()
     const entry = b.entryOf('conversation.composer.bar')

@@ -182,15 +182,26 @@ describe.skipIf(MODE === 'record')('web e2e: subagents/interruptByParent over th
     // The settled child's loop appended every turn's closing events durably,
     // so the physical log carries the complete record asserted here.
     const events = await readPersistedEvents(scaffold, childId)
+    const initialTask = events.find(event => event.type === 'user/message'
+      && event.data.source.kind === 'agent-message')
+    expect(initialTask?.type === 'user/message' ? initialTask.data.source : undefined).toMatchObject({
+      kind: 'agent-message',
+      form: 'relay',
+      senderSessionId: parentId,
+    })
+    const taskTexts = initialTask?.type === 'user/message'
+      ? initialTask.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
+      : []
+    expect(taskTexts[0]).toBe('Agent lead sent a message: ')
+    expect(taskTexts[1]).toBe(INITIAL)
+    expect(taskTexts[2]).toMatch(/^Your parent agent id is .+send_message\(\{ agent: /)
     // Human-origin messages only: the real composition also injects
     // runtime-context snapshots as non-user-source messages.
     const userTexts = events.flatMap(event => event.type === 'user/message'
       && event.data.source.kind === 'user'
       ? event.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
       : [])
-    expect(userTexts[0]).toBe(INITIAL)
-    expect(userTexts[1]).toMatch(/^Your parent agent id is .+send_message\(\{ agent_id: /)
-    expect(userTexts.slice(2)).toEqual([FOLLOWUP, WAKING])
+    expect(userTexts).toEqual([FOLLOWUP, WAKING])
     const turnEndKinds = events
       .filter(event => event.type === 'turn/end')
       .map(event => (event).data.reason.kind)

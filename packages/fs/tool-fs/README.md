@@ -53,7 +53,7 @@ Field names are snake_case to match Claude Code and existing harness tool schema
 
 ### Configuration
 
-All keys are optional. The `read`, `readImage`, `write`, and `edit` switches default to `true`; set a switch to `false` to omit that tool and its guidance. All four may be disabled. `applyPatch` defaults to `false`, so `apply_patch` and its guidance stay absent unless a composition enables it; the shipped QiLin rows keep it off. Enabling `readImage` still requires an attachment store and an image-capable model. Read caps remain validated when `read` is disabled.
+All keys are optional. The `read`, `readImage`, `write`, and `edit` switches default to `true`; set a switch to `false` to omit that tool and its guidance. All four may be disabled. `applyPatch` when unset follows the resolved `edit` value, so every composition that enables `edit` also offers `apply_patch` and its guidance unless it sets `applyPatch: false`. Enabling `readImage` still requires an attachment store and an image-capable model. Read caps remain validated when `read` is disabled.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -160,7 +160,7 @@ Use the write tool to create files or completely replace file contents. Existing
 Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first unless you just created or edited it in this session.
 ```
 
-##### Apply-patch guidance (registered only with `applyPatch: true`)
+##### Apply-patch guidance (registered when `applyPatch` resolves true)
 
 ```markdown
 Prefer apply_patch over separate edit calls for changes across files or separated regions. Give every hunk enough surrounding context lines to match one place in the current file. The whole patch is checked first (syntax, hunk matching, missing files) and a rejected patch changes nothing; once applying starts, operations run in order, stop at the first failure, and are not rolled back, so re-read affected files before retrying when needed.

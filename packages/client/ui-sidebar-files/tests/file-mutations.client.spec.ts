@@ -138,26 +138,26 @@ describe('createMutations', () => {
 describe('createTabReconcile', () => {
   it('retargets every tab at or under the moved path, and touches nothing else', () => {
     const recorded = recordedReconcile([
-      tab('t1', sessionFileAddress(SESSION, 'src/a.ts')),
-      tab('t2', sessionFileAddress(SESSION, 'src')),
-      tab('t3', sessionFileAddress(SESSION, 'README.md')),
+      tab('t1', sessionFileAddress(SESSION, `${ROOT}/src/a.ts`)),
+      tab('t2', sessionFileAddress(SESSION, `${ROOT}/src`)),
+      tab('t3', sessionFileAddress(SESSION, `${ROOT}/README.md`)),
       tab('t4', 'files'),
       tab('t5', absoluteFileAddress('/elsewhere/x.ts')),
       tab('t6', sessionFileAddress('s-other', 'src/a.ts')),
     ])
     recorded.reconcile.moved(SESSION, ROOT, `${ROOT}/src`, `${ROOT}/lib`)
     expect(recorded.openResourceIn.mock.calls).toEqual([
-      [SESSION, sessionFileAddress(SESSION, 'lib/a.ts'), { replaceTab: 't1' }],
-      [SESSION, sessionFileAddress(SESSION, 'lib'), { replaceTab: 't2' }],
+      [SESSION, sessionFileAddress(SESSION, `${ROOT}/lib/a.ts`), { replaceTab: 't1' }],
+      [SESSION, sessionFileAddress(SESSION, `${ROOT}/lib`), { replaceTab: 't2' }],
     ])
     expect(recorded.closeIn).not.toHaveBeenCalled()
   })
 
   it('closes every tab at or under the removed path, and touches nothing else', () => {
     const recorded = recordedReconcile([
-      tab('t1', sessionFileAddress(SESSION, 'src/a.ts')),
-      tab('t2', sessionFileAddress(SESSION, 'src')),
-      tab('t3', sessionFileAddress(SESSION, 'README.md')),
+      tab('t1', sessionFileAddress(SESSION, `${ROOT}/src/a.ts`)),
+      tab('t2', sessionFileAddress(SESSION, `${ROOT}/src`)),
+      tab('t3', sessionFileAddress(SESSION, `${ROOT}/README.md`)),
       tab('t4', 'files'),
     ])
     recorded.reconcile.removed(SESSION, ROOT, `${ROOT}/src`)
@@ -166,7 +166,7 @@ describe('createTabReconcile', () => {
   })
 
   it('reads a tab opened at a workspace root as that root, and leaves it alone', () => {
-    const recorded = recordedReconcile([tab('t1', sessionFileAddress(SESSION, ''))])
+    const recorded = recordedReconcile([tab('t1', sessionFileAddress(SESSION, '/'))])
     // A root spelled `/` resolves to itself rather than to an empty path, so it
     // is a path of its own and not a descendant of anything below it.
     recorded.reconcile.moved(SESSION, '/', '/work', '/lib')

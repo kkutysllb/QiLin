@@ -4,12 +4,17 @@
  * @module @qilin-agent/coding-runtime-node/src/protocol
  */
 
+import type { CodingProgramFormat } from '@qilin-agent/coding-runtime'
 import type { CodingJsonWire } from './json-wire.ts'
 
 /** What the host hands the program at spawn, after the readiness handshake. */
 export interface ProgramBootData {
   /** The type-stripped (plain JS) program body. */
   code: string
+  /** Evaluator syntax; omitted selects the legacy Node REPL for persistent processes. */
+  programFormat?: CodingProgramFormat
+  /** Restrict VM-backed evaluators to ECMAScript built-ins, timers, console, inspect and bindings. */
+  disableNodeApi?: boolean
   /** Binding namespaces to materialize; functions themselves stay host-side. */
   namespaces: {
     global: string
@@ -63,5 +68,5 @@ export type ProgramToHost = CallMessage | LogMessage | OutputLimitMessage | Done
 
 /** Host → program: the answer to one {@link CallMessage}. */
 export type ReplyMessage =
-  | { type: 'reply'; id: number; ok: true; value: CodingJsonWire }
+  | { type: 'reply'; id: number; ok: true; value: CodingJsonWire; inspection?: string }
   | { type: 'reply'; id: number; ok: false; message: string }

@@ -23232,7 +23232,7 @@
       "digest": "1b48bb7fca846cb39d5b27623177d59996cda6c3200f18599fdbfca5a45cc319",
       "names": [],
       "sources": [
-        "packages/session/working-directory/src/index.ts:29"
+        "packages/session/working-directory/src/index.ts:45"
       ]
     },
     {
@@ -23274,7 +23274,7 @@
         "packages/workflow/workflow/src/types.ts#WorkflowRunId"
       ],
       "sources": [
-        "packages/api/session-controller/src/types.ts:526",
+        "packages/api/session-controller/src/types.ts:520",
         "packages/attachment/attachment/src/brand.ts:6",
         "packages/compaction/compaction/src/brand.ts:4",
         "packages/core/session/src/types.ts:21",
@@ -23670,7 +23670,7 @@
       "digest": "35d718b1e14112b4704622a1e83de84611ee3bf2743c2300ff7a75d9fa8b7708",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:535"
+        "packages/api/session-controller/src/types.ts:529"
       ]
     },
     {
@@ -25319,7 +25319,7 @@
       ],
       "sources": [
         "packages/session/session-title/src/types.ts:20",
-        "packages/subagent/subagent/src/types.ts:22"
+        "packages/subagent/subagent/src/types.ts:30"
       ]
     },
     {
@@ -25409,7 +25409,7 @@
       "digest": "ab37b813ea89fa25cb4ff79dddedf1e6207685577e978f8862b92f0fe3eefd30",
       "names": [],
       "sources": [
-        "packages/subagent/subagent/src/types.ts:43"
+        "packages/subagent/tool-subagent/src/model-selection-state.ts:12"
       ]
     },
     {
@@ -25426,7 +25426,7 @@
       "digest": "acba6573b0cd33814cc75611ca1bf98da1d71abfde8462947cef3dd5dcd8bf2e",
       "names": [],
       "sources": [
-        "packages/session/working-directory/src/index.ts:36"
+        "packages/session/working-directory/src/index.ts:52"
       ]
     },
     {
@@ -25626,7 +25626,7 @@
       "digest": "b86b9954d3223c21c3218a44c780760e80d235faa3e102f0bbfd11c2108fbae3",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:542"
+        "packages/api/session-controller/src/types.ts:536"
       ]
     },
     {
@@ -26274,10 +26274,10 @@
     {
       "digest": "eab7faaaba8e7be2b22a3f01fc7553c17ce95baa33c1cceac410676eb5d7eaa0",
       "names": [
-        "packages/api/session-controller/src/types.ts#ModelSelection"
+        "packages/core/agent/src/model-selection.ts#ModelSelection"
       ],
       "sources": [
-        "packages/api/session-controller/src/types.ts:104"
+        "packages/core/agent/src/model-selection.ts:32"
       ]
     },
     {

@@ -57,6 +57,44 @@ A provider lifetime owns all converters, queued calls, and temporary files.
 
 ```ts cordis-catalog
 /**
+ * Convert an authorized Office source into another format and keep the result in the provider's output store.
+ * @param request - authorized source, target format, and optional worksheet name.
+ * @param owner - opaque owner identity of the stored file, such as a Session id.
+ * @param name - file name the consumer sees; only its final path component is used.
+ * @param signal - caller cancellation; provider disposal also stops active work.
+ * @returns the stored file's absolute path, its size, and the fonts the engine substituted.
+ * @throws {OfficeToPdfError} Invalid input, unusable output, or engine failure.
+ */
+async convertTo( request: OfficeConvertRequest, owner: string, name: string, signal?: AbortSignal, ): Promise<OfficeFileResult>
+
+/**
+ * Recalculate an authorized workbook and keep the result in the provider's output store.
+ * @param request - authorized source and target workbook format.
+ * @param owner - opaque owner identity of the stored file, such as a Session id.
+ * @param name - file name the consumer sees; only its final path component is used.
+ * @param signal - caller cancellation; provider disposal also stops active work.
+ * @returns the stored file's absolute path, its size, and the fonts the engine substituted.
+ * @throws {OfficeToPdfError} Invalid input, unusable output, or engine failure.
+ */
+async recalculate( request: OfficeRecalculateRequest, owner: string, name: string, signal?: AbortSignal, ): Promise<OfficeFileResult>
+
+/**
+ * Render an authorized Office or PDF source to images.
+ * @param request - authorized source, page and worksheet selection, and image bounds.
+ * @param signal - caller cancellation; provider disposal also stops active work.
+ * @returns the rendered images, the page count, the raster resolution, and the fonts the engine substituted.
+ * @throws {OfficeToPdfError} Invalid input, an unreadable source, or an output beyond the request's bounds.
+ */
+renderImages(request: OfficeImagesRequest, signal?: AbortSignal): Promise<OfficeImagesResult>
+
+/**
+ * Delete every stored file of one owner.
+ * @param owner - owner whose files are released.
+ * @returns completion after deletion settles.
+ */
+releaseOutputs(owner: string): Promise<void>
+
+/**
  * Convert Office bytes without modifying the source or writing Session events.
  * @param request - authorized metadata and deferred bounded source read.
  * @param signal - caller cancellation; provider disposal also stops active work.

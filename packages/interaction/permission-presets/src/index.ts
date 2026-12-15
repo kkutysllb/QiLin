@@ -109,6 +109,8 @@ export interface KnobState {
 interface PermissionProjectionState extends KnobState {
   /** Whether the log contains a constructor-seed boundary. */
   seeded: boolean
+  /** Approval was pinned by delegation; its preset name follows the inherited sandbox. */
+  delegationPinned?: true | undefined
 }
 
 const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object({
@@ -120,6 +122,7 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
   ]).nullable(),
   approval: zod.union([zod.literal('ask'), zod.literal('never')]).nullable(),
   seeded: zod.boolean(),
+  delegationPinned: zod.literal(true).optional(),
 }).strict()
 
 /** State for the empty log: every knob at its composition default. */
@@ -142,7 +145,11 @@ function applyPermissionEvent(
     case 'sandbox/mode':
       return { ...state, sandbox: event.data.mode }
     case 'approval/policy':
-      return { ...state, approval: event.data.policy }
+      if (event.data.source === 'delegation') {
+        return { ...state, approval: event.data.policy, delegationPinned: true }
+      }
+      if (state.delegationPinned === undefined) return { ...state, approval: event.data.policy }
+      return { preset: state.preset, sandbox: state.sandbox, approval: event.data.policy, seeded: state.seeded }
     case 'session/end-seed':
       return { ...state, seeded: true }
     default:
@@ -236,7 +243,7 @@ export class PermissionPresetService extends TypertRemoteService {
     }) as zod.ZodType<PermissionSelection>
     ctx.sessionProjections.register({
       key: 'permissions',
-      stateVersion: 2,
+      stateVersion: 3,
       stateSchema: permissionStateSchema,
       init: () => ({ ...EMPTY_KNOBS, seeded: false }),
       apply: applyPermissionEvent,
@@ -345,7 +352,7 @@ export class PermissionPresetService extends TypertRemoteService {
   }
 
   /** Resolve the preset for one folded knob state (the shared mathematics of `current` and the projection unit). */
-  private derive(state: KnobState): string {
+  private derive(state: KnobState & { delegationPinned?: true | undefined }): string {
     const sandbox = state.sandbox ?? this.ctx.shell.sandboxMode
     const approval = state.approval ?? this.ctx.approval.config.policy ?? 'ask'
     const matches = (spec: PresetSpec): boolean => spec.sandbox === sandbox && spec.approval === approval
@@ -356,6 +363,15 @@ export class PermissionPresetService extends TypertRemoteService {
     }
     for (const [name, spec] of Object.entries(this.presets)) {
       if (matches(spec)) return name
+    }
+    // Delegation pins approval to `never`; the inherited workspace sandbox still
+    // names the preset the user sees for that child.
+    if (state.delegationPinned === true && state.approval === 'never') {
+      const recorded = state.preset === null ? undefined : this.specOf(state.preset)
+      if (recorded !== undefined && recorded.sandbox === sandbox) return state.preset as string
+      for (const [name, spec] of Object.entries(this.presets)) {
+        if (spec.sandbox === sandbox) return name
+      }
     }
     return CUSTOM_PRESET
   }

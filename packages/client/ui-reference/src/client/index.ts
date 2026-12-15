@@ -25,7 +25,7 @@ import type {
 import { formatFileMention } from '@qilin-agent/file-reference/grammar'
 import type { FileReferenceCandidate } from '@qilin-agent/file-reference/types'
 import type { SessionReferenceMentionCandidate } from '@qilin-agent/session-reference/types'
-import { abbreviateHomePath, fileAddressFor } from '@qilin-agent/util-workspace-path'
+import { abbreviateHomePath, fileAddressFor, resolveWorkspacePath } from '@qilin-agent/util-workspace-path'
 import { en, NS, zh, type ReferenceKey } from './locales.ts'
 
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
@@ -86,7 +86,7 @@ export function apply(ctx: ClientContext): void {
     header(_session: ClientSessionContext, req) {
       return crumbsFor(req.query, req.quoted === true, req.drilled, t)
     },
-    onPick({ candidate, action }) {
+    onPick({ candidate, session, action }) {
       const value = parseCandidate(candidate.value)
       if (value?.kind === 'file') {
         // A directory row carries two verbs: the settling pick resolves the
@@ -96,13 +96,14 @@ export function apply(ctx: ClientContext): void {
         if (value.fileKind === 'directory' && action === 'drill') {
           return { text: value.mention, continue: true }
         }
+        const mention = absoluteMention(value.mention, sessionDirectory(sessions, session.sessionId))
         return {
           insert: {
             source: 'reference',
-            ref: value.mention,
+            ref: mention,
             label: value.fileKind === 'directory' ? `${value.label}/` : value.label,
             appearance: value.fileKind === 'directory' ? 'folder' : 'file',
-            clipboardText: value.mention,
+            clipboardText: mention,
           },
         }
       }
@@ -136,6 +137,51 @@ export function apply(ctx: ClientContext): void {
 }
 
 type Translate = (key: ReferenceKey, params?: Record<string, unknown>) => string
+
+/**
+ * The path a `@path` mention names, without its mention wrapper.
+ * @param mention - the listed mention text.
+ * @returns the path it names.
+ */
+function mentionPath(mention: string): string {
+  return mention.slice(1).replace(/^"|"$/gu, '')
+}
+
+/**
+ * Spell a listed mention by its absolute path, so the sent text names the same file after the Session's directory moves.
+ * @param mention - the listed `@path` spelling, relative to the Session's directory.
+ * @param directory - the Session's directory, when known.
+ * @returns the absolute spelling; the listed one when the path is already absolute, no directory is known, or the
+ *   absolute path cannot be written as a mention.
+ */
+function absoluteMention(mention: string, directory: string | undefined): string {
+  const listed = mentionPath(mention)
+  const path = resolveWorkspacePath(directory, listed)
+  if (path === listed) return mention
+  return formatFileMention({ path, kind: 'file' }, mention.startsWith('@"')) ?? mention
+}
+
+/**
+ * Read the directory one Session works in: its live projection first, then the list snapshot.
+ * @param sessions - the sessions service.
+ * @param sessionId - the Session whose directory is read.
+ * @returns the directory, or undefined when unknown.
+ */
+function sessionDirectory(sessions: ISessions, sessionId: ClientSessionContext['sessionId']): string | undefined {
+  const live: unknown = sessions.binding(sessionId)?.session.projections.faceOf('workingDirectory').getSnapshot()
+  if (typeof live === 'string') return live
+  const state = sessions.list.getSnapshot()
+  return projectedString(state.projectionsBySession[sessionId]?.values, 'workingDirectory')
+    ?? projectedString(state.byId[sessionId]?.projectionValues, 'workingDirectory')
+    ?? state.byId[sessionId]?.cwd
+}
+
+/** A projected string value by key, from a values object whose keys the Client compilation does not declare. */
+function projectedString(values: object | undefined, key: string): string | undefined {
+  if (values === undefined) return undefined
+  const value: unknown = Reflect.get(values, key)
+  return typeof value === 'string' ? value : undefined
+}
 
 type ReferenceCandidateValue =
   | { kind: 'file'; fileKind: FileReferenceCandidate['kind']; label: string; mention: string }

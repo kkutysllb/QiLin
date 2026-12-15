@@ -39,6 +39,24 @@ it('clears retained state when a provider is reloaded with another execution mod
   expect((await resumed.run(resumed.resolve({ program: 'typeof retained', bindings: [], stateOwner: owner }))).value).toBe('undefined')
 })
 
+it('rejects mode-specific switches in incompatible execution modes at load', async () => {
+  await expect(mountRuntime(new Context(), { executionMode: 'per-call', scriptPersistence: true })).rejects.toThrow('scriptPersistence requires executionMode: vm-script')
+  await expect(mountRuntime(new Context(), { executionMode: 'vm-script', replScoped: true })).rejects.toThrow('replScoped requires executionMode: persistent-in-memory')
+  await expect(mountRuntime(new Context(), { executionMode: 'per-call', disableNodeApi: true })).rejects.toThrow('disableNodeApi is not supported with executionMode: per-call')
+})
+
+it('retains vm-script state only when scriptPersistence is enabled', async () => {
+  const fresh = await mountRuntime(new Context(), { executionMode: 'vm-script' })
+  expect(fresh.runtime.programFormat).toBe('script')
+  expect(fresh.runtime.executionInstructions).toContain('The program contains TypeScript script statements')
+  expect((await fresh.runtime.run(fresh.runtime.resolve({ program: 'let value = 1', bindings: [] }))).value).toBeUndefined()
+  expect((await fresh.runtime.run(fresh.runtime.resolve({ program: 'typeof value', bindings: [] }))).value).toBe('undefined')
+  const persistent = await mountRuntime(new Context(), { executionMode: 'vm-script', scriptPersistence: true })
+  const owner = {}
+  await persistent.runtime.run(persistent.runtime.resolve({ program: 'let value = 1', bindings: [], stateOwner: owner }))
+  expect((await persistent.runtime.run(persistent.runtime.resolve({ program: 'value + 1', bindings: [], stateOwner: owner }))).value).toBe(2)
+})
+
 it.each<NonNullable<Config['executionMode']>>(['per-call', 'persistent-in-memory'])('resolves omitted cwd from the configured workspace in %s mode', async (executionMode) => {
   const workspaceRoot = join(process.cwd(), 'configured-workspace')
   const { runtime } = await mountRuntime(new Context(), { executionMode }, { workspaceRoot })

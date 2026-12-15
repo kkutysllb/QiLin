@@ -436,8 +436,12 @@ describe('SessionProjectionRegistry drive', () => {
       changedKeys.push(key)
     })
     session.append('turn/start', { turn: 1 })
-    expect(changedKeys).toEqual([])
-    expect(ctx.sessionProjections.stateOf(session, 'test/count')).toBe(1)
+    // A client-visible unit the drive sees for the first time publishes its
+    // current view; the host-only unit never publishes.
+    expect(changedKeys).toEqual(['test/marks'])
+    session.append('turn/start', { turn: 2 })
+    expect(changedKeys).toEqual(['test/marks'])
+    expect(ctx.sessionProjections.stateOf(session, 'test/count')).toBe(2)
     expect(ctx.sessionProjections.snapshot(session).values).toEqual({ 'test/marks': { marks: [] } })
   })
 
@@ -889,6 +893,94 @@ describe('SessionProjectionRegistry drive', () => {
     mark(session, ['after-dispose'])
     expect(notifications).toEqual([['test/marks']])
     expect(ctx.sessionProjections.snapshot(session).values).toEqual({ 'test/marks': { marks: ['after-dispose'] } })
+  })
+
+  it('publishes a unit the view pass sees for the first time, even when the event leaves its state unchanged', async () => {
+    const { ctx, session } = await harness()
+    ctx.sessionProjections.register(marksUnit())
+    const seen: unknown[] = []
+    ctx.sessionProjections.onChanged((_session, key, value) => {
+      if (key === 'test/marks') seen.push(value)
+    })
+
+    // The event does not concern the unit: its state keeps the same reference.
+    session.append('turn/start', { turn: 1 })
+    // The view pass compares the unit for the first time, so it publishes the
+    // unit's current view once.
+    expect(seen).toEqual([{ marks: [] }])
+    // A second event that also leaves the state unchanged publishes nothing.
+    session.append('turn/start', { turn: 2 })
+    expect(seen).toEqual([{ marks: [] }])
+  })
+
+  it('publishes a batch append once, at its last event, with the batch\'s final values', async () => {
+    const { ctx, session } = await harness()
+    const apply = vi.fn(marksUnit().apply)
+    ctx.sessionProjections.register({ ...marksUnit(), apply })
+    const changed = vi.fn()
+    ctx.sessionProjections.onChanged(changed)
+    const events: SessionSeq[] = []
+    ctx.sessionProjections.onEventChanged((_session, _changes, seq) => { events.push(seq) })
+
+    const [first, second] = session.append([
+      ['test/mark', { marks: ['a'] }],
+      ['test/mark', { marks: ['a', 'b'] }],
+    ])
+    // The value is the batch's final state and carries the last member's seq:
+    // only the event at the log's end labels a frame.
+    expect(changed.mock.calls).toEqual([[session, 'test/marks', { marks: ['a', 'b'] }, second?.seq]])
+    expect(events).toEqual([second?.seq])
+    // Both members folded exactly once.
+    expect(apply.mock.calls.map(([, event]) => event.seq)).toEqual([first?.seq, second?.seq])
+    expect(ctx.sessionProjections.snapshot(session)).toMatchObject({
+      asOfSeq: second?.seq,
+      values: { 'test/marks': { marks: ['a', 'b'] } },
+    })
+  })
+
+  it('publishes a change that a read advanced past before the drive compared it', async () => {
+    const { ctx, session } = await harness()
+    const marks = await ctx.sessionProjections.register(marksUnit())
+    const changed = vi.fn()
+    ctx.sessionProjections.onChanged(changed)
+    // A listener ahead of the registry reads the unit, advancing its cell
+    // through the event first.
+    const seen: MarksState[] = []
+    ctx.on('session/event', (target: Session) => { seen.push(marks.stateOf(target)) }, { prepend: true })
+
+    const first = mark(session, ['a'])
+    const second = mark(session, ['b'])
+    expect(seen).toEqual([{ marks: ['a'] }, { marks: ['b'] }])
+    // The read moved the state, not the drive's comparison point: every change
+    // still publishes.
+    expect(changed.mock.calls).toEqual([
+      [session, 'test/marks', { marks: ['a'] }, first.seq],
+      [session, 'test/marks', { marks: ['b'] }, second.seq],
+    ])
+  })
+
+  it('keeps a read out of the view buffer, so an unchanged view is published once', async () => {
+    const { ctx, session } = await harness()
+    // The unit's state changes on every event while its view keeps one
+    // reference, so a publication means the view reference changed.
+    const view = vi.fn((state: StableViewState) => state.value)
+    ctx.sessionProjections.register(stableViewUnit(view))
+    const seen: unknown[] = []
+    ctx.sessionProjections.onChanged((_session, key, value) => {
+      if (key === 'test/stable-view') seen.push(value)
+    })
+    // A listener ahead of the registry reads the unit while its event is
+    // dispatched, so the read folds that event into the cell first.
+    ctx.on('session/event', (target: Session) => {
+      ctx.sessionProjections.snapshot(target)
+    }, { prepend: true })
+
+    session.append('turn/start', { turn: 1 })
+    expect(seen).toEqual([{ marks: [] }])
+    session.append('turn/start', { turn: 2 })
+    // The read did not rotate the view buffer, so the unchanged view is not
+    // published a second time.
+    expect(seen).toEqual([{ marks: [] }])
   })
 
 

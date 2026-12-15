@@ -157,6 +157,7 @@ const processBoundTests = [
   'packages/llm/llm-pi-ai/tests/adapter.spec.ts',
   'packages/boot/app-boot/tests/app-boot.spec.ts',
   'packages/workflow/workflow-coding/tests/workflow-coding.spec.ts',
+  'packages/coding-runtime/coding-runtime-node/tests/imports.spec.ts',
 ]
 
 // Claude Code's test-kit module names, served by the mods bridge's test support so the example mods' tests import them unchanged.
@@ -213,7 +214,8 @@ export default defineConfig({
         resolve: { alias: claudeCodeTestingAliases },
         test: {
           name: 'process-bound',
-          execArgv: vitestExecArgv,
+          // Runner import tests require VM modules; the missing-flag test stays in thread-safe.
+          execArgv: [...vitestExecArgv, '--experimental-vm-modules'],
           maxWorkers: unitWorkers(6),
           pool: 'forks',
           setupFiles: [

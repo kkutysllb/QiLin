@@ -18,20 +18,20 @@
   en: 93f1701f5209ecb5
   zh: 6310fd012400aead
 /qilin-agent-tool-subagent/use-this-package/minimal-configuration:
-  en: 1bd01dc532c3661a
-  zh: a68184d9a39bc7c1
+  en: e2a0c31aa458b464
+  zh: a1be6c2b17e80e16
 /qilin-agent-tool-subagent/use-this-package/managed-delegation:
   en: 4163000aedc560c8
   zh: fa4784abee9f9060
 /qilin-agent-tool-subagent/use-this-package/selecting-a-child-llm:
-  en: 484bf4ed5996539f
-  zh: dcb461e031d435c4
+  en: 66c561c962b5a755
+  zh: d410a82fcfc642e7
 /qilin-agent-tool-subagent/understand-the-implementation:
   en: 6ce5f749256a7e6c
   zh: a4f2adb04a70d9cf
 /qilin-agent-tool-subagent/understand-the-implementation/design-concept:
-  en: 5ceacfed4ea0c648
-  zh: 005284534923d854
+  en: cc0c95e69cf68904
+  zh: 272974f3d4bd8023
 /qilin-agent-tool-subagent/understand-the-implementation/activation-ownership:
   en: ef692c4d17290920
   zh: 8bfb6ed9fc0d32dc
@@ -42,8 +42,8 @@
   en: 1733728ac5aa6bb0
   zh: 341ffc6e21a289af
 /qilin-agent-tool-subagent/understand-the-implementation/source-map:
-  en: 1f52c5f5c7caf04a
-  zh: dba288fd0cf51e5d
+  en: 5801c8d108f9fdca
+  zh: a5bbcb0cc081904e
 /qilin-agent-tool-subagent/further-exploration:
   en: 6573b2ea6d847f0f
   zh: 18c873bfec2611f5
@@ -54,8 +54,8 @@
   en: e4c7376d4f29dbd5
   zh: 6b7a9eaf69c9ea53
 /qilin-agent-tool-subagent/model-experience/tool-schema/what-the-model-sees:
-  en: 2dc663ff455ba48e
-  zh: d2b514637e33c7e7
+  en: 70fafe55fdb03cd2
+  zh: 0efc185b573f0bae
 /qilin-agent-tool-subagent/model-experience/tool-schema/token-effect:
   en: 1aa53b7a4c24cc25
   zh: bebd5c5ce6443259

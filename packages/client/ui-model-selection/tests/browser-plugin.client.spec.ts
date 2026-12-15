@@ -69,7 +69,7 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
   const ctx = new Context()
   let defaultSelection: ModelSelection = { provider: 'deepseek-official', model: 'deepseek-flash' }
   let selected = defaultSelection
-  const calls = { models: 0, select: 0 }
+  const calls = { models: 0, select: 0, childSelect: 0 }
   const projections = new Map<SessionId, SnapshotStore<ModelSelectionProjection | undefined>>()
   // Whether the Host reports an adapter for the current route; the composer
   // block follows this, never catalog membership.
@@ -78,6 +78,7 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
   // The advertised catalog the fake Host answers with; a test can swap it
   // before emitting the notification that makes the clients refetch.
   let groups = GROUPS
+  let childSelected: ModelSelection | undefined
   const sessionRemote = {
     modelCatalog: () => {
       calls.models += 1
@@ -105,8 +106,21 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
       return Promise.resolve({ ok: true as const, value: { selected } })
     },
   }
-  const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote })
+  const subagentRemote = {
+    selectModelByUser: (payload: { childSessionId: SessionId; provider: string; model: string; reasoningEffort?: string }) => {
+      calls.childSelect += 1
+      childSelected = {
+        provider: payload.provider,
+        model: payload.model,
+        ...payload.reasoningEffort === undefined ? {} : { reasoningEffort: payload.reasoningEffort },
+      }
+      projections.get(payload.childSessionId)?.set({ lastUsed: null, next: childSelected })
+      return Promise.resolve({ ok: true as const, value: { selected: childSelected } })
+    },
+  }
+  const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote, subagents: subagentRemote })
   ctx.reflect.provide('remote.session', sessionRemote)
+  ctx.reflect.provide('remote.subagents', subagentRemote)
   const blocks = new Map<SessionId, { reason: string } | undefined>()
   ctx.provide('conversation', {
     blocks: {
@@ -157,13 +171,14 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     session: { sessionId: SessionId; projections: { faceOf: () => SnapshotStore<ModelSelectionProjection | undefined> } }
     ctx: Context
   }>()
-  const addressed = new Set<SessionId>()
+  const addressed = new Map<SessionId, 'continuable' | 'one-shot'>()
   ctx.provide('sessions', {
     scope: (id: SessionId) => scopes.get(id),
     binding: (id: SessionId) => bindings.get(id),
-    subagentAddress: (id: SessionId) => addressed.has(id)
-      ? { parentSessionId: sid('parent'), childSessionId: id, mode: 'continuable' as const }
-      : undefined,
+    subagentAddress: (id: SessionId) => {
+      const mode = addressed.get(id)
+      return mode === undefined ? undefined : { parentSessionId: sid('parent'), childSessionId: id, mode }
+    },
   })
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
@@ -208,7 +223,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     },
     setHostCurrent: (selection: ModelSelection) => { defaultSelection = selection },
     setProjected: (id: SessionId, value: ModelSelectionProjection) => { projections.get(id)?.set(value) },
-    address: (id: SessionId) => { addressed.add(id) },
+    address: (id: SessionId, mode: 'continuable' | 'one-shot' = 'continuable') => { addressed.set(id, mode) },
+    childSelected: () => childSelected,
     setGroups: (next: typeof GROUPS) => { groups = next },
     setRoutable: (next: boolean) => { routable = next },
     blockOf: (key: string) => blocks.get(sid(key)),
@@ -474,10 +490,10 @@ describe('ui-model-selection dual entry', () => {
     expect(() => b.seat().inject(sid('ghost'))).toThrow(/resolved no scope/)
   })
 
-  it('withholds both model entries from addressed subagent sessions without Agent-bound RPCs', async () => {
+  it('withholds both model entries from one-shot subagent sessions without Agent-bound RPCs', async () => {
     const b = await bench()
     b.mint('child')
-    b.address(sid('child'))
+    b.address(sid('child'), 'one-shot')
 
     expect(b.contribution().available(projection('child'))).toBe(false)
     await expect(b.popup().options(
@@ -497,6 +513,27 @@ describe('ui-model-selection dual entry', () => {
     })).rejects.toThrow(/unavailable for addressed subagent/)
     b.ctx.emit('connection/reset')
     await Promise.resolve()
-    expect(b.calls).toEqual({ models: 2, select: 0 })
+    expect(b.calls).toEqual({ models: 2, select: 0, childSelect: 0 })
+  })
+
+  it('offers model selection to local continuable subagents through subagents.selectModelByUser', async () => {
+    const b = await bench()
+    b.mint('child')
+    b.address(sid('child'))
+
+    expect(b.contribution().available(projection('child'))).toBe(true)
+    const face = b.seat().inject(sid('child'))
+    expect(face.available).toBe(true)
+    face.load()
+    await expect(face.select({ provider: 'deepseek-official', model: 'deepseek-v4-pro' }))
+      .resolves.toEqual({ ok: true, value: undefined })
+    expect(b.calls.childSelect).toBe(1)
+    expect(b.calls.select).toBe(0)
+    expect(b.childSelected()).toEqual({ provider: 'deepseek-official', model: 'deepseek-v4-pro' })
+    await vi.waitFor(() => {
+      expect(face.directory.getSnapshot().current).toEqual({ provider: 'deepseek-official', model: 'deepseek-v4-pro' })
+    })
+    const options = await b.popup().options(projection('child'), new AbortController().signal)
+    expect(options.map(option => option.label)).toContain('DeepSeek-V4-Pro')
   })
 })

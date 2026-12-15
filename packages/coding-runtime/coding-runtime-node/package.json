@@ -37,31 +37,33 @@
   ],
   "license": "MIT",
   "peerDependencies": {
-    "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/coding-runtime": "workspace:*",
-    "@qilin-agent/session": "workspace:*",
-    "@qilin-agent/timeout": "workspace:*",
     "@qilin-agent/fs": "workspace:*",
-    "@qilin-agent/subprocess": "workspace:*",
-    "@qilin-agent/sandbox": "workspace:*",
-    "@qilin-agent/sandbox-policy": "workspace:*"
-  },
-  "dependencies": {
-    "@qilin-agent/util-values": "workspace:*",
-    "@qilin-agent/schemastery": "workspace:~"
-  },
-  "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
-    "@qilin-agent/coding-runtime": "workspace:*",
-    "@qilin-agent/session": "workspace:*",
-    "@qilin-agent/timeout": "workspace:*",
-    "@qilin-agent/fs": "workspace:*",
-    "@qilin-agent/subprocess": "workspace:*",
     "@qilin-agent/sandbox": "workspace:*",
     "@qilin-agent/sandbox-policy": "workspace:*",
+    "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/timeout": "workspace:*"
+  },
+  "dependencies": {
+    "@qilin-agent/schemastery": "workspace:~",
+    "@qilin-agent/util-values": "workspace:*",
+    "acorn": "^8.17.0",
+    "acorn-walk": "^8.3.5"
+  },
+  "devDependencies": {
+    "@qilin-agent/coding-runtime": "workspace:*",
+    "@qilin-agent/fs": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
-    "@qilin-agent/subprocess-local": "workspace:*",
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/sandbox": "workspace:*",
+    "@qilin-agent/sandbox-local": "workspace:*",
+    "@qilin-agent/sandbox-policy": "workspace:*",
+    "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
-    "@qilin-agent/sandbox-local": "workspace:*"
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/subprocess-local": "workspace:*",
+    "@qilin-agent/timeout": "workspace:*"
   }
 }

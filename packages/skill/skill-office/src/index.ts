@@ -1,4 +1,4 @@
-/** Bundled Office workflows and filesystem resources for document authoring and operations. */
+/** The bundled `office` skill: one workflow with on-demand format guidance and filesystem resources. */
 
 import { readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -10,7 +10,7 @@ import z from '@qilin-agent/schemastery'
 import { BUNDLED_SKILL_RANK, type SkillCandidate, type SkillProvider } from '@qilin-agent/skill'
 import { parse as parseYaml } from 'yaml'
 
-const SKILL_NAMES = ['office', 'office-docx', 'office-pptx', 'office-xlsx', 'office-render', 'office-recalculate', 'office-export-pdf'] as const
+const SKILL_NAMES = ['office'] as const
 
 /** Office skill resource location. */
 export interface Config {
@@ -44,6 +44,10 @@ function parseSkill(raw: string, path: string): { description: string; content: 
   return { description, content: raw.slice(frontmatter[0].length).trim() }
 }
 
+/**
+ * The LibreOffice Kit CLI paths the skill's fallback route uses. The deployment resolves them once and the skill
+ * states them verbatim, so a shell command never guesses an engine.
+ */
 function officeRuntime(config: Config): string {
   if (config.cli === false) return '\n\nLibreOffice Kit is disabled in this deployment.'
   if (config.node === undefined && (isSea() || process.versions.electron !== undefined)) {
@@ -62,7 +66,7 @@ function officeRuntime(config: Config): string {
 }
 
 /**
- * Register Office skills with resources readable by the script interpreter.
+ * Register the `office` skill with its format guidance and check script.
  * @param ctx - Context carrying the skill registry.
  * @param config - Optional external assets directory for packaged applications.
  */
@@ -89,8 +93,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     async get(candidate, options) {
       const { rank: _rank, locator, ...summary } = candidate
       const raw = await readFile(locator as string, { encoding: 'utf8', signal: options.signal })
-      const content = parseSkill(raw, locator as string).content
-        + (['office-render', 'office-recalculate', 'office-export-pdf'].includes(candidate.name) ? officeRuntime(config) : '')
+      const content = parseSkill(raw, locator as string).content + officeRuntime(config)
       return { ...summary, content }
     },
   }

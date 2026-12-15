@@ -1515,6 +1515,271 @@ describe('ToolRuntime', () => {
     })
   })
 
+  it.each([
+    ['a messageless cancel cause', { kind: 'user-cancel' }, 'tool call aborted'],
+    ['a primitive string reason', 'stop', 'stop'],
+    ['a null reason', null, 'null'],
+    ['a reason with a string message', { message: 'custom abort' }, 'custom abort'],
+    ['a reason with a non-string message', { message: 7 }, 'tool call aborted'],
+  ])('normalizes %s thrown by a running body', async (_label, reason, message) => {
+    const ctx = await setup()
+    const entered = Promise.withResolvers<undefined>()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'cancelled-body',
+      async execute(_args, exec) {
+        entered.resolve(undefined)
+        await new Promise<void>((resolve) => {
+          exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+        })
+        throw exec.signal.reason
+      },
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('cancelled-body'), name: 'cancelled-body', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort(reason)
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: `Error: ${message}` }],
+      isError: true,
+      error: {
+        message,
+        info: { name: 'AbortError', code: TOOL_ABORTED },
+      },
+    })
+  })
+
+  it('normalizes a messageless cancellation thrown before dispatch by an around wrapper', async () => {
+    const ctx = await setup()
+    let dispatched = 0
+    ctx.tools.register({
+      ...echoTool,
+      name: 'wrapper-cancel',
+      async execute() { dispatched += 1; return [] },
+    })
+    const entered = Promise.withResolvers<undefined>()
+    ctx.on('tools/execute', async (exec, _next) => {
+      entered.resolve(undefined)
+      await new Promise<void>((resolve) => {
+        exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+      })
+      throw exec.signal.reason
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('wrapper-cancel'), name: 'wrapper-cancel', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort({ kind: 'user-cancel' })
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: tool call aborted before dispatch' }],
+      isError: true,
+      error: {
+        message: 'tool call aborted before dispatch',
+        info: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH },
+      },
+    })
+    expect(dispatched).toBe(0)
+  })
+
+  it('keeps the thrown AbortError message with the canonical aborted code', async () => {
+    const ctx = await setup()
+    const entered = Promise.withResolvers<undefined>()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'abort-error-body',
+      execute(_args, exec) {
+        entered.resolve(undefined)
+        return new Promise<never>((_resolve, reject) => {
+          exec.signal.addEventListener('abort', () => {
+            const error = new Error('body aborted')
+            error.name = 'AbortError'
+            reject(error)
+          }, { once: true })
+        })
+      },
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('abort-error-body'), name: 'abort-error-body', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort('stop')
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: body aborted' }],
+      isError: true,
+      error: {
+        message: 'body aborted',
+        info: { name: 'AbortError', code: TOOL_ABORTED },
+      },
+    })
+  })
+
+  it('keeps the thrown AbortError message with the canonical pre-dispatch code', async () => {
+    const ctx = await setup()
+    let dispatched = 0
+    ctx.tools.register({
+      ...echoTool,
+      name: 'wrapper-abort-error',
+      async execute() { dispatched += 1; return [] },
+    })
+    const entered = Promise.withResolvers<undefined>()
+    ctx.on('tools/execute', async (exec, _next) => {
+      entered.resolve(undefined)
+      await new Promise<void>((resolve) => {
+        exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+      })
+      const error = new Error('wrapper aborted')
+      error.name = 'AbortError'
+      throw error
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('wrapper-abort-error'), name: 'wrapper-abort-error', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort('stop')
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: wrapper aborted' }],
+      isError: true,
+      error: {
+        message: 'wrapper aborted',
+        info: { name: 'AbortError', code: TOOL_ABORTED_BEFORE_DISPATCH },
+      },
+    })
+    expect(dispatched).toBe(0)
+  })
+
+  it('preserves a plain Error that differs from an aborted signal reason', async () => {
+    const ctx = await setup()
+    const entered = Promise.withResolvers<undefined>()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'plain-error-body',
+      execute(_args, exec) {
+        entered.resolve(undefined)
+        return new Promise<never>((_resolve, reject) => {
+          exec.signal.addEventListener('abort', () => { reject(new Error('body failed')) }, { once: true })
+        })
+      },
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('plain-error-body'), name: 'plain-error-body', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort('stop')
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: body failed' }],
+      isError: true,
+      error: { message: 'body failed' },
+    })
+  })
+
+  it('preserves a non-Error failure that differs from an aborted signal reason', async () => {
+    const ctx = await setup()
+    const entered = Promise.withResolvers<undefined>()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'object-error-body',
+      async execute(_args, exec) {
+        entered.resolve(undefined)
+        await new Promise<void>((resolve) => {
+          exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+        })
+        throw { detail: 'body failed' }
+      },
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('object-error-body'), name: 'object-error-body', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort('stop')
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: [object Object]' }],
+      isError: true,
+      error: { message: '[object Object]' },
+    })
+  })
+
+  it('treats an unreadable thrown value as an ordinary failure after cancellation', async () => {
+    const ctx = await setup()
+    ctx.tools.register({ ...echoTool, name: 'hostile-failure' })
+    const entered = Promise.withResolvers<undefined>()
+    ctx.on('tools/execute', async (exec, _next) => {
+      entered.resolve(undefined)
+      await new Promise<void>((resolve) => {
+        exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+      })
+      throw new Proxy({}, {
+        getPrototypeOf() { throw new Error('unreadable prototype') },
+      })
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('hostile-failure'), name: 'hostile-failure', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort('stop')
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: <unprintable thrown value>' }],
+      isError: true,
+      error: { message: '<unprintable thrown value>' },
+    })
+  })
+
+  it('falls back to an ordinary error result for an unreadable cancellation reason', async () => {
+    const ctx = await setup()
+    const reason = new Proxy({}, {
+      getPrototypeOf() { throw new Error('unreadable prototype') },
+    })
+    const entered = Promise.withResolvers<undefined>()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'hostile-reason-body',
+      async execute(_args, exec) {
+        entered.resolve(undefined)
+        await new Promise<void>((resolve) => {
+          exec.signal.addEventListener('abort', () => { resolve() }, { once: true })
+        })
+        throw exec.signal.reason
+      },
+    })
+    const controller = new AbortController()
+    const pending = ctx.tools.execute({
+      callId: ToolCallId('hostile-reason-body'), name: 'hostile-reason-body', arguments: {}, signal: controller.signal,
+    })
+
+    await entered.promise
+    controller.abort(reason)
+
+    await expect(pending).resolves.toEqual({
+      content: [{ type: 'text', text: 'Error: <unprintable thrown value>' }],
+      isError: true,
+      error: {
+        message: '<unprintable thrown value>',
+        info: { name: 'AbortError', code: TOOL_ABORTED },
+      },
+    })
+  })
+
   it('preserves a post-policy failure that settles after cancellation', async () => {
     const ctx = await setup()
     ctx.tools.register(echoTool)

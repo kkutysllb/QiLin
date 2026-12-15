@@ -72,7 +72,7 @@ describe('dsh-tool-subagent model selection', () => {
         { provider: 'alpha', model: 'other-model' },
         { provider: 'alpha', model: 'other-model' },
       )
-    }).toThrow('is not allowed for this Session')
+    }).toThrow('is not allowed by the current subagent model selection setting')
     expect(() => {
       assertAllowedModelSelection(
         policy,
@@ -89,6 +89,37 @@ describe('dsh-tool-subagent model selection', () => {
         { reasoning_effort: 'low' },
       )
     }).toThrow('without an effective provider and model')
+  })
+
+  it('limits explicit selection to the parent route while selection is disabled', () => {
+    const parent = { provider: 'alpha', model: 'parent-model' }
+    expect(() => {
+      assertAllowedModelSelection(undefined, parent, undefined, {})
+    }).not.toThrow()
+    expect(() => {
+      assertAllowedModelSelection(
+        undefined,
+        parent,
+        { provider: 'alpha', model: 'parent-model' },
+        { provider: 'alpha', model: 'parent-model' },
+      )
+    }).not.toThrow()
+    expect(() => {
+      assertAllowedModelSelection(
+        undefined,
+        parent,
+        { provider: 'alpha', model: 'other-model' },
+        { provider: 'alpha', model: 'other-model' },
+      )
+    }).toThrow('explicit selection is limited to the parent route')
+    expect(() => {
+      assertAllowedModelSelection(
+        undefined,
+        parent,
+        { provider: 'beta', model: 'parent-model' },
+        { provider: 'beta', model: 'parent-model' },
+      )
+    }).toThrow('explicit selection is limited to the parent route')
   })
 
   it('leaves deployment or parent defaults outside the allowlist usable when the call selects nothing', async () => {

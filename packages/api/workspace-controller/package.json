@@ -81,6 +81,7 @@
     "@qilin-agent/client-connection": "workspace:*",
     "@qilin-agent/host-directory-picker": "workspace:*",
     "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/workspace": "workspace:*"
@@ -96,6 +97,7 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/remote-mock": "workspace:*",
     "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/workspace": "workspace:*"

@@ -8,15 +8,13 @@
 
 import type { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
-import { scopeChainOf, scopeOf } from '@qilin-agent/scope'
 import { defineTool } from '@qilin-agent/tools'
 import type { ToolDefinition } from '@qilin-agent/tools'
-import type { Agent, AgentOptions } from '@qilin-agent/agent'
+import type { AgentOptions } from '@qilin-agent/agent'
 import { ReasoningEffortId } from '@qilin-agent/llm'
 import type { ContentBlock } from '@qilin-agent/llm'
 import { randomUUID } from 'node:crypto'
-import { SessionId, SessionSeq } from '@qilin-agent/session'
-import type { Session } from '@qilin-agent/session'
+import { SessionId } from '@qilin-agent/session'
 import {
   assertSubagentMaxDepth,
   parentAgentOptionsForDelegation,
@@ -31,15 +29,12 @@ import {
 } from './model-selection.ts'
 import type { DelegationModelRequest, ModelSelectionPolicy } from './model-selection.ts'
 import { registerListSubagentModels } from './list-models.ts'
+// Retains the released Session event declaration in emitted declarations.
+import './model-selection-state.ts'
 import type {} from './model-selection-settings.ts'
-import {
-  recordSubagentModelSelection,
-  subagentModelSelectionProjectionDefinition,
-  subagentModelSelectionPolicy,
-} from './model-selection-state.ts'
 
 export const name = 'tool-subagent'
-export const inject = ['tools', 'subagents', 'systemPrompt', 'sessionProjections']
+export const inject = ['tools', 'subagents', 'systemPrompt']
 
 // Definition identity keeps shared guidance scoped to the actual visible tools,
 // including scoped overrides and independently loaded tool registries.
@@ -55,8 +50,10 @@ export interface Config {
    */
   toolName?: string
   /**
-   * Sample the Host `subagent-model-selection` setting for each new top-level
-   * Session and inherit that decision in its child Sessions.
+   * Expose optional child `provider`, `model`, and `reasoning_effort` fields
+   * and route discovery. Requires provider `agentOptions` support. Each call
+   * enforces the current Host setting, or restricts explicit selection to the
+   * current parent route.
    */
   modelSelectionSettings?: boolean
   /**
@@ -166,9 +163,8 @@ function providerWording(inheritsConversation: boolean): { description: string; 
  * Install one delegation-tool composition.
  * @param ctx - Context that owns the registrations.
  * @param config - delegation-tool configuration.
- * @param session - unpublished Session supplied by a direct Agent setup; omit for a standing composition.
  */
-export function apply(ctx: Context, config: Config, session?: Session): void {
+export function apply(ctx: Context, config: Config): void {
   // Direct apply() bypasses Schemastery's numeric constraints. A direct-apply
   // omission stays capless (the schema default only runs through the loader).
   if (config.maxDepth !== 'provider-managed') assertSubagentMaxDepth(config.maxDepth)
@@ -178,8 +174,7 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
   }
   const toolName = config.toolName ?? 'subagent'
 
-  const modelSelectionCapable = config.modelSelectionSettings === true
-  ctx.sessionProjections.register(subagentModelSelectionProjectionDefinition)
+  const modelSelectionEnabled = config.modelSelectionSettings === true
 
   const assertSubagentProviderConfiguration = (subagentProvider: SubagentProvider): void => {
     if (ctx.subagents.resolveMaxDepth(config.maxDepth) !== undefined && !subagentProvider.capabilities.depthLimit) {
@@ -193,7 +188,7 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
         `tool-subagent: provider "${subagentProvider.name}" does not support child agentOptions`,
       )
     }
-    if (modelSelectionCapable && !subagentProvider.capabilities.agentOptions) {
+    if (modelSelectionEnabled && !subagentProvider.capabilities.agentOptions) {
       throw new Error(
         `tool-subagent: provider "${subagentProvider.name}" does not support child model selection`,
       )
@@ -209,9 +204,8 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
   const initialProvider = ctx.subagents.getProvider(config.provider)
   if (initialProvider !== undefined) assertSubagentProviderConfiguration(initialProvider)
 
-  const install = (runtimeCtx: Context, modelSelectionPolicy: ModelSelectionPolicy | undefined): void => {
-    const modelSelectionEnabled = modelSelectionPolicy !== undefined
-    if (modelSelectionPolicy !== undefined) registerListSubagentModels(runtimeCtx, modelSelectionPolicy)
+  const install = (runtimeCtx: Context): void => {
+    if (modelSelectionEnabled) registerListSubagentModels(runtimeCtx)
     // Load order and HMR replacement can change provider availability while
     // this fiber remains active.
     let mounted: { subagentProvider: SubagentProvider; disposeTool: () => void } | undefined
@@ -232,7 +226,7 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
         name: toolName,
         description: wording.description
           + ' This tool starts an independently managed subagent and immediately returns its id. The runtime notifies you when it finishes. Name the child with `name`; names stay unique among the children you create.'
-          + (subagentProvider.prepareContinuable !== undefined
+          + (subagentProvider.continuable === true
             ? ' The child reports results with `send_message`; use `send_message` to steer it while running or continue its conversation after it finishes.'
             : ' The completion notice includes its final answer. This backend does not accept follow-up messages.')
           + choiceDescription,
@@ -295,7 +289,7 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
           // follow-up to address, so neither takes a reservation.
           // Allocating before any await lets concurrent calls publish ids in call order.
           const provider = runtimeCtx.subagents.getProvider(config.provider)
-          const reservesChild = provider?.prepareContinuable !== undefined
+          const reservesChild = provider?.continuable === true
             && (config.backgroundMode ?? 'continuable') === 'continuable'
           const childId = reservesChild ? SessionId(randomUUID()) : undefined
           const parent = exec.agent
@@ -305,6 +299,12 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
           }
 
           const modelRequest = args as DelegationModelRequest
+          const routes = modelSelectionEnabled && hasDelegationModelRequest(modelRequest)
+            ? runtimeCtx.get('subagentModelSelection')?.allowedRoutes()
+            : undefined
+          const modelSelectionPolicy: ModelSelectionPolicy | undefined = routes === undefined
+            ? undefined
+            : { routes }
           const parentOptions = parentAgentOptionsForDelegation(parent)
           const requiresRoutePreflight = hasDelegationModelRequest(modelRequest)
             || hasConfiguredLlmSelection(config.agentOptions)
@@ -408,107 +408,5 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
     })
   }
 
-  if (config.modelSelectionSettings !== true) {
-    install(ctx, undefined)
-    return
-  }
-
-  const settings = ctx.get('subagentModelSelection')
-  if (settings === undefined) {
-    throw new Error(
-      'tool-subagent: `modelSelectionSettings` requires '
-      + '@qilin-agent/tool-subagent/model-selection-settings in the Host scope',
-    )
-  }
-  const selectForSession = (target: Session): ModelSelectionPolicy | undefined => {
-    const freshSession = target.firstLiveSeq === 0
-      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
-      && target.eventAt(SessionSeq(0))?.type !== 'session/end-seed'
-    let allowedModels = subagentModelSelectionPolicy(ctx.sessionProjections, target)
-    if (allowedModels === undefined) {
-      const parentId = target.header.origin === 'subagent'
-        ? target.header.parentSession
-        : undefined
-      if (parentId !== undefined) {
-        const sessions = ctx.get('sessions')
-        if (sessions === undefined) {
-          throw new Error('tool-subagent: child model-selection inheritance requires the Session registry')
-        }
-        const parent = sessions.get(parentId)
-        allowedModels = parent === undefined
-          ? undefined
-          : subagentModelSelectionPolicy(ctx.sessionProjections, parent)
-      } else if (freshSession) {
-        const current = settings.current()
-        allowedModels = current.enabled ? current.allowedModels : undefined
-      }
-    }
-    if (allowedModels !== undefined) {
-      recordSubagentModelSelection(ctx.sessionProjections, target, allowedModels)
-    }
-    return allowedModels === undefined ? undefined : { routes: allowedModels }
-  }
-
-  if (session !== undefined) {
-    install(ctx, selectForSession(session))
-    return
-  }
-
-  const compositionScope = scopeOf(ctx)
-  if (compositionScope === undefined) {
-    throw new Error('tool-subagent: standing `modelSelectionSettings` requires a scoped preset Context')
-  }
-  const agents = ctx.get('agents')
-  /* v8 ignore next -- shipped preset compositions always include the Agent registry. */
-  if (agents === undefined) throw new Error('tool-subagent: standing `modelSelectionSettings` requires the Agent registry')
-  const scopedInstalls = new WeakMap<Agent, ReturnType<Context['inject']>>()
-  const installing = new WeakSet<Agent>()
-  const belongsToComposition = (candidate: Agent): boolean =>
-    scopeChainOf(scopeOf(candidate.ctx)).includes(compositionScope)
-  const installScoped = (candidate: Agent): ReturnType<Context['inject']> | undefined => {
-    const existing = scopedInstalls.get(candidate)
-    if (existing !== undefined) return existing
-    if (installing.has(candidate)) return
-    // Reserve before the injected fiber runs: tool registration emits
-    // `tools/change` synchronously, which re-enters the reconciliation below.
-    installing.add(candidate)
-    let fiber: ReturnType<Context['inject']>
-    try {
-      const policy = selectForSession(candidate.session)
-      fiber = candidate.ctx.inject(['tools', 'subagents', 'systemPrompt'], (runtimeCtx) => {
-        install(runtimeCtx, policy)
-      })
-    } finally {
-      installing.delete(candidate)
-    }
-    scopedInstalls.set(candidate, fiber)
-    return fiber
-  }
-  const removeScoped = (candidate: Agent): void => {
-    const fiber = scopedInstalls.get(candidate)
-    if (fiber === undefined) return
-    scopedInstalls.delete(candidate)
-    /* v8 ignore next 3 -- Cordis Fiber disposal contains registration cleanup failures; this is the final diagnostic sink. */
-    void fiber.dispose().catch((error: unknown) => {
-      ctx.logger.warn(`tool-subagent: failed to remove recomposed Agent "${candidate.id}" definitions: ${String(error)}`)
-    })
-  }
-  const reconcileComposedAgents = (): void => {
-    for (const candidate of agents.list()) {
-      if (belongsToComposition(candidate)) installScoped(candidate)
-      else removeScoped(candidate)
-    }
-  }
-  // The preset-scoped listener admits descendant Agents and installs the
-  // sampled tool definition in each Agent's own scope, so a later settings
-  // change cannot mutate a live session.
-  ctx.on('agent/created', async ({ agent: created }) => {
-    await installScoped(created)
-  })
-  ctx.on('agent/disposed', ({ agent: disposed }) => { removeScoped(disposed) })
-  // Reparenting an Agent between standing presets changes its inherited tool
-  // set and emits `tools/change`; reconcile the Agent-owned override with the
-  // new ancestry. Other registry changes are idempotent no-ops here.
-  ctx.on('tools/change', reconcileComposedAgents)
-  reconcileComposedAgents()
+  install(ctx)
 }

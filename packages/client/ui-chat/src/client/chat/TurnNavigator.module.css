@@ -2,14 +2,15 @@
 .slot {
   position: absolute;
   top: 0;
-  right: 0;
   left: 0;
   /* Above transcript CodeBlock banners (z-index 6). The rail band excludes
      the composer, so its preview never needs to cross the footer. */
   z-index: 7;
   height: 0;
-  /* Query the transcript's usable width while keeping the rail full-bleed. */
-  padding-inline: calc(var(--qilin-composer-side-clearance) + 16px);
+  /* The band is the gutter left of the message column, so the rail appears
+     only when that gutter fits it. The transcript's own padding is wider
+     than the space the rail needs. */
+  width: max(0px, calc((100% - var(--qilin-chat-content-width, 100%)) / 2));
   container-type: inline-size;
   pointer-events: none;
 }
@@ -164,7 +165,7 @@
      preview flips to the rail's right-hand side. */
   left: calc(100% + 10px);
   box-sizing: border-box;
-  width: min(300px, calc(100cqw - 120px));
+  width: 300px;
   max-height: var(--turn-preview-height);
   overflow: hidden;
   padding: var(--qilin-space-3) var(--qilin-space-3);
@@ -208,7 +209,8 @@
   50% { opacity: 0.35; }
 }
 
-@container (max-width: 900px) {
+/* 12px edge inset, 28px hit area, and 8px clear of the transcript. */
+@container (width < 48px) {
   .frame {
     display: none;
   }

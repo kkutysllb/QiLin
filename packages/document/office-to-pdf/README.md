@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Convert Office documents to PDFs on the Host computer. Targets with a declared native LibreOffice engine use it; other targets use Node WASM. The provider accepts DOC, DOCX, XLS, XLSX, PPT, and PPTX. OOXML conversion returns missing-font names; binary Office conversion returns an empty list.
+Convert, recalculate, and render Office documents on the Host computer. Targets with a declared native LibreOffice engine use it; other targets use Node WASM. The provider converts DOC, DOCX, XLS, XLSX, PPT, and PPTX to PDF, converts between Office and OpenDocument formats, recalculates workbooks, and renders documents or PDFs to PNG images. OOXML operations return missing-font names; binary Office formats return an empty list.
 
 ## Table of Contents
 
@@ -29,6 +29,8 @@ The [Web bundle](../../bundle/web-app/README.md) mounts this provider as `office
 
 Callers submit authorized source identity, version, optional byte size, a deferred bounded read, Office extension, and scheduling priority through `ctx.officeToPdf.convert()`. A changed source version rejects conversion. Results contain caller-owned PDF bytes, missing fonts, a cache key, and a conversion generation that changes on configuration replacement. Cancellation rejects with its reason; conversion failures use `OfficeToPdfError`.
 
+`convertTo()`, `recalculate()`, and `renderImages()` serve the model-facing Office tools. Each accepts an authorized source, an operation-specific selection, and the image or file bounds the caller enforces; the provider admits the work under the same concurrency and source-byte budget as its PDF conversion, reads the source inside that reservation, and runs the engine in a private scratch directory. `convertTo()` and `recalculate()` write their result into the provider's private output store and return its absolute path; `renderImages()` returns the PNG bytes, the page count, the raster resolution, and the raster engine. The output store keeps each file in a private per-owner directory, releases it when the owner ends or its retention expires, and sweeps expired leftovers of earlier processes.
+
 The provider depends on the independently published [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-harness/libreoffice-kit/tree/main/packages/entry) npm API at kit version `0.1.0`. Application packaging selects the matching native package declared in the kit’s `optionalDependencies`, or WASM when no native package is declared for that target. A missing declared native engine rejects packaging without selecting WASM. The [platform engine decision](../../../.agents/notes/implemented/architecture/2026-09-15-platform-office-engines.md) defines installation and packaging; the [release ownership decision](../../../.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.md) defines the independent kit and Harness responsibilities.
 
 Browsers request PDFs through the `officeToPdf.render` Remote method with a Session identity, Office path, and priority. This entry uses `workspaceFiles` for authorization and source versions, then reads raw bytes through `fs.readBytes` within the conversion reservation. In-process `convert()` does not require those services. Responses retain the source path and version and carry base64 PDF bytes, missing fonts, and conversion generation. The `officeToPdf.generation` Remote method returns the current provider generation; `api/remotes` mounts the generated Client descriptor.
@@ -41,6 +43,9 @@ Browsers request PDFs through the `officeToPdf.render` Remote method with a Sess
 | `maxOutputBytes` | `104857600` | Maximum complete PDF bytes. |
 | `maxImageResolution` | `192` | Maximum raster-image DPI; overrides the kit default of `144`. |
 | `fontFallbacks` | Kit defaults | Ordered font-family preference groups; each group requires at least two names containing non-whitespace characters. |
+| `outputDirectory` | `$QILIN_HOME/office/outputs` | Absolute directory holding converted and recalculated files. |
+| `outputRetentionMs` | `86400000` | Milliseconds a converted or recalculated file is kept. |
+| `maxOutputStoreBytes` | `536870912` | Maximum bytes across retained converted and recalculated files; the oldest leave first. |
 
 The [configuration catalog](../../../docs/config-catalog.md#qilin-agentoffice-to-pdf) owns the full font, archive, and image settings. `fontDirectories` accepts absolute directories; omission uses the kit platform defaults. Explicit `fontFallbacks` replaces the kit's default groups. Installed requested fonts retain precedence, and other system fonts remain eligible for uncovered glyphs. Native engines can select installed metric-compatible fonts before these preferences.
 
@@ -81,7 +86,7 @@ Remote file reads recheck content authorization and source version before consul
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package converts bytes without model-facing tools, messages, or Session events.
+None, as this package runs engine operations without model-facing tools, messages, or Session events. The model reaches it through [`tool-document`](../tool-document/README.md).
 
 #### KV Cache effect
 
@@ -93,6 +98,8 @@ None; conversion does not construct or modify model requests.
 
 - Conversion fidelity and installed native/WASM assets belong to `@deepseek-ai/libreoffice-kit`; this provider neither searches for system LibreOffice nor downloads an engine at runtime.
 - Queue waiting time is not bounded by `timeoutMs`, which starts only when kit conversion begins.
+- **One raster path** — the provider renders through the bundled engine (PDFium for PDF sources); it has no Poppler backend and no renderer selection.
+- **Output files live outside the workspace** — a converted file is readable from the host path the tool returns, but the model must copy it into the workspace itself.
 
 <a id="dev-note"></a>
 ### Dev Note

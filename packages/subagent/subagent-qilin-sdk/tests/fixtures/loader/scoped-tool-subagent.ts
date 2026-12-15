@@ -24,7 +24,7 @@ export function apply(ctx: Context, config: Config): void {
         ...(config.persona === undefined ? {} : { persona: config.persona }),
         ...(config.toolFilter === undefined ? {} : { toolFilter: config.toolFilter }),
         ...(config.maxDepth === undefined ? {} : { maxDepth: config.maxDepth }),
-      }, agent.session)
+      })
     })
   }
   ctx.on('agent/created', ({ agent }) => { install(agent) })

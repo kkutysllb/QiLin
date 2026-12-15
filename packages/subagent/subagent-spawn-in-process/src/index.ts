@@ -9,7 +9,6 @@
 import type { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import type {
-  ContinuableCreateSpec,
   SubagentCapabilities,
   SubagentProvider,
 } from '@qilin-agent/subagent'
@@ -46,14 +45,9 @@ class SpawnInProcessProvider implements SubagentProvider {
   }
   // Context contract: a spawned child starts fresh — it never sees the parent conversation.
   readonly inheritsParentContext = false
+  readonly continuable = true
 
   constructor(readonly name: string) {}
-
-  prepareContinuable(): Promise<ContinuableCreateSpec> {
-    // A spawned child starts fresh, so it contributes no seed; the continuation
-    // manager owns every later operation on it.
-    return Promise.resolve({})
-  }
 }
 
 export function apply(ctx: Context, config: Config): void {

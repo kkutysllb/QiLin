@@ -110,6 +110,7 @@
     "@qilin-agent/tool-fs-search": "workspace:*",
     "@qilin-agent/tool-goal": "workspace:*",
     "@qilin-agent/tool-jobs": "workspace:*",
+    "@qilin-agent/tool-document": "workspace:*",
     "@qilin-agent/tool-office-read": "workspace:*",
     "@qilin-agent/tool-present": "workspace:*",
     "@qilin-agent/tool-pwsh": "workspace:*",

@@ -68,6 +68,9 @@
 - id: tool-office-read
   name: '@qilin-agent/tool-office-read'
 
+- id: tool-document
+  name: '@qilin-agent/tool-document'
+
 - id: tool-fs-search
   name: '@qilin-agent/tool-fs-search'
   config:

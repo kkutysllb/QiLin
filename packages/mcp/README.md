@@ -22,7 +22,7 @@ The `mcp/` group lets the model call external Model Context Protocol (MCP) tools
 <a id="packages"></a>
 ## Packages
 
-The client owns each configured connection; the shared resource package supplies resource tools across those connections.
+The client owns each configured connection — including credential-store-backed OAuth grants and on-demand tool loading; the shared resource package supplies resource tools across those connections.
 
 | Package | What it provides |
 |---|---|

@@ -67,6 +67,12 @@ describe('control detail adapters', () => {
   it('uses producer wording for agent, job, terminal, and LSP lists', () => {
     const agents = details('list_agents', 'a1 [running] — Build\na2 [ready] parent=a1 depth=1 — Review', { scope: 'descendants' })
     expect(agents?.summary).toBe('2 agents')
+    const capacity = details('list_agents', 'Subagent capacity: running=1, limit=8\na1 [running] — Build')
+    expect(capacity?.summary).toBe('1 agents')
+    expect(capacity?.items[0]?.title).toBe('Build')
+    const capacityJson = details('list_agents', '{"running":1,"limit":8,"agents":[{"name":"lead","status":"running"}]}')
+    expect(capacityJson?.summary).toBe('1 agents')
+    expect(details('list_agents', 'Subagent capacity: running=0, limit=8\n(no subagents)')?.empty).toBe('No results')
     expect(details('list_agents', '(no subagents)')?.empty).toBe('No results')
     expect(details('job_list', 'j1 [bash] running — Build')?.items[0]?.fields).toContainEqual({ label: 'Type', value: 'bash' })
     expect(details('job_list', '(no background jobs)')?.empty).toBe('No results')
@@ -123,6 +129,9 @@ describe('inspection detail adapters', () => {
   })
 
   it('accepts Cordis, workflow, and Ralph producer results', () => {
+    expect(details('cordis_inspect', '{"providers":[{"name":"Service","status":"ready"}]}')?.summary).toBe('1 inspect providers')
+    expect(details('cordis_inspect', '{"provider":"Service","method":"get","data":{"value":1}}')?.summary).toBe('Service.get')
+    expect(details('cordis_inspect', '{}')).toBeNull()
     expect(details('cordis_inspect_list', '{"providers":[{"name":"Service","status":"ready"}]}')?.summary).toBe('1 inspect providers')
     expect(details('cordis_inspect_query', '{"provider":"Service","method":"get","data":{"value":1}}')?.summary).toBe('Service.get')
     expect(details('cordis_inspect_self', '{"mode":"client","plugins":[]}')?.summary).toBe('0 dynamic plugins')

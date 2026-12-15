@@ -7,8 +7,9 @@
 import type {
   ModelCatalogFailure, ModelProviderGroup, ModelSelection, ModelSelectionProjection,
 } from '@qilin-agent/api-session-controller/types'
-import type { ModelReasoningEffort, SessionId } from '@qilin-agent/api-remotes/client'
-import type { RemoteResult, TypertClientRemote } from '@qilin-agent/typert-protocol'
+import type { ModelReasoningEffort } from '@qilin-agent/api-remotes/client'
+import type { SubagentAddress } from '@qilin-agent/subagent/client'
+import type { RemoteResult } from '@qilin-agent/typert-protocol'
 import type { ObservableSnapshot, SnapshotStore } from '@qilin-agent/client-store'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { ModelCatalogDirectory } from './catalog.ts'
@@ -40,6 +41,15 @@ export interface ModelDirectoryState {
   pending: ModelSelection | null
 }
 
+/**
+ * Whether a Session offers model selection: ordinary Sessions and continuable subagents do.
+ * @param address - direct-parent address for a child, absent for an ordinary Session.
+ * @returns whether the /model popup and composer seat may load and submit choices.
+ */
+export function modelSelectable(address: SubagentAddress | undefined): boolean {
+  return address === undefined || address.mode === 'continuable'
+}
+
 /** One session's shared directory controller; disposed with the session scope. */
 export class ModelDirectory {
   /** The shared snapshot both entries render from (uSES-safe store). */
@@ -56,20 +66,20 @@ export class ModelDirectory {
   private readonly unsubscribeAvailability: () => void
 
   /**
-   * @param sessions - the session wire face (captured from the plugin's root connection).
-   * @param sessionId - the owning session.
+   * @param selectModel - submit a choice through this Session's owning Remote service.
    * @param available - whether this session may use Agent-bound model RPCs.
    * @param catalog - Host-generation catalog shared by every Session.
    * @param projected - durable model selection projected from Session history.
    * @param availability - the user's model on/off switches shared by every selector.
+   * @param address - direct-parent address for a child, absent for an ordinary Session.
    */
   constructor(
-    private readonly sessions: Pick<TypertClientRemote['session'], 'selectModel'>,
-    private readonly sessionId: SessionId,
+    private readonly selectModel: (selection: ModelSelection) => Promise<RemoteResult<unknown>>,
     private readonly available: () => boolean,
     private readonly catalog: ModelCatalogDirectory,
     private readonly projected: ObservableSnapshot<unknown>,
     private readonly availability: ModelAvailability,
+    private readonly address: () => SubagentAddress | undefined = () => undefined,
   ) {
     this.unsubscribeCatalog = catalog.store.subscribe(() => { this.syncInputs() })
     this.unsubscribeSelection = projected.subscribe(() => { this.syncInputs() })
@@ -99,14 +109,7 @@ export class ModelDirectory {
     this.assertAvailable()
     const generation = ++this.generation
     this.store.update((s) => { s.status = 'selecting'; s.pending = selection; s.error = null })
-    const result = await this.sessions.selectModel({
-      sessionId: this.sessionId,
-      provider: selection.provider,
-      model: selection.model,
-      ...selection.reasoningEffort === undefined
-        ? {}
-        : { reasoningEffort: selection.reasoningEffort },
-    })
+    const result = await this.selectModel(selection)
     if (this.disposed || generation !== this.generation) {
       return result.ok ? { ok: true, value: undefined } : result
     }
@@ -145,7 +148,7 @@ export class ModelDirectory {
   }
 
   private assertAvailable(): void {
-    if (!this.available()) {
+    if (!this.available() || !modelSelectable(this.address())) {
       throw new Error('model selection is unavailable for addressed subagent sessions')
     }
   }
@@ -154,6 +157,14 @@ export class ModelDirectory {
     if (this.disposed) return
     const catalog = this.catalog.store.getSnapshot()
     const projected = modelSelectionProjection(this.projected.getSnapshot())
+    const defaultSelection = this.address() === undefined ? catalog.value?.default : undefined
+    const intended = projected?.next ?? defaultSelection
+    const reasoning = intended === undefined ? undefined
+      : catalog.value?.groups.find(group => group.id === intended.provider)
+        ?.models.find(model => model.id === intended.model)?.reasoning
+    const effort = intended?.reasoningEffort ?? reasoning?.defaultEffort
+    const retainedEffort = effort === undefined ? undefined
+      : reasoning?.efforts.find((level: ModelReasoningEffort) => level.id === effort)?.name ?? effort
     if (catalog.status !== 'ready' || catalog.value === null || projected === undefined) {
       if (this.resolved) {
         if (catalog.status === 'error') {
@@ -166,6 +177,7 @@ export class ModelDirectory {
       }
       this.store.set({
         current: null,
+        ...retainedEffort === undefined ? {} : { retainedEffort },
         routable: null,
         groups: [],
         failures: [],
@@ -175,13 +187,8 @@ export class ModelDirectory {
       })
       return
     }
-    const current = projected.next ?? catalog.value.default
+    const current = projected.next ?? defaultSelection
     this.resolved = true
-    const reasoning = catalog.value.groups.find(group => group.id === current.provider)
-      ?.models.find(model => model.id === current.model)?.reasoning
-    const effort = current.reasoningEffort ?? reasoning?.defaultEffort
-    const retainedEffort = effort === undefined ? undefined
-      : reasoning?.efforts.find((level: ModelReasoningEffort) => level.id === effort)?.name ?? effort
     // Selectors see the advertised catalog minus the user's switched-off
     // pairs; a disabled current selection falls back to the trigger's
     // unselected state rather than becoming a hidden option.
@@ -192,9 +199,9 @@ export class ModelDirectory {
       }))
       .filter(group => group.models.length > 0)
     this.store.set({
-      current,
+      current: current ?? null,
       ...retainedEffort === undefined ? {} : { retainedEffort },
-      routable: catalog.value.routableProviders.includes(current.provider),
+      routable: current !== undefined && catalog.value.routableProviders.includes(current.provider),
       groups,
       failures: catalog.value.failures,
       status: this.store.getSnapshot().status === 'selecting'

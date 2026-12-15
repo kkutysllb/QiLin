@@ -123,7 +123,7 @@ async function setup() {
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(FakeFs)
   await ctx.plugin(FsPolicy)
-  await ctx.plugin(ToolFs)
+  await ctx.plugin(ToolFs, { applyPatch: false })
   const fs = ctx.fs as FakeFs
   return { ctx, fs }
 }
@@ -169,6 +169,16 @@ describe('session cwd resolution', () => {
 })
 
 describe('registration', () => {
+  const mount = async (config?: ToolFs.Config) => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(FakeFs)
+    await ctx.plugin(FsPolicy)
+    await ctx.plugin(ToolFs, config)
+    return ctx.tools.schemas().map(schema => schema.name).sort()
+  }
+
   it('registers read, write, and edit', async () => {
     const { ctx } = await setup()
     expect(ctx.tools.schemas().map(s => s.name).sort()).toEqual(['edit', 'read', 'write'])
@@ -217,21 +227,18 @@ describe('registration', () => {
   })
 
   it('registers only the tools its config enables', async () => {
-    const mount = async (config: ToolFs.Config) => {
-      const ctx = new Context()
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(FakeFs)
-      await ctx.plugin(FsPolicy)
-      await ctx.plugin(ToolFs, config)
-      return ctx.tools.schemas().map(schema => schema.name).sort()
-    }
     // A profile that keeps the seam but advertises no filesystem tool.
     expect(await mount({ read: false, readImage: false, write: false, edit: false })).toEqual([])
     // Each tool is selectable on its own; read_image additionally needs a mounted attachment store.
     expect(await mount({ read: false, readImage: false, write: true, edit: false })).toEqual(['write'])
-    expect(await mount({ read: false, readImage: false, write: false, edit: true })).toEqual(['edit'])
+    expect(await mount({ read: false, readImage: false, write: false, edit: true })).toEqual(['apply_patch', 'edit'])
     expect(await mount({ read: true, readImage: false, write: false, edit: false })).toEqual(['read'])
+    expect(await mount({ read: false, readImage: false, write: false, edit: false, applyPatch: true })).toEqual(['apply_patch'])
+  })
+
+  it('offers apply_patch by default and omits it when applyPatch is false', async () => {
+    expect(await mount()).toEqual(['apply_patch', 'edit', 'read', 'write'])
+    expect(await mount({ applyPatch: false })).toEqual(['edit', 'read', 'write'])
   })
 
   it('unregisters everything on fiber disposal (HMR safety)', async () => {
@@ -243,9 +250,9 @@ describe('registration', () => {
     const fiber = await ctx.plugin(ToolFs)
     // Each tool contributes BOTH a schema and a prompt section; disposal must
     // withdraw both, not just the schemas.
-    expect(ctx.tools.schemas()).toHaveLength(3)
+    expect(ctx.tools.schemas()).toHaveLength(4)
     const sectionNames = (a: { sections: { name: string }[] }) => a.sections.map(s => s.name).sort()
-    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:edit', 'tool:read', 'tool:write'])
+    expect(sectionNames(await ctx.systemPrompt.assemble())).toEqual(['deployment:persona-prefix', 'deployment:persona-suffix', 'harness:identity', 'tool:apply_patch', 'tool:edit', 'tool:read', 'tool:write'])
     await fiber.dispose()
     expect(ctx.tools.schemas()).toHaveLength(0)
     // Only the system-prompt plugin's own built-in sections remain.

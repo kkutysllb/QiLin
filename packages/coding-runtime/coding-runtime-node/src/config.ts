@@ -7,8 +7,14 @@ import type { LaunchConfig } from './launch.ts'
 export interface Config {
   /** Worker invocation in the subprocess world; omitted selects the local carrier. */
   launch?: LaunchConfig
-  /** per-call starts fresh processes; persistent-in-memory retains a REPL per owner under the same file policy. */
-  executionMode?: 'per-call' | 'persistent-in-memory'
+  /** per-call starts fresh async function bodies; persistent-in-memory retains a REPL per owner; vm-script runs VM Script evaluations. */
+  executionMode?: 'per-call' | 'persistent-in-memory' | 'vm-script'
+  /** Retain a Script process and context per stateOwner; only supported with executionMode: vm-script. */
+  scriptPersistence?: boolean
+  /** Run persistent-in-memory programs as scoped REPL statements; omitted keeps the legacy retained REPL. */
+  replScoped?: boolean
+  /** Restrict VM-backed modes to ECMAScript built-ins, timers, console, inspect and host bindings; unsupported with per-call. */
+  disableNodeApi?: boolean
   /** Default elapsed deadline, including nested tool and approval waits. */
   timeoutMs?: number
   /** Maximum numeric elapsed budget accepted by resolve. */
@@ -29,7 +35,10 @@ export interface Config {
 export type ResolvedConfig = Required<Config>
 /** Loader defaults for the Node coding provider. */
 export const NodeConfig: z<Config> = z.object({
-  executionMode: z.union([z.const('per-call'), z.const('persistent-in-memory')]).default('per-call'),
+  executionMode: z.union([z.const('per-call'), z.const('persistent-in-memory'), z.const('vm-script')]).default('per-call'),
+  scriptPersistence: z.boolean().default(false),
+  replScoped: z.boolean(),
+  disableNodeApi: z.boolean().default(false),
   timeoutMs: z.number().default(120_000),
   maxTimeoutMs: z.number().default(600_000),
   maxOutputBytes: z.number().default(67_108_864),
@@ -44,10 +53,22 @@ export const NodeConfig: z<Config> = z.object({
 })
 
 /**
+ * Select the scoped REPL setting for the configured execution mode.
+ * @param config - Loader-defaulted fields whose `replScoped` may be omitted.
+ * @returns The explicit setting; omitted selects the legacy retained REPL until a default-switch review.
+ */
+export function resolveReplScoped(config: Pick<Config, 'executionMode' | 'replScoped'>): boolean {
+  return config.replScoped ?? false
+}
+
+/**
  * Validate resolved Node limits and paths.
  * @param config - Loader-defaulted fields with the selected executable.
  */
 export function validateConfig(config: ResolvedConfig): void {
+  if (config.scriptPersistence && config.executionMode !== 'vm-script') throw new Error('coding-runtime-node: scriptPersistence requires executionMode: vm-script')
+  if (config.replScoped && config.executionMode !== 'persistent-in-memory') throw new Error('coding-runtime-node: replScoped requires executionMode: persistent-in-memory')
+  if (config.disableNodeApi && config.executionMode === 'per-call') throw new Error('coding-runtime-node: disableNodeApi is not supported with executionMode: per-call')
   for (const [key, value] of Object.entries(config)) {
     if (typeof value === 'number' && (!Number.isFinite(value) || value <= 0)) throw new Error(`coding-runtime-node: ${key} must be positive and finite`)
   }

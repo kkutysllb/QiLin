@@ -165,23 +165,24 @@ describe('renderToolsSdk', () => {
     const text = renderToolsSdk([bash])
     expect(text).toContain('A declaration does not make its name a directly callable tool')
     expect(text).toContain('only names supplied as separate tool schemas may be called directly')
-    expect(text).toContain('`run_code({ description: "Show current directory", code: "return await tools.bash({ description: \'Show current directory\', command: \'pwd\' })" })`')
+    expect(text).toContain('`run_code({ description: "Show current directory", code: "inspect(await tools.bash({ description: \'Show current directory\', command: \'pwd\' }))" })`')
     expect(text).toContain('Program-only SDK bindings:')
     expect(text).not.toContain('The available tools:')
   })
 
-  it('keeps REPL output syntax distinct from function bodies', () => {
+  it('keeps REPL syntax distinct from function bodies while showing inspect output', () => {
     const text = renderToolsSdk([bash], 'repl')
-    expect(text).toContain('run_code({ description: "Show current directory", code: "console.log(await tools.bash(')
+    expect(text).toContain('inspect(await tools.bash(')
     expect(text).not.toContain('return await tools.bash(')
     expect(text).not.toContain('the body of an async TypeScript function')
     expect(text).not.toContain('Emit results with `return`')
   })
 
-  it('uses a returned result in function-body mode', () => {
+  it('uses inspect output in function-body mode and declares inspect', () => {
     const text = renderToolsSdk([bash])
-    expect(text).toContain('return await tools.bash(')
+    expect(text).toContain('inspect(await tools.bash(')
     expect(text).toContain('body of an async TypeScript function')
+    expect(text).toContain('declare function inspect(...values: unknown[]): void;')
     expect(text).not.toContain('TypeScript REPL statements')
   })
 

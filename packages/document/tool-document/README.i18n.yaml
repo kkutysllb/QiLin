@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/document/tool-document/README.md
+/:
+  en: 1f749243d3057689
+  zh: eb34bf489d8c6bf7
+/qilin-agent-tool-document:
+  en: e3de6528267ad568
+  zh: b35b8ced2264d9a9
+/qilin-agent-tool-document/summary:
+  en: ed99becc4a29e21d
+  zh: e30c92f8b14924b3
+/qilin-agent-tool-document/table-of-contents:
+  en: 76368b6b1da79c80
+  zh: 5e2b2150b7d76f33
+/qilin-agent-tool-document/use-this-package:
+  en: b2e669f3ce26b442
+  zh: 6a293ee166f10fd9
+/qilin-agent-tool-document/understand-the-implementation:
+  en: bd11586797f82893
+  zh: f2fad3cba8583966
+/qilin-agent-tool-document/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-tool-document/model-experience/rendering-and-conversion:
+  en: 0669b31ed6cbd415
+  zh: 0af9a866aa28590b
+/qilin-agent-tool-document/model-experience/rendering-and-conversion/what-the-model-sees:
+  en: a36c3a0921e141b7
+  zh: c70b61cf40a4d763
+/qilin-agent-tool-document/model-experience/rendering-and-conversion/token-effect:
+  en: c57b1745f443c573
+  zh: ed8cbda332e4ce8f
+/qilin-agent-tool-document/model-experience/rendering-and-conversion/kv-cache-effect:
+  en: f7b81a113bda9142
+  zh: 1bd0a442f3ace38b
+/qilin-agent-tool-document/known-limitations-and-deferred-work:
+  en: b4c3abe287c6e15d
+  zh: 14af4a0617337673
+/qilin-agent-tool-document/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

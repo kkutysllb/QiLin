@@ -53,7 +53,7 @@ kind: "package-reference"
 
 ### 配置
 
-所有键均为可选。`read`、`readImage`、`write` 与 `edit` 四个开关默认均为 `true`；把开关设为 `false` 即可省略该工具及其指引。四个开关可以全部关闭。`applyPatch` 默认为 `false`，因此 `apply_patch` 及其指引只在组合显式启用时出现；QiLin 出厂的行保持关闭。启用 `readImage` 仍需要附件存储与支持图像的模型。`read` 关闭时，读取上限仍会被校验。
+所有键均为可选。`read`、`readImage`、`write` 与 `edit` 四个开关默认均为 `true`；把开关设为 `false` 即可省略该工具及其指引。四个开关可以全部关闭。`applyPatch` 未设置时跟随解析后的 `edit` 值，因此启用 `edit` 的组合默认也会提供 `apply_patch` 及其指引，除非显式设置 `applyPatch: false`。启用 `readImage` 仍需要附件存储与支持图像的模型。`read` 关闭时，读取上限仍会被校验。
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -160,7 +160,7 @@ Use the write tool to create files or completely replace file contents. Existing
 Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first unless you just created or edited it in this session.
 ```
 
-##### apply_patch 指导（仅在 `applyPatch: true` 时注册）
+##### apply_patch 指导（`applyPatch` 解析为 true 时注册）
 
 ```markdown
 Prefer apply_patch over separate edit calls for changes across files or separated regions. Give every hunk enough surrounding context lines to match one place in the current file. The whole patch is checked first (syntax, hunk matching, missing files) and a rejected patch changes nothing; once applying starts, operations run in order, stop at the first failure, and are not rolled back, so re-read affected files before retrying when needed.

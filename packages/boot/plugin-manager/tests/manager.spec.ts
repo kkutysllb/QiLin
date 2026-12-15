@@ -2033,6 +2033,70 @@ it('updates a registry bundle by removing it and installing the exact newer vers
   expect(ctx.get('managedProbe')).toBe(true)
 })
 
+it('saves update build approvals before removing the installed version and reports them on the result', async () => {
+  const { manager, dir, bundle } = await fixture()
+  viewAnswers(extraRegistry)
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'allowBuilds:\n  native: set this to true or false\n')
+  const pnpm = extraPnpm(dir, bundle)
+  const updated = await manager.updateBundle('extra', '1.2.0', { approvedBuilds: ['native'] })
+  expect(updated).toMatchObject({
+    from: '1.0.0', to: '1.2.0', step: 'install', result: { application: 'applied', approvedBuilds: ['native'] },
+  })
+  expect(parse(readFileSync(join(dir, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({ allowBuilds: { native: true } })
+  expect(pnpm).toHaveBeenCalled()
+})
+
+it('reports the build scripts a failed update target left pending and allows them on a retried update', async () => {
+  const { manager, dir, bundle } = await fixture()
+  viewAnswers(extraRegistry)
+  const policy = join(dir, 'pnpm-workspace.yaml')
+  writeFileSync(policy, '')
+  const pnpm = extraPnpm(dir, bundle)
+  const install = pnpm.getMockImplementation()!
+  let blocked = true
+  pnpm.mockImplementation(async (context, args, options) => {
+    if (args[0] !== 'add' || args[1] !== 'extra@1.2.0' || !blocked) return install(context, args, options)
+    blocked = false
+    writeFileSync(policy, 'allowBuilds:\n  native: set this to true or false\n')
+    return { exitCode: 1, output: 'Ignored build scripts: native', truncated: false, logPath: '/install.log', kind: 'build-blocked' as const }
+  })
+  expect(await manager.updateBundle('extra', '1.2.0')).toMatchObject({
+    step: 'install', result: { application: 'failed', pendingBuilds: ['native'] }, restore: { application: 'applied' },
+  })
+  // The reinstallation allows nothing, so the target's blocked script stays undecided.
+  expect(parse(readFileSync(policy, 'utf8'))).toEqual({ allowBuilds: { native: 'set this to true or false' } })
+  expect(await manager.updateBundle('extra', '1.2.0', { approvedBuilds: ['native'] })).toMatchObject({
+    step: 'install', result: { application: 'applied', approvedBuilds: ['native'] },
+  })
+  expect(parse(readFileSync(policy, 'utf8'))).toEqual({ allowBuilds: { native: true } })
+})
+
+it('saves no update approval once the manager is disposed', async () => {
+  const { ctx, manager, dir } = await fixture('startup')
+  viewAnswers(extraRegistry)
+  const policy = join(dir, 'pnpm-workspace.yaml')
+  writeFileSync(policy, 'allowBuilds:\n  native: set this to true or false\n')
+  await [...ctx.loader.entries()].find(candidate => candidate.options.name === 'cordis:manager')?.fiber?.dispose()
+  expect(await manager.updateBundle('extra', '1.2.0', { approvedBuilds: ['native'] })).toMatchObject({
+    step: 'check', result: { application: 'failed', changed: false },
+  })
+  expect(parse(readFileSync(policy, 'utf8'))).toEqual({ allowBuilds: { native: 'set this to true or false' } })
+})
+
+it('refuses a stale update approval before changing the installed version', async () => {
+  const { manager, dir, bundle } = await fixture()
+  viewAnswers(extraRegistry)
+  writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'allowBuilds:\n  native: set this to true or false\n')
+  const pnpm = extraPnpm(dir, bundle)
+  const updated = await manager.updateBundle('extra', '1.2.0', { approvedBuilds: ['missing'] })
+  expect(updated).toMatchObject({
+    from: '1.0.0', to: '1.2.0', step: 'check',
+    result: { application: 'failed', changed: false, error: { code: 'stale-approval' } },
+  })
+  expect(pnpm).not.toHaveBeenCalled()
+  expect(readProfileManifest('test', dir).dependencies?.extra).toBe('1.0.0')
+})
+
 it('installs the removed version again when the target fails to install', async () => {
   const { manager, dir, bundle } = await fixture()
   viewAnswers(extraRegistry)

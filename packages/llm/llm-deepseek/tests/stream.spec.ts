@@ -79,10 +79,13 @@ describe('Messages stream', () => {
   })
 
   it.each(['{', '[]'])('refuses completed non-object tool JSON %s without repairing it', async (partial_json) => {
-    await expect(chunks(translate(events([start,
+    const error = await chunks(translate(events([start,
       { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'a', name: 'read', input: {} } },
       { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json } },
-      { type: 'content_block_stop', index: 0 }, ...end('tool_use')]), MODEL))).rejects.toMatchObject({ code: 'MALFORMED_RESPONSE' })
+      { type: 'content_block_stop', index: 0 }, ...end('tool_use')]), MODEL)).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ code: 'INVALID_TOOL_ARGUMENTS' })
+    expect((error as Error).message).toContain('Tool call "read"')
+    expect((error as Error).message).toContain(partial_json)
   })
 
   it('reports billed usage then CONTENT_REFUSED for a refusal stop, keeping the explanation', async () => {

@@ -45,6 +45,10 @@ kind: "package-reference"
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
+| `executionMode` | `per-call` | `per-call` 运行全新异步函数体；`persistent-in-memory` 为每个所有者保留 REPL；`vm-script` 运行 VM Script 求值 |
+| `scriptPersistence` | `false` | 按所有者保留 vm-script 环境；要求 `executionMode: "vm-script"` |
+| `replScoped` | `false` | 以 scoped REPL 语句运行 persistent-in-memory 程序；要求 `executionMode: "persistent-in-memory"` |
+| `disableNodeApi` | `false` | 将 VM 支持的模式限制为 ECMAScript 内置对象、计时器、console、inspect 与 Host 绑定；`per-call` 下加载即拒绝 |
 | `timeoutMs` | `120,000` | 默认经过时间截止，包括嵌套工具与审批等待 |
 | `maxTimeoutMs` | `600,000` | 解析器应用的经过时间截止上限 |
 | `maxOutputBytes` | `67,108,864` | 序列化日志与完成值或诊断的合计预算 |
@@ -58,7 +62,7 @@ kind: "package-reference"
 
 ### 执行与结果
 
-程序是异步函数体：支持顶层 `await` 与 `return`，且只接受可擦除 TypeScript。成功调用以 `result.value` 返回无损 JSON 值，以 `result.logs` 返回捕获文本。`result.sandbox` 独立于程序结果报告所选模式、观察到的拒绝，以及后端完整或部分的强制能力。
+在 `per-call` 下，程序是异步函数体：支持顶层 `await` 与 `return`，且只接受可擦除 TypeScript。`persistent-in-memory` 求解 REPL 语句，启用 `replScoped` 时求解会复制先前顶层绑定的 scoped REPL 语句；`vm-script` 求解支持顶层 `await` 并等待最终表达式的脚本。所有模式均只接受可擦除 TypeScript。程序通过 `inspect(...values)` 展示选定值；绑定可以返回 `CodingInspectableValue`，其 JSON 值送达程序，而文本只在未改动的值被直接 inspect 时渲染。绑定会收到 `AbortSignal`，在求值落定或中断时中止。成功调用以 `result.value` 返回无损 JSON 完成值，以 `result.logs` 返回捕获文本。`result.sandbox` 独立于程序结果报告所选模式、观察到的拒绝，以及后端完整或部分的强制能力。
 
 直接文件系统、网络与子进程操作仍是 Node 操作，受所选 OS 沙箱约束。嵌套 Host 绑定通过控制通道调用；coding 工具调用保留注册表的可见性、排序、日志和审批规则。运行程序不会改变 Session 的常设策略，也不会在拒绝后自动重放程序。
 

@@ -1,6 +1,7 @@
 /** Disk output, resource bounds, and cancellation around the external kit. */
-import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { access, mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { Context } from '@qilin-agent/kylin'
 import type { Converter, ConverterOptions } from '@deepseek-ai/libreoffice-kit'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -19,23 +20,28 @@ function distinct(index: number): OfficeToPdfRequest {
   return { ...request, source: { ...request.source, key: OfficeSourceKey(`source-${index}`),
     read: async () => ({ bytes: new Uint8Array([80, 75, 3, index]), version: 'v1' }) } }
 }
+let dir = ''
 let ctx: Context
 let render: ReturnType<typeof vi.fn<Converter['render']>>
 let dispose: ReturnType<typeof vi.fn<Converter['dispose']>>
+let convertFn: ReturnType<typeof vi.fn<Converter['convert']>>
+let recalculateFn: ReturnType<typeof vi.fn<Converter['recalculate']>>
+let renderImagesFn: ReturnType<typeof vi.fn<Converter['renderImages']>>
 let converter: Converter
 
-beforeEach(() => {
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'office-to-pdf-'))
   ctx = new Context()
   render = vi.fn<Converter['render']>().mockImplementation(async ({ outputPath }) => {
     await writeFile(outputPath, pdf)
     return { backend: 'native', missingFonts: ['Missing Serif'] }
   })
   dispose = vi.fn<Converter['dispose']>().mockResolvedValue(undefined)
+  renderImagesFn = vi.fn<Converter['renderImages']>().mockRejectedValue(new Error('Unexpected Converter.renderImages call'))
+  convertFn = vi.fn<Converter['convert']>().mockRejectedValue(new Error('Unexpected Converter.convert call'))
+  recalculateFn = vi.fn<Converter['recalculate']>().mockRejectedValue(new Error('Unexpected Converter.recalculate call'))
   converter = {
-    backend: 'native', render, dispose,
-    renderImages: vi.fn<Converter['renderImages']>().mockRejectedValue(new Error('Unexpected Converter.renderImages call')),
-    convert: vi.fn<Converter['convert']>().mockRejectedValue(new Error('Unexpected Converter.convert call')),
-    recalculate: vi.fn<Converter['recalculate']>().mockRejectedValue(new Error('Unexpected Converter.recalculate call')),
+    backend: 'native', render, dispose, renderImages: renderImagesFn, convert: convertFn, recalculate: recalculateFn,
   }
   kit.create.mockReset().mockImplementation(async () => ({ ...converter }))
 })
@@ -89,7 +95,8 @@ it('passes configured limits to the kit, reuses the converter, and removes all s
   await provider.convert(request)
   const { maxConcurrentConversions: _count, maxQueuedJobs: _queued, maxReaders: _readers, maxSourceBytes: _source,
     maxBackgroundConversions: _background, maxCachedEntries: _entries, maxCachedBytes: _cached,
-    maxSourceEntries: _aliases, ...options } = config
+    maxSourceEntries: _aliases, outputDirectory: _outputDirectory, outputRetentionMs: _retention,
+    maxOutputStoreBytes: _storeBytes, ...options } = config
   expect(kit.create).toHaveBeenCalledExactlyOnceWith(options)
   await ctx.fiber.dispose()
   expect(dispose).toHaveBeenCalledOnce()
@@ -272,4 +279,54 @@ it('joins every converter disposal before reporting an engine cleanup failure', 
     await cleanupEntered.promise
     expect(disposed).toBe(false)
   } finally { cleanupRelease.resolve(undefined); await closing }
+})
+
+it('converts an authorized source into the output store and releases it for the owner', async () => {
+  const provider = await mount({ outputDirectory: join(dir, 'outputs') })
+  convertFn.mockImplementation(async ({ outputPath }) => {
+    await writeFile(outputPath, 'converted bytes')
+    return { backend: 'native', missingFonts: [] }
+  })
+  const result = await provider.convertTo({ extension: 'docx', format: 'pdf', source: request.source }, 'owner', 'plan.pdf')
+  expect(result.bytes).toBe(15)
+  expect(await readFile(result.path, 'utf8')).toBe('converted bytes')
+  expect(result.path.startsWith(join(dir, 'outputs'))).toBe(true)
+  await provider.releaseOutputs('owner')
+  await expect(access(result.path)).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('recalculates an authorized workbook into the output store', async () => {
+  const provider = await mount({ outputDirectory: join(dir, 'outputs') })
+  recalculateFn.mockImplementation(async ({ outputPath }) => {
+    await writeFile(outputPath, 'recalculated bytes')
+    return { backend: 'native', missingFonts: ['Missing Serif'] }
+  })
+  const result = await provider.recalculate({ extension: 'xlsx', format: 'xlsx', source: request.source }, 'owner', 'data.xlsx')
+  expect(result.missingFonts).toEqual(['Missing Serif'])
+  expect(await readFile(result.path, 'utf8')).toBe('recalculated bytes')
+})
+
+it('renders an authorized source to images and refuses an output beyond the request budget', async () => {
+  const provider = await mount()
+  const png = Buffer.from('89504e470d0a1a0a', 'hex')
+  renderImagesFn.mockImplementation(async ({ outputDir }) => {
+    const imagePath = join(outputDir, 'page-1.png')
+    await mkdir(outputDir, { recursive: true })
+    await writeFile(imagePath, png)
+    return {
+      schemaVersion: 1 as const, backend: 'native' as const, rasterEngine: 'libreoffice' as const, source: 'saved' as const,
+      inputPath: '', sourceSha256: '', dpi: 144, pageCount: 1, missingFonts: [],
+      images: [{ index: 0, page: 1, path: imagePath, width: 1, height: 1, byteLength: png.length,
+        rectangle: { x: 0, y: 0, width: 1, height: 1 } }],
+    }
+  })
+  const result = await provider.renderImages({
+    extension: 'docx', source: request.source, maxImages: 5, maxPixels: 1000, maxDimension: 100, maxBytes: 1000,
+  })
+  expect(result.pageCount).toBe(1)
+  expect(result.renderer).toBe('libreoffice')
+  expect(result.images[0]?.png).toEqual(new Uint8Array(png))
+  await expect(provider.renderImages({
+    extension: 'docx', source: request.source, maxImages: 5, maxPixels: 1000, maxDimension: 100, maxBytes: 2,
+  })).rejects.toMatchObject({ code: 'output-too-large' })
 })

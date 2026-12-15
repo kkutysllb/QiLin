@@ -494,10 +494,10 @@ function assertLeanChildRecord(agent: Agent, mode: 'one-shot' | 'continuable'): 
  * the base bundle registers them process-wide, outside every preset.
  */
 const EXPECTED_TOOLS = [
+  'apply_patch',
   'ask_user_question',
   'bash',
-  'cordis_inspect_list',
-  'cordis_inspect_query',
+  'cordis_inspect',
   'create_goal',
   'edit',
   'exit_plan_mode',

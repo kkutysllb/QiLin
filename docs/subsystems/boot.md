@@ -180,8 +180,8 @@ Manage profile files and apply their declared reload lifecycle.
  * Without HMR the target is installed over the running version and the result reports the restart.
  * @param name Installed profile dependency name.
  * @param version Exact published version newer than the installed one.
- * @param options The registry asked first, as for `listVersions`, and the request id naming the progress and the
- * target installation's logs and cancellation.
+ * @param options The registry asked first, as for `listVersions`; the request id naming the progress and the target
+ * installation's logs and cancellation; and the pending build scripts to allow, saved before anything is removed.
  * @returns The versions, the last step that ran with its result, and the reinstallation when one ran.
  */
 @Remote async updateBundle(name: string, version: string, options?: UpdateBundleOptions): Promise<PluginUpdateResult>

@@ -2161,6 +2161,19 @@ describe('version checks and updates', () => {
     expect(order).toEqual(['dsh-a', 'dsh-better-sidebar'])
   })
 
+  it('publishes what a manual refresh waits for and clears it when the checks settle', async () => {
+    const versions = deferred<ReturnType<typeof ok<typeof LISTED>>>()
+    const listVersions = vi.fn(() => versions.promise)
+    const { controller, face, state } = bench({ listBundles: vi.fn(() => Promise.resolve(ok([UPDATABLE]))), listVersions })
+    await controller.load()
+    face.refresh()
+    await vi.waitFor(() => { expect(state().refreshProgress).toEqual({ phase: 'loading' }) })
+    await vi.waitFor(() => { expect(state().refreshProgress).toEqual({ phase: 'checking', current: 1, total: 1 }) })
+    versions.resolve(ok(LISTED))
+    await vi.waitFor(() => { expect(state().refreshStatus).toBe('idle') })
+    expect(state().refreshProgress).toBeNull()
+  })
+
   it('confirms, runs, and keeps an update\'s steps and outcome, then checks the package again', async () => {
     const answer = deferred<ReturnType<typeof ok<typeof UPDATED>>>()
     const updateBundle = vi.fn(() => answer.promise)
@@ -2238,6 +2251,30 @@ describe('version checks and updates', () => {
     late.resolve(ok(UPDATED))
     await late.promise
     expect(state().update?.phase).toBe('running')
+  })
+
+  it('offers build-script approval on a failed update and retries the same update with the approved names', async () => {
+    const pending = {
+      from: '0.16.0', to: '0.17.0', step: 'install' as const,
+      result: { ...failed(), stage: 'install', pendingBuilds: ['native'] },
+    }
+    const updateBundle = vi.fn()
+      .mockResolvedValueOnce(ok(pending))
+      .mockResolvedValueOnce(ok(UPDATED))
+    const listVersions = vi.fn(() => Promise.resolve(ok(LISTED)))
+    const { controller, face, state } = bench({ updateBundle, listVersions, listBundles: vi.fn(() => Promise.resolve(ok([UPDATABLE]))) })
+    await controller.load()
+    face.checkVersions('dsh-better-sidebar')
+    await vi.waitFor(() => { expect(state().versions['dsh-better-sidebar']?.phase).toBe('done') })
+    face.openUpdate('dsh-better-sidebar', '0.17.0')
+    face.runUpdate()
+    await vi.waitFor(() => { expect(state().update).toMatchObject({ phase: 'done', result: pending }) })
+    face.approveUpdateBuildsAndRetry()
+    expect(state().update?.phase).toBe('running')
+    expect(updateBundle).toHaveBeenLastCalledWith('dsh-better-sidebar', '0.17.0', {
+      registry: MIRROR, requestId: expect.any(String), approvedBuilds: ['native'],
+    })
+    await vi.waitFor(() => { expect(state().update).toMatchObject({ phase: 'done', result: UPDATED }) })
   })
 })
 

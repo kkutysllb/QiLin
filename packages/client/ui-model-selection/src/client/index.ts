@@ -3,17 +3,16 @@
  * directory owned by ModelDirectoryResolver (`ctx.modelDirectories`). The /model popupSelect
  * contribution and the composer's named `conversation.input.model` seat share
  * one Host-generation `session/modelCatalog` catalog, combine it with the Session's
- * durable model-selection projection, and submit through `session.selectModel`.
+ * durable model-selection projection, and submit through its Session's owning Remote service.
  * A switch made in either entry is what the other shows next. Failures
  * ride each entry's own retry surface (popup shell error/retry; seat menu
- * inline error) without forking the state. Addressed subagent sessions expose
- * neither entry because those Agent-bound RPCs would activate persisted
- * history outside the direct-parent continuation path.
+ * inline error) without forking the state. Continuable subagents use the same entries with their own Session id.
  */
 // Type-only: the carrier types, the forwarded Host-event face and the ctx.remote merge.
 import { createElement } from 'react'
 import type { ModelSelection } from '@qilin-agent/api-session-controller/types'
 import type {} from '@qilin-agent/api-session-controller/client'
+import type { SessionId } from '@qilin-agent/session/types'
 import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
 import type { CommandUiContract, SelectOption } from '@qilin-agent/client-ui-commands/client'
@@ -27,7 +26,7 @@ import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type { PropsRuntime, TranslateNS } from '@qilin-agent/client-ui-slots'
 import { IconDataOutlineRegular } from '@qilin-agent/client-ui-primitives'
-import type { ModelDirectoryState } from './directory.ts'
+import { modelSelectable, type ModelDirectoryState } from './directory.ts'
 import { ModelDirectoryResolver } from './service.ts'
 import type { ModelSelectInjected } from './slots.ts'
 import { ModelManagerPage } from './ModelManagerPage.tsx'
@@ -120,7 +119,7 @@ export const MODEL_MANAGER_PANEL_ID = 'model-manager' as MainPanelId
 const ModelManagerNavIcon = ({ size }: PropsRuntime<'sidebar.panellist'>) => createElement(IconDataOutlineRegular, { size })
 
 /** Required services: the contribution registry, the seat's slot registry, locale, and the service's own faces. */
-export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session']
+export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session', 'remote.subagents']
 
 /**
  * Client plugin body: mount ModelDirectoryResolver, register the `model` dictionaries,
@@ -178,12 +177,13 @@ export function apply(ctx: ClientContext): void {
     const command = scope.get('commandUi') as CommandUiContract
     const models = scope.modelDirectories
     const sessions = scope.sessions
+    const available = (sessionId: SessionId): boolean => modelSelectable(sessions.subagentAddress(sessionId))
     scope.effect(() => command.register({
       name: 'model',
       label: () => t('command.label'),
       description: () => t('command.description'),
       icon: IconDataOutlineRegular,
-      available: session => sessions.subagentAddress(session.sessionId) === undefined,
+      available: session => available(session.sessionId),
       ui: {
         kind: 'popupSelect',
         searchMode: 'fuzzy-label',
@@ -193,13 +193,13 @@ export function apply(ctx: ClientContext): void {
           noResults: t('search.empty'),
         }),
         options: async (session) => {
-          if (sessions.subagentAddress(session.sessionId) !== undefined) {
+          if (!available(session.sessionId)) {
             throw new Error('model selection is unavailable for addressed subagent sessions')
           }
           return optionsOf(await models.directoryFor(session.sessionId).load(), t)
         },
         onSelect: async (option, session) => {
-          if (sessions.subagentAddress(session.sessionId) !== undefined) {
+          if (!available(session.sessionId)) {
             throw new Error('model selection is unavailable for addressed subagent sessions')
           }
           const directory = models.directoryFor(session.sessionId)
@@ -229,15 +229,15 @@ export function apply(ctx: ClientContext): void {
       },
       inject: (sessionId): ModelSelectInjected => {
         const directory = models.directoryFor(sessionId)
-        const available = sessions.subagentAddress(sessionId) === undefined
+        const selectable = modelSelectable(sessions.subagentAddress(sessionId))
         return {
-          available,
+          available: selectable,
           directory: directory.store,
           load: () => {
-            if (available) directory.load().catch(() => { /* surfaced on the store */ })
+            if (selectable) directory.load().catch(() => { /* surfaced on the store */ })
           },
           resolveText: text => ctx.locale.resolveText(text),
-          select: (selection: ModelSelection) => available
+          select: (selection: ModelSelection) => selectable
             ? directory.select(selection)
             : Promise.resolve(undefined),
         }

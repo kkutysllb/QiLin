@@ -36,12 +36,12 @@ describe('the cordis-inspect-providers host entry', () => {
 })
 
 describe('the cordis inspect tools', () => {
-  it('declares both read-only tools parallel-safe', async () => {
+  it('declares the read-only inspection tool parallel-safe for both directory and query calls', async () => {
     const ctx = await host()
     const fiber = ctx.plugin(CordisInspectTools)
     await fiber
-    expect(ctx.tools.get('cordis_inspect_list')?.isConcurrencySafe?.({})).toBe(true)
-    expect(ctx.tools.get('cordis_inspect_query')?.isConcurrencySafe?.({ platform: 'host', provider: 'Service', method: 'get' })).toBe(true)
+    expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({})).toBe(true)
+    expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({ query: { platform: 'host', provider: 'Service', method: 'listService' } })).toBe(true)
     await fiber.dispose()
   })
 })

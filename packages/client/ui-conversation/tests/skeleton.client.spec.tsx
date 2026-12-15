@@ -927,6 +927,23 @@ describe('ConversationRoot resident composer', () => {
 })
 
 describe('View row More menu', () => {
+  it('keeps the tab strip with Chat and More when Chat is the only View and actions exist', () => {
+    const b = mount(sessionSnapshotOf(), undefined, undefined, {
+      entryActions: true,
+      viewTabs: [{ id: 'chat', label: 'Chat' }],
+    })
+    expect(b.view.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Chat'])
+    expect(b.view.getByRole('button', { name: '更多会话视图' })).toBeTruthy()
+    expect(b.view.queryByRole('tab', { name: 'Trajectory' })).toBeNull()
+  })
+
+  it('hides the tab strip for a single View when no More actions are registered', () => {
+    const b = mount(sessionSnapshotOf(), undefined, undefined, {
+      viewTabs: [{ id: 'chat', label: 'Chat' }],
+    })
+    expect(b.view.queryByRole('tablist')).toBeNull()
+  })
+
   it('folds Views beyond the row budget into More while the actions list has registrations', () => {
     const setPinned = vi.fn()
     let actionsOwner: ConversationViewActionsOwnerProps | undefined

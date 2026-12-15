@@ -1,5 +1,6 @@
 /**
- * Publish connection-owned MCP resources and literal server instructions.
+ * Publish connection-owned MCP resources, literal server instructions, and the
+ * on-demand tool catalog.
  *
  * @module @qilin-agent/mcp-client
  */
@@ -23,9 +24,9 @@ export interface ServerContext {
  * Contribute server context to the services enabled by this composition.
  * @param ctx - server plugin's registration scope and effect owner.
  * @param server - configured server identity.
- * @param connection - live resource operations and successful instruction snapshot.
+ * @param connection - live resource operations, successful instruction snapshot, and optional on-demand catalog.
  */
-export function registerServerContext(ctx: Context, server: string, connection: ServerContext): void {
+export function registerServerContext(ctx: Context, server: string, connection: ServerContext & { catalog?(): string }): void {
   ctx.inject(['mcpResources'], (inner) => {
     inner.mcpResources.register(server, connection.resources)
   })
@@ -34,7 +35,11 @@ export function registerServerContext(ctx: Context, server: string, connection: 
       name: `mcp:${server}`,
       order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),
       interpolate: false,
-      text: () => connection.instructions(),
+      text: () => {
+        const instructions = connection.instructions()
+        const catalog = connection.catalog?.() ?? ''
+        return [instructions, catalog].filter(part => part !== '').join('\n\n')
+      },
     })
   })
 }

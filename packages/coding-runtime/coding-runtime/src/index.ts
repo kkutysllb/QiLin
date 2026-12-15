@@ -5,14 +5,17 @@
  */
 
 import { Context, Service } from '@qilin-agent/kylin'
-import type { CodingRunRequest, CodingRunResult, CodingRunSpec } from './types.ts'
+import type { CodingProgramFormat, CodingRunRequest, CodingRunResult, CodingRunSpec } from './types.ts'
 import type { SandboxMode } from '@qilin-agent/sandbox'
+
+export { CodingInspectableValue } from './inspectable-value.ts'
 
 export type {
   CodingBindingErrorClass,
   CodingBindingFunction,
   CodingBindingNamespace,
   CodingJsonValue,
+  CodingProgramFormat,
   CodingRunFailure,
   CodingRunRequest,
   CodingRunResult,
@@ -40,7 +43,7 @@ export type {
  * Python backend, which is exactly the split the shared set exists to prevent.
  */
 export const RESERVED_BINDING_GLOBALS: ReadonlySet<string> = new Set([
-  'console',
+  'console', 'inspect',
   '__qilin_main__', '__builtins__', '__name__', '__debug__',
 ])
 
@@ -122,7 +125,7 @@ export abstract class CodingRuntime extends Service {
   abstract readonly isolation: string
 
   /** Source evaluation form, independent of whether the provider retains state for an owner. */
-  get programFormat(): 'function-body' | 'repl' { return 'function-body' }
+  get programFormat(): CodingProgramFormat { return 'function-body' }
 
   /**
    * Release an owner's retained environment and await its execution resources.

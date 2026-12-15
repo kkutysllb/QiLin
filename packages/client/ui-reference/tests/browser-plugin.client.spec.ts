@@ -78,7 +78,8 @@ async function bench(
     updatedAt: number
     origin?: 'subagent'
     parentId?: SessionId
-    projectionValues?: { title?: string | null }
+    cwd?: string
+    projectionValues?: { title?: string | null; workingDirectory?: string | null }
   }> = {},
 ): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']>; source: InputTriggerSource }> {
   const ctx = new Context()
@@ -101,7 +102,10 @@ async function bench(
   ctx.provide('remote.fileReferences', { list: files })
   ctx.provide('remote.sessionReferenceResolver', { candidates: sessions })
   ctx.provide('locale', new LocaleRuntime(ctx))
-  ctx.provide('sessions', { list: { getSnapshot: () => ({ byId: listed }) } })
+  ctx.provide('sessions', {
+    list: { getSnapshot: () => ({ byId: listed, projectionsBySession: {} }) },
+    binding: () => undefined,
+  })
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   if (source === undefined) throw new Error('reference source was not registered')
@@ -560,6 +564,51 @@ describe('pick and codec', () => {
     })
     expect(source.codec?.clipboardText(mention)).toBe(mention)
     await expect(source.codec?.serialize(mention, new AbortController().signal)).resolves.toBe(mention)
+  })
+
+  it('writes settled picks by absolute path once the Session directory is known; a drill keeps the listed text', async () => {
+    const { source } = await bench(undefined, undefined, {
+      target: { updatedAt: UPDATED_AT, cwd: '/workspace' },
+    })
+    const [directory, file] = await source.candidates(session, request(''))
+    expect(pick(source, directory!)).toEqual({
+      insert: {
+        source: 'reference',
+        ref: '@/workspace/src/',
+        label: 'src/',
+        appearance: 'folder',
+        clipboardText: '@/workspace/src/',
+      },
+    })
+    expect(pick(source, file!)).toEqual({
+      insert: {
+        source: 'reference',
+        ref: '@"/workspace/docs/a b.md"',
+        label: 'a b.md',
+        appearance: 'file',
+        clipboardText: '@"/workspace/docs/a b.md"',
+      },
+    })
+    expect(drill(source, directory!)).toEqual({ text: '@src/', continue: true })
+    // A settled quoted folder closes the quote that its listed spelling leaves open for a descent.
+    const [quotedDirectory] = await source.candidates(session, request('', { quoted: true }))
+    expect(pick(source, quotedDirectory!)).toMatchObject({ insert: { ref: '@"/workspace/src/"' } })
+  })
+
+  it('writes a settled pick by the directory the Session works in now', async () => {
+    const { source } = await bench(undefined, undefined, {
+      target: { updatedAt: UPDATED_AT, cwd: '/workspace', projectionValues: { workingDirectory: '/workspace/.agents/worktrees/w' } },
+    })
+    const [, file] = await source.candidates(session, request(''))
+    expect(pick(source, file!)).toMatchObject({ insert: { ref: '@"/workspace/.agents/worktrees/w/docs/a b.md"' } })
+  })
+
+  it('keeps the listed spelling when the absolute path cannot be written as a mention', async () => {
+    const { source } = await bench(undefined, undefined, {
+      target: { updatedAt: UPDATED_AT, cwd: '/work"space' },
+    })
+    const [directory] = await source.candidates(session, request(''))
+    expect(pick(source, directory!)).toMatchObject({ insert: { ref: '@src/', clipboardText: '@src/' } })
   })
 
   it('ignores candidates that do not carry a source-owned value', async () => {

@@ -69,21 +69,21 @@ kind: "package-reference"
 
 ### 设计理念
 
-本后端把父级日志中已配平的已完成轮次前缀作为子会话初始内容。subagent 服务记录继承范围，因此结果只包含子级自己的输出。
+本后端声明 `continuable: true` 与 `inheritsParentContext: true`。subagent 管理器在 fork 创建时把父级日志中已配平的已完成轮次前缀捕获为子会话初始内容，并记录继承范围，因此结果只包含子级自己的输出。
 
 ### 源码地图
 
 | 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 提供方注册：前缀计算、`Config` schema、能力声明 |
+| [`src/index.ts`](src/index.ts) | 提供方注册：`Config` schema、能力声明、`continuable` 与继承声明 |
 
 ### 运行流程
 
-`prepareContinuable()` 在创建时捕获一次父级已完成轮次前缀。`startActivation()` 以此创建子 agent，并由 subagent 服务应用 persona、工具过滤与本次 activation 的结构化输出设置。提供方声明与 spawn 相同的 `agentOptions`、输出、深度、过滤及 persona 能力。
+`startActivation()` 委派给管理器：管理器在创建时快照一次父级已完成轮次前缀，并以此创建子 agent，由 subagent 服务应用 persona、工具过滤与本次 activation 的结构化输出设置。提供方声明与 spawn 相同的 `agentOptions`、输出、深度、过滤及 persona 能力。
 
 ### 生命周期绑定
 
-委派工具以后台 activation 创建子级，并返回稳定的子会话 ID。父级与子级共享相同的消息工具定义及顺序；父级 ID 与返回指导位于继承历史之后的初始任务中。工作流以调用方收集模式等待结果，不向父级发送完成通知。
+委派工具以后台 activation 创建子级，并返回稳定的子会话 ID。父级与子级共享相同的消息工具定义及顺序；初始委派任务在继承历史之后以归因于父级的 `agent-message` 记录，并附带返回指导，直接人类消息保留 `user` 来源。工作流以调用方收集模式等待结果，不向父级发送完成通知。
 
 </details>
 

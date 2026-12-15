@@ -3,7 +3,7 @@
 import { ReasoningEffortId } from '@qilin-agent/llm'
 import type { LlmRuntime } from '@qilin-agent/llm'
 import type { AgentOptions } from '@qilin-agent/agent'
-import { assertAllowedModelRoutes, modelRouteKey } from '@qilin-agent/subagent'
+import { assertAllowedModelRoutes, modelRouteKey, SubagentError } from '@qilin-agent/subagent'
 import type { AllowedModelRoute } from '@qilin-agent/subagent'
 import z from '@qilin-agent/schemastery'
 
@@ -65,7 +65,7 @@ export function requestedAgentOptions(
 ): AgentOptions | undefined {
   if (!hasDelegationModelRequest(request)) return configured
   if (!enabled) {
-    throw new Error('child model selection is disabled for this tool instance')
+    throw new SubagentError('child model selection is disabled for this tool instance', 'MODEL_SELECTION_DISABLED')
   }
   assertNonEmpty(request.provider, 'provider')
   assertNonEmpty(request.model, 'model')
@@ -103,14 +103,23 @@ export function assertAllowedModelSelection(
   requested: AgentOptions | undefined,
   request: DelegationModelRequest,
 ): void {
-  if (policy === undefined || !hasDelegationModelRequest(request)) return
+  if (!hasDelegationModelRequest(request)) return
   const provider = requested?.provider ?? parentOptions.provider
   const model = requested?.model ?? parentOptions.model
   if (provider === undefined || model === undefined) {
     throw new Error('cannot select child LLM values without an effective provider and model')
   }
-  if (policy.routes.some(route => route.provider === provider && route.model === model)) return
-  throw new Error(`child LLM route "${provider}/${model}" is not allowed for this Session`)
+  const allowed = policy === undefined
+    ? provider === parentOptions.provider && model === parentOptions.model
+    : policy.routes.some(route => route.provider === provider && route.model === model)
+  if (allowed) return
+  throw new SubagentError(
+    `child LLM route "${provider}/${model}" is not allowed by the current subagent model selection setting`
+    + (policy === undefined
+      ? '; while subagent model selection is disabled, explicit selection is limited to the parent route'
+      : ''),
+    'MODEL_ROUTE_NOT_ALLOWED',
+  )
 }
 
 /**

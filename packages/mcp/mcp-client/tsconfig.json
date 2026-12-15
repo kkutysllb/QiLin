@@ -21,13 +21,31 @@
       "path": "../../llm/llm"
     },
     {
+      "path": "../../core/agent"
+    },
+    {
       "path": "../../core/tools"
     },
     {
       "path": "../../core/scope"
     },
     {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../credentials/authorization"
+    },
+    {
+      "path": "../../host/webserver"
+    },
+    {
       "path": "../../subprocess/subprocess"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/output-retention"
     },
     {
       "path": "../../util/timeout"

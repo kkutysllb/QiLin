@@ -36,7 +36,7 @@ export const SESSION = 's-test' as SessionId
 export const ROOT = '/work/app'
 export const TAB = 'tab-f' as TabId
 export const PATH = 'src/a.ts'
-export const ADDRESS = sessionFileAddress(SESSION, PATH)
+export const ADDRESS = sessionFileAddress(SESSION, `${ROOT}/${PATH}`)
 
 /** Test-local selector hook over a framework-neutral store instance. */
 function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapshot: () => T }) {

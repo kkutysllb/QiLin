@@ -174,6 +174,27 @@ describe('projection', () => {
     expect(ctx.sessionProjections.snapshot(session, ['permissions']).values.permissions).toEqual({ currentValue: CUSTOM_PRESET })
   })
 
+  it('keeps a delegated child on the preset named by its inherited sandbox while approval stays pinned', async () => {
+    const ctx = await mounted()
+    const session = ctx.sessions.create(SessionId('delegated'))
+    session.append('approval/policy', { policy: 'never', source: 'delegation' })
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+    expect(ctx.sessionProjections.snapshot(session, ['permissions']).values.permissions).toEqual({ currentValue: 'workspace-write' })
+
+    // A user-selected preset replaces the delegation pin and records its own approval.
+    ctx.permissionPresets.set(session, 'workspace-write')
+    expect(ctx.approval.overrideOf(session)).toBe('ask')
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+  })
+
+  it('names the configured preset by sandbox for a delegated child without a recorded preset', async () => {
+    const ctx = await mounted()
+    const session = detachedSession('delegated-detached')
+    session.append('sandbox/mode', { mode: 'workspace-write', source: 'delegation' })
+    session.append('approval/policy', { policy: 'never', source: 'delegation' })
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+  })
+
   it('throws when the permissions projection unit is not registered', async () => {
     const ctx = new Context()
     contexts.push(ctx)

@@ -9,7 +9,7 @@
  */
 
 import { brandString } from '@qilin-agent/brand'
-import { CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@qilin-agent/llm'
+import { CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, INVALID_TOOL_ARGUMENTS_CODE, isContextWindowExceededError, isQuotaExceededError, LlmError, QUOTA_EXCEEDED_CODE } from '@qilin-agent/llm'
 import type { FinishReason, StreamChunk, TokenUsage, ToolCallId } from '@qilin-agent/llm'
 import { isContextOverflow } from '@earendil-works/pi-ai/utils/overflow'
 import type { AssistantMessage, AssistantMessageEvent, Usage as PiUsage } from '@earendil-works/pi-ai'
@@ -57,6 +57,11 @@ function classifyPiAiError(message: string): string {
   if (/\b413\b/.test(statusSource) || /failed to buffer the request body:\s*length limit exceeded|payload too large|request body too large/i.test(message)) return 'INVALID_REQUEST'
   if (/\b400\b/.test(statusSource) || /invalid.?request/i.test(message)) return 'INVALID_REQUEST'
   if (/\b5\d\d\b/.test(statusSource)) return 'SERVER'
+  // pi-ai renders this gateway wording with or without its error code, depending on the stream event that carried it.
+  if (/upstream.?sse.?stream.?failed/i.test(message)) return 'TRANSPORT'
+  // pi-ai gives the same Gemini transient stop this wording when OpenRouter relays it as a completed turn without visible output.
+  if (/returned an empty response/i.test(message)) return EMPTY_RESPONSE_CODE
+  if (/^Throttling error:/i.test(message)) return 'RATE_LIMIT'
   if (/\btime(?:d)?\s*out\b|timeout/i.test(message)) return 'TIMEOUT'
   // A stream truncated before the provider's terminal event: each pi-ai provider
   // throws its own wording when the wire closes mid-response without a terminal
@@ -159,6 +164,7 @@ export async function* toStreamChunks(
   // pi-ai contentIndex ↔ our block index map 1:1 (both count blocks from 0
   // in stream order), but we track ids per index for tool calls.
   const toolIds = new Map<number, { id: string; name: string }>()
+  let argumentsError: string | undefined
 
   for await (const event of events) {
     switch (event.type) {
@@ -203,6 +209,10 @@ export async function* toStreamChunks(
         break
       }
       case 'toolcall_end':
+        if (event.toolCall.argumentsError !== undefined) {
+          argumentsError ??= `Tool call "${event.toolCall.name}": ${event.toolCall.argumentsError}`
+          break
+        }
         yield {
           type: 'block-end',
           index: event.contentIndex,
@@ -218,6 +228,9 @@ export async function* toStreamChunks(
         break
       case 'done':
         yield { type: 'usage', usage: mapUsage(event.message.usage) }
+        if (argumentsError !== undefined && event.message.stopReason !== 'length') {
+          throw new LlmError(argumentsError, INVALID_TOOL_ARGUMENTS_CODE)
+        }
         yield {
           type: 'finish',
           reason: mapStopReason(event.message, contextWindow),

@@ -53,8 +53,11 @@ describe('persistent Node REPL', () => {
       const acknowledged = new Promise(resolve => { acknowledge = resolve });
       void fired.then(() => setImmediate(() => { acknowledge(); throw new Error('completed callback failure') }));
     `)
-    expect(await run('fireLate(); await acknowledged; implicitValue')).toMatchObject({ logs: [], value: 7 })
-    expect(await run('implicitValue')).toMatchObject({ logs: [], value: 7 })
+    expect(await run('fireLate(); await acknowledged; implicitValue')).toMatchObject({ value: 7 })
+    // The completed callback's failure is reported as a background async log entry, never as the next evaluation's error.
+    const next = await run('implicitValue')
+    expect(next).toMatchObject({ value: 7 })
+    expect(next.logs.join('')).toContain('[background async error]')
   })
 
   it('uses current host bindings through retained functions and saved method references', async () => {

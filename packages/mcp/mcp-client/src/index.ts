@@ -19,12 +19,26 @@ import { scopeOf } from '@qilin-agent/scope'
 import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
 import { DEFAULT_MAX_INSTRUCTION_BYTES, RECONNECT_DEFAULTS, resolveReconnectPolicy, startConnection } from './connection.ts'
 import type { ReconnectConfig } from './connection.ts'
+import { McpOAuthCredentials } from './oauth-credentials.ts'
+import { resolveOAuthConfig } from './oauth-options.ts'
+import type { McpOAuthConfigInput } from './oauth-options.ts'
+import type { CredentialProvider } from '@qilin-agent/credentials'
 import { registerServerContext } from './server-context.ts'
 // Side-effect type import: declaration-merges `ctx.tools` onto Context.
 import type {} from '@qilin-agent/tools'
 
 export { createMcpToolDefinition } from './tools.ts'
-export type { McpResult, McpToolDefinitionOptions } from './tools.ts'
+export { McpSessionRefused, publicToolName, type McpCallRecovery, type McpResult, type McpToolDefinitionOptions, type McpToolSend } from './tools.ts'
+export type { McpOAuthAuthorization } from './oauth.ts'
+export { McpOAuthCredentials, safeOAuthError } from './oauth-credentials.ts'
+export type { McpOAuthGrant } from './oauth-credentials.ts'
+export { resolveOAuthConfig, OAuthConfigSchema } from './oauth-options.ts'
+export type { McpOAuthConfig, McpOAuthConfigInput } from './oauth-options.ts'
+export { McpToolLoader, LOADER_RAW_NAME } from './tool-loading.ts'
+export { MCP_LOCAL_ERROR_CODES, MCP_TOOL_ERROR_CODES, McpAuthorizationRequired, McpLocalError, McpToolError, mcpRequestError, oauthFailure } from './diagnostic.ts'
+export type { McpAuthorizationReason, McpLocalErrorCode, McpToolErrorCode } from './diagnostic.ts'
+export type { McpCloseResult, McpOAuthAttemptId, McpOAuthAttemptPhase, McpOAuthAttemptView } from './types.ts'
+export { oauthAttemptId } from './types.ts'
 export type { ReconnectConfig, ResolvedReconnectPolicy } from './connection.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
@@ -35,6 +49,12 @@ export const inject = ['tools']
 
 /** Default timeout for individual MCP tool calls and resource requests (ms). */
 const DEFAULT_TOOL_CALL_TIMEOUT_MS = 60_000
+
+/** Default deadline for OAuth authorization cleanup and settlement (ms). */
+const DEFAULT_CLOSE_TIMEOUT_MS = 5_000
+
+/** Default maximum characters of one on-demand catalog entry's summary. */
+const DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 160
 
 /** Valid `serverName`, kept below the public tool-name budget. */
 const SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]{1,32}$/
@@ -74,6 +94,10 @@ export interface StdioConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /** Tool delivery: `eager` registers every tool, `on-demand` lists them in the prompt behind a loader tool. */
+  toolLoading?: 'eager' | 'on-demand'
+  /** Maximum characters of one on-demand catalog entry's summary (default 160). */
+  catalogDescriptionMaxLength?: number
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -98,15 +122,26 @@ export interface StreamableHttpConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /**
+   * OAuth authorization for this server; presence authenticates every connection
+   * through the credential store and requires `@qilin-agent/credentials` to be mounted.
+   */
+  oauth?: McpOAuthConfigInput
+  /** Deadline for OAuth authorization cleanup and settlement (default 5000). */
+  closeTimeoutMs?: number
+  /** Tool delivery: `eager` registers every tool, `on-demand` lists them in the prompt behind a loader tool. */
+  toolLoading?: 'eager' | 'on-demand'
+  /** Maximum characters of one on-demand catalog entry's summary (default 160). */
+  catalogDescriptionMaxLength?: number
 }
 
 /** Configuration for one stdio or Streamable HTTP MCP server. */
 export type Config = StdioConfig | StreamableHttpConfig
 
-type StdioConfigInput = Omit<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'failOnStartupError'>
-  & Partial<Pick<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'failOnStartupError'>>
-type StreamableHttpConfigInput = Omit<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'failOnStartupError'>
-  & Partial<Pick<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'failOnStartupError'>>
+type StdioConfigInput = Omit<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'failOnStartupError' | 'toolLoading' | 'catalogDescriptionMaxLength'>
+  & Partial<Pick<StdioConfig, 'args' | 'env' | 'cwd' | 'toolCallTimeoutMs' | 'failOnStartupError' | 'toolLoading' | 'catalogDescriptionMaxLength'>>
+type StreamableHttpConfigInput = Omit<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'failOnStartupError' | 'oauth' | 'closeTimeoutMs' | 'toolLoading' | 'catalogDescriptionMaxLength'>
+  & Partial<Pick<StreamableHttpConfig, 'headers' | 'toolCallTimeoutMs' | 'failOnStartupError' | 'oauth' | 'closeTimeoutMs' | 'toolLoading' | 'catalogDescriptionMaxLength'>>
 type ConfigInput = StdioConfigInput | StreamableHttpConfigInput
 
 const Reconnect: z<ReconnectConfig> = z.object({
@@ -128,6 +163,8 @@ export const Config = z.union([
     failOnStartupError: z.boolean().default(false),
     maxInstructionBytes: z.number().step(1).min(1).default(DEFAULT_MAX_INSTRUCTION_BYTES),
     reconnect: Reconnect,
+    toolLoading: z.union([z.const('eager'), z.const('on-demand')]).default('eager'),
+    catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
   }),
   z.object({
     transport: z.const('streamable-http'),
@@ -138,6 +175,17 @@ export const Config = z.union([
     failOnStartupError: z.boolean().default(false),
     maxInstructionBytes: z.number().step(1).min(1).default(DEFAULT_MAX_INSTRUCTION_BYTES),
     reconnect: Reconnect,
+    oauth: z.object({
+      credentialKey: z.string().required().pattern(/^mcp-client\//),
+      clientId: z.string().pattern(/\S/),
+      scope: z.string(),
+      requestTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(10_000),
+      authorizationTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(600_000),
+      closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CLOSE_TIMEOUT_MS),
+    }).default(undefined as never),
+    closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CLOSE_TIMEOUT_MS),
+    toolLoading: z.union([z.const('eager'), z.const('on-demand')]).default('eager'),
+    catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
   }),
 ]) as unknown as z<ConfigInput, Config>
 
@@ -156,6 +204,18 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // construction that bypassed Schemastery) rejects THIS instance before any
   // effect registers.
   const reconnect = resolveReconnectPolicy(config.reconnect, `mcp-client(${config.serverName}): reconnect`)
+
+  // Fail loud at load: OAuth misconfiguration or a missing credential store
+  // rejects THIS instance before any effect registers.
+  const oauth = config.transport === 'streamable-http' && config.oauth !== undefined
+    ? (() => {
+      const store = ctx.get('credentials') as CredentialProvider | undefined
+      if (store === undefined) {
+        throw new Error('mcp-client: oauth configuration requires a credentials provider — load @qilin-agent/credentials-local in this composition')
+      }
+      return new McpOAuthCredentials(resolveOAuthConfig(config.oauth, `mcp-client(${config.serverName}): oauth`), store)
+    })()
+    : undefined
 
   // Reserve the namespace next: a duplicate `serverName` fails THIS instance
   // at load with an actionable error and leaves the earlier instance intact.
@@ -178,7 +238,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // The supervisor owns the client/transport generations, the reconnect
   // loop, and the live tool registrations; disposal stops reconnection,
   // quiesces in-flight work, and unregisters the current generation.
-  const connection = startConnection(ctx, config, reconnect)
+  const connection = startConnection(ctx, config, reconnect, ...(oauth === undefined ? [] : [{ oauth } as const]))
   registerServerContext(ctx, config.serverName, connection)
   let stopping: Promise<void> | undefined
   const dispose = (): Promise<void> => stopping ??= connection.dispose()

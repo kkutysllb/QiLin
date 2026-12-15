@@ -36,6 +36,7 @@ it('uploads freeform feedback and message put/edit/delete through the unchanged 
   vi.stubEnv('QILIN_HOME', root)
   vi.stubEnv('DEEPSEEK_API_KEY', 'feedback-test-key')
   server = await startMockLlmServer({ sequence: ['invalid_request', 'success', 'success'] })
+  vi.stubEnv('QILIN_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS', new URL(server.baseURL).hostname)
   const modules = new Map<string, unknown>([
     ['@qilin-agent/session', SessionStore],
     ['@qilin-agent/session-persistence-jsonl', JsonlSessionPersistence],

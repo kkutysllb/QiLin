@@ -2,7 +2,7 @@
 import type { Duplex } from 'node:stream'
 import { JsonChannel } from './channel.ts'
 import { runProgram } from './bootstrap.ts'
-import { clearProgramEnvironment } from './environment.ts'
+import { clearProgramEnvironment, filterRuntimeWarnings } from './environment.ts'
 import type { PatchableStream } from './bootstrap.ts'
 import type { ReplyMessage, ProgramBootData, ProgramToHost } from './protocol.ts'
 
@@ -11,7 +11,8 @@ export interface ProgramProcess {
   env: NodeJS.ProcessEnv
   stdout: PatchableStream
   stderr: PatchableStream
-  exitCode: string | number | null | undefined
+  exitCode?: string | number | null | undefined
+  emitWarning?: typeof process.emitWarning
 }
 
 /**
@@ -24,6 +25,7 @@ export interface ProgramProcess {
 export async function runNodeMain(stream: Duplex, maxMessageBytes: number, processState: ProgramProcess): Promise<void> {
   if (!Number.isSafeInteger(maxMessageBytes) || maxMessageBytes <= 0 || maxMessageBytes > 0xffff_ffff) throw new Error('invalid control message limit')
   clearProgramEnvironment(processState)
+  filterRuntimeWarnings(processState)
   const boot = Promise.withResolvers<ProgramBootData>()
   const listeners: Array<(message: ReplyMessage) => void> = []
   let started = false

@@ -116,7 +116,10 @@ export function ConversationSessionHeader({
   const ancestry = useSessions(s => deriveAncestry(s, sessionId), equalBreadcrumbs)
   const unpinned = useEntryPins(ids => ids)
   const hasEntryActions = useEntryActions(registered => registered)
-  const showTabs = !hideChrome && tabs.length > 1
+  // The tab strip is the conversation header's divider row: show it for the
+  // Session's selected View even when Chat is the only registered View, so the
+  // More launcher (entry customization actions) stays reachable.
+  const showTabs = !hideChrome && (tabs.length > 1 || hasEntryActions)
   const tabRow = useRef<HTMLDivElement>(null)
   const [visibleViewLimit, setVisibleViewLimit] = useState(1)
   // Observe only the available row width; individual tabs are not measured.

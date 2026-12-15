@@ -204,35 +204,36 @@ describe('dsh-subagent-fork-in-process', () => {
     expect(ctx.subagents.list()).toEqual([])
   })
 
-  it('contributes the completed-turn prefix as a continuable child\'s seed', async () => {
-    const { ctx, parent } = await setup([textResponse('parent turn'), textResponse('child answer')])
+  it('declares continuable children and seeds from the parent\'s completed turns', async () => {
+    const { ctx, parent } = await setup([
+      textResponse('fresh child answer'),
+      textResponse('parent turn'),
+      textResponse('seeded child answer'),
+    ])
     const provider = ctx.subagents.getProvider('fork')!
-    const signal = new AbortController().signal
+    expect(provider.continuable).toBe(true)
+    expect(provider.inheritsParentContext).toBe(true)
 
-    // Before any completed parent turn there is nothing to inherit, so the
-    // child starts fresh rather than carrying an empty seed.
-    const fresh = await provider.prepareContinuable!({
-      cwd: process.cwd(),
-      sessionId: SessionId('continuable-fresh'),
-      parent,
-      signal,
-    })
-    expect(fresh.seed).toBeUndefined()
+    const fresh = await start(ctx, 'fork', { prompt: [{ type: 'text', text: 'child q' }], parent })
+    try {
+      await fresh.result
+      expect(fresh.localAgent.session.header.isSeeded).toBe(false)
+    } finally {
+      await fresh.dispose()
+    }
 
-    // Complete one parent turn, then the prefix is captured once at creation.
     parent.followup(createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }))
     await parent.whenIdle()
-    const seeded = await provider.prepareContinuable!({
-      cwd: process.cwd(),
-      sessionId: SessionId('continuable-seeded'),
-      parent,
-      signal,
-    })
-    expect(seeded.seed).toBeDefined()
-    const lastSeeded = seeded.seed!.at(-1)
-    // The seed ends at a completed turn, so it replays as a valid child log.
-    expect(lastSeeded?.type).toBe('turn/end')
-    expect(seeded.seed!.map(event => event.seq)).toEqual(seeded.seed!.map((_event, index) => index))
+    const lastTurnEnd = parent.session.snapshotEvents().findLast(event => event.type === 'turn/end')!
+    parent.session.append('permission/preset', { preset: 'auto' })
+    const seeded = await start(ctx, 'fork', { prompt: [{ type: 'text', text: 'child q' }], parent })
+    try {
+      await seeded.result
+      expect(seeded.localAgent.session.header.isSeeded).toBe(true)
+      expect(seeded.localAgent.session.inheritedEventCount).toBe(lastTurnEnd.seq + 1)
+    } finally {
+      await seeded.dispose()
+    }
   })
 
   it('has the namespace-plugin export shape (no stray default)', () => {

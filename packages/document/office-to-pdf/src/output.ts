@@ -37,3 +37,36 @@ export async function readPdf(path: string, limit: number, signal: AbortSignal):
     return pdf
   } finally { await file.close() }
 }
+
+/**
+ * Read the bounded, regular file the engine produced inside a private task directory.
+ * @param path - engine output path in the provider-owned scratch directory.
+ * @param limit - inclusive byte limit.
+ * @param signal - operation lifetime.
+ * @returns complete bytes independent of the scratch file.
+ * @throws {OfficeToPdfError} `invalid-output` when the output is not a regular file, and `output-too-large` when it
+ * exceeds the limit.
+ */
+export async function readOutput(path: string, limit: number, signal: AbortSignal): Promise<Uint8Array> {
+  signal.throwIfAborted()
+  const entry = await lstat(path)
+  if (!entry.isFile()) throw new OfficeToPdfError('invalid-output', 'The converter output is not a regular file.')
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW)
+  try {
+    const info = await file.stat()
+    if (!info.isFile()) throw new OfficeToPdfError('invalid-output', 'The converter output is not a regular file.')
+    if (info.size > limit) throw new OfficeToPdfError('output-too-large', 'The converted file exceeds maxOutputBytes.')
+    const bytes = Buffer.alloc(info.size)
+    let length = 0
+    while (length < bytes.length) {
+      signal.throwIfAborted()
+      const read = await file.read(bytes, length, bytes.length - length, null)
+      if (read.bytesRead === 0) break
+      length += read.bytesRead
+    }
+    signal.throwIfAborted()
+    if (length > limit) throw new OfficeToPdfError('output-too-large', 'The converted file exceeds maxOutputBytes.')
+    if (length !== info.size) throw new OfficeToPdfError('invalid-output', 'The converter output is incomplete.')
+    return bytes
+  } finally { await file.close() }
+}

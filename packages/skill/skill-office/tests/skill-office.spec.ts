@@ -14,10 +14,12 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('node:sea', () => ({ isSea: vi.fn(() => false) }))
 
 const assets = fileURLToPath(new URL('../assets/', import.meta.url))
-const names = ['office', 'office-docx', 'office-export-pdf', 'office-pptx', 'office-recalculate', 'office-render', 'office-xlsx']
+const names = ['office']
+/** Format guidance the model reads on demand; each stays within its former per-skill budget. */
+const FORMAT_FILES = [['docx.md', 1097], ['pptx.md', 1221], ['xlsx.md', 1514]] as const
 
-describe('bundled Office skills', () => {
-  it('keeps routing and authoring within the progressive context budgets', async () => {
+describe('bundled Office skill', () => {
+  it('publishes one skill whose body stays inside the progressive context budget', async () => {
     const ctx = new Context()
     try {
       await ctx.plugin(SkillRegistry)
@@ -26,18 +28,30 @@ describe('bundled Office skills', () => {
       expect(catalog.map(skill => skill.name)).toEqual(names)
       const route = (await ctx.skills.get('office'))!
       expect(Math.ceil(route.description.length / 4)).toBeLessThanOrEqual(50)
-      expect(Math.ceil(route.content.length / 4)).toBeLessThanOrEqual(200)
-      for (const [name, previousTokens] of [['office-docx', 1688], ['office-pptx', 1879], ['office-xlsx', 2330]] as const) {
-        const skill = (await ctx.skills.get(name))!
-        expect(Math.ceil(skill.content.length / 4)).toBeLessThanOrEqual(Math.floor(previousTokens * 0.65))
-        expect(skill.content).not.toMatch(/read_image|transparent|DPI/)
-        expect(skill.content).not.toContain('dsoffice')
-        expect(skill.content).toContain('office-render')
-      }
+      expect(Math.ceil(route.content.length / 4)).toBeLessThanOrEqual(1400)
     } finally { await ctx.fiber.dispose() }
   })
 
-  it('loads each packaged body and removes all candidates on disposal', async () => {
+  it('keeps the format guidance in on-demand resources of the skill directory', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(SkillOffice)
+      const loaded = (await ctx.skills.get('office'))!
+      expect(loaded.resourceBase).toEqual({ kind: 'directory', path: join(assets, 'office').split(sep).join('/') })
+      for (const [file, budget] of FORMAT_FILES) {
+        const guidance = await readFile(join(assets, 'office', file), 'utf8')
+        expect(Math.ceil(guidance.length / 4)).toBeLessThanOrEqual(budget)
+        expect(guidance).not.toMatch(/office-(?:docx|pptx|xlsx|render|recalculate|export-pdf)/u)
+        expect(loaded.content).toContain(file)
+      }
+      expect(loaded.content).toContain('document_render')
+      expect(loaded.content).toContain('document_convert')
+      expect(loaded.content).toContain('document_recalculate')
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('loads the packaged body and removes all candidates on disposal', async () => {
     const ctx = new Context()
     try {
       await ctx.plugin(SkillRegistry)
@@ -52,7 +66,6 @@ describe('bundled Office skills', () => {
         const raw = await readFile(join(assets, skill.name, 'SKILL.md'), 'utf8')
         const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim()
         expect(loaded?.content.startsWith(body)).toBe(true)
-        if (!['office-render', 'office-recalculate', 'office-export-pdf'].includes(skill.name)) expect(loaded?.content).toBe(body)
       }
       await fiber.dispose()
       expect(await ctx.skills.list()).toEqual([])
@@ -97,11 +110,11 @@ describe('bundled Office skills', () => {
       await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })
       await ctx.loader.await()
       expect((await ctx.skills.list()).map(skill => skill.name)).toEqual(names)
-      const loaded = await ctx.skills.get('office-xlsx')
-      expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: join(external, 'office-xlsx').split(sep).join('/') })
-      const raw = await readFile(join(external, 'office-xlsx', 'SKILL.md'), 'utf8')
+      const loaded = await ctx.skills.get('office')
+      expect(loaded?.resourceBase).toEqual({ kind: 'directory', path: join(external, 'office').split(sep).join('/') })
+      const raw = await readFile(join(external, 'office', 'SKILL.md'), 'utf8')
       const body = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '').trim()
-      expect(loaded?.content).toBe(body)
+      expect(loaded?.content.startsWith(body)).toBe(true)
     } finally {
       await ctx.fiber.dispose()
       await rm(root, { recursive: true, force: true })
@@ -117,12 +130,12 @@ describe('bundled Office skills', () => {
     try {
       await cp(assets, root, { recursive: true })
       const body = '# Office instructions\n\ndescription: instruction text'
-      await writeFile(join(root, 'office-docx', 'SKILL.md'), `---\n${header}\n---\n\n${body}\n`.replaceAll('\n', newline))
+      await writeFile(join(root, 'office', 'SKILL.md'), `---\n${header}\n---\n\n${body}\n`.replaceAll('\n', newline))
       await ctx.plugin(SkillRegistry)
       await ctx.plugin(SkillOffice, { assetRoot: root })
-      const skill = await ctx.skills.get('office-docx')
+      const skill = await ctx.skills.get('office')
       expect(skill?.description).toBe(description)
-      expect(skill?.content).toBe(body.replaceAll('\n', newline))
+      expect(skill?.content.startsWith(body.replaceAll('\n', newline))).toBe(true)
     } finally {
       await ctx.fiber.dispose()
       await rm(root, { recursive: true, force: true })
@@ -142,12 +155,12 @@ describe('bundled Office skills', () => {
       expect(() => { SkillOffice.apply(ctx, { assetRoot: root }) }).toThrow('must contain scripts/check_office.py')
       await rm(join(root, 'scripts', 'check_office.py'), { recursive: true })
       await writeFile(join(root, 'scripts', 'check_office.py'), '')
-      await rm(join(root, 'office-docx', 'SKILL.md'))
+      await rm(join(root, 'office', 'SKILL.md'))
       expect(() => { SkillOffice.apply(ctx, { assetRoot: root }) }).toThrow('SKILL.md')
-      await writeFile(join(root, 'office-docx', 'SKILL.md'), '# Missing frontmatter\ndescription: body text\n')
+      await writeFile(join(root, 'office', 'SKILL.md'), '# Missing frontmatter\ndescription: body text\n')
       expect(() => { SkillOffice.apply(ctx, { assetRoot: root }) }).toThrow('has no YAML frontmatter')
-      for (const header of ['', 'null', 'scalar', 'name: office-docx', 'description: 3', 'description: ""']) {
-        await writeFile(join(root, 'office-docx', 'SKILL.md'), `---\n${header}\n---\n# Instructions\n`)
+      for (const header of ['', 'null', 'scalar', 'name: office', 'description: 3', 'description: ""']) {
+        await writeFile(join(root, 'office', 'SKILL.md'), `---\n${header}\n---\n# Instructions\n`)
         expect(() => { SkillOffice.apply(ctx, { assetRoot: root }) }).toThrow('has no description')
       }
       expect(await ctx.skills.list()).toEqual([])
@@ -164,7 +177,7 @@ it('executes capabilities using only paths returned by the loaded skill from a s
   try {
     await ctx.plugin(SkillRegistry)
     await ctx.plugin(SkillOffice)
-    const skill = await ctx.skills.get('office-render')
+    const skill = await ctx.skills.get('office')
     const json = skill?.content.match(/\n(\{\n[\s\S]+)$/u)?.[1]
     expect(json).toBeDefined()
     const { libreofficeKit } = JSON.parse(json!) as { libreofficeKit: { node: string; cli: string } }
@@ -181,7 +194,6 @@ it('executes capabilities using only paths returned by the loaded skill from a s
   }
 })
 
-
 it('validates operation paths on loading while authoring remains available', async () => {
   const ctx = new Context()
   const original = Object.getOwnPropertyDescriptor(process.versions, 'electron')
@@ -189,22 +201,21 @@ it('validates operation paths on loading while authoring remains available', asy
     await ctx.plugin(SkillRegistry)
     for (const config of [{ node: 'node' }, { cli: 'cli.js' }, { node: assets }, { cli: assets }, { cli: join(assets, 'missing.js') }]) {
       const fiber = await ctx.plugin(SkillOffice, config)
-      expect((await ctx.skills.get('office-docx'))?.content).toContain('python-docx')
-      await expect(ctx.skills.get('office-render')).rejects.toThrow()
+      await expect(ctx.skills.get('office')).rejects.toThrow()
       await fiber.dispose()
     }
     const carrier = await ctx.plugin(SkillOffice)
     vi.mocked(isSea).mockReturnValue(true)
-    await expect(ctx.skills.get('office-render')).rejects.toThrow('standalone Node')
+    await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     vi.mocked(isSea).mockReturnValue(false)
     Object.defineProperty(process.versions, 'electron', { value: '44.0.0', configurable: true })
-    await expect(ctx.skills.get('office-render')).rejects.toThrow('standalone Node')
+    await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     await carrier.dispose()
     const disabled = await ctx.plugin(SkillOffice, { cli: false })
-    expect((await ctx.skills.get('office-render'))?.content).toContain('disabled in this deployment')
+    expect((await ctx.skills.get('office'))?.content).toContain('disabled in this deployment')
     await disabled.dispose()
     await ctx.plugin(SkillOffice, { node: process.execPath })
-    expect((await ctx.skills.get('office-render'))?.content).toContain(JSON.stringify(process.execPath))
+    expect((await ctx.skills.get('office'))?.content).toContain(JSON.stringify(process.execPath))
   } finally {
     vi.mocked(isSea).mockReturnValue(false)
     if (original === undefined) Reflect.deleteProperty(process.versions, 'electron')

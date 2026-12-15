@@ -68,6 +68,7 @@ import type TeamService from '@qilin-agent/agent-team'
 import * as ToolTeam from '@qilin-agent/tool-agent-team'
 import * as ToolTodo from '@qilin-agent/tool-todo'
 import * as ToolOfficeRead from '@qilin-agent/tool-office-read'
+import * as ToolDocument from '@qilin-agent/tool-document'
 import * as ToolWorkingDirectory from '@qilin-agent/tool-working-directory'
 import * as ToolWorktree from '@qilin-agent/experimental-tool-worktree'
 import type PluginManager from '@qilin-agent/plugin-manager'
@@ -133,7 +134,7 @@ function registerCatalogSubagentProvider(ctx: Context, name: string): void {
     inheritsParentContext: false,
     start: () => Promise.reject(new Error('tool-catalog provider cannot start a child')),
     // Declared so consumers configured for continuable background mode mount.
-    prepareContinuable: () => Promise.reject(new Error('tool-catalog provider cannot prepare a child')),
+    continuable: true,
   }
   ctx.subagents.registerProvider(provider)
 }
@@ -558,10 +559,10 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(LlmRuntime)
       registerCatalogSubagentProvider(ctx, 'mock')
       await ctx.plugin(ToolSubagent, { provider: 'mock' })
-      registerListSubagentModels(ctx, { routes: [{ provider: 'mock', model: 'mock' }] })
+      registerListSubagentModels(ctx)
     },
     note:
-      'The registered delegation name is the load-time `toolName` config (default `subagent`); the default schema above has model selection off, while the discovery schema is shown as the fixed companion available in an enabled Session. Web presets sample the Plugins preference for each new top-level Session and preserve that decision for its child Sessions; `subagent_fork` remains fixed-route. Each instance independently controls whether it reads model-selection settings and its background behavior through `modelSelectionSettings`, `backgroundMode`, and `enableRunInBackground`.',
+      'The registered delegation name is the load-time `toolName` config (default `subagent`); the default schema above has model selection off, while the discovery schema is shown as its companion when model selection is enabled. Each delegation and discovery call reads the live Plugins model-selection preference, so edits apply to running, restored, and child Sessions; `subagent_fork` remains fixed-route. Each instance independently controls whether it exposes model selection and its background behavior through `modelSelectionSettings`, `backgroundMode`, and `enableRunInBackground`.',
   },
   {
     pkg: '@qilin-agent/tool-subagent-control',
@@ -705,6 +706,16 @@ const TOOL_PACKAGES: ToolPackage[] = [
     writes: ['tool/call', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(ToolOfficeRead)
+    },
+  },
+  {
+    pkg: '@qilin-agent/tool-document',
+    dir: 'tool-document',
+    source: 'packages/document/tool-document/src/index.ts',
+    requires: ['ctx.tools', 'ctx.fs', 'ctx.officeToPdf (execution)', 'ctx.attachments (image execution)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolDocument)
     },
   },
   {

@@ -90,7 +90,8 @@ export function apply(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'list_agents',
     description:
-      'List subagents you started, with their ids, names, labels, and status. '
+      'List subagents you started, with their ids, names, labels, and status, plus shared capacity running/limit. '
+      + 'Do not spawn more agents when capacity is limited. '
       + 'running means it is working; inactive means it is not currently working. '
       + 'You will be notified when a subagent finishes; there is no need to keep checking its status. '
       + 'Use send_message to continue the conversation.',
@@ -104,44 +105,54 @@ export function apply(ctx: Context): void {
     },
     output: {
       schema: {
-        type: 'array',
-        items: {
-          oneOf: [
-            {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                kind: { type: 'string', required: true, enum: ['child'] },
-                id: { type: 'string', required: true },
-                label: { type: 'string', required: true },
-                name: { type: 'string' },
-                path: { type: 'string' },
-                status: { type: 'string', required: true, enum: ['running', 'inactive'] },
-                parent: { type: 'string' },
-                depth: { type: 'number' },
-              },
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          running: { type: 'integer', required: true },
+          limit: { type: 'integer', required: true },
+          agents: {
+            type: 'array',
+            required: true,
+            items: {
+              oneOf: [
+                {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    kind: { type: 'string', required: true, enum: ['child'] },
+                    id: { type: 'string', required: true },
+                    label: { type: 'string', required: true },
+                    name: { type: 'string' },
+                    path: { type: 'string' },
+                    status: { type: 'string', required: true, enum: ['running', 'inactive'] },
+                    parent: { type: 'string' },
+                    depth: { type: 'number' },
+                  },
+                },
+                {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    kind: { type: 'string', required: true, enum: ['diagnostic'] },
+                    id: { type: 'string', required: true },
+                    reason: { type: 'string', required: true, enum: ['corrupt', 'unsupported', 'unavailable'] },
+                    parent: { type: 'string' },
+                    depth: { type: 'number' },
+                  },
+                },
+              ],
             },
-            {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                kind: { type: 'string', required: true, enum: ['diagnostic'] },
-                id: { type: 'string', required: true },
-                reason: { type: 'string', required: true, enum: ['corrupt', 'unsupported', 'unavailable'] },
-                parent: { type: 'string' },
-                depth: { type: 'number' },
-              },
-            },
-          ],
+          },
         },
       },
-      render: (args, entries) => {
+      render: (args, value) => {
         const request = resolveListAgentsRequest(args)
+        const entries = value.agents
         return [{
           type: 'text',
-          text: entries.length === 0
-            ? '(no subagents)'
-            : entries.map((entry) => {
+          text: [
+            `Subagent capacity: running=${value.running}, limit=${value.limit}`,
+            ...(entries.length === 0 ? ['(no subagents)'] : entries.map((entry) => {
               // A descendants row always carries its position; children rows
               // never render it. String() spans the schema-optional shape
               // without a dead fallback branch.
@@ -154,7 +165,8 @@ export function apply(ctx: Context): void {
               return entry.kind === 'child'
                 ? `${entry.id} [${entry.status}]${at}${named} — ${entry.label}`
                 : `${entry.id} [diagnostic: ${entry.reason}]${at}`
-            }).join('\n'),
+            })),
+          ].join('\n'),
         }]
       },
     },
@@ -165,18 +177,21 @@ export function apply(ctx: Context): void {
         throw new Error('list_agents requires a calling agent (exec.agent was undefined)')
       }
       const request = resolveListAgentsRequest(args)
+      const capacity = ctx.subagents.capacityOf(parent)
       switch (request.scope) {
         case 'children': {
           const entries = await ctx.subagents.listChildren(parent.id, exec.signal)
-          return entries
-            .map(entry => project(ctx.agents, entry))
-            .filter(entry => entry !== undefined)
+          return {
+            ...capacity,
+            agents: entries.map(entry => project(ctx.agents, entry)).filter(entry => entry !== undefined),
+          }
         }
         case 'descendants': {
           const entries = await ctx.subagents.listDescendants(parent.id, exec.signal)
-          return entries
-            .map(entry => project(ctx.agents, entry, entry))
-            .filter(entry => entry !== undefined)
+          return {
+            ...capacity,
+            agents: entries.map(entry => project(ctx.agents, entry, entry)).filter(entry => entry !== undefined),
+          }
         }
         /* v8 ignore next 2 -- the resolver normalizes the schema-validated closed scope before dispatch. */
         default:

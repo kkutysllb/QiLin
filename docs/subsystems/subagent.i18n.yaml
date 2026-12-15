@@ -6,14 +6,14 @@
   en: e5dc4410f871e6b8
   zh: 4bbcdafe16dfe200
 /subagent/two-kinds-of-capability-discovered-two-ways:
-  en: 7be7cbc224948ed1
-  zh: 6da4f61394ed900e
+  en: fe31ddd4c5841311
+  zh: b400ca9c93afabb5
 /subagent/the-one-shot-start-request:
   en: 019e920c65c908ae
   zh: 60afde8a700d5e94
 /subagent/continuable-children-and-activations:
-  en: fa8c5218624d17ea
-  zh: c4714ac55cfe062e
+  en: a4496ef5f9930585
+  zh: 4301d6c5401cbb71
 /subagent/durable-enumeration-listchildren-listdescendants-and-their-entries:
   en: 3eefa716c918d818
   zh: e2f89fe623557c64
@@ -24,8 +24,8 @@
   en: 39df94dd1343ffde
   zh: 047605d7f5ba91ae
 /subagent/the-provider-contract-subagentprovider:
-  en: cb05cffdb837b7bc
-  zh: a53133845d673f0a
+  en: 8135327f6bc1fb44
+  zh: f9a09000791bb0b5
 /subagent/in-process-backends-permission-depth-and-seed:
-  en: b454bc04923aef95
-  zh: 3d444bc31c9adf99
+  en: 19f0bd3e863f7507
+  zh: cb4e47c82e259045

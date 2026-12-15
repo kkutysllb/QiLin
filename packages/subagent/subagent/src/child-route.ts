@@ -3,25 +3,23 @@
  *
  * A start may name a provider/model explicitly, a provider may advertise its
  * own default route, and the deployment may set one for every delegation. This
- * module owns the precedence between them and the Session-owned allowlist that
- * bounds what a start may select, so every backend enforces one rule instead of
- * each delegation tool keeping its own copy.
+ * module owns the precedence between them and enforces the live Host
+ * model-selection setting at the seam, so every backend shares one rule.
  *
  * @module @qilin-agent/subagent/child-route
  */
 
 import type { Agent, AgentOptions } from '@qilin-agent/agent'
 import { ReasoningEffortId } from '@qilin-agent/llm'
-import { SessionSeq } from '@qilin-agent/session'
-import type { Session, SessionId } from '@qilin-agent/session'
+import { parentAgentOptionsForDelegation } from './child-agent.ts'
 import { SubagentError } from './error.ts'
 import type { AllowedModelRoute, ChildRouteDefaults, SubagentProvider } from './types.ts'
 
 /** Supplies the user-selected default child route to the seam, or undefined when unset. */
 export type ChildRoutePreference = () => AllowedModelRoute | undefined
 
-/** Deepest ancestor chain walked when a Session has recorded no policy of its own. */
-const POLICY_INHERITANCE_DEPTH = 8
+/** Supplies the current live allowlist to the seam, or undefined when selection is disabled. */
+export type ChildRoutePolicyProvider = () => readonly AllowedModelRoute[] | undefined
 
 /**
  * Exact route identity used for equality checks.
@@ -36,10 +34,11 @@ export function modelRouteKey(route: AllowedModelRoute): string {
  * Reject malformed or duplicate routes at a durable or configuration boundary.
  * @param routes - candidate exact routes.
  * @returns nothing; the assertion narrows `routes` or throws.
+ * @throws {SubagentError} `INVALID_MODEL_SELECTION_SETTINGS` for malformed or repeated routes.
  */
 export function assertAllowedModelRoutes(routes: unknown): asserts routes is readonly AllowedModelRoute[] {
   if (!Array.isArray(routes)) {
-    throw new Error('subagent model selection requires an array of routes')
+    throw new SubagentError('subagent model selection requires an array of routes', 'INVALID_MODEL_SELECTION_SETTINGS')
   }
   const seen = new Set<string>()
   for (const candidate of routes as readonly unknown[]) {
@@ -47,11 +46,17 @@ export function assertAllowedModelRoutes(routes: unknown): asserts routes is rea
       || !('provider' in candidate) || typeof candidate.provider !== 'string'
       || !('model' in candidate) || typeof candidate.model !== 'string'
       || candidate.provider.length === 0 || candidate.model.length === 0) {
-      throw new Error('subagent model selection requires non-empty provider and model ids')
+      throw new SubagentError(
+        'subagent model selection requires non-empty provider and model ids',
+        'INVALID_MODEL_SELECTION_SETTINGS',
+      )
     }
     const key = modelRouteKey({ provider: candidate.provider, model: candidate.model })
     if (seen.has(key)) {
-      throw new Error(`subagent model selection repeats route "${candidate.provider}/${candidate.model}"`)
+      throw new SubagentError(
+        `subagent model selection repeats route "${candidate.provider}/${candidate.model}"`,
+        'INVALID_MODEL_SELECTION_SETTINGS',
+      )
     }
     seen.add(key)
   }
@@ -97,55 +102,9 @@ export function resolveChildRoute<R extends { readonly agentOptions?: AgentOptio
   return { ...request, agentOptions: merged }
 }
 
-/** Policy cache: a Session's allowlist is append-once, so one read per Session is final. */
-const policies = new WeakMap<Session, readonly AllowedModelRoute[] | undefined>()
-
-/** Read the first policy event a Session recorded, if any. */
-function ownPolicy(session: Session): readonly AllowedModelRoute[] | undefined {
-  for (let index = 0; index <= Number(session.seq); index += 1) {
-    // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
-    const event = session.eventAt(SessionSeq(index))
-    if (event?.type !== 'subagent/model-selection-policy') continue
-    return event.data.allowedModels
-  }
-  return undefined
-}
-
-/**
- * Read the allowlist that bounds one parent's delegation routes.
- *
- * The composition records the policy on the Session that receives the
- * delegation tool. A child composed from its parent's preset inherits that
- * decision, so an unrecorded Session walks its ancestor chain before the
- * service treats selection as unbounded.
- * @param parent - the exact parent Agent starting the child.
- * @param registry - Session registry used to resolve ancestors, absent in tests that own no registry.
- * @returns the bound routes, or undefined when no Session in the chain recorded one.
- */
-export function childRoutePolicy(
-  parent: Agent,
-  registry: { get(id: SessionId): Session | undefined } | undefined,
-): readonly AllowedModelRoute[] | undefined {
-  let session: Session | undefined = parent.session
-  for (let depth = 0; session !== undefined && depth <= POLICY_INHERITANCE_DEPTH; depth += 1) {
-    const cached = policies.get(session)
-    if (cached !== undefined) return cached
-    const policy = ownPolicy(session)
-    if (policy !== undefined) {
-      policies.set(session, policy)
-      return policy
-    }
-    const parentId: SessionId | undefined = session.header.origin === 'subagent'
-      ? session.header.parentSession
-      : undefined
-    session = parentId === undefined || registry === undefined ? undefined : registry.get(parentId)
-  }
-  return undefined
-}
-
 /**
  * Whether one allowlist admits a route.
- * @param policy - routes the Session authorized; undefined means unbounded.
+ * @param policy - routes the current setting authorized; undefined permits any route.
  * @param route - the route a start selected.
  * @returns whether the start may proceed.
  */
@@ -158,21 +117,31 @@ export function routeAllowedByPolicy(
 }
 
 /**
- * Reject a selected route the parent Session never authorized.
- * @param parent - the exact parent Agent starting the child.
- * @param registry - Session registry used to resolve inherited policies.
+ * Enforce the current Host setting for an explicitly selected route.
+ * @param parent - exact parent Agent whose route bounds disabled selection.
  * @param options - effective child options after route resolution.
+ * @param policy - current live allowlist, or undefined when selection is disabled.
+ * @throws {SubagentError} `MODEL_ROUTE_NOT_ALLOWED` when the route is outside the live setting.
  */
 export function assertChildRouteAuthorized(
   parent: Agent,
-  registry: { get(id: SessionId): Session | undefined } | undefined,
   options: AgentOptions | undefined,
+  policy: readonly AllowedModelRoute[] | undefined,
 ): void {
   const route = namedRoute(options)
   if (route === undefined) return
-  if (routeAllowedByPolicy(childRoutePolicy(parent, registry), route)) return
+  if (policy === undefined) {
+    const parentRoute = namedRoute(parentAgentOptionsForDelegation(parent))
+    if (parentRoute !== undefined && modelRouteKey(parentRoute) === modelRouteKey(route)) return
+    throw new SubagentError(
+      `child LLM route "${route.provider}/${route.model}" is not allowed by the current subagent model selection setting`
+      + '; while subagent model selection is disabled, explicit selection is limited to the parent route',
+      'MODEL_ROUTE_NOT_ALLOWED',
+    )
+  }
+  if (policy.some(candidate => modelRouteKey(candidate) === modelRouteKey(route))) return
   throw new SubagentError(
-    `child LLM route "${route.provider}/${route.model}" is not allowed for this Session`,
-    'UNAUTHORIZED',
+    `child LLM route "${route.provider}/${route.model}" is not allowed by the current subagent model selection setting`,
+    'MODEL_ROUTE_NOT_ALLOWED',
   )
 }

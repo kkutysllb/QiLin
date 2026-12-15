@@ -1,7 +1,7 @@
 - tree "Subagent sessions":
-  - treeitem "Explain event sourcing in one event-sourcing researcher · continuable · completed 7.9K tok · {{duration}}" [expanded] [level=1]:
+  - treeitem "event-sourcing researcher continuable · completed 7.9K tok · {{duration}}" [expanded] [level=1]:
     - button "Collapse event-sourcing researcher descendants"
-    - text: Explain event sourcing in one event-sourcing researcher · continuable · completed 7.9K tok {{duration}}
+    - text: event-sourcing researcher continuable · completed 7.9K tok {{duration}}
     - button "Open event-sourcing researcher in sidebar"
   - group:
     - treeitem "example editor continuable · completed 0 tok · {{duration}}" [level=2]:

@@ -57,7 +57,7 @@
               <mi>
                 #text "φ"
             <annotation encoding="application/x-tex">
-              #text "\\theta\n\\varphi"
+              #text "\\theta\n\\varphi\n"
       <span aria-hidden="true" class="katex-html">
         <span class="base">
           <span class="strut" style="height: 0.8889em; vertical-align: -0.1944em;">
@@ -67,23 +67,22 @@
             #text "φ"
   <ul>
     <li>
-      #text "list item keeps column-zero display math outside the item"
-  <span class="katex-display">
-    <span class="katex">
-      <span class="katex-mathml">
-        <math display="block" xmlns="http://www.w3.org/1998/Math/MathML">
-          <semantics>
-            <mrow>
-              <mi>
-                #text "ψ"
-              <mi>
-                #text "ω"
-            <annotation encoding="application/x-tex">
-              #text "\\psi\n\\omega"
-      <span aria-hidden="true" class="katex-html">
-        <span class="base">
-          <span class="strut" style="height: 0.8889em; vertical-align: -0.1944em;">
-          <span class="mord mathnormal" style="margin-right: 0.0359em;">
-            #text "ψ"
-          <span class="mord mathnormal" style="margin-right: 0.0359em;">
-            #text "ω"
+      #text "list item keeps column-zero display math outside the item\n"
+      <span class="katex">
+        <span class="katex-mathml">
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <semantics>
+              <mrow>
+                <mi>
+                  #text "ψ"
+                <mi>
+                  #text "ω"
+              <annotation encoding="application/x-tex">
+                #text "\\psi\n\\omega"
+        <span aria-hidden="true" class="katex-html">
+          <span class="base">
+            <span class="strut" style="height: 0.8889em; vertical-align: -0.1944em;">
+            <span class="mord mathnormal" style="margin-right: 0.0359em;">
+              #text "ψ"
+            <span class="mord mathnormal" style="margin-right: 0.0359em;">
+              #text "ω"

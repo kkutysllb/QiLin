@@ -38,6 +38,11 @@
   overflow-anchor: none;
 }
 
+/* The transcript receives focus when the turn rail hides, but is not a control. */
+.scroll:focus {
+  outline: none;
+}
+
 :global([data-conversation-scroll]) .frame,
 :global([data-conversation-scroll]) .root {
   flex: 0 0 auto;
@@ -189,6 +194,10 @@
   color: var(--qilin-alias-label-running, var(--qilin-alias-label-tertiary));
   font-size: calc(var(--qilin-content-font-size, 14px) - 2px);
   line-height: calc(22px + var(--qilin-content-font-delta, 0px));
+  /* The status row is a live indicator, not text to copy: selecting it
+     interrupts the reading it reports. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* The last visible row before the status must contain output, not an input.

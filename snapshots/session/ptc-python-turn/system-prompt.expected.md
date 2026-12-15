@@ -15,6 +15,8 @@ Use the write tool to create files or completely replace file contents. Existing
 
 Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first unless you just created or edited it in this session.
 
+Prefer apply_patch over separate edit calls for changes across files or separated regions. Give every hunk enough surrounding context lines to match one place in the current file. The whole patch is checked first (syntax, hunk matching, missing files) and a rejected patch changes nothing; once applying starts, operations run in order, stop at the first failure, and are not rolled back, so re-read affected files before retrying when needed.
+
 Use the glob tool — not shell find — to discover files by path pattern. A pattern with no "/" matches basenames at any depth, so "*" matches every file in the tree rather than its top level. Results are files only, never directories, and include hidden and ignored files: a result that fits comes back in modification-time order, while a larger one keeps the modification-time-ordered head.
 
 Use the grep tool — not shell grep or rg — to search file contents. Use read on a matched file when you need surrounding context.
@@ -45,6 +47,38 @@ from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 class ToolCallError(Exception):
     toolName: str
+
+class ApplyPatchArgs(TypedDict):
+    # Codex patch text: start with *** Begin Patch and end with *** End Patch. Use *** Add File: path with + lines; *** Update File: path, optionally followed by *** Move to: path, with @@ or @@ context and space-prefixed context, + added, or - removed lines; *** End of File anchors the last hunk to the file end. Use *** Delete File: path to delete. Paths are relative to the Session working directory.
+    input: str
+    # The wider sandbox mode this file operation needs. Only valid as a one-shot retry of an operation the sandbox just denied; requires justification and user approval.
+    sandbox_permissions: NotRequired[Literal["workspace-write", "danger-full-access"]]
+    # Required with sandbox_permissions: one sentence for the user explaining why this exact file operation needs the wider access. Use the language of the user’s current request.
+    justification: NotRequired[str]
+    # Additional keys beyond those declared are allowed.
+
+class ApplyPatchOutputOperationsChanges(TypedDict):
+    path: str
+    before: str | None
+    after: str | None
+
+class ApplyPatchOutputOperations(TypedDict):
+    index: int
+    kind: Literal["add", "update", "delete", "move"]
+    path: str
+    destination: NotRequired[str]
+    patchLine: int
+    status: Literal["completed", "failed", "unknown", "skipped"]
+    code: NotRequired[str]
+    message: NotRequired[str]
+    hunkLine: NotRequired[int]
+    changes: NotRequired[list[ApplyPatchOutputOperationsChanges]]
+
+class ApplyPatchOutput(TypedDict):
+    phase: Literal["commit"]
+    cancelled: bool
+    operations: list[ApplyPatchOutputOperations]
+    affectedPaths: list[str]
 
 class BashArgs(TypedDict):
     # The bash command to execute.
@@ -254,7 +288,7 @@ class ListAgentsArgs(TypedDict):
     scope: NotRequired[Literal["children", "descendants"]]
     # Additional keys beyond those declared are allowed.
 
-class ListAgentsOutput1(TypedDict):
+class ListAgentsOutputAgents1(TypedDict):
     kind: Literal["child"]
     id: str
     label: str
@@ -264,12 +298,17 @@ class ListAgentsOutput1(TypedDict):
     parent: NotRequired[str]
     depth: NotRequired[float]
 
-class ListAgentsOutput2(TypedDict):
+class ListAgentsOutputAgents2(TypedDict):
     kind: Literal["diagnostic"]
     id: str
     reason: Literal["corrupt", "unsupported", "unavailable"]
     parent: NotRequired[str]
     depth: NotRequired[float]
+
+class ListAgentsOutput(TypedDict):
+    running: int
+    limit: int
+    agents: list[ListAgentsOutputAgents1 | ListAgentsOutputAgents2]
 
 class ReadArgs(TypedDict):
     # Path to read, resolved by the filesystem backend.
@@ -510,6 +549,8 @@ class WriteOutput(TypedDict):
     after: str
 
 class Tools(Protocol):
+    async def apply_patch(self, args: ApplyPatchArgs) -> ApplyPatchOutput:
+        """Create, update, delete, or move UTF-8 text files with one Codex-style patch; prefer it over multiple edit calls when a change spans several files or separated regions."""
     async def bash(self, args: BashArgs) -> BashOutput1 | BashOutput2:
         """Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs in a fresh shell: no state (cwd, variables, functions) persists between calls — pass `workdir` instead of using `cd`. Non-zero exits are reported as `[exit code: N]`. Current harness environment facts are exposed through managed `$QILIN_*` variables; inspect them when needed. Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]` — a policy denial, not a bug in the command; do not retry another way. Long output is truncated to its tail; the full output is saved to a file whose path is reported when available. Before any delete or move, verify that the resolved absolute target path is the intended one; never run it against a computed path you have not checked. An unset variable expands to an empty string, so guard variables in such paths with `${VAR:?}`. Set `run_in_background: true` for long-running commands: the call returns a job id immediately; read its output with `job_output` and stop it with `job_kill`. Attempting a command the sandbox may deny is safe and expected: run it and read the marker rather than assuming the denial. When a command is denied and a wider mode would let it succeed, escalate immediately in the same turn — the one sanctioned exception to a denial: retry the exact same command once with `sandbox_permissions` (the narrowest wider mode that suffices) plus a one-sentence `justification`. Do not detour through chat to ask permission first — the approval prompt raised by that retry is how the user consents. If the session states approval prompts are disabled, there is no exception: a denial is final — do not set `sandbox_permissions`. Never escalate speculatively: ground the request in a real denial — normally the one this command just hit; escalating up front is fine only when this session already denied the same access. A rejected escalation is final for that command — stop and explain, never work around it — but it does not forbid attempting or escalating other commands later."""
     async def create_goal(self, args: CreateGoalArgs) -> CreateGoalOutput1 | CreateGoalOutput2:
@@ -530,8 +571,8 @@ class Tools(Protocol):
         """List your background jobs (running and finished) with their ids, kinds, and statuses."""
     async def job_output(self, args: JobOutputArgs) -> JobOutputOutput:
         """Read a background job: output since the previous read for stream jobs, or the result of a finished final-output job."""
-    async def list_agents(self, args: ListAgentsArgs) -> list[ListAgentsOutput1 | ListAgentsOutput2]:
-        """List subagents you started, with their ids, names, labels, and status. running means it is working; inactive means it is not currently working. You will be notified when a subagent finishes; there is no need to keep checking its status. Use send_message to continue the conversation."""
+    async def list_agents(self, args: ListAgentsArgs) -> ListAgentsOutput:
+        """List subagents you started, with their ids, names, labels, and status, plus shared capacity running/limit. Do not spawn more agents when capacity is limited. running means it is working; inactive means it is not currently working. You will be notified when a subagent finishes; there is no need to keep checking its status. Use send_message to continue the conversation."""
     async def read(self, args: ReadArgs) -> ReadOutput:
         """Read a UTF-8 text file and return line-numbered content."""
     async def read_image(self, args: ReadImageArgs) -> ReadImageOutput:

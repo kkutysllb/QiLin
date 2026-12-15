@@ -76,6 +76,7 @@
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/schedule": "workspace:*",
+    "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/subagent": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",

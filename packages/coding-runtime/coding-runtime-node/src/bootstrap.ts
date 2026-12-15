@@ -3,14 +3,55 @@
  * @module @qilin-agent/coding-runtime-node/src/bootstrap
  */
 
-import { inspect } from 'node:util'
+import { inspect, types } from 'node:util'
 import type { DoneMessage, ReplyMessage, ProgramBootData, ProgramToHost } from './protocol.ts'
 import { jsonStringBytesUpTo, jsonValueBytesUpTo, truncateJsonStringBytes } from './output-json.ts'
 import { decodePtcJsonWire, encodePtcJsonWire, snapshotPtcJsonValue } from './json-wire.ts'
 
 const CapturedError = Error
+const { isProxy } = types
 const capturedObjectCreate = Object.create
 const capturedObjectDefineProperty = Object.defineProperty
+const capturedObjectGetOwnPropertyDescriptor = Object.getOwnPropertyDescriptor
+const capturedObjectGetPrototypeOf = Object.getPrototypeOf
+const capturedObjectIs = Object.is
+const capturedOwnKeys = Reflect.ownKeys
+
+/** Text and the original JSON data associated with one binding result. */
+export interface BindingInspection {
+  /** Detached data used to detect changes before selecting the text. */
+  snapshot: ReturnType<typeof snapshotPtcJsonValue> & object
+  /** Host-authored text for direct inspection of the unchanged value. */
+  text: string
+}
+
+/** Compare data properties without invoking accessors or traversing model-created proxies. */
+function matchesInspection(value: object, snapshot: object): boolean {
+  const pending: [unknown, unknown][] = [[value, snapshot]]
+  let size = 1
+  while (size > 0) {
+    const pair = pending[--size] as [unknown, unknown]
+    const current = pair[0]
+    const original = pair[1]
+    if (capturedObjectIs(current, original)) continue
+    if (current === null || typeof current !== 'object' || original === null || typeof original !== 'object'
+      || isProxy(current)
+      || capturedObjectGetPrototypeOf(current) !== capturedObjectGetPrototypeOf(original)) return false
+    const keys = capturedOwnKeys(current)
+    if (keys.length !== capturedOwnKeys(original).length) return false
+    for (let index = 0; index < keys.length; index++) {
+      const key = keys[index] as string | symbol
+      const actual = capturedObjectGetOwnPropertyDescriptor(current, key) as PropertyDescriptor
+      const expected = capturedObjectGetOwnPropertyDescriptor(original, key)
+      if (!expected || !('value' in actual) || actual.enumerable !== expected.enumerable) return false
+      const slot = capturedObjectCreate(null) as PropertyDescriptor
+      slot.value = [actual.value, expected.value]
+      slot.configurable = true
+      capturedObjectDefineProperty(pending, size++, slot)
+    }
+  }
+  return true
+}
 
 /** Define one public binding-error field without consulting mutable globals or descriptor prototypes. */
 function defineBindingErrorField(error: Error, key: string, value: string): void {
@@ -92,6 +133,50 @@ export class LogBuffer {
   /** Remaining exact JSON-byte budget for the completion value or failure message. */
   remainingOutputBytes(): number {
     return this.maxBytes - this.bytes
+  }
+
+  /** Discard further output after the host exhausts the combined result budget. */
+  discard(): void { this.truncated = true }
+
+  /** Whether captured text has exceeded the shared output budget. */
+  get overflowed(): boolean { return this.truncated }
+}
+
+/**
+ * Render values for the program's explicit `inspect(...values)` global without
+ * depth, array-length or string-length preview limits.
+ * @param logs - buffer every rendered text entry is pushed into.
+ * @param inspections - process-owned host text associated with original binding results.
+ * @returns the program-visible inspect function.
+ */
+export function makeInspect(
+  logs: Pick<LogBuffer, 'push' | 'overflowed'>,
+  inspections?: Pick<WeakMap<object, BindingInspection>, 'get'>,
+): (...args: unknown[]) => void {
+  return (...args: unknown[]): void => {
+    const pending: string[] = []
+    const flush = (): void => {
+      if (pending.length === 0) return
+      logs.push(pending.join(' ') + '\n')
+      pending.length = 0
+    }
+    for (const arg of args) {
+      if (logs.overflowed) break
+      const inspection = arg !== null && typeof arg === 'object' ? inspections?.get(arg) : undefined
+      if (inspection !== undefined && matchesInspection(arg as object, inspection.snapshot)) {
+        flush()
+        if (inspection.text.length > 0) logs.push(inspection.text.endsWith('\n') ? inspection.text : inspection.text + '\n')
+        continue
+      }
+      try {
+        pending.push(typeof arg === 'string' ? arg : inspect(arg, { depth: null, maxArrayLength: null, maxStringLength: null }))
+      } catch (error: unknown) {
+        flush()
+        throw error
+      }
+    }
+    flush()
+    if (args.length === 0) logs.push('\n')
   }
 }
 
@@ -281,15 +366,29 @@ export function makeBindingErrorClasses(
  * @param port - the port whose `message` events carry the replies.
  * @param pending - the id-keyed map of unsettled binding calls.
  */
-export function wireReplies(port: BootstrapPort, pending: Map<number, PendingCall>): void {
+export function wireReplies(
+  port: BootstrapPort,
+  pending: Map<number, PendingCall>,
+  inspections?: WeakMap<object, BindingInspection>,
+): void {
   port.on('message', (message: ReplyMessage) => {
     const entry = pending.get(message.id)
     if (!entry) return
     pending.delete(message.id)
     if (message.ok) {
       const value = decodePtcJsonWire(message.value)
-      if (value === undefined) entry.reject(new CapturedError('binding resolution must be lossless JSON'))
-      else entry.resolve(value)
+      if (value === undefined) {
+        entry.reject(new CapturedError('binding resolution must be lossless JSON'))
+        return
+      }
+      if (message.inspection !== undefined && inspections !== undefined && value !== null && typeof value === 'object') {
+        const snapshot = snapshotPtcJsonValue(value)
+        /* v8 ignore next -- decoded wire values are valid JSON objects, so snapshotting yields an object. */
+        if (snapshot !== undefined && snapshot !== null && typeof snapshot === 'object') {
+          inspections.set(value, { snapshot, text: message.inspection })
+        }
+      }
+      entry.resolve(value)
     } else {
       entry.reject(new CapturedError(message.message))
     }
@@ -379,7 +478,8 @@ export async function runProgram(
   captureStreamWrites(logs, streams.stderr)
 
   const pending = new Map<number, PendingCall>()
-  wireReplies(port, pending)
+  const inspections = new WeakMap<object, BindingInspection>()
+  wireReplies(port, pending, inspections)
 
   const nextId = { value: 1 }
   const errorClasses = makeBindingErrorClasses(data)
@@ -395,6 +495,7 @@ export async function runProgram(
     errorClassValues.push(errorClass)
   }
   const consoleShim = makeConsoleShim(logs)
+  const inspectShim = makeInspect(logs, inspections)
 
   let done: DoneMessage
   try {
@@ -406,9 +507,10 @@ export async function runProgram(
       ...data.namespaces.map(namespace => namespace.global),
       ...errorClassParameters,
       'console',
+      'inspect',
       `'use strict';\n${data.code}`,
     )
-    const value = await fn(...namespaces, ...errorClassValues, consoleShim)
+    const value = await fn(...namespaces, ...errorClassValues, consoleShim, inspectShim)
     done = {
       type: 'done',
       ...prepareCompletion(value, logs.remainingOutputBytes(), data.maxOutputBytes),

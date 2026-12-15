@@ -6,6 +6,7 @@
  */
 
 import { AttachmentError } from '@qilin-agent/attachment'
+import { LlmError } from '@qilin-agent/llm'
 import type { SessionId } from '@qilin-agent/session'
 import { RemoteError } from '@qilin-agent/typert-protocol'
 import { z } from 'zod'
@@ -23,6 +24,16 @@ const CONTROL_ID_SCHEMAS = {
     parentSessionId: SESSION_ID_SCHEMA,
     childSessionId: SESSION_ID_SCHEMA,
     mode: z.literal('continuable'),
+  }),
+  'subagent.selectModel': z.object({
+    childSessionId: SESSION_ID_SCHEMA,
+    provider: z.string().min(1),
+    model: z.string().min(1),
+    reasoningEffort: z.string().min(1).optional(),
+  }),
+  'subagent.permission': z.object({
+    childSessionId: SESSION_ID_SCHEMA,
+    preset: z.string().min(1),
   }),
 } as const
 
@@ -104,4 +115,113 @@ export function rejectPrompt(error: unknown, childSessionId: SessionId, signal: 
 
 function isCancellation(error: unknown, signal: AbortSignal): boolean {
   return signal.aborted || (error instanceof SubagentError && error.code === 'CANCELLED')
+}
+
+/**
+ * Report selection failures while preserving an uncertain persistence outcome.
+ * @param error - failure from model selection or its durability barrier.
+ * @param childSessionId - addressed child.
+ * @param signal - caller cancellation before recording.
+ * @returns Never — the refusal is thrown.
+ * @throws {RemoteError} always; persistence uncertainty takes precedence over cancellation.
+ */
+export function rejectModelSelection(error: unknown, childSessionId: SessionId, signal: AbortSignal): never {
+  if (error instanceof SubagentError && error.code === 'PERSISTENCE_UNCONFIRMED') {
+    throw new RemoteError(
+      'subagent/model-selection-unconfirmed',
+      'the child model choice may have changed, but persistence is unconfirmed; reload its state before retrying',
+      { childSessionId },
+      { cause: error },
+    )
+  }
+  if (isCancellation(error, signal)) {
+    throw new RemoteError('gateway/cancelled', 'subagent model selection was cancelled', {}, { cause: error })
+  }
+  // LLM validation names the rejected provider, model, or effort.
+  if (error instanceof LlmError) {
+    throw new RemoteError('subagent/model-unavailable', error.message, { childSessionId }, { cause: error })
+  }
+  if (error instanceof SubagentError) {
+    switch (error.code) {
+      case 'MODEL_UNAVAILABLE':
+        throw new RemoteError(
+          'subagent/model-unavailable', 'the selected subagent model is unavailable; choose another model or retry',
+          { childSessionId }, { cause: error },
+        )
+      case 'UNAUTHORIZED':
+        throw new RemoteError(
+          'subagent/unauthorized', 'subagent model selection is not authorized',
+          { childSessionId }, { cause: error },
+        )
+      case 'NOT_RESUMABLE':
+      case 'UNSUPPORTED_CAPABILITY':
+      case 'NOT_CONTINUABLE':
+        throw new RemoteError(
+          'subagent/not-resumable', 'subagent does not support model selection',
+          { childSessionId }, { cause: error },
+        )
+      case 'DRAINING':
+      case 'ACTIVATION_CLOSING':
+      case 'ACTIVATION_LIMIT_REACHED':
+      case 'CONTINUATION_UNAVAILABLE':
+      case 'PERSISTENCE_UNAVAILABLE':
+        throw new RemoteError(
+          'subagent/model-selection-unavailable', 'subagent model selection is temporarily unavailable',
+          { childSessionId }, { cause: error },
+        )
+      // Other backend failures do not expose provider details through Remote.
+      default:
+        break
+    }
+  }
+  throw new RemoteError('gateway/internal', 'subagent model selection failed', {}, { cause: error })
+}
+
+/**
+ * Map one child permission refusal without exposing internal services.
+ * @param error - failure from preset validation or child persistence.
+ * @param childSessionId - addressed child.
+ * @param signal - caller cancellation.
+ * @returns Never — the refusal is thrown.
+ * @throws {RemoteError} always.
+ */
+export function rejectPermissionSwitch(error: unknown, childSessionId: SessionId, signal: AbortSignal): never {
+  if (isCancellation(error, signal)) {
+    throw new RemoteError('gateway/cancelled', 'subagent permission switch was cancelled', {}, { cause: error })
+  }
+  if (error instanceof SubagentError) {
+    switch (error.code) {
+      case 'UNAUTHORIZED':
+        throw new RemoteError(
+          'subagent/unauthorized', 'subagent permission switch is not authorized',
+          { childSessionId }, { cause: error },
+        )
+      case 'NOT_RESUMABLE':
+      case 'UNSUPPORTED_CAPABILITY':
+        throw new RemoteError(
+          'subagent/not-resumable', 'subagent does not support permission selection',
+          { childSessionId }, { cause: error },
+        )
+      case 'DRAINING':
+      case 'ACTIVATION_CLOSING':
+      case 'ACTIVATION_LIMIT_REACHED':
+      case 'CONTINUATION_UNAVAILABLE':
+      case 'PERSISTENCE_UNAVAILABLE':
+        throw new RemoteError(
+          'subagent/delivery-unavailable', 'subagent permission switch is temporarily unavailable',
+          { childSessionId }, { cause: error },
+        )
+      case 'PERSISTENCE_UNCONFIRMED':
+        throw new RemoteError(
+          'subagent/model-selection-unconfirmed', 'the child permission may have changed; reload before retrying',
+          { childSessionId }, { cause: error },
+        )
+      default:
+        throw new RemoteError('gateway/internal', 'subagent permission switch failed', {}, { cause: error })
+    }
+  }
+  if (error instanceof Error) {
+    throw new RemoteError('gateway/bad-request', error.message, {}, { cause: error })
+  }
+  throw new RemoteError('gateway/internal', 'subagent permission switch failed', {}, { cause: error })
 }

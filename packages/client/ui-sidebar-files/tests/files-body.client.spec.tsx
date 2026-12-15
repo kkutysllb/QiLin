@@ -173,7 +173,7 @@ describe('FilesBody', () => {
       fileAddressFor(SESSION, ROOT, `${ROOT}/README.md`),
       { kind: 'text' },
     )
-    expect(tabActions.openResource).toHaveBeenCalledWith('qilin-resource://file/session/s-test/README.md', { kind: 'text' })
+    expect(tabActions.openResource).toHaveBeenCalledWith('qilin-resource://file/session/s-test//work/app/README.md', { kind: 'text' })
     const other = view.container.querySelector(`[data-files-path="${ROOT}/pipe"]`)!
     expect(other.querySelector('button')).toBeNull()
     expect(other.querySelector('[aria-disabled="true"]')?.getAttribute('title')).toBe(zh['entry.other'])
@@ -608,7 +608,7 @@ describe('FileTree row mutations', () => {
 
   it('renames a row in place: Enter moves the entry and retargets the tab open on it', async () => {
     const { view, script, mutations, tabs, controller } = await settled()
-    tabs.openTabs([{ id: 'tab-a' as TabId, contentId: sessionFileAddress(SESSION, 'README.md') }])
+    tabs.openTabs([{ id: 'tab-a' as TabId, contentId: sessionFileAddress(SESSION, `${ROOT}/README.md`) }])
     script.list.mockClear()
     rowMenu(view, `${ROOT}/README.md`)
     fireEvent.click(view.getByRole('menuitem', { name: zh['menu.rename'] }))
@@ -625,7 +625,7 @@ describe('FileTree row mutations', () => {
     await act(() => mutations.move.settle({ ok: true, value: undefined }))
     expect(tabs.openResourceIn).toHaveBeenCalledWith(
       SESSION,
-      sessionFileAddress(SESSION, 'GUIDE.md'),
+      sessionFileAddress(SESSION, `${ROOT}/GUIDE.md`),
       { replaceTab: 'tab-a' },
     )
     // The directory that held the entry is read again.
@@ -668,7 +668,7 @@ describe('FileTree row mutations', () => {
 
   it('deletes a directory whole after confirming, closing the tabs under it', async () => {
     const { view, script, mutations, tabs, controller } = await settled()
-    tabs.openTabs([{ id: 'tab-b' as TabId, contentId: sessionFileAddress(SESSION, 'src/a.ts') }])
+    tabs.openTabs([{ id: 'tab-b' as TabId, contentId: sessionFileAddress(SESSION, `${ROOT}/src/a.ts`) }])
     script.list.mockClear()
     rowMenu(view, `${ROOT}/src`)
     fireEvent.click(view.getByRole('menuitem', { name: zh['menu.delete'] }))

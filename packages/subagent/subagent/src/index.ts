@@ -36,13 +36,13 @@ import type {} from '@qilin-agent/attachment'
 import { scopeTarget } from '@qilin-agent/scope'
 import type { Scoped } from '@qilin-agent/scope'
 import { assertObjectJsonSchema } from '@qilin-agent/tools'
-import type { ContentBlock, MessageId, MessageSource } from '@qilin-agent/llm'
-import type { Agent } from '@qilin-agent/agent'
+import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@qilin-agent/llm'
+import type { Agent, ModelSelection } from '@qilin-agent/agent'
 import type { SessionId } from '@qilin-agent/session'
 import { canonicalClientTimeZone } from '@qilin-agent/util-time'
 import { Remote, RemoteError, TypertRemoteService, principalOf, type Principal } from '@qilin-agent/typert-protocol'
 import {
-  rejectPrompt, validateControlRequest,
+  rejectModelSelection, rejectPermissionSwitch, rejectPrompt, validateControlRequest,
 } from './control.ts'
 import type {
   SubagentDelivery,
@@ -50,15 +50,20 @@ import type {
   SubagentPromptReceipt,
   SubagentPromptRequest,
   SubagentPromptRequestId,
+  SubagentSelectModelReceipt,
+  SubagentSelectModelRequest,
+  SubagentSetPermissionReceipt,
+  SubagentSetPermissionRequest,
 } from './control-types.ts'
 import type {
   ChildRouteDefaults,
-  ContinuableCreateRequest,
-  ContinuableCreateSpec,
   SubagentCapabilities,
+  SubagentCapacity,
   SubagentActivation,
   SubagentActivationSpec,
   SubagentInterruptAuthority,
+  SubagentModelSelectAuthority,
+  SubagentPermissionSetAuthority,
   SubagentProvider,
   SubagentRunEndInfo,
   SubagentRunInfo,
@@ -70,7 +75,7 @@ import type {
 import { brandString } from '@qilin-agent/brand'
 import { SubagentError } from './error.ts'
 import { assertChildRouteAuthorized, resolveChildRoute } from './child-route.ts'
-import type { ChildRoutePreference } from './child-route.ts'
+import type { ChildRoutePolicyProvider, ChildRoutePreference } from './child-route.ts'
 import { assertSubagentMaxDepth } from './depth.ts'
 import { createActivationObserver, createLifecycleEmitter } from './lifecycle.ts'
 import type { ActivationObserver, LifecycleEmitter } from './lifecycle.ts'
@@ -88,18 +93,19 @@ export * from './out-of-process.ts'
 export { AssistantOutputFold, finalAssistantOutput } from './assistant-output.ts'
 export { SubagentRunId } from './types.ts'
 export {
-  assertAllowedModelRoutes, assertChildRouteAuthorized, childRoutePolicy, modelRouteKey,
+  assertAllowedModelRoutes, assertChildRouteAuthorized, modelRouteKey,
   resolveChildRoute, routeAllowedByPolicy,
 } from './child-route.ts'
 export type { AllowedModelRoute, ChildRouteDefaults } from './types.ts'
-export type { ChildRoutePreference } from './child-route.ts'
+export type { ChildRoutePolicyProvider, ChildRoutePreference } from './child-route.ts'
 export type {
-  ContinuableCreateRequest,
-  ContinuableCreateSpec,
   SubagentCapabilities,
+  SubagentCapacity,
   SubagentActivation,
   SubagentActivationSpec,
   SubagentInterruptAuthority,
+  SubagentModelSelectAuthority,
+  SubagentPermissionSetAuthority,
   SubagentProvider,
   SubagentResult,
   SubagentRun,
@@ -234,6 +240,8 @@ export class SubagentRuntime extends TypertRemoteService {
    * every start so a settings save applies without a restart.
    */
   private childRoutePreference: ChildRoutePreference | undefined
+  /** Live model-selection setting authorizing explicit child routes; absent leaves the seam unbounded. */
+  private childRoutePolicyProvider: ChildRoutePolicyProvider | undefined
   private manager: SubagentManager | undefined
   /**
    * The contained lifecycle-edge publisher. Built here because scoped dispatch
@@ -247,11 +255,6 @@ export class SubagentRuntime extends TypertRemoteService {
     this.emitLifecycle = createLifecycleEmitter(this.ctx, parent => scopeTarget(this, parent))
     ctx.inject(['agents'], (childCtx: Context) => {
       const manager = new SubagentManager(childCtx, {
-        startExternal: (name, request) => {
-          const provider = this.expectProvider(name) as SubagentProvider & Required<Pick<SubagentProvider, 'start'>>
-          return provider.start(request)
-        },
-        prepareContinuable: (name, request) => this.prepareContinuable(name, request),
         observeActivation: (provider, childId, parent) => this.observeActivation(provider, childId, parent),
       }, () => this.config.maxActiveSubagents.get())
       this.manager = manager
@@ -298,6 +301,18 @@ export class SubagentRuntime extends TypertRemoteService {
   }
 
   /**
+   * Register the live child-route authorization provider read when a start
+   * names an explicit route. The most recently registered provider wins; its
+   * disposer clears the registration.
+   * @param provider - reads the current allowed routes, or undefined while selection is disabled.
+   * @returns disposer that clears the registered provider.
+   */
+  setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void {
+    this.childRoutePolicyProvider = provider
+    return () => { this.childRoutePolicyProvider = undefined }
+  }
+
+  /**
    * Start a local child under its reserved identity.
    * @param spec - local task, reserved child id, and result recipient.
    * @returns activation with its accepted initial message id.
@@ -318,16 +333,20 @@ export class SubagentRuntime extends TypertRemoteService {
    */
   async startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation> {
     const provider = this.expectProvider(spec.provider)
-    if (spec.childId !== undefined && provider.prepareContinuable === undefined) {
+    if (spec.childId !== undefined && provider.continuable !== true) {
       throw new SubagentError('reserved child ids require a local backend', 'UNSUPPORTED_CAPABILITY')
     }
     assertSubagentMaxDepth(spec.request.maxDepth)
+    const explicitRoute = spec.request.agentOptions?.provider !== undefined
+      && spec.request.agentOptions.model !== undefined
     // Resolve the default route before capability checks: the resolved route is
     // what the provider must actually support. The user preference overrides
     // the deployment base because it is the more specific choice.
     const preference = this.childRoutePreference?.()
     const request = resolveChildRoute(preference ?? this.config.childRouteDefaults, provider, spec.request)
-    assertChildRouteAuthorized(request.parent, this.ctx.get('sessions'), request.agentOptions)
+    if (explicitRoute && this.childRoutePolicyProvider !== undefined) {
+      assertChildRouteAuthorized(request.parent, request.agentOptions, this.childRoutePolicyProvider())
+    }
     this.assertCapabilities(provider, { ...request, signal: spec.signal })
     const manager = this.requireManager()
     if (this.ctx.get('agents')?.get(request.parent.id) !== request.parent) {
@@ -335,9 +354,27 @@ export class SubagentRuntime extends TypertRemoteService {
     }
     if (request.outputSchema !== undefined) assertObjectJsonSchema(request.outputSchema)
     const resolved: typeof spec = { ...spec, request }
-    return provider.prepareContinuable === undefined
-      ? manager.startExternal(resolved)
-      : manager.startLocal(resolved)
+    if (provider.continuable === true) {
+      return manager.startLocal(resolved, () => {
+        this.assertProviderCurrent(provider)
+        return provider
+      })
+    }
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- registration requires start unless continuable.
+    const start = provider.start!.bind(provider)
+    return manager.startExternal(resolved, (externalRequest) => {
+      this.assertProviderCurrent(provider)
+      return start(externalRequest)
+    })
+  }
+
+  /**
+   * Observe the shared concurrency capacity of the caller's subagent tree.
+   * @param caller - exact live root or resident tree member.
+   * @returns occupied slots and the current limit; this observation reserves no capacity.
+   */
+  capacityOf(caller: Agent): SubagentCapacity {
+    return this.requireManager().capacityOf(caller)
   }
 
   /**
@@ -457,6 +494,44 @@ export class SubagentRuntime extends TypertRemoteService {
    */
   interrupt(targetSessionId: SessionId, authority: SubagentInterruptAuthority): void {
     this.manager?.interrupt(targetSessionId, authority)
+  }
+
+  /**
+   * Record one local child's next model choice without changing user defaults.
+   * A live child records the event through its own Session; a cold continuable
+   * child records it durably without loading an Agent.
+   * @param childId - durable child Session id.
+   * @param selection - complete route and optional explicit effort.
+   * @param authority - trusted user operation or exact live ancestor Agent.
+   * @param signal - cancellation before selection is recorded.
+   * @returns the recorded choice after its durability barrier.
+   */
+  async selectModel(
+    childId: SessionId,
+    selection: Readonly<ModelSelection>,
+    authority: SubagentModelSelectAuthority,
+    signal: AbortSignal,
+  ): Promise<ModelSelection> {
+    return this.requireManager().selectModel(childId, selection, authority, signal)
+  }
+
+  /**
+   * Switch one local child's permission preset without changing parent or
+   * deployment defaults. A cold continuable child is briefly restored under
+   * its live direct parent and closed after the switch persists.
+   * @param childId - durable child Session id.
+   * @param preset - configured preset name or live Auto.
+   * @param authority - trusted user operation or exact live ancestor Agent.
+   * @param signal - cancellation before the switch.
+   * @returns the effective permission value after the switch.
+   */
+  async setPermission(
+    childId: SessionId,
+    preset: string,
+    authority: SubagentPermissionSetAuthority,
+    signal: AbortSignal,
+  ): Promise<string> {
+    return this.requireManager().setPermission(childId, preset, authority, signal)
   }
 
   /**
@@ -663,6 +738,47 @@ export class SubagentRuntime extends TypertRemoteService {
   }
 
   /**
+   * Select a local child's next model under the caller's target-Session permission.
+   * @param request - target and complete model choice; omitted effort uses adapter defaults.
+   * @param signal - caller cancellation before selection is recorded.
+   * @returns the recorded choice after confirmed persistence.
+   */
+  @Remote({ name: 'selectModelByUser', resources: { session: request => request.childSessionId } })
+  async selectModelByUser(request: SubagentSelectModelRequest, signal: AbortSignal): Promise<SubagentSelectModelReceipt> {
+    validateControlRequest('subagent.selectModel', request)
+    const selection: ModelSelection = {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined
+        ? {}
+        : { reasoningEffort: brandString<ReasoningEffortId>(request.reasoningEffort) },
+    }
+    try {
+      const selected = await this.selectModel(request.childSessionId, selection, { kind: 'user' }, signal)
+      return { selected }
+    } catch (error: unknown) {
+      return rejectModelSelection(error, request.childSessionId, signal)
+    }
+  }
+
+  /**
+   * Switch one child's permission preset under the caller's target-Session access.
+   * @param request - target child and selected preset name.
+   * @param signal - caller cancellation before the switch.
+   * @returns the child's effective permission value.
+   */
+  @Remote({ name: 'setPermissionByUser', resources: { session: request => request.childSessionId } })
+  async setPermissionByUser(request: SubagentSetPermissionRequest, signal: AbortSignal): Promise<SubagentSetPermissionReceipt> {
+    validateControlRequest('subagent.permission', request)
+    try {
+      const currentValue = await this.setPermission(request.childSessionId, request.preset, { kind: 'user' }, signal)
+      return { currentValue }
+    } catch (error: unknown) {
+      return rejectPermissionSwitch(error, request.childSessionId, signal)
+    }
+  }
+
+  /**
    * Register a provider under its name. Registration is effect-scoped and HMR
    * safe; removing a provider blocks new starts but does not revoke runs that
    * were already returned to their holders. Providers without either execution
@@ -672,8 +788,8 @@ export class SubagentRuntime extends TypertRemoteService {
    */
   registerProvider(provider: SubagentProvider): () => void {
     const name = provider.name
-    if (provider.start === undefined && provider.prepareContinuable === undefined) {
-      throw new SubagentError(`subagent provider "${name}" must implement start or prepareContinuable`, 'UNSUPPORTED_CAPABILITY')
+    if (provider.start === undefined && provider.continuable !== true) {
+      throw new SubagentError(`subagent provider "${name}" must declare continuable or implement start`, 'UNSUPPORTED_CAPABILITY')
     }
     // oxlint-disable-next-line typescript/no-misused-promises -- synchronous disposer
     return this.ctx.effect(function* (this: SubagentRuntime) {
@@ -708,17 +824,14 @@ export class SubagentRuntime extends TypertRemoteService {
     return [...this.providers.keys()]
   }
 
-  /**
-   * Resolve one provider's detached continuable-creation contribution. Method
-   * presence on the provider IS the capability, so a provider without it is
-   * rejected before the manager reserves any child resources.
-   */
-  private async prepareContinuable(
-    name: string,
-    request: ContinuableCreateRequest,
-  ): Promise<ContinuableCreateSpec> {
-    const provider = this.expectProvider(name) as SubagentProvider & Required<Pick<SubagentProvider, 'prepareContinuable'>>
-    return provider.prepareContinuable(request)
+  /** Reject a provider removed or replaced after start admission. */
+  private assertProviderCurrent(provider: SubagentProvider): void {
+    if (this.providers.get(provider.name) !== provider) {
+      throw new SubagentError(
+        `subagent provider "${provider.name}" changed during startup; retry the delegation`,
+        'PROVIDER_CHANGED',
+      )
+    }
   }
 
   /** Look up a provider for dispatch or fail loud. */

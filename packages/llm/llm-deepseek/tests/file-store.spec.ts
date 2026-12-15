@@ -7,6 +7,7 @@ import type { ImageAttachmentRef, RequestImageAttachment } from '@qilin-agent/at
 import { DeepSeekFileStore, MAX_IMAGE_BYTES } from '../src/file-store.ts'
 import { DeepSeekFileId } from '../src/file-id.ts'
 import { deepSeekFileScope, DeepSeekUploadIndex } from '../src/upload-index.ts'
+import { uploadedForm } from './helpers.ts'
 
 const REF: ImageAttachmentRef = {
   attachmentId: AttachmentId(`sha256:${'a'.repeat(64)}`),
@@ -360,12 +361,11 @@ describe('DeepSeekFileStore', () => {
       fetch: remote.fetchImpl,
     })
     await store.ensureUploaded({ ...VERSION, mediaType }, CONNECTION, POLICY)
-    const form = vi.mocked(remote.fetchImpl).mock.calls[0]?.[1]?.body
-    expect(form).toBeInstanceOf(FormData)
-    const file = (form as FormData).get('file')
-    expect(file).toBeInstanceOf(File)
+    const form = await uploadedForm(vi.mocked(remote.fetchImpl).mock.calls[0]?.[1])
+    const file = form.get('file')
     if (!(file instanceof File)) throw new Error('expected multipart file')
     expect(file.name).toMatch(new RegExp(`\\.${extension}$`, 'u'))
+    expect(file.type).toBe(mediaType)
   })
 
   it('normalizes a non-Error failure from the durable upload index', async () => {

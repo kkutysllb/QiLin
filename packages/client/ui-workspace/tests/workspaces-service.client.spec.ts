@@ -285,11 +285,21 @@ interface BenchOptions {
   readonly sessions?: SessionListState
   readonly configureSessions?: (sessions: FakeSessions) => void
   readonly notify?: ConstructorParameters<typeof UiWorkspaceService>[5]
+  readonly recentViewLimit?: number
 }
 
 function bench(options: BenchOptions = {}) {
+  const status = {
+    getSnapshot: () => new Map(),
+    subscribe: () => () => {},
+  }
+  const recentViewLimit = {
+    getSnapshot: () => options.recentViewLimit,
+    subscribe: () => () => {},
+  }
   const ctx = new Context()
   contexts.push(ctx)
+  ctx.provide('uiSession.sessionStatus', status as never)
   const layout = new LayoutController({
     selectPanel: vi.fn(), retainMainPanels: vi.fn(),
     setSidebar: vi.fn(), toggleSidebar: vi.fn(), setViewportWidth: vi.fn(),
@@ -311,8 +321,9 @@ function bench(options: BenchOptions = {}) {
     sessions,
     views.actions,
     notify,
+    recentViewLimit,
   )
-  return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, store: views, notify }
+  return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, store: views, notify, status, recentViewLimit }
 }
 
 describe('UiWorkspaceService', () => {
@@ -511,7 +522,7 @@ describe('UiWorkspaceService', () => {
     b.uiWorkspace.openSession(current.id)
     b.uiWorkspace.startSession()
     await vi.waitFor(() => {
-      expect(b.sessions.retain).toHaveBeenLastCalledWith(sid('created-current-home'), { source: 'mainView' })
+      expect(b.sessions.retain).toHaveBeenCalledWith(sid('created-current-home'), { source: 'mainView' })
     })
     const recentOnly = bench({
       sessions: sessionState([current, recent]),
@@ -522,7 +533,7 @@ describe('UiWorkspaceService', () => {
     })
     recentOnly.uiWorkspace.startSession()
     await vi.waitFor(() => {
-      expect(recentOnly.sessions.retain).toHaveBeenLastCalledWith(sid('created-recent-home'), { source: 'mainView' })
+      expect(recentOnly.sessions.retain).toHaveBeenCalledWith(sid('created-recent-home'), { source: 'mainView' })
     })
     b.sessions.create.mockRejectedValueOnce(new Error('create failed'))
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

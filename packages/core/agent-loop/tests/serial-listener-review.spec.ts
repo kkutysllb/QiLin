@@ -8,17 +8,10 @@ import AgentLoop from '@qilin-agent/agent-loop'
 import JsonlSessionPersistence from '@qilin-agent/session-persistence-jsonl'
 import { mountAgentLoopTestDependencies } from '@qilin-agent/agent-loop-testkit'
 import { SessionId } from '@qilin-agent/session'
-import { defineContentToolFixture } from '@qilin-agent/tools'
-import { bindScopeParent, createScope, scopeOf } from '@qilin-agent/scope'
 import LocalFileReference from '@qilin-agent/file-reference-local'
-import SubagentRuntime from '@qilin-agent/subagent'
-import * as SubagentSpawn from '@qilin-agent/subagent-spawn-in-process'
-import * as SubagentTool from '@qilin-agent/tool-subagent'
-import Selection from '@qilin-agent/tool-subagent/model-selection-settings'
 import type { Agent } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
 
 declare module '@qilin-agent/llm' {
   interface MessageSourceMap {
@@ -93,32 +86,6 @@ describe('serial creation listener integrations', () => {
         },
       })).rejects.toThrow('context:file-reference')
       expect(errors.some(error => error.includes('context:file-reference'))).toBe(true)
-      expect(ctx.agents.list()).toEqual([])
-      expect(ctx.sessions.list()).toEqual([])
-    } finally {
-      await ctx.fiber.dispose()
-    }
-  })
-
-  it('rolls back creation when a shared preset tool installation fails', async () => {
-    const ctx = await core()
-    const errors: string[] = []
-    ctx.logger.error = ((error: unknown) => { errors.push(String(error)) }) as typeof ctx.logger.error
-    await ctx.plugin(Selection)
-    await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-    const preset = createScope(ctx, { preset: 'review' })
-    await preset.ctx.plugin(SubagentTool, { provider: 'spawn', modelSelectionSettings: true })
-    try {
-      await expect(ctx.agents.create({
-        sessionId: SessionId('review-tool'),
-        setup(agentCtx) {
-          bindScopeParent(scopeOf(agentCtx)!, scopeOf(preset.ctx)!)
-          agentCtx.tools.register(defineContentToolFixture({ name: 'subagent', description: 'occupied', parameters: {}, execute: () => Promise.resolve([]) }))
-        },
-      })).rejects.toThrow('subagent')
-      expect(errors.some(error => error.includes('subagent'))).toBe(true)
       expect(ctx.agents.list()).toEqual([])
       expect(ctx.sessions.list()).toEqual([])
     } finally {

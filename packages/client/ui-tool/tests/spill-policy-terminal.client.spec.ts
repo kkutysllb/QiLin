@@ -2,7 +2,7 @@
 import { Context } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
 import type { ToolResultNode } from '@qilin-agent/client-ui-chat/client'
-import { CodingRuntime } from '@qilin-agent/coding-runtime'
+import { CodingInspectableValue, CodingRuntime } from '@qilin-agent/coding-runtime'
 import type { CodingRunRequest, CodingRunSpec, CodingRunResult } from '@qilin-agent/coding-runtime'
 import { estimateContent } from '@qilin-agent/token-meter/estimate'
 import { ToolCallId } from '@qilin-agent/llm'
@@ -56,7 +56,8 @@ async function executeShell(text: string, nested: boolean, name = 'bash', maxInl
           const tool = spec.bindings.find(binding => binding.global === 'tools')?.functions[name]
           if (tool === undefined) throw new Error('missing fixture binding')
           const blocks = await tool(shellArgs)
-          expect(blocks).toEqual([{ type: 'text', text }])
+          expect(blocks).toBeInstanceOf(CodingInspectableValue)
+          expect(blocks).toMatchObject({ value: [{ type: 'text', text }], text })
           return { logs: [], value: true }
         }
       }

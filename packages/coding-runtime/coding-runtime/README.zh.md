@@ -78,11 +78,11 @@ binding-global 与 error-class 名称是语言可移植的：必须匹配 `[A-Za
 
 ### 词汇
 
-`CodingRunRequest` 携带程序、Host 绑定、取消和可选执行选择。`CodingRunSpec` 要求已解析的 cwd 和明确的数值或 null 截止选择。`CodingBindingNamespace` 声明程序全局对象与可选的类型化拒绝构造器。`CodingRunResult` 将日志／值、失败与 `CodingRunSandbox` 事实分开；确切字段与提供方义务见 [`src/types.ts`](src/types.ts)。
+`CodingRunRequest` 携带程序、Host 绑定、取消和可选执行选择。`CodingProgramFormat` 命名提供方报告的程序求值语法（`function-body`、`repl`、`script` 或 `scoped-repl`）。`CodingRunSpec` 要求已解析的 cwd 和明确的数值或 null 截止选择。`CodingBindingNamespace` 声明程序全局对象与可选的类型化拒绝构造器；每个 `CodingBindingFunction` 会收到求值作用域的 `AbortSignal`，并可返回携带无损 JSON 与 Host 渲染检查文本的 `CodingInspectableValue`。`CodingRunResult` 将日志／值、失败与 `CodingRunSandbox` 事实分开；确切字段与提供方义务见 [`src/types.ts`](src/types.ts)。
 
 ### 可移植标识符
 
-binding-global 与 error-class 名称是语言可移植的：必须匹配标识符子集 `[A-Za-z_][A-Za-z0-9_]*`（不含 JS 专有的 `$`）并通过 seam 导出的排除集，因此同一份 `bindings` 列表对每个后端都有效。本包导出每个后端都执行的约定——`PORTABLE_RESERVED_WORDS`（ECMAScript ∪ Python 保留字）、`RESERVED_BINDING_GLOBALS`（如 `console`、`__qilin_main__` 等后端拥有的 global）、`RESERVED_ERROR_MEMBERS` 与 `DUNDER_MEMBER`（error-member 排除）——因此 `$tools`、`lambda` 或 `__qilin_main__` 之类的名称会让 `run()` 在任何后端上作为 seam 误用而 reject。确切集合见 `src/index.ts`。
+binding-global 与 error-class 名称是语言可移植的：必须匹配标识符子集 `[A-Za-z_][A-Za-z0-9_]*`（不含 JS 专有的 `$`）并通过 seam 导出的排除集，因此同一份 `bindings` 列表对每个后端都有效。本包导出每个后端都执行的约定——`PORTABLE_RESERVED_WORDS`（ECMAScript ∪ Python 保留字）、`RESERVED_BINDING_GLOBALS`（如 `console`、`inspect`、`__qilin_main__` 等后端拥有的 global）、`RESERVED_ERROR_MEMBERS` 与 `DUNDER_MEMBER`（error-member 排除）——因此 `$tools`、`lambda` 或 `__qilin_main__` 之类的名称会让 `run()` 在任何后端上作为 seam 误用而 reject。确切集合见 `src/index.ts`。
 
 ### 源码地图
 

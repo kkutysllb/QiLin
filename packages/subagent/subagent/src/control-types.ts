@@ -132,6 +132,35 @@ export interface SubagentInterruptReceipt {
   readonly accepted: true
 }
 
+/** Complete human-selected model choice for a local continuable child. */
+export interface SubagentSelectModelRequest {
+  readonly childSessionId: SessionId
+  readonly provider: string
+  readonly model: string
+  /** Omission clears an explicit effort and uses the selected model's default. */
+  readonly reasoningEffort?: string
+}
+
+/** Choice returned after the child's persistence barrier confirms it. */
+export interface SubagentSelectModelReceipt {
+  readonly selected: {
+    readonly provider: string
+    readonly model: string
+    readonly reasoningEffort?: string
+  }
+}
+
+/** Browser request to switch one local child's permission preset. */
+export interface SubagentSetPermissionRequest {
+  readonly childSessionId: SessionId
+  readonly preset: string
+}
+
+/** Effective permission value after the child's switch persisted. */
+export interface SubagentSetPermissionReceipt {
+  readonly currentValue: string
+}
+
 /**
  * Failure details the control surface answers with. Prompts and interrupts
  * share these failures with the Client Remote result.
@@ -159,5 +188,11 @@ declare module '@qilin-agent/typert-protocol' {
     'subagent/delivery-unavailable': { readonly childSessionId: SessionId }
     /** A continuation address has no Host-owned turn to re-run. */
     'subagent/retry-unavailable': { readonly reason: string }
+    /** The requested route or effort is unavailable; the previous choice is unchanged. */
+    'subagent/model-unavailable': { readonly childSessionId: SessionId }
+    /** The child cannot accept a model selection now. */
+    'subagent/model-selection-unavailable': { readonly childSessionId: SessionId }
+    /** Selection may have changed; reload child state before deciding whether to retry. */
+    'subagent/model-selection-unconfirmed': { readonly childSessionId: SessionId }
   }
 }

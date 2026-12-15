@@ -19,7 +19,7 @@ $$f(x)=x
 
 ## Decision
 
-[mathCompatibility.ts](../../../../packages/client/ui-primitives/src/markdown/mathCompatibility.ts) 接管所有 `$$` flow 围栏。它的 dollar 构造跨多行：起始 `$$` 后同一行带公式时，结束 `$$` 可以落在其后任意内容行末，起始行文本留在 `mathFlowValue` 里而不是变成 fence meta。它的段落中断检查在行尾之前就返回，与 `micromark-extension-math` 自身的 flow 一致：在那里消费行尾会让后续尝试的构造把下一行视为 lazy，正是这一点使上游 flow 在列表项内结束为空。
+[math.ts](../../../../packages/client/ui-primitives/src/markdown/math.ts) 接管所有 `$$` flow 围栏（最初拆为 `mathCompatibility.ts`，后来由自有的 math 文法取代）。它的 dollar 构造跨多行：起始 `$$` 后同一行带公式时，结束 `$$` 可以落在其后任意内容行末，起始行文本留在 `mathFlowValue` 里而不是变成 fence meta。它的段落中断检查在行尾之前就返回，与 `micromark-extension-math` 自身的 flow 一致：在那里消费行尾会让后续尝试的构造把下一行视为 lazy，正是这一点使上游 flow 在列表项内结束为空。
 
 [parse.ts](../../../../packages/client/ui-primitives/src/markdown/parse.ts) 把 `mathCompatibility()` 注册在 `math()` 之后：micromark 先派发最后注册的扩展，这个顺序才让兼容 flow 接管 `$$`，同时由 `math()` 保留行内 `$…$`。
 

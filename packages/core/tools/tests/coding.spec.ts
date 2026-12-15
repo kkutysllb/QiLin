@@ -8,7 +8,7 @@ import type { ToolSchema } from '@qilin-agent/llm'
 import { createScope } from '@qilin-agent/scope'
 import type { Scope } from '@qilin-agent/scope'
 import SystemPrompt, { renderPrompt } from '@qilin-agent/system-prompt'
-import { CodingRuntime } from '@qilin-agent/coding-runtime'
+import { CodingInspectableValue, CodingRuntime } from '@qilin-agent/coding-runtime'
 import type { CodingRunRequest, CodingRunResult } from '@qilin-agent/coding-runtime'
 import ToolRuntime, { CodeRunFailedError, RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, defineContentToolFixture, defineTool } from '@qilin-agent/tools'
 import type { Config, JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@qilin-agent/tools'
@@ -151,6 +151,54 @@ async function runCode(
     ...extras.signal ? { signal: extras.signal } : {},
   })
 }
+
+it('passes rendered tool text as behavior-inspected text and honors an aborted binding signal', async () => {
+  const { ctx, runtime } = await setup({ mode: 'coding' })
+  ctx.tools.register(defineTool({
+    name: 'read_fixture',
+    description: 'Read a fixture.',
+    parameters: {},
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: () => [{ type: 'text', text: 'LINE 1\nLINE 2' }],
+    },
+    execute: async () => ({ a: 1 }),
+  }))
+  ctx.tools.register(defineTool({
+    name: 'image_fixture',
+    description: 'Return one image block.',
+    parameters: {},
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: () => [{ type: 'text', text: 'image result' }, {
+        type: 'image',
+        attachment: {
+          attachmentId: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' as never,
+          mediaType: 'image/png', bytes: 1, width: 1, height: 1,
+        },
+      }],
+    },
+    execute: async () => ({ b: 2 }),
+  }))
+  const { agent } = fakeAgent()
+  const signal = new AbortController().signal
+  runtime.behavior = async (request) => {
+    const fn = request.bindings[0]!.functions.read_fixture!
+    const value = await fn({}, signal)
+    expect(value).toBeInstanceOf(CodingInspectableValue)
+    expect(value).toMatchObject({ value: { a: 1 }, text: 'LINE 1\nLINE 2' })
+    const imageValue = await request.bindings[0]!.functions.image_fixture!({})
+    expect(imageValue).toEqual({ b: 2 })
+    const aborted = new AbortController()
+    aborted.abort('stop')
+    await expect(fn({}, aborted.signal)).rejects.toThrow('not dispatched')
+    return { logs: [], value: { a: 1 } }
+  }
+  const result = await runCode(ctx, 'program', { agent })
+  expect(result.isError).toBe(false)
+  expect(result.content[0]).toMatchObject({ type: 'text' })
+  expect((result.content[0] as { text: string }).text).toContain('"a": 1')
+})
 
 it('logs detached frozen nested metadata without changing the binding value or log-content policy', async () => {
   const { ctx, runtime } = await setup({ mode: 'coding' })
@@ -771,6 +819,45 @@ describe('the sub-dispatch scheduler (native concurrency contract)', () => {
       expect(text).toContain('exceeded its limit of 2 tool calls')
       expect(text).toContain('call 3 was not dispatched')
       expect(calls).toHaveLength(2)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('treats a provider without an elapsed deadline as having no sub-call allowance cap', async () => {
+    const { ctx, runtime } = await setup({ mode: 'coding' })
+    registerEcho(ctx, 'echo')
+    vi.spyOn(runtime, 'resolve').mockImplementation(request => ({ ...request, cwd: request.cwd ?? process.cwd(), timeoutMs: null }))
+    runtime.behavior = async request => ({ logs: [], value: await request.bindings[0]!.functions.echo!({ value: 'ok' }) })
+    try {
+      const result = await runCode(ctx, 'program')
+      expect(result.isError).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('reports both the tool-call limit and a differing runtime failure', async () => {
+    const { ctx, runtime } = await setup({ mode: 'coding', maxSubCallsPerMinute: 2 })
+    Object.defineProperty(runtime, 'timeout', { get: () => ({ defaultMs: 120_000, maxMs: 600_000 }) })
+    registerEcho(ctx, 'echo')
+    runtime.behavior = async (request) => {
+      const tools = request.bindings[0]!.functions
+      for (let index = 0; index < 3; index += 1) {
+        try {
+          await tools.echo!({ value: String(index) })
+        } catch {
+          return { logs: [], error: { kind: 'abort', message: 'runtime failed separately' } }
+        }
+      }
+      return { logs: [] }
+    }
+    try {
+      const result = await runCode(ctx, 'program', { timeoutMs: 60_000 })
+      expect(result.isError).toBe(true)
+      const text = (result.content[0] as { text: string }).text
+      expect(text).toContain('exceeded its limit of 2 tool calls')
+      expect(text).toContain('runtime failed separately')
     } finally {
       await ctx.fiber.dispose()
     }

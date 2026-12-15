@@ -51,7 +51,7 @@ function harness(opened: string[] = [], menus: ContextMenuTarget[] = [], address
       sidebar: { expanded: true, fullscreen: false },
       panel: { id: PANE, isFloating: false },
       tab: {
-        id: TAB, kind: 'text', contentId: address ?? `qilin-resource://file/session/${SESSION}/src/index.ts`, title: 'index.ts',
+        id: TAB, kind: 'text', contentId: address ?? `qilin-resource://file/session/${SESSION}/${ROOT}/src/index.ts`, title: 'index.ts',
         visible: true, navigation: { address: '', params: undefined, revision: 0 },
         signal: controller.signal, actions: { openResource: vi.fn(), openTab: vi.fn(), close: vi.fn(), bindCommands: vi.fn() },
       },
@@ -93,7 +93,7 @@ describe('FileNavigator', () => {
     const row = h.view.container.querySelector('[data-files-path="/work/project/README.md"] button')
     expect(row).not.toBeNull()
     act(() => { fireEvent.click(row as Element) })
-    expect(h.opened).toEqual([`qilin-resource://file/session/${SESSION}/README.md`])
+    expect(h.opened).toEqual([`qilin-resource://file/session/${SESSION}/${ROOT}/README.md`])
     // The tab's own file is the row marked current once its directory is listed.
     const folder = h.view.container.querySelector('[data-files-path="/work/project/src"] > button') as HTMLElement
     await act(async () => { fireEvent.click(folder) })

@@ -45,6 +45,10 @@ Configure the provider row after its required services are available:
 
 | Field | Default | Meaning |
 |---|---|---|
+| `executionMode` | `per-call` | `per-call` runs fresh async function bodies; `persistent-in-memory` retains a REPL per owner; `vm-script` runs VM Script evaluations |
+| `scriptPersistence` | `false` | Retain a vm-script environment per owner; requires `executionMode: "vm-script"` |
+| `replScoped` | `false` | Run persistent-in-memory programs as scoped REPL statements; requires `executionMode: "persistent-in-memory"` |
+| `disableNodeApi` | `false` | Restrict VM-backed modes to ECMAScript built-ins, timers, console, inspect and host bindings; rejected with `per-call` |
 | `timeoutMs` | `120,000` | Default elapsed execution deadline, including nested tool and approval waits |
 | `maxTimeoutMs` | `600,000` | Elapsed deadline ceiling applied by the resolver |
 | `maxOutputBytes` | `67,108,864` | Combined serialized logs and completion or diagnostic budget |
@@ -58,7 +62,7 @@ The [configuration catalog](../../../docs/config-catalog.md#qilin-agentcoding-ru
 
 ### Execution and results
 
-Programs are async function bodies: top-level `await` and `return` work, and only erasable TypeScript is accepted. A successful call returns its lossless-JSON value as `result.value` and captured text as `result.logs`. `result.sandbox` reports the selected mode, observed denial and the backend's full or partial enforcement independently of the program outcome.
+Under `per-call`, programs are async function bodies: top-level `await` and `return` work, and only erasable TypeScript is accepted. `persistent-in-memory` evaluates REPL statements, or scoped REPL statements copying earlier top-level bindings when `replScoped` is enabled; `vm-script` evaluates scripts with top-level `await` and awaits a final expression. Only erasable TypeScript is accepted in every mode. Programs display selected values with `inspect(...values)`; a binding may return a `CodingInspectableValue` whose JSON value reaches the program and whose text renders when the unchanged value is inspected directly. Bindings receive an `AbortSignal` that aborts when the evaluation settles or is interrupted. A successful call returns its lossless-JSON completion as `result.value` and captured text as `result.logs`. `result.sandbox` reports the selected mode, observed denial and the backend's full or partial enforcement independently of the program outcome.
 
 Direct filesystem, network and subprocess operations remain Node operations, subject to the selected OS sandbox. Nested host bindings cross the control channel; coding tool calls retain the registry's visibility, ordering, logging and approval rules. Running a program does not change the Session's standing policy or automatically replay it after a denial.
 

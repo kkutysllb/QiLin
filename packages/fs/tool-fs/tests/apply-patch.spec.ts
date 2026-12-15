@@ -70,15 +70,15 @@ afterEach(async () => {
 })
 
 describe('registration', () => {
-  it('is absent by default and registers with its guidance when enabled', async () => {
+  it('is enabled by default and can be disabled explicitly', async () => {
     await boot({})
+    expect(ctx.tools.get('apply_patch')).toBeDefined()
+    expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain('Prefer apply_patch over separate edit calls')
+    await fiber.dispose()
+    await boot({ applyPatch: false })
     expect(ctx.tools.get('apply_patch')).toBeUndefined()
     expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain('Prefer apply_patch')
     expect((await apply(patch(addFile('a')))).isError).toBe(true)
-    await fiber.dispose()
-    await boot({ applyPatch: true })
-    expect(ctx.tools.get('apply_patch')).toBeDefined()
-    expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain('Prefer apply_patch over separate edit calls')
   })
 })
 

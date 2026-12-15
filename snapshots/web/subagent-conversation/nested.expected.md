@@ -5,7 +5,12 @@
     - 'button "Switch subagent: event-sourcing researcher"': event-sourcing researcher
     - text: /
     - 'button "Switch subagent: example editor"': example editor
+  - text: Agent Teams
+  - switch "Agent Teams"
   - button "Open right sidebar"
+  - tablist:
+    - tab "Chat" [selected]
+  - button "More conversation views"
 - text: Give one concrete event sourcing example. {{clock}}
 - button "Copy"
 - button "Edit this message and resend"
