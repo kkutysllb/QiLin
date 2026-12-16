@@ -61,9 +61,18 @@ describe('skills-bundle', () => {
     expect(register).toHaveBeenCalledTimes(catalog.skills.length)
     expect(register).toHaveBeenCalledTimes(31)
     expect(route).toHaveBeenCalledWith(expect.objectContaining({ kind: 'prefix', path: '/kcoder-skills/api' }))
-    expect(catalog.optional).toHaveLength(40)
+    expect(catalog.optional).toHaveLength(55)
     dispose()
     expect(disposers).toHaveLength(31)
+  })
+
+  it('includes the migrated scientific-research and added practical skills', () => {
+    const names = (catalog.optional as Array<{ name: string }>).map(item => item.name)
+    expect(names).toEqual(expect.arrayContaining([
+      'scientific-research', 'literature-review', 'citation-audit', 'statistical-analysis',
+      'chart-visualization', 'remotion-best-practices', 'vercel-react-best-practices',
+      'theme-factory', 'consulting-analysis',
+    ]))
   })
 
   it('declares the browser half that owns the Optional Skills settings section', () => {

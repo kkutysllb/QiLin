@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This bundle carries the methodology skill pack into the QiLin installation. It owns no runtime code: its only row inserts `dsh-skills-bundle`, which registers 31 core runtime skills on activation and exposes 40 optional long-tail skills through its settings section. The package supplies the card metadata and `qilin.bundle.patch`; the Plugins page offers one built-in switch instead of requiring a separate install.
+This bundle carries the methodology skill pack into the QiLin installation. It owns no runtime code: its only row inserts `dsh-skills-bundle`, which registers 31 core runtime skills on activation and exposes 55 optional long-tail skills through its settings section, including ten migrated scientific-research workflows. The package supplies the card metadata and `qilin.bundle.patch`; the Plugins page offers one built-in switch instead of requiring a separate install.
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@ This bundle carries the methodology skill pack into the QiLin installation. It o
 <a id="use-this-package"></a>
 ## Use this package
 
-Enable the **Methodology skills** card on the Plugins page's Built-in tab. The bundle is shipped switched off and never removable; enabling it appends this package to the profile's `qilin.profile.bundles`, which applies `cordis.patch.yml` and mounts the dependency. The 31 core skills register immediately; open Settings → **Optional Skills** to turn the 40 long-tail skills on or off per profile. Disable the bundle to remove both batches and the settings section from later sessions.
+Enable the **Methodology skills** card on the Plugins page's Built-in tab. The bundle is shipped switched off and never removable; enabling it appends this package to the profile's `qilin.profile.bundles`, which applies `cordis.patch.yml` and mounts the dependency. The 31 core skills register immediately; open Settings → **Optional Skills** to turn the 55 long-tail skills on or off per profile. The ten scientific-research workflows moved here from the engine and are optional: enable them individually (or at least the orchestrator and the stage skill in use). Disable the bundle to remove both batches and the settings section from later sessions.
 
 ## Understand the implementation
 
@@ -42,7 +42,7 @@ Adding or removing skills changes the assembled skill surface and request prefix
 ## Known Limitations and Deferred Work
 
 - **The dependency is a versioned npm package** — this bundle pins `dsh-skills-bundle`; upgrading the skill pack requires a dependency bump here.
-- **Core skills are all-or-nothing** — the card enables or disables the whole pack; individual choices exist only for the optional long-tail batch.
+- **Core skills are all-or-nothing** — the card enables or disables the whole pack; individual choices exist only for the optional long-tail batch, including the migrated scientific-research skills.
 - **The settings section owns optional state** — enabling a long-tail skill changes the plugin's own persisted set, not the profile's bundle list.
 
 <a id="dev-note"></a>
