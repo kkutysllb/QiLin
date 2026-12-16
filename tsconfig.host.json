@@ -207,6 +207,7 @@
     "packages/client/ui-settings-general/src/**",
     "packages/client/ui-settings-mcp/src/**",
     "packages/client/ui-settings-models/src/**",
+    "packages/client/ui-settings-subagent/src/**",
     "packages/client/ui-settings-plugins/src/**",
     "packages/client/ui-settings-skills/src/**",
     "packages/client/ui-settings-unarchive-sessions/src/**",

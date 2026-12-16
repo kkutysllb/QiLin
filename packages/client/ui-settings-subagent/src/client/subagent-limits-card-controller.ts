@@ -1,8 +1,10 @@
 /** Staged delegation limits backed by the Host's subagent settings section. */
 
 import type { SnapshotStore } from '@qilin-agent/client-store'
-import type { ConfigForm } from '@qilin-agent/client-ui-settings/client'
-import { SettingsFormModel, settingsNumberField, type SettingsFormActions, type SettingsFieldSpec, type SettingsFieldState, type SettingsFormShell } from '@qilin-agent/client-ui-primitives'
+import {
+  SettingsFormModel, settingsNumberField,
+  type SettingsFieldSpec, type SettingsFieldState, type SettingsFormActions, type SettingsFormScope, type SettingsFormShell,
+} from '@qilin-agent/client-ui-primitives'
 
 /** Host-owned delegation defaults and live capacity. */
 export interface SubagentLimitsSettings {
@@ -42,7 +44,7 @@ export class SubagentLimitsCardController {
   private readonly store: SnapshotStore<SubagentLimitsCardState>
 
   /** @param scope - The Host's `subagent` settings section. */
-  constructor(scope: ConfigForm<SubagentLimitsSettings>) {
+  constructor(scope: SettingsFormScope<SubagentLimitsSettings>) {
     this.form = new SettingsFormModel(scope, [limitField('maxDepth', 0), limitField('maxActiveSubagents', 1)])
     this.store = this.form.bind(() => ({
       ...this.form.shell(),
@@ -58,4 +60,7 @@ export class SubagentLimitsCardController {
   inject(): SubagentLimitsCardFace {
     return { hooks: { subagentLimitsCard: this.store }, ...this.form.actions() }
   }
+  /** Release accepted-value subscriptions. */
+  dispose(): void { this.form.dispose() }
+
 }

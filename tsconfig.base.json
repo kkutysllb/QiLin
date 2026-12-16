@@ -292,6 +292,7 @@
       "@qilin-agent/client-ui-skill": ["./packages/client/ui-skill/src"],
       "@qilin-agent/client-ui-subagent": ["./packages/client/ui-subagent/src"],
       "@qilin-agent/client-ui-agent-team": ["./packages/client/ui-agent-team/src"],
+      "@qilin-agent/client-ui-settings-subagent": ["./packages/client/ui-settings-subagent/src"],
       "@qilin-agent/client-ui-settings-plugins": ["./packages/client/ui-settings-plugins/src"],
       "@qilin-agent/client-ui-jobs": ["./packages/client/ui-jobs/src"],
       "@qilin-agent/client-ui-schedule": ["./packages/client/ui-schedule/src"],

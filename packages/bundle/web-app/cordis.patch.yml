@@ -456,6 +456,9 @@
     - id: ui-settings-plugins
       name: '@qilin-agent/client-ui-settings-plugins'
 
+    - id: ui-settings-subagent
+      name: '@qilin-agent/client-ui-settings-subagent'
+
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan
       name: '@qilin-agent/client-ui-plan'

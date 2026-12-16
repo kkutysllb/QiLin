@@ -25,7 +25,7 @@ The **Official** group of the **Plugins** page lists one card per host-plane plu
 <a id="use-this-package"></a>
 ## Use this package
 
-Open the **Plugins** page from the navigation. Its Official group lists one card per plugin this deployment composes, in this order — the shell executor (`shell`), the workspace Git service's binaries and limits (`workspace-git`), the agent loop's tool-call parallelism (`agent-loop`), Subagent delegation limits and model selection (`subagent` and `subagent-model-selection`), and the DeepSeek search provider (`web-search-deepseek`) — and a card opens the plugin's page with its form. [ui-plugin-manager](../ui-plugin-manager/README.md) draws the page.
+Open the **Plugins** page from the navigation. Its Official group lists one card per plugin this deployment composes, including the DeepSeek search provider (`web-search-deepseek`), the agent loop's tool-call parallelism (`agent-loop`), the shell executor (`bash`), and the workspace Git service's binaries and limits (`workspace-git`); a card opens the plugin's page with its form. [ui-plugin-manager](../ui-plugin-manager/README.md) draws the page. The [Subagent settings page](../ui-settings-subagent/README.md) is a separate package with its own form and save flow.
 
 ### What appears here
 
@@ -34,12 +34,6 @@ Each page registers into the page's `plugins.item` slot while the Host serves it
 ### Editing and saving
 
 A page stages what the user types and writes it only when they save. Each control renders staged text, so what is on screen is exactly what a save would store. Leaving the page drops the drafts; there is no discard control. A failed save keeps the page as it is, reports the failure, and retains the drafts for correction. A reset stages the composed default rather than writing immediately, and a draft the field does not accept blocks the save instead of being dropped. The Host is the only authority on whether a value was accepted.
-
-The **Subagent** card groups delegation limits and model selection on one page with one save button. **Maximum recursion depth** and **Subagent parallelism limit** appear side by side, stacking on narrow screens. Information buttons reveal a two-row depth example and the shared count rule; validation errors remain visible below the input. Depth retains explicit tool overrides. Capacity counts live continuable descendants across all recursion levels, including waiting children and excluding the root, one-shot runs, and external providers. Saving applies to later delegation attempts; lowering capacity does not stop existing children.
-
-The model selection section stages its permission switch and exact model checkboxes together. Enabling requires at least one selected adapter route. Saving submits `enabled` and `allowedModels` in one mutation fenced by the revision where that draft began; a newer Host revision marks the draft failed instead of restoring a revoked route. Disabling retains the selected routes for later reuse. Available models are grouped by provider, while saved routes absent from the current catalog appear last and remain removable. Adapter names and model descriptions remain live directory metadata and are not stored, and the card refreshes them after adapter changes, settings commits, and reconnects. Every delegation and discovery call reads the saved setting live, so a change applies to the next call in running, restored, and child Sessions. The **Default Subagent model** choice names the route a delegation without its own model starts on: it offers only authorized routes, clearing it restores the provider or deployment default, and revoking a route revokes a default naming it. All of it rides the one save.
-
-Saving the Subagent card validates both sections and writes their drafts through their existing namespaces. The model-selection write settles before the limits write, because each write fences on its own revision and the profile recomposes in between; if either fails, the card stays open with that draft retained, and retry writes only the remaining draft. The page appears when either namespace is served and shows only the available sections.
 
 ### Secret-role fields
 

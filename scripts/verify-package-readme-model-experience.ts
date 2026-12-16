@@ -62,6 +62,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/api/product-analytics': { kind: 'none', reason: 'It publishes the event map the desktop reports against; collection and its Session sources are not part of this package.' },
   'packages/experimental/speech-to-text': { kind: 'none', reason: 'Routes transient recognition without adding model requests or Session events.' },
   'packages/util/text-search': { kind: 'none', reason: 'Filters caller-owned lists for browser search boxes and registers nothing model-facing.' },
+  'packages/client/ui-settings-subagent': { kind: 'none', reason: 'A browser-side settings page for delegation limits and model authorization; it registers no model tool or prompt.' },
   'packages/experimental/api-speech-to-text': { kind: 'none', reason: 'Transports audio and preparation state; ordinary user submission owns model-visible text.' },
   'packages/experimental/speech-to-text-sensevoice': { kind: 'none', reason: 'Local recognition returns transient text without modifying model context.' },
   'packages/experimental/client-ui-voice-input': { kind: 'none', reason: 'Inserts reviewable text into the unsent draft without submitting to the Agent.' },

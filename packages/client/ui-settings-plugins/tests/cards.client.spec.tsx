@@ -2,7 +2,7 @@
 /** Real configuration cards, rendered outside the page that used to host them. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { bindSnapshotSelector } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SettingsFieldState, SettingsFormShell } from '@qilin-agent/client-ui-primitives'
@@ -16,12 +16,6 @@ import { GitCard } from '../src/client/GitCard.tsx'
 import type { GitCardProps } from '../src/client/GitCard.tsx'
 import type { GitCardState } from '../src/client/git-card-controller.ts'
 import { PluginConfigForm } from '../src/client/PluginConfigForm.tsx'
-import { SubagentCard } from '../src/client/SubagentCard.tsx'
-import type { SubagentCardProps } from '../src/client/SubagentCard.tsx'
-import type { SubagentLimitsCardState } from '../src/client/subagent-limits-card-controller.ts'
-import type { SubagentModelCandidate, SubagentModelSelectionCardState } from '../src/client/subagent-model-selection-card-controller.ts'
-import { SubagentLimitsFields } from '../src/client/SubagentLimitsFields.tsx'
-import { SubagentModelSelectionFields } from '../src/client/SubagentModelSelectionFields.tsx'
 import { WebSearchCard } from '../src/client/WebSearchCard.tsx'
 import type { WebSearchCardProps } from '../src/client/WebSearchCard.tsx'
 import type { WebSearchCardState } from '../src/client/web-search-card-controller.ts'
@@ -267,175 +261,6 @@ describe('WebSearchCard', () => {
     mount({ apiSwitchAvailable: false })
     expect(screen.queryByRole('switch', { name: en.webSearchUseApi })).toBeNull()
     expect(screen.getByLabelText(en.webSearchBaseUrl)).toBeTruthy()
-  })
-})
-
-describe('SubagentCard', () => {
-  function limits(overrides: Partial<SubagentLimitsCardState> = {}): SubagentLimitsCardState {
-    return { ...shell(), maxDepth: field('1'), maxActiveSubagents: field('8'), ...overrides }
-  }
-
-  function models(overrides: Partial<SubagentModelSelectionCardState> = {}): SubagentModelSelectionCardState {
-    return {
-      ...shell(), enabled: false, candidates: [], catalogStatus: 'ready', catalogPartial: false, conflicted: false, ...overrides,
-    }
-  }
-
-  function mount(limitState = limits(), modelState = models(), view: 'summary' | 'page' = 'page') {
-    const face = {
-      ...actions(), editLimit: vi.fn(), resetLimit: vi.fn(), toggleEnabled: vi.fn(), toggleModel: vi.fn(),
-      selectDefaultRoute: vi.fn(), retryCatalog: vi.fn(),
-    }
-    const props = {
-      view, t, ...face, ...seats,
-      useSubagentLimitsCard: bindSnapshotSelector(createSnapshotStore(limitState)),
-      useSubagentModelSelectionCard: bindSnapshotSelector(createSnapshotStore(modelState)),
-    } as unknown as SubagentCardProps
-    return { ...render(<SubagentCard {...props} />), face }
-  }
-
-  it('summarises the page', () => {
-    mount(limits(), models(), 'summary')
-    expect(screen.getByText(en.subagentDescription)).toBeTruthy()
-  })
-
-  it('renders both sections and their own actions', () => {
-    const { face } = mount(limits({ dirty: true }), models({ dirty: true }))
-    expect(screen.getByText(en.subagentLimitsTitle)).toBeTruthy()
-    expect(screen.getByText(en.subagentModelSelectionTitle)).toBeTruthy()
-    type(en.subagentMaxDepth, '2')
-    expect(face.editLimit).toHaveBeenCalledWith('maxDepth', '2')
-    fireEvent.click(screen.getByRole('switch', { name: en.subagentModelSelectionToggle }))
-    expect(face.toggleEnabled).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByRole('button', { name: en.save }))
-    expect(face.save).toHaveBeenCalledOnce()
-  })
-
-  it('drops a section the Host does not serve', () => {
-    mount(limits({ available: false }), models({ available: false }))
-    expect(screen.queryByText(en.subagentLimitsTitle)).toBeNull()
-    expect(screen.queryByText(en.subagentModelSelectionTitle)).toBeNull()
-  })
-
-  it('stages the default model from the authorized routes', () => {
-    const authorized: SubagentModelCandidate = {
-      key: 'alpha:fast', provider: 'alpha', model: 'fast', providerName: 'Alpha', modelName: 'Fast',
-      available: true, selected: true,
-    }
-    const { face } = mount(limits(), models({ enabled: true, dirty: true, candidates: [authorized] }))
-
-    fireEvent.change(screen.getByLabelText(en.subagentModelSelectionDefaultLabel), {
-      target: { value: authorized.key },
-    })
-
-    expect(face.selectDefaultRoute).toHaveBeenCalledWith(authorized.key)
-  })
-})
-
-describe('SubagentLimitsFields', () => {
-  it('stages both limits and their resets, and explains the depth rule', () => {
-    const edit = vi.fn(), resetField = vi.fn()
-    render(<SubagentLimitsFields t={t} state={{ ...shell(), maxDepth: field('1', { overridden: true }), maxActiveSubagents: field('8', { overridden: true }) }} edit={edit} resetField={resetField} />)
-    type(en.subagentMaxDepth, '2')
-    expect(edit).toHaveBeenCalledWith('maxDepth', '2')
-    type(en.subagentMaxActive, '12')
-    expect(edit).toHaveBeenCalledWith('maxActiveSubagents', '12')
-    fireEvent.click(screen.getByRole('button', { name: en.subagentDepthHelpLabel }))
-    expect(screen.getByText(en.subagentDepthOverride)).toBeTruthy()
-    for (const button of screen.getAllByRole('button', { name: en.reset })) fireEvent.click(button)
-    expect(resetField).toHaveBeenCalledWith('maxDepth')
-    expect(resetField).toHaveBeenCalledWith('maxActiveSubagents')
-  })
-})
-
-describe('SubagentModelSelectionFields', () => {
-  const candidate: SubagentModelCandidate = {
-    key: 'deepseek-official\0deepseek-flash', provider: 'deepseek-official', model: 'deepseek-flash',
-    providerName: 'DeepSeek', modelName: 'DeepSeek-V4-Flash', available: true, selected: false,
-  }
-  const unavailable: SubagentModelCandidate = {
-    ...candidate, key: 'gone\0route', provider: 'gone', providerName: 'Gone', modelName: 'Retired', available: false,
-  }
-
-  function state(overrides: Partial<SubagentModelSelectionCardState> = {}): SubagentModelSelectionCardState {
-    return { ...shell(), enabled: true, candidates: [candidate], catalogStatus: 'ready', catalogPartial: false, conflicted: false, ...overrides }
-  }
-
-  function mount(overrides: Partial<SubagentModelSelectionCardState> = {}) {
-    const toggleEnabled = vi.fn(), toggleModel = vi.fn(), retryCatalog = vi.fn(), selectDefaultRoute = vi.fn()
-    render(<SubagentModelSelectionFields t={t} state={state(overrides)}
-      toggleEnabled={toggleEnabled} toggleModel={toggleModel} selectDefaultRoute={selectDefaultRoute}
-      retryCatalog={retryCatalog} />)
-    return { toggleEnabled, toggleModel, retryCatalog, selectDefaultRoute }
-  }
-
-  it('stages the permission switch and each candidate row', () => {
-    const second: SubagentModelCandidate = { ...candidate, key: 'deepseek-official\\0deepseek-v4-pro', modelName: 'DeepSeek-V4-Pro' }
-    const { toggleEnabled, toggleModel } = mount({ candidates: [candidate, second, unavailable] })
-    fireEvent.click(screen.getByRole('switch', { name: en.subagentModelSelectionToggle }))
-    expect(toggleEnabled).toHaveBeenCalledOnce()
-    const group = screen.getByRole('group', { name: en.subagentModelSelectionAllowed })
-    fireEvent.click(within(group).getAllByRole('checkbox')[0] as HTMLElement)
-    expect(toggleModel).toHaveBeenCalledWith(candidate.key)
-    expect(screen.getByText(en.subagentModelSelectionUnavailable)).toBeTruthy()
-    expect(screen.getByText(en.subagentModelSelectionUnavailableGroup)).toBeTruthy()
-  })
-
-  it('explains an off permission, an empty ready catalog, and a conflicted draft', () => {
-    mount({ enabled: false })
-    expect(screen.getByText(en.subagentModelSelectionOff)).toBeTruthy()
-    mount({ candidates: [] })
-    expect(screen.getByText(en.subagentModelSelectionEmpty)).toBeTruthy()
-    mount({ conflicted: true })
-    expect(screen.getByRole('status').textContent).toBe(en.subagentModelSelectionConflict)
-  })
-
-  it('reports loading, partial, retryable, and invalid states', () => {
-    mount({ candidates: [], catalogStatus: 'loading' })
-    expect(screen.getByRole('status').textContent).toBe(en.subagentModelSelectionLoading)
-    mount({ catalogStatus: 'ready', catalogPartial: true, invalid: true })
-    expect(screen.getByText(en.subagentModelSelectionPartial)).toBeTruthy()
-    expect(screen.getByText(en.subagentModelSelectionRequired)).toBeTruthy()
-    const { retryCatalog } = mount({ candidates: [], catalogStatus: 'error' })
-    fireEvent.click(screen.getByRole('button', { name: en.subagentModelSelectionRetry }))
-    expect(retryCatalog).toHaveBeenCalledOnce()
-    expect(screen.getByRole('alert').textContent).toContain(en.subagentModelSelectionLoadFailed)
-  })
-
-  it('offers the authorized routes as the default model and stages its clearing', () => {
-    const authorized: SubagentModelCandidate = { ...candidate, key: 'alpha:fast', selected: true }
-    const other: SubagentModelCandidate = { ...authorized, key: 'beta:pro', provider: 'beta', modelName: 'Pro' }
-    const retired: SubagentModelCandidate = { ...authorized, key: 'gone:route', available: false }
-    const { selectDefaultRoute } = mount({ candidates: [authorized, other, retired], defaultRouteKey: authorized.key })
-    const select = screen.getByLabelText(en.subagentModelSelectionDefaultLabel) as HTMLSelectElement
-
-    expect(select.value).toBe(authorized.key)
-    expect(within(select).getAllByRole('option').map(option => option.textContent)).toEqual([
-      en.subagentModelSelectionDefaultNone,
-      `${authorized.modelName} · ${authorized.providerName}`,
-      `${other.modelName} · ${other.providerName}`,
-      `${retired.modelName} · ${retired.providerName}`,
-    ])
-    expect(screen.getByText(en.subagentModelSelectionDefaultHint)).toBeTruthy()
-
-    fireEvent.change(select, { target: { value: '' } })
-    expect(selectDefaultRoute).toHaveBeenCalledWith(undefined)
-    fireEvent.change(select, { target: { value: other.key } })
-    expect(selectDefaultRoute).toHaveBeenCalledWith(other.key)
-  })
-
-  it('disables the default control until a route is authorized', () => {
-    mount({ candidates: [{ ...candidate, selected: false }] })
-
-    const select = screen.getByLabelText(en.subagentModelSelectionDefaultLabel) as HTMLSelectElement
-    expect(select.disabled).toBe(true)
-    expect(within(select).getAllByRole('option')).toHaveLength(1)
-  })
-
-  it('disables the default control while a save is running', () => {
-    mount({ candidates: [candidate], saving: true })
-
-    expect(screen.getByLabelText<HTMLSelectElement>(en.subagentModelSelectionDefaultLabel).disabled).toBe(true)
   })
 })
 

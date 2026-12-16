@@ -65,6 +65,8 @@ kind: "package-reference"
 
 设置 `modelSelectionSettings: true` 会公开可选的 `provider`、`model` 与 `reasoning_effort` 字段，并注册共享的 `list_subagent_models` 工具。每次委派与发现调用都会读取实时的 Host `subagent-model-selection` 设置：启用时允许当前名单内的显式路由；禁用或服务未挂载时，显式选择只能使用当前父级路由。设置修改会应用于运行中、已恢复及子 Session 的下一次调用；早先版本记录了策略的 Session 会忽略该策略。启用状态下路由名单为空、格式错误或重复时，读取它的调用会以 `SubagentError` 错误码 `INVALID_MODEL_SELECTION_SETTINGS` 失败，而普通委派不会读取路由名单。不在当前设置内的显式路由以 `MODEL_ROUTE_NOT_ALLOWED` 失败。此模式要求后端声明 `agentOptions`；两个进程内后端和 QILIN SDK 支持该能力，而 ACP、Codex 与 Claude Code 会拒绝它，而不是忽略它。
 
+同一 Host 设置中可选的 `defaultModel` 路由会替代未指定路由字段的委派的父级继承：显式路由、工具配置的路由和提供方持有的路由默认值优先，而继承父级上下文的提供方仍使用父级路由。清除用户值会恢复部署的 `childRouteDefaults`（如已配置）。每次调用都会读取该路由，因此设置修改会应用于下一次委派。
+
 一次调用需同时提供 `provider` 与 `model`；当配置值、父 agent 值或提供方持有的默认值能提供路由时，也可只提供推理等级。静态的 `provider.agentRouteDefaults` 在存在时构成提供方／模型基线；工具配置与模型字段会在路由相关强度合并和确切路由预检前覆盖它。没有这些默认值的提供方会使用父 agent 最新已记录请求中的兼容值，再使用父级首次请求前的创建选项，并保留配置的 `maxTokens`。更改路由但未显式提供推理等级时，会清除继承的路由自有等级，使所选模型解析自己的默认值。实时 LLM 适配器在创建子 agent 前校验有效路由。目录成员资格只提供建议，因此适配器接受时，模型可以使用未列出的 id。
 
 -----

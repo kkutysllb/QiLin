@@ -13,14 +13,14 @@
   - paragraph: 随 QiLin 一同安装的插件，提供核心能力的开关与配置。
   - list:
     - listitem:
-      - button "查看 终端": 终端
-      - text: 限制 agent 运行的每一条命令。
+      - button "查看 子智能体": 子智能体
+      - text: 设置子智能体的递归层级、数量和模型。
+    - listitem:
+      - button "查看 网页搜索": 网页搜索
+      - text: 设置 DeepSeek 的搜索提供方。
     - listitem:
       - button "查看 Agent 循环": Agent 循环
       - text: Agent 如何派发工具调用。
     - listitem:
-      - button "查看 Subagent": Subagent
-      - text: 设置 Subagent 的递归层级、数量和模型。
-    - listitem:
-      - button "查看 网页搜索": 网页搜索
-      - text: 设置 DeepSeek 的搜索提供方。
+      - button "查看 终端": 终端
+      - text: 限制 agent 运行的每一条命令。

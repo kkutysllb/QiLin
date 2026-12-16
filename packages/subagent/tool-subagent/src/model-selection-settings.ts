@@ -23,8 +23,8 @@ export interface Config {
   enabled: Volatile<boolean>
   /** Initial route list inherited when the user document does not override it. */
   allowedModels: Volatile<AllowedModelRoute[]>
-  /** Initial default route inherited when the user document does not override it. */
-  defaultRoute: Volatile<AllowedModelRoute | undefined>
+  /** Route that replaces parent inheritance for children started without route fields; omission inherits the parent route. */
+  defaultModel: Volatile<AllowedModelRoute | undefined>
 }
 
 /** Host settings owner whose current value authorizes explicit child routes in every Session. */
@@ -33,7 +33,7 @@ export class SubagentModelSelectionConfig extends Service {
     enabled: z.boolean().default(false).volatile(),
     allowedModels: z.array(AllowedModelRouteSchema).default([]).volatile(),
     // Omitted stays absent: the seam distinguishes "no default" from a route.
-    defaultRoute: AllowedModelRouteSchema.default(undefined as unknown as AllowedModelRoute).volatile(),
+    defaultModel: AllowedModelRouteSchema.default(undefined as unknown as AllowedModelRoute).volatile(),
   })
 
   constructor(ctx: Context, private config: Config) {
@@ -80,7 +80,7 @@ export class SubagentModelSelectionConfig extends Service {
    * @returns a detached route, or undefined when the setting names none.
    */
   defaultRoute(): AllowedModelRoute | undefined {
-    const route = this.config.defaultRoute.get()
+    const route = this.config.defaultModel.get()
     return route === undefined ? undefined : { ...route }
   }
 }
