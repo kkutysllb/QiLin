@@ -1,19 +1,18 @@
-/** Preserve an operation failure while completing the cleanup it still owns. */
+/** Preserve operation failures while completing their remaining owned cleanup. */
+import { SourceError } from './source-error.ts'
 
 /**
- * Complete the cleanup a failure still owns and name the failure to report.
- *
- * A teardown step that fails must not skip the resources it still owns, and
- * the failure the caller needs stays the reported one.
+ * Run remaining cleanup without replacing the original failure.
  * @param error - Failure whose object and cause must remain available.
- * @param cleanup - Remaining cleanup, called after its consumers are quiescent.
- * @returns The failure to report: the original one, or an aggregate of both failures.
+ * @param cleanup - Remaining cleanup, called only after its consumers are quiescent.
+ * @returns Always rejects with the original error, or both failures when cleanup also rejects.
  */
-export async function cleanupFailure(error: unknown, cleanup: () => void | PromiseLike<void>): Promise<Error> {
+export async function rethrowAfterCleanup(error: unknown, cleanup: () => void | PromiseLike<void>): Promise<never> {
   try {
     await cleanup()
   } catch (cleanupError: unknown) {
-    return new AggregateError([error, cleanupError], 'Schedule cleanup failed after another failure; cleanup may be incomplete.')
+    throw new SourceError('Schedule cleanup failed after another failure; cleanup may be incomplete.',
+      'SOURCE_DISPOSAL_FAILED', { cause: new AggregateError([error, cleanupError]) })
   }
-  return error instanceof Error ? error : new Error(String(error))
+  throw error
 }

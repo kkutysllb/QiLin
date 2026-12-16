@@ -95,7 +95,7 @@ async function baseContext(
   const ctx = new Context()
   await ctx.plugin(SlotRegistry).await()
   new StaticRemoteAccess(ctx, allows)
-  new UiConversation(ctx, { binding: () => undefined } as never, 3)
+  new UiConversation(ctx, { binding: () => undefined } as never, 8)
   ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
   ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
   // `RemoteStub` registers the `remote` service itself, so this harness must not also
@@ -120,6 +120,11 @@ async function baseContext(
   ctx.provide('workspaces', { list: { getSnapshot: () => workspaces } } as never)
   ctx.provide('conversation', {} as never)
   await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
+  // QiLin ships only zh/en as built-in selectable languages; the task manager
+  // registers eight dictionaries, so the extra six languages are added here.
+  for (const language of ['ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+    ctx.locale.addLanguage({ id: language, label: language, fallback: 'en' })
+  }
   return ctx
 }
 
@@ -426,7 +431,7 @@ describe('ui-schedule browser half', () => {
       expect(chip.taskBindings).toBe(body.taskBindings)
       expect(chip.hooks.catalog).toBe(body.hooks.catalog)
       const panel = injectedFace(ctx.slots.entries('main')[0]!, undefined as never) as TaskManagerInjected
-      expect(Object.keys(managerLocales).sort()).toEqual(['en', 'zh'])
+      expect(Object.keys(managerLocales).sort()).toEqual(['de', 'en', 'es', 'fr', 'ja', 'pt', 'ru', 'zh'])
       for (const [language, dictionary] of Object.entries(managerLocales)) {
         expect(dictionary['host.createPrompt']).not.toContain('\n')
         ctx.locale.setLocale(language)
@@ -435,11 +440,58 @@ describe('ui-schedule browser half', () => {
           prompt: dictionary['host.createPrompt'], whenDraftExists: 'append',
         })
       }
-      expect(startSession).toHaveBeenCalledTimes(Object.keys(managerLocales).length)
+      expect(startSession).toHaveBeenCalledTimes(8)
     } finally {
       await fiber.dispose()
       owner()
       await ctx.fiber.dispose()
+    }
+  })
+
+  it('starts each recommendation in a new conversation with its single-line request in every language', async () => {
+    const sidebar = sidebarStubs()
+    const ctx = await baseContext(undefined, sidebar)
+    const owner = ctx.slots.register({
+      name: 'root',
+      children: {
+        'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
+        'sidebar.right.pane.tab.title': { kind: 'keyed', scope: 'session' },
+        main: { kind: 'keyed', scope: 'root' },
+      },
+    } as never, Empty)
+    const startSession = vi.spyOn(ctx.uiWorkspace, 'startSession')
+    const fiber = ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    try {
+      const panel = injectedFace(ctx.slots.entries('main')[0]!, undefined as never) as TaskManagerInjected
+      for (const dictionary of Object.values(managerLocales)) {
+        const prompts = Object.entries(dictionary).filter(([key]) => key.startsWith('recommend.') && key.endsWith('.prompt'))
+        expect(prompts).toHaveLength(8)
+        for (const [, prompt] of prompts) {
+          expect(prompt).not.toContain('\n')
+          panel.onUseRecommendation(prompt)
+          expect(startSession).toHaveBeenLastCalledWith(undefined, { prompt, whenDraftExists: 'append' })
+        }
+      }
+      expect(startSession).toHaveBeenCalledTimes(64)
+    } finally {
+      await fiber.dispose()
+      owner()
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('states each recommendation\'s shown run time in its request in every language', () => {
+    for (const dictionary of Object.values(managerLocales)) {
+      const schedules = Object.entries(dictionary).filter(([key]) => key.startsWith('recommend.') && key.endsWith('.schedule'))
+      expect(schedules).toHaveLength(8)
+      for (const [key, schedule] of schedules) {
+        const times = schedule.match(/\d{1,2}:\d{2}/g)
+        expect(times).toHaveLength(1)
+        // A digit boundary keeps 0:00 from matching inside 20:00.
+        expect(dictionary[key.replace(/schedule$/, 'prompt') as keyof typeof dictionary])
+          .toMatch(new RegExp(`(?<!\\d)${times![0]}(?!\\d)`))
+      }
     }
   })
 

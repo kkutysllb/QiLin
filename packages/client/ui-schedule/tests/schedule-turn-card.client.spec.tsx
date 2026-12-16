@@ -14,7 +14,8 @@ import {
   type ConversationViewDefinition, type ConversationViewNode, type ToolResultNode, type TurnLocation,
 } from '@qilin-agent/client-ui-conversation/client'
 import type { SessionLiveEventEntry } from '@qilin-agent/api-session-controller/client'
-import { createToolResultMessage, ToolCallId } from '@qilin-agent/llm'
+import { brandString } from '@qilin-agent/brand'
+import { createToolResultMessage, type ToolCallId } from '@qilin-agent/llm'
 import type { SessionEvent, SessionId } from '@qilin-agent/session/types'
 import type { ScheduleId, ScheduleCatalogEntry } from '@qilin-agent/schedule/client'
 import { PartialArguments } from '@qilin-agent/util-values'
@@ -138,7 +139,7 @@ function result(seq: number, callId: string, text: string, isError = false, turn
     turn,
     step: 1,
     message: createToolResultMessage({
-      callId: ToolCallId(callId),
+      callId: brandString<ToolCallId>(callId),
       content: [{ type: 'text', text }],
       isError,
     }),

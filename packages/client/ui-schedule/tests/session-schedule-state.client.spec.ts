@@ -19,7 +19,7 @@ function catalogEntry(taskId: string, sessionId: string, status: Entry['status']
 }
 
 /**
- * A task whose every delivery creates a fresh Session; the Host leaves created Sessions out of `involvedSessionIds`.
+ * Build a `new` task with no fixed delivery Session.
  * @param taskId - task identity.
  * @param latestRun - Session that the latest delivery created, if one ran.
  * @returns an active per-run task created from {@link CREATOR}.
@@ -59,7 +59,7 @@ describe('shared Host catalog projection', () => {
       .toEqual({ hasActive: false, records: [] })
   })
 
-  it('lists a reserved new_once task only for its reserved Session before the first delivery', () => {
+  it('lists a new_once task only for its reserved Session before the first delivery', () => {
     const waiting: Entry = {
       ...catalogEntry('waiting', SESSION, 'active'),
       target: { kind: 'new_once', sessionId: SESSION, create: {} },

@@ -60,6 +60,7 @@
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/subagent": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/kylin": "workspace:~"
   },
@@ -87,6 +88,7 @@
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/goal": "workspace:*",
     "@qilin-agent/goal-round-driver": "workspace:*"

@@ -78,6 +78,7 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/schedule": "workspace:*",
     "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/util-text-search": "workspace:*",
     "@qilin-agent/util-time": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
     "@testing-library/react": "^16.1.0",

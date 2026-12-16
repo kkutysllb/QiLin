@@ -106,6 +106,7 @@ const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
   'packages/util/package-manifest': 'Shared package manifest declarations with type-only exports.',
   'packages/util/plugin-market-index': 'Plugin market index format 1 validator and install-argument library with plain function/type exports.',
   'packages/util/time': 'Zero-dependency time-zone canonicalization utility.',
+  'packages/util/text-search': 'Stateless multilingual fuzzy search index over in-memory lists; plain function/type exports.',
   'packages/util/timeout': 'Zero-dependency timeout utility.',
   'packages/util/values': 'Stateless lossless-JSON and immutable-value helpers.',
   'packages/util/workspace-path': 'Zero-dependency Workspace path formatter.',

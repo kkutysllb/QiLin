@@ -32,14 +32,8 @@ const NO_RECORDS: readonly ScheduleCatalogEntry[] = []
  * Select active tasks whose fixed delivery target is this Session.
  * A Session with only paused or ended tasks has an empty list.
  *
- * `schedule/catalog()` returns every Host task in every lifecycle state, so
- * the selection comes from this one snapshot filtered to the active tasks that
- * deliver to the Session. A read that never settled answers no active task; a
- * refresh republishes `loading` over the records of the last successful read,
- * and the Host emits `schedule/changed` after every delivery, so following
- * `status` here would blank a Session's mark for each roundtrip. A Session
- * whose tasks are all paused or ended lists nothing, and a task that creates a
- * Session per delivery names no fixed destination, so it lists nowhere.
+ * Refreshes use the last successful catalog so the clock stays visible
+ * while a delivery-triggered read is pending.
  * @param snapshot - shared Host catalog snapshot.
  * @param sessionId - Session whose facts are selected.
  * @returns this Session's active-task facts.

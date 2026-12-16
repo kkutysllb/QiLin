@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { Button, IconClockOutlineRegular } from '@qilin-agent/client-ui-primitives'
 import type { InjectFace, PropsLocale } from '@qilin-agent/client-ui-slots'
 import type { ToolCallViewProps } from '@qilin-agent/client-ui-tool/client'
@@ -49,6 +50,11 @@ export function ScheduleCreateCard({ block, toolName, openTaskDetail, t, current
   const deleted = currentTask === null
   const title = currentTask === undefined || currentTask === null ? model.title : taskName(currentTask)
   const openable = task !== undefined && !deleted
+  const openTask = useCallback((): void => {
+    /* v8 ignore next -- the copy that opens the task renders only once a complete task is resolved */
+    if (task === undefined) return
+    openTaskDetail(task.id)
+  }, [openTaskDetail, task])
   return (
     <div className={css.card} data-tool="schedule_create">
       {openable
@@ -75,7 +81,7 @@ export function ScheduleCreateCard({ block, toolName, openTaskDetail, t, current
               variant="outline"
               size="sm"
               className={css.openButton}
-              onClick={() => { openTaskDetail(task.id) }}
+              onClick={openTask}
             >{t('card.open')}</Button>
           )
           : null}

@@ -5370,6 +5370,9 @@ importers:
       '@qilin-agent/session':
         specifier: workspace:*
         version: link:../../core/session
+      '@qilin-agent/util-text-search':
+        specifier: workspace:*
+        version: link:../../util/text-search
       '@qilin-agent/util-time':
         specifier: workspace:*
         version: link:../../util/time
@@ -12854,6 +12857,9 @@ importers:
       '@qilin-agent/typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
+      '@qilin-agent/util-error':
+        specifier: workspace:*
+        version: link:../../util/error
 
   packages/schedule/tool-schedule:
     devDependencies:
@@ -16335,6 +16341,19 @@ importers:
       '@types/semver':
         specifier: ^7.8.0
         version: 7.8.0
+
+  packages/util/text-search:
+    dependencies:
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../package-manifest
+      fuzzysort:
+        specifier: 4.0.2
+        version: 4.0.2
+    devDependencies:
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/util/time:
     dependencies:
@@ -22032,6 +22051,9 @@ packages:
 
   functional-red-black-tree@1.0.1:
     resolution: {integrity: sha512-dsKNQNdj6xA3T+QlADDA7mOSlX0qiMINjn0cgr+eGHGsbSHzTabcIogz2+p/iqP1Xs6EP/sS2SbqH+brGTbq0g==}
+
+  fuzzysort@4.0.2:
+    resolution: {integrity: sha512-3c7yD6rK1EXIsqpcu1ZVzXJugODWNMzvUij6yTiziaAHrpNS8kzFOI9mJLE8pmG4K9JOaVgzQRgklfOEk8f4Tg==}
 
   gaxios@7.1.5:
     resolution: {integrity: sha512-5FZy72Rh8LhtjmvDrKkI+lVhrsQrVKVsItxMoDm5mNQE+xR0WVIIs+jzPSJgBvKVsLi24fZhXJIsNI0bihDzFg==}
@@ -29720,6 +29742,8 @@ snapshots:
   function-bind@1.1.2: {}
 
   functional-red-black-tree@1.0.1: {}
+
+  fuzzysort@4.0.2: {}
 
   gaxios@7.1.5(supports-color@9.4.0):
     dependencies:

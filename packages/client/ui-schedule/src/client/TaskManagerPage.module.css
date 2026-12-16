@@ -5,8 +5,8 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  color: var(--qilin-alias-label-primary);
-  background: var(--qilin-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -30,17 +30,21 @@
   scrollbar-gutter: stable;
   /* A 9px rail carries the 5px thumb inset 2px from the pane edge (rendered by
      ui-theme styles/scrollbar.css). */
-  --qilin-scrollbar-width: 9px;
-  --qilin-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
 }
 
 /* Matches the Plugins page's 960px column and responsive inline insets. */
 .pageContent {
-  max-width: 960px;
+  max-width: calc(960px + 2 * clamp(24px, 4vw, 48px));
   margin: 0 auto;
   /* Inline and bottom insets only: the 28px top inset belongs to the heading
      row, which starts at the window's top edge. */
   padding: 0 clamp(24px, 4vw, 48px) 48px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
 }
 
 @media (max-width: 767px) {
@@ -65,7 +69,7 @@
 /* macOS hiddenInset titlebar: the Plugins page's head carries the frame's top
    clearance above its own 28px inset, so both pages keep the same 76px total. */
 :global([data-platform='darwin']) .pageHeading {
-  padding-top: calc(28px + var(--qilin-frame-top-clearance, 0px));
+  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
 }
 
 /* The first-level page title, on the Plugins page's own `pageTitle` step
@@ -91,14 +95,13 @@
   white-space: nowrap;
 }
 
-/* The Plugins toolbar's steps: New and the bulk cleanup share one 32px
-   capsule with a 13px label. */
+/* Header actions use the standard-control radius at their compact page height. */
 .headerAction {
   height: 32px;
   font-size: 13px;
   line-height: 20px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: var(--dsw-radius-md);
 }
 
 /* The existing Plugins page's adjacent creation menu. */
@@ -108,8 +111,8 @@
   height: 32px;
   width: 32px;
   padding: 0;
-  border-radius: 0 var(--qilin-radius-lg) var(--qilin-radius-lg) 0;
-  border-left: 1px solid color-mix(in srgb, var(--qilin-alias-label-primary-foreground) 30%, transparent);
+  border-radius: 0 var(--dsw-radius-md) var(--dsw-radius-md) 0;
+  border-left: 0.5px solid color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 30%, transparent);
 }
 .createMenu [role='menuitem'] { gap: 10px; padding: 6px 12px; }
 .targetMenu { width: 320px; max-width: calc(100vw - 48px); }
@@ -122,7 +125,7 @@
   overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 18px;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -135,10 +138,10 @@
 .editorField { display: grid; gap: 8px; font-size: 14px; min-width: 0; }
 .editorField > h3 { margin: 0; font: inherit; }
 .editorField input::placeholder,
-.instruction::placeholder { color: var(--qilin-alias-label-secondary); }
+.instruction::placeholder { color: var(--dsw-alias-label-secondary); }
 .hostSessionFooter { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px var(--detail-gutter); font-size: 13px; }
 .hostSessionFooter button { min-width: 0; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; }
-.hostSessionEmpty { color: var(--qilin-alias-label-tertiary); }
+.hostSessionEmpty { color: var(--dsw-alias-label-tertiary); }
 
 /* The mock's `.list-tools`: the one row of filter tabs, 8px between chips and
    20px between the groups, with the list 14px below. */
@@ -157,9 +160,7 @@
   gap: 8px 12px;
 }
 
-/* The mock's `.tab`: the filter chip's 28px box, 10px sides, 14px radius, and
-   the mock's 14px label. The selected chip takes the mock's `--hover` fill at
-   the chip's own weight instead of the atom's bordered capsule. */
+/* Filter chips use the compact-control radius and retain a stable footprint. */
 .filterTab {
   display: inline-flex;
   flex: none;
@@ -167,9 +168,9 @@
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font: inherit;
   font-size: 14px;
   line-height: 22px;
@@ -179,13 +180,13 @@
 
 @media (hover: hover) {
   .filterTab:hover {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
 .filterTabActive {
-  background: var(--qilin-alias-interactive-bg-hover);
-  color: var(--qilin-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
 }
 
 /* The mock's `.searchbox`: the 40px field on the mock's 4px/12px inset, the
@@ -207,7 +208,7 @@
 }
 
 .catalogMore[aria-expanded='true'] {
-  background: var(--qilin-alias-interactive-bg-hover);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .searchField {
@@ -219,20 +220,20 @@
   height: var(--task-search-height);
   margin: 0;
   padding: 0 10px;
-  border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 12px;
-  color: var(--qilin-alias-label-tertiary);
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-tertiary);
   transition: border-color 0.15s;
 }
 
 @media (hover: hover) {
   .searchField:hover {
-    border-color: var(--qilin-alias-border-l2);
+    border-color: var(--dsw-alias-border-l2);
   }
 }
 
 .searchField:focus-within {
-  border-color: var(--qilin-alias-state-business-primary);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 /* The search atom's own box would double the field's hairline, so the wrapper
@@ -257,7 +258,7 @@
 }
 
 .searchField input::placeholder {
-  color: var(--qilin-alias-label-caption);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .searchField input:focus-visible {
@@ -277,7 +278,7 @@
   height: 28px;
   margin-right: -6px;
   padding: 0;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .searchClear svg {
@@ -288,7 +289,9 @@
 /* The mock's `#rule-list`: the catalog notices and the rows share one column
    with no box of their own. */
 .list {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
 }
 
 /* The Plugins page's `.cards` column: 2px between rows. */
@@ -311,14 +314,14 @@
   width: 100%;
   height: auto;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-lg);
   text-align: left;
   white-space: normal;
 }
 
 @media (hover: hover) {
   .row:hover {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
@@ -327,7 +330,7 @@
   width: 16px;
   height: 20px;
   margin-top: 2px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .rowContent {
@@ -352,7 +355,7 @@
 .rowSummary {
   display: block;
   margin-top: 2px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 13px;
   line-height: 21px;
   overflow-wrap: anywhere;
@@ -371,18 +374,18 @@
 }
 
 .selectedRow {
-  background: var(--qilin-alias-interactive-bg-hover);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 /* An ended task reads dimmer as a whole row — its status word is gone, so the
    lighter ink is what marks it — and returns to the usual steps while hovered
    or selected. */
 .endedRow .rowTitle {
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .endedRow .rowSummary {
-  color: var(--qilin-alias-label-caption);
+  color: var(--dsw-alias-label-caption);
 }
 
 @media (hover: hover) {
@@ -397,12 +400,12 @@
 
 @media (hover: hover) {
   .endedRow:hover .rowSummary {
-    color: var(--qilin-alias-label-tertiary);
+    color: var(--dsw-alias-label-tertiary);
   }
 }
 
 .endedRow.selectedRow .rowSummary {
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* The mock's `.notice`: the catalog loading and failure text keeps the caption
@@ -417,9 +420,9 @@
   gap: 9px;
   margin: 0 0 20px;
   padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--qilin-specific-sidebar-fill);
-  color: var(--qilin-alias-label-secondary);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 20px;
 }
@@ -455,7 +458,7 @@
   flex-direction: column;
   padding: 48px 20px;
   text-align: center;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 14px;
 }
 
@@ -470,7 +473,7 @@
 .empty h3,
 .empty .emptyTitle {
   margin-bottom: 8px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 14px;
   line-height: 1.6;
   font-weight: 400;
@@ -480,7 +483,7 @@
    render and takes the mock's 12px below, one ink step lighter than the box. */
 .emptyGlyph {
   margin-bottom: 12px;
-  color: var(--qilin-alias-label-caption);
+  color: var(--dsw-alias-label-caption);
 }
 
 .emptyIllustration {
@@ -498,7 +501,7 @@
 }
 
 /* The mock's `.detail` override: the panel's left edge is the `l4` hairline,
-   while the width stays the repository's 1px invariant. */
+   while the width stays the repository's 0.5px invariant. */
 .detail {
   --detail-gutter: 24px;
   position: relative;
@@ -507,8 +510,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-left: 1px solid var(--qilin-alias-border-l4);
-  background: var(--qilin-alias-bg-base);
+  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  background: var(--dsw-alias-bg-base);
 }
 
 /* The panel takes focus programmatically for reader context (tabIndex -1);
@@ -592,7 +595,7 @@
   gap: 6px;
   min-height: 20px;
   margin-bottom: 20px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 13px;
   line-height: 20px;
 }
@@ -614,14 +617,14 @@
    is pinned so it does not follow the chip's selected/unselected text color. */
 .tabTitleIcon {
   flex: none;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 /* The panel's top strip is the mock's `.detail-titlebar`: the detail views on the
    left, their actions at its right end, on the bar's 44px height, 20px gap, and
    `--detail-gutter` inset; the right-panel placement below states 37px so its rule
    meets the conversation header's. The actions' -8px inset matches
-   `.detail-actions`, and the rule's token and 1px width are the header's own. */
+   `.detail-actions`, and the rule's token and 0.5px width are the header's own. */
 .detailTabsBar {
   display: flex;
   flex-shrink: 0;
@@ -631,7 +634,7 @@
   height: 44px;
   min-height: 44px;
   padding: 0 var(--detail-gutter);
-  border-bottom: 1px solid var(--qilin-alias-border-l3);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .createTitle { margin: 0; font: inherit; font-weight: 500; }
@@ -670,11 +673,11 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* 13/16 text with 13px below it, the Tasks page's own 44px bar, so the label
-   reads vertically centered above the strip's 1px rule; the embedded task
+   reads vertically centered above the strip's 0.5px rule; the embedded task
    tab's copy of this strip states its own step. */
 .detailTab {
   flex: none;
@@ -685,7 +688,7 @@
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
 }
 
@@ -701,11 +704,11 @@
 }
 
 .detailTab[aria-selected="true"] {
-  color: var(--qilin-alias-state-business-primary);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .detailTab[aria-selected="true"]::after {
-  background: var(--qilin-alias-state-business-primary);
+  background: var(--dsw-alias-state-business-primary);
 }
 
 /* The theme's WebKit bar takes layout space: the reservation keeps the content
@@ -719,8 +722,8 @@
   padding: 24px var(--detail-gutter) 28px;
   padding-right: max(0px, calc(var(--detail-gutter) - var(--detail-scrollbar-space, 0px)));
   scrollbar-gutter: stable;
-  --qilin-scrollbar-width: 9px;
-  --qilin-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
 }
 
 .detailRecords {
@@ -745,7 +748,7 @@
 .retentionEnd {
   flex: none;
   padding: 0 var(--detail-gutter) 16px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 20px;
 }
@@ -768,26 +771,26 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .retentionInfo:hover {
-    color: var(--qilin-alias-label-primary);
+    color: var(--dsw-alias-label-primary);
   }
 }
 
 .retentionInfo:focus-visible {
-  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
 .retentionRule {
   margin-top: 12px;
   padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--qilin-alias-bg-layer-1);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .retentionRule p {
@@ -803,29 +806,29 @@
   flex-direction: column;
   min-width: 0;
   padding: 0 12px;
-  border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
 }
 
 /* The searchable zone inventory is intentionally shorter than a general menu:
    recent choices stay visible without letting the global list dominate the detail. */
 .zoneMenu.zoneMenu {
   height: min(420px, calc(100dvh - 48px));
-  max-height: min(420px, calc(100dvh - 48px), var(--qilin-anchored-max-height, 100dvh));
+  max-height: min(420px, calc(100dvh - 48px));
 }
 
 /* A stronger rule makes the unlabeled recent block read as a distinct section. */
 .zoneMenu [role='separator'] {
-  height: 1px;
+  height: 0.5px;
   margin: 6px 4px;
-  background: var(--qilin-alias-border-l3);
+  background: var(--dsw-alias-border-l3);
 }
 
 .ruleRow,
 .ruleRowMenu {
   display: flex;
   width: 100%;
-  border-bottom: 1px solid var(--qilin-alias-border-l3);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .ruleRow {
@@ -841,7 +844,7 @@
 
 .ruleLabel {
   flex: none;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -854,7 +857,7 @@
 }
 
 .ruleRows .ruleControl:focus-visible {
-  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -872,7 +875,7 @@
   margin: 0;
   border: none;
   background: transparent;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font-size: 14px;
   line-height: 1.6;
   text-align: left;
@@ -889,13 +892,13 @@
   min-width: 0;
   min-height: 32px;
   padding: 0 8px;
-  border-radius: 18px;
+  border-radius: var(--dsw-radius-md);
   transition: background 0.15s;
 }
 
 @media (hover: hover) {
   .ruleValue:not(:disabled):hover .ruleValueFace {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
@@ -906,18 +909,19 @@
 }
 
 .ruleValue:focus-visible .ruleValueFace {
-  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 .ruleValueFace > svg {
   flex: none;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
-/* A disabled value stays readable: tertiary rather than dimmed ink. */
-.ruleValue:disabled {
-  color: var(--qilin-alias-label-tertiary);
+/* A disabled value stays readable: tertiary rather than dimmed ink. A held
+   editor keeps the enabled tone for the length of one brief request. */
+.ruleValue:disabled:not(.editorHeld *) {
+  color: var(--dsw-alias-label-tertiary);
   cursor: default;
 }
 
@@ -934,18 +938,18 @@
   box-sizing: border-box;
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 7px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
   outline: none;
-  background: var(--qilin-alias-bg-base);
-  color: var(--qilin-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 13px;
   line-height: 20px;
 }
 
 .zoneSearch:focus {
-  border-color: var(--qilin-alias-state-business-primary);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 .ruleWeekdays {
@@ -962,9 +966,9 @@
   padding: 5px 8px;
   margin-right: 0;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--dsw-radius-md);
   background: transparent;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
   text-align: right;
@@ -973,13 +977,12 @@
 
 @media (hover: hover) {
   .ruleInput:not(:disabled):hover {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
-/* A disabled value stays readable: tertiary rather than dimmed ink. */
-.ruleInput:disabled {
-  color: var(--qilin-alias-label-tertiary);
+.ruleInput:disabled:not(.editorHeld *) {
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* The repeat interval and the month day sit in the settings font-size stepper
@@ -992,8 +995,8 @@
   justify-content: center;
   min-width: 72px;
   height: 36px;
-  border-radius: 18px;
-  background: var(--qilin-alias-bg-module-platform);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
 }
 
 /* The input sizes the pill from its digit count (`--interval-digits`, set by
@@ -1063,19 +1066,19 @@
   padding: 0;
   border: none;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--qilin-alias-bg-layer-1) 75%, transparent);
-  color: var(--qilin-alias-label-primary);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 75%, transparent);
+  color: var(--dsw-alias-label-primary);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .ruleIntervalArrow:hover:not(:disabled) {
-    background: var(--qilin-alias-bg-layer-1);
+    background: var(--dsw-alias-bg-layer-1);
   }
 }
 
-.ruleIntervalArrow:disabled {
-  color: var(--qilin-alias-label-caption);
+.ruleIntervalArrow:disabled:not(.editorHeld *) {
+  color: var(--dsw-alias-label-caption);
   cursor: default;
 }
 
@@ -1096,7 +1099,7 @@
 
 .pickerIcon {
   flex: none;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* The mock's `.automation-detail .instruction`: the editable instruction box on
@@ -1117,11 +1120,11 @@
   field-sizing: content;
   margin: 0;
   padding: 12px;
-  border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
   outline: 0;
-  background: var(--qilin-alias-bg-base);
-  color: var(--qilin-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
   line-height: 24px;
@@ -1129,19 +1132,19 @@
   transition: border-color 0.15s;
   /* The inset thumb and the vertical track margin keep the bar inside the
      box's rounded corners (rendered by ui-theme styles/scrollbar.css). */
-  --qilin-scrollbar-width: 9px;
-  --qilin-scrollbar-thumb-border: 2px;
-  --qilin-scrollbar-track-margin: 12px;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-track-margin: 12px;
 }
 
 @media (hover: hover) {
   .instruction:hover {
-    border-color: var(--qilin-alias-border-l2);
+    border-color: var(--dsw-alias-border-l2);
   }
 }
 
 .instruction:focus {
-  border-color: var(--qilin-alias-state-business-primary);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 /* Delivery records follow the design mock: the clock glyph owns its own column
@@ -1156,7 +1159,7 @@
   gap: 12px;
   margin: 0 -8px;
   padding: 14px 8px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-lg);
   font-size: 14px;
   line-height: 22px;
 }
@@ -1177,10 +1180,10 @@
 .delivery::after {
   position: absolute;
   /* The glyph centre (8px row padding + half the 16px glyph) minus half the
-     hairline's own 1px, so the line sits exactly on the centre. */
+     hairline's own 0.5px, so the line sits exactly on the centre. */
   left: 15.75px;
-  width: 1px;
-  background: var(--qilin-alias-border-l3);
+  width: 0.5px;
+  background: var(--dsw-alias-border-l3);
 }
 
 .delivery:not(:first-of-type)::before {
@@ -1202,7 +1205,7 @@
 .deliveryGlyph {
   flex: none;
   margin-top: 6px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .deliveryBody {
@@ -1219,7 +1222,7 @@
 
 .deliveryTime {
   display: block;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font-size: 14px;
   line-height: 22px;
   font-weight: 500;
@@ -1234,7 +1237,7 @@
   line-clamp: 2;
   overflow: hidden;
   margin: 6px 0 0;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 13px;
   line-height: 22px;
   white-space: pre-wrap;
@@ -1256,9 +1259,9 @@
   margin: 2px 0 0 -6px;
   padding: 1px 6px;
   border: 0;
-  border-radius: var(--qilin-radius-sm);
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   line-height: 20px;
@@ -1267,12 +1270,12 @@
 
 @media (hover: hover) {
   .savedPromptToggle:hover {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
 .savedPromptToggle:focus-visible {
-  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -1297,8 +1300,8 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 20px var(--detail-gutter);
-  border-top: 1px solid var(--qilin-alias-border-l4);
-  background: var(--qilin-alias-bg-base);
+  border-top: 0.5px solid var(--dsw-alias-border-l4);
+  background: var(--dsw-alias-bg-base);
 }
 
 .saveFooter > button {
@@ -1310,7 +1313,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1321,8 +1324,8 @@
   flex-shrink: 0;
   margin: 0;
   padding: 12px 0 0;
-  background: var(--qilin-alias-bg-base);
-  color: var(--qilin-alias-state-error-primary);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -1332,10 +1335,10 @@
   flex-shrink: 0;
   margin: 0;
   padding: 0 0 6px;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   overflow-wrap: anywhere;
-  background: var(--qilin-alias-bg-base);
+  background: var(--dsw-alias-bg-base);
 }
 
 .confirmDialog {
@@ -1350,8 +1353,8 @@
   /* The confirmation dialog's own surface is elevated, so the bar drawn against
      it takes that rung's colours; the sheet's base-surface scrollers keep the
      shell's pair. */
-  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
-  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .confirmDialog > :last-child {
@@ -1359,10 +1362,10 @@
 }
 
 .deleteButton {
-  color: var(--qilin-alias-state-error-primary);
+  color: var(--dsw-alias-state-error-primary);
   /* The outlined confirmation button keeps its border in the danger colour so
      the destructive action reads as a bordered control, not bare text. */
-  --qilin-button-outline-color: var(--qilin-alias-state-error-primary);
+  --dsh-button-outline-color: var(--dsw-alias-state-error-primary);
 }
 
 /* The instruction only identifies the task here, so a long one stays a
@@ -1374,7 +1377,7 @@
   line-clamp: 3;
   margin: 0;
   overflow: hidden;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 13px;
   line-height: 22px;
   white-space: pre-wrap;
@@ -1382,7 +1385,7 @@
 }
 
 .page :focus-visible {
-  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -1450,4 +1453,144 @@
   .zoneSearch {
     font-size: 16px;
   }
+}
+
+/* Recommended tasks under the empty Enabled and All views: a two-column grid,
+   one column below 600px of content width. The heading starts on the tiles'
+   12px inset. */
+.recommendations {
+  container-type: inline-size;
+  margin-top: 8px;
+}
+
+.recommendationsHeading {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.recommendationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (max-width: 600px) {
+  .recommendationGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.recommendation {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  padding: 12px;
+  border-radius: var(--dsw-radius-lg);
+  text-align: left;
+  white-space: normal;
+}
+
+/* Tiles take the empty illustration's background. Glyphs draw in the blue
+   accent, and each glyph's main shape takes a 16% tint of that blue, which
+   stays visible against the tile in both themes. */
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-illustration-background);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.tile [data-fill] {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+
+.tileGlyph {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.tilePlus {
+  display: none;
+  flex: none;
+}
+
+.recommendation:focus-visible .tileGlyph {
+  display: none;
+}
+
+.recommendation:focus-visible .tilePlus {
+  display: block;
+}
+
+@media (hover: hover) {
+  .recommendation:hover .tileGlyph {
+    display: none;
+  }
+
+  .recommendation:hover .tilePlus {
+    display: block;
+  }
+}
+
+.recommendationContent,
+.recommendationDetails {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recommendationContent {
+  flex: 1;
+}
+
+.recommendationTitle {
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.recommendationDescription {
+  margin-top: 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.recommendationWhen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.whenGlyph {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.list:not(.listWithRecommendations) > .empty {
+  flex: 1;
+  justify-content: center;
+  min-height: 280px;
+  box-sizing: border-box;
 }

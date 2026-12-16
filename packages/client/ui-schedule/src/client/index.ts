@@ -60,8 +60,8 @@ import { TaskManagerPage, type TaskManagerInjected } from './TaskManagerPage.tsx
 import type { TaskDetailInjected } from './TaskDetail.tsx'
 import { TaskManagerIcon } from './TaskManagerIcon.tsx'
 import { sessionLinkState } from './session-link.ts'
-import { en, NS, zh, type ScheduleCatalogKey } from './locales.ts'
-import { en as managerEn, zh as managerZh, type TaskManagerKey } from './task-manager-locales.ts'
+import { en, ja, es, fr, de, ru, pt, NS, zh, type ScheduleCatalogKey } from './locales.ts'
+import { en as managerEn, ja as managerJa, es as managerEs, fr as managerFr, de as managerDe, ru as managerRu, pt as managerPt, zh as managerZh, type TaskManagerKey } from './task-manager-locales.ts'
 
 const MANAGER_NS = 'schedule.manager'
 const PANEL_ID = 'schedules' as MainPanelId
@@ -104,8 +104,18 @@ function inputCorrection(error: RemoteFailure): 'host.notFuture' | 'host.invalid
  * @param ctx - browser services used by these contributions.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-schedule: dictionaries')
-  ctx.effect(() => ctx.locale.register(MANAGER_NS, { zh: managerZh, en: managerEn }), 'ui-schedule: manager dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-schedule: dictionaries')
+  const managerDictionaries = {
+    zh: managerZh,
+    en: managerEn,
+    ja: managerJa,
+    es: managerEs,
+    fr: managerFr,
+    de: managerDe,
+    ru: managerRu,
+    pt: managerPt,
+  }
+  ctx.effect(() => ctx.locale.register(MANAGER_NS, managerDictionaries), 'ui-schedule: manager dictionaries')
   const t = ctx.locale.bind(MANAGER_NS)
   ctx.effect(() => ctx.sidebarRightTabs.register(scheduleTaskDefinition(t)), 'ui-schedule: task tab type')
   // The created task is a Turn-level element, not a Tool-group row: the Turn
@@ -205,6 +215,11 @@ export function apply(ctx: ClientContext): void {
       locale: MANAGER_NS,
       inject: (): ScheduleTaskCatalogInjected & ScheduleTaskBindingInjected => ({ hooks: detail.hooks, taskBindings }),
     }, ScheduleTaskTabTitle))
+    // New and every recommendation open a new conversation with a request in its
+    // composer, appended to the draft of a reused blank conversation.
+    const startWithPrompt = (prompt: string): void => {
+      ctx.uiWorkspace.startSession(undefined, { prompt, whenDraftExists: 'append' })
+    }
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
@@ -212,7 +227,8 @@ export function apply(ctx: ClientContext): void {
       store: createEditorStore(),
       inject: (): TaskManagerInjected => ({
         ...detail,
-        onNewTask: () => { ctx.uiWorkspace.startSession(undefined, { prompt: t('host.createPrompt'), whenDraftExists: 'append' }) },
+        onNewTask: () => { startWithPrompt(t('host.createPrompt')) },
+        onUseRecommendation: startWithPrompt,
         onClearEnded: async () => {
           const outcome = await clearEnded()
           deleteToast.reportClear(outcome)

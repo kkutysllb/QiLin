@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector, makeTranslate } from '@qilin-agent/client-test-runtime'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
 import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
-import type { TabId } from '@qilin-agent/client-ui-dockkit'
-import type { PaneId, SidebarRightNavigationParams, SidebarRightTabActions, SidebarRightTabInfo } from '@qilin-agent/client-ui-sidebar-right/client'
+import type { PaneId, SidebarRightTabActions, SidebarRightTabInfo } from '@qilin-agent/client-ui-sidebar-right/client'
 import type { ScheduleId, ScheduleCatalogEntry } from '@qilin-agent/schedule/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { CatalogDeleteOutcome, CatalogSnapshot } from '../src/client/catalog-source.ts'
@@ -74,14 +73,11 @@ function tabInfo(params: unknown, revision = 1): SidebarRightTabInfo {
     panel: { id: 'pane-1' as PaneId, isFloating: false },
     tab: {
       ...TAB,
-      id: TAB.id as TabId,
       title: '',
-      visible: true,
-      navigation: { address: TAB.contentId, params: params as SidebarRightNavigationParams, revision },
-      signal: new AbortController().signal,
+      navigation: { address: TAB.contentId, params, revision },
       actions,
     },
-  }
+  } as SidebarRightTabInfo
 }
 
 function mount(

@@ -1,6 +1,6 @@
 /** Browser-local recently selected IANA time zones. */
 
-const STORAGE_KEY = 'qilin.schedule.recent-time-zones.v1'
+const STORAGE_KEY = 'dsh.schedule.recent-time-zones.v1'
 const LIMIT = 5
 
 /** First-run choices follow the device rather than guessing location from UI language. */
@@ -38,7 +38,7 @@ export function rememberTimeZone(recent: readonly string[], zone: string): reado
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    } catch {
+    } catch (_storageUnavailable) {
       // A private or full browser store must not block editing the rule.
     }
   }

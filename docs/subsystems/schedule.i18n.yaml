@@ -3,8 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/schedule.md
 /host-wide-schedule:
-  en: 31d2838d948d6750
-  zh: 7c4020ff42006a7f
+  en: 41ffdf8e3b2e138c
+  zh: 801a860df899f18f
+/host-wide-schedule/source-instances:
+  en: 3569c2d3f8dc0bc8
+  zh: ac00a51ec86dde5f
 /host-wide-schedule/durable-tasks:
   en: ef65099ae0aefe9a
   zh: 231db25e4d1971ff
@@ -39,11 +42,11 @@
   en: 93c882d1c1924527
   zh: 750b73ab93c9517a
 /host-wide-schedule/saved-delivery-records:
-  en: 968ae643ca6533a9
-  zh: ec47298b370b2b05
+  en: ecbee78036164e31
+  zh: eaa39bce665c2505
 /host-wide-schedule/host-delivery:
-  en: 362e9b4c26f90b5a
-  zh: 37a9882fcf5bafc1
+  en: 8b1054fdd0809243
+  zh: 3170f90d3339cd8c
 /host-wide-schedule/historical-session-changes:
   en: 0df44daf6df88577
   zh: 178d9dc601ac2843

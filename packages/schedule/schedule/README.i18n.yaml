@@ -21,11 +21,11 @@
   en: 2eff756820c6825c
   zh: df7fab103eeb9545
 /qilin-agent-schedule/understand-the-implementation/configuration-and-management-api:
-  en: 8ecbe0e32ad771d2
-  zh: dee6c5478a14267d
+  en: 8bf38fe256f049f4
+  zh: 2e696356fea09c28
 /qilin-agent-schedule/understand-the-implementation/storage-format-and-upgrades:
-  en: 7354cb6966953cae
-  zh: 15543ec9ea3ed625
+  en: 6c9cc775aa44c9af
+  zh: 30c52836965b400c
 /qilin-agent-schedule/understand-the-implementation/storage-format-and-upgrades/timing-record-fields:
   en: 93d9eb94a142fc0c
   zh: c997efbe182ab062
@@ -36,8 +36,11 @@
   en: 1ac968591673a77b
   zh: 70321f565d050e14
 /qilin-agent-schedule/understand-the-implementation/dispatch-and-lifecycle:
-  en: cbda77070e42a5ea
-  zh: 7b4aea9f3c89af8f
+  en: 1d1c4403b16aeaa2
+  zh: 71e2fc2f9090f293
+/qilin-agent-schedule/understand-the-implementation/source-delivery:
+  en: abadb5b03969d038
+  zh: c4ba34710df23151
 /qilin-agent-schedule/further-exploration:
   en: 8763cf3315d1199c
   zh: 000871b879bfc95c
@@ -85,7 +88,19 @@
   zh: 7b518b4fcdc3ad0b
 /qilin-agent-schedule/model-experience/due-reminders-in-the-target-session/kv-cache-effect:
   en: 7f75bfa484baaa5f
-  zh: f60e81285e2228e7
+  zh: 1bef5e75aeb4c731
+/qilin-agent-schedule/model-experience/source-observations-in-the-target-session:
+  en: 1dd9c7bbe4e5fa35
+  zh: d0bf99647f26e523
+/qilin-agent-schedule/model-experience/source-observations-in-the-target-session/what-the-model-sees:
+  en: eeec11818f3e7373
+  zh: cf04343a7573b5bb
+/qilin-agent-schedule/model-experience/source-observations-in-the-target-session/token-effect:
+  en: 9223a6de10b1d5fb
+  zh: 8814c97228796288
+/qilin-agent-schedule/model-experience/source-observations-in-the-target-session/kv-cache-effect:
+  en: aaef9758ec0dff30
+  zh: 972f37c55f3924d3
 /qilin-agent-schedule/model-experience/change-notices-in-involved-sessions:
   en: 4c6fcd0b338a4fc7
   zh: 77a94c6c6f77d38d
@@ -102,8 +117,8 @@
   en: ded4518f433d2ed9
   zh: 8a9fb97f9926189c
 /qilin-agent-schedule/known-limitations-and-deferred-work:
-  en: 86e89ea7b6abaa5d
-  zh: d2ec559c625a370d
+  en: 04c9146348ff703d
+  zh: c2e6775c965d8548
 /qilin-agent-schedule/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea
