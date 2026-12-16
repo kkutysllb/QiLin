@@ -21,7 +21,8 @@
     "src/states.ts",
     "src/types.ts",
     "src/wildmatch.ts",
-    "src/worktree.ts"
+    "src/worktree.ts",
+    "src/git-workspace.ts"
   ],
   "references": [
     {

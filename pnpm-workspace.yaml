@@ -104,6 +104,8 @@ minimumReleaseAgeExclude:
   - '@trycua/cua-driver-win32-x64-msvc@0.28.0'
   - '@trycua/cua-driver@0.28.0'
   - dsh-animations@1.2.3
+  # Built-in methodology skill pack published 2026-12-16; reviewed before pinning.
+  - dsh-skills-bundle@1.4.0
 patchedDependencies:
   '@earendil-works/pi-ai@1.10.0': patches/@earendil-works__pi-ai@1.10.0.patch
   '@fortune-sheet/core@1.0.4': patches/@fortune-sheet__core@1.0.4.patch

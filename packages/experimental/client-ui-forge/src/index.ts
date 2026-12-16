@@ -22,7 +22,16 @@ import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
 import { Remote, RemoteError, TypertRemoteService } from '@qilin-agent/typert-protocol'
 import { assertNever } from '@qilin-agent/util-values'
 import { gitIn, inspectCheckout, listBranches } from './git.ts'
-import type { Inspection } from './git.ts'
+import {
+  checkoutBranch, commitWorkspace, compareBranchUrl, createBranch, createGitHubIssue,
+  createGitHubPullRequest, createHostGhRunner, deleteBranch, emptyWorkspaceSnapshot, isValidBranchName,
+  listGitHub, mergeGitHubPullRequest, pushWorkspace, readGitBranches, readGitWorkspace,
+} from './git-workspace.ts'
+import type {
+  GhRunner, GitWorkspaceBranches, GitWorkspaceCreateIssue, GitWorkspaceCreatePullRequest, GitWorkspaceGitHubList,
+  GitWorkspaceMergePullRequest, GitWorkspaceSnapshot,
+} from './types.ts'
+import type { Git, Inspection } from './git.ts'
 import { parseDiff } from './diff.ts'
 import {
   aheadOf, BaseMissing, baseBranches, chosenForkPoint, CommitsMissing, CommitsNotLinear, DiffTooLarge, FilterConfigError, forkPoint,
@@ -65,6 +74,8 @@ type ControllerConfig = PanelConfig & {
   readonly maxLensReadBytes: number
   readonly maxCachedLensBytes: number
   readonly maxAnnotationsPerFile: number
+  readonly ghCommand: string
+  readonly ghTimeoutMs: number
 }
 
 /**
@@ -107,6 +118,8 @@ export class ForgePanelController extends TypertRemoteService {
     maxLensReadBytes: z.number().default(33_554_432),
     maxCachedLensBytes: z.number().default(4_194_304),
     maxAnnotationsPerFile: z.number().default(100),
+    ghCommand: z.string().default('gh'),
+    ghTimeoutMs: z.number().default(30_000),
   })
 
   private readonly home: Context
@@ -122,6 +135,7 @@ export class ForgePanelController extends TypertRemoteService {
   /** Review changes `forge/review-changed` announced per change request, which each panel entry reports. */
   private readonly reviewRevisions = new Map<ChangeRequestKey, number>()
   private states: ChangeRequestStates | undefined
+  private readonly gh: GhRunner
   private readonly stopPanels: () => Promise<void>
   private readonly stopStates: () => Promise<void>
 
@@ -129,7 +143,8 @@ export class ForgePanelController extends TypertRemoteService {
     super(ctx, 'forgePanel')
     const resolved = config as Required<Config>
     if (resolved.gitCommand.trim().length === 0) throw new Error('forge-panel: gitCommand must not be empty')
-    for (const key of ['gitTimeoutMs', 'graceMs', 'maxOutputBytes', 'readinessTimeoutMs', 'reviewRefreshMs', 'lensTimeoutMs'] as const) {
+    if (resolved.ghCommand.trim().length === 0) throw new Error('forge-panel: ghCommand must not be empty')
+    for (const key of ['gitTimeoutMs', 'graceMs', 'maxOutputBytes', 'readinessTimeoutMs', 'reviewRefreshMs', 'lensTimeoutMs', 'ghTimeoutMs'] as const) {
       const value = resolved[key]
       if (!Number.isSafeInteger(value) || value <= 0 || value > MAX_TIMER_DELAY_MS) {
         throw new Error(`forge-panel: ${key} must be a positive integer no greater than ${MAX_TIMER_DELAY_MS}`)
@@ -151,6 +166,7 @@ export class ForgePanelController extends TypertRemoteService {
     this.patches = new PatchCache(resolved.maxCachedDiffBytes)
     this.reviews = new ReviewCache(resolved.maxCachedReviewBytes, resolved.reviewRefreshMs)
     this.lensResults = new LensCache(resolved.maxCachedLensBytes)
+    this.gh = createHostGhRunner(resolved.ghCommand, resolved.ghTimeoutMs, resolved.maxOutputBytes)
     ctx.effect(() => () => { this.lenses.close() }, 'forge-panel: lens streams')
     this.stopPanels = ctx.effect(() => async () => {
       const panels = [...this.panels.values()]
@@ -237,7 +253,7 @@ export class ForgePanelController extends TypertRemoteService {
    */
   @Remote
   async worktreeCleanup(session: Session, revision: number | null): Promise<WorktreeCleanup | null> {
-    return await this.home.get('worktrees')?.cleanupOf(session, revision) ?? null
+    return await this.home.get('worktrees')?.cleanupOf(session.id, revision) ?? null
   }
 
   /**
@@ -943,6 +959,208 @@ export class ForgePanelController extends TypertRemoteService {
   /* oxlint-enable typescript/require-await */
 
   /**
+   * Read a dsh-git-panel-compatible Git workspace snapshot of the Session's
+   * current directory: status counts, changed files, branch state, plans,
+   * remotes, default branch, and worktree registrations.
+   * @param session - Session whose current directory is inspected.
+   * @param signal - request cancellation.
+   * @returns the workspace snapshot, or an error snapshot when Git cannot inspect the directory.
+   */
+  @Remote
+  async gitSnapshot(session: Session, signal: AbortSignal): Promise<GitWorkspaceSnapshot> {
+    signal.throwIfAborted()
+    const directory = this.home.workingDirectory.get(session)
+    if (directory === '') return emptyWorkspaceSnapshot()
+    try {
+      const git = gitIn(this.home, this.config, session, directory, signal)
+      return await readGitWorkspace(git, directory)
+    } catch (error) {
+      if (signal.aborted) throw signal.reason
+      return { ...emptyWorkspaceSnapshot(), workspace: directory.split('/').filter(Boolean).at(-1) ?? null, error: messageOf(error) }
+    }
+  }
+
+  /**
+   * Read the current branch and every local branch of the Session's checkout.
+   * @param session - Session whose current directory is inspected.
+   * @param signal - request cancellation.
+   * @returns the current branch and local branch names.
+   */
+  @Remote
+  async gitBranches(session: Session, signal: AbortSignal): Promise<GitWorkspaceBranches> {
+    return await this.sessionGit(session, signal, git => readGitBranches(git))
+  }
+
+  /**
+   * Check out an existing local branch in the Session's checkout.
+   * @param session - Session whose checkout changes.
+   * @param branch - existing local branch name.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitCheckout(session: Session, branch: string, signal: AbortSignal): Promise<void> {
+    if (!isValidBranchName(branch)) throw new RemoteError('forgePanel/invalid-branch', 'Invalid branch name', {})
+    await this.workspaceGit(session, signal, git => checkoutBranch(git, branch))
+  }
+
+  /**
+   * Create a local branch at HEAD and check it out.
+   * @param session - Session whose checkout changes.
+   * @param name - new branch name.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitCreateBranch(session: Session, name: string, signal: AbortSignal): Promise<void> {
+    if (!isValidBranchName(name)) throw new RemoteError('forgePanel/invalid-branch', 'Invalid branch name', {})
+    await this.workspaceGit(session, signal, git => createBranch(git, name))
+  }
+
+  /**
+   * Delete a local branch; safe mode refuses unmerged commits.
+   * @param session - Session whose checkout contains the branch.
+   * @param name - local branch name.
+   * @param force - delete unmerged branches when true.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitDeleteBranch(session: Session, name: string, force: boolean, signal: AbortSignal): Promise<void> {
+    if (!isValidBranchName(name)) throw new RemoteError('forgePanel/invalid-branch', 'Invalid branch name', {})
+    await this.workspaceGit(session, signal, git => deleteBranch(git, name, force))
+  }
+
+  /**
+   * Commit the Session checkout's changes; stage all changes first when none are staged.
+   * @param session - Session whose checkout commits.
+   * @param message - non-empty commit message of at most 2000 characters.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitCommit(session: Session, message: string, signal: AbortSignal): Promise<void> {
+    if (message.trim() === '' || message.trim().length > 2000) {
+      throw new RemoteError('gateway/bad-request', 'Commit message must be 1..2000 characters', {})
+    }
+    await this.workspaceGit(session, signal, git => commitWorkspace(git, message))
+  }
+
+  /**
+   * Push the Session checkout's current branch to its upstream.
+   * @param session - Session whose checkout pushes.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitPush(session: Session, signal: AbortSignal): Promise<void> {
+    await this.workspaceGit(session, signal, git => pushWorkspace(git))
+  }
+
+  /**
+   * Build the code-host compare URL for the current branch against the origin default branch.
+   * @param session - Session whose checkout is read.
+   * @param signal - request cancellation.
+   * @returns the compare URL.
+   */
+  @Remote
+  async gitCompareUrl(session: Session, signal: AbortSignal): Promise<string> {
+    return await this.workspaceGit(session, signal, git => compareBranchUrl(git))
+  }
+
+  /**
+   * List open GitHub pull requests and issues for the Session workspace.
+   * @param session - Session whose workspace supplies the repository context.
+   * @param signal - request cancellation.
+   * @returns repository recognition and open GitHub work.
+   */
+  @Remote
+  async gitGhList(session: Session, signal: AbortSignal): Promise<GitWorkspaceGitHubList> {
+    return await this.sessionGit(session, signal, (git, directory) => listGitHub(git, this.gh, directory, signal))
+  }
+
+  /**
+   * Push the current branch when needed and create a GitHub pull request.
+   * @param session - Session whose branch supplies the pull request.
+   * @param input - title, body, and optional base branch.
+   * @param signal - request cancellation.
+   * @returns the created pull request URL, when printed by the CLI.
+   */
+  @Remote
+  async gitGhCreatePr(
+    session: Session,
+    input: GitWorkspaceCreatePullRequest,
+    signal: AbortSignal,
+  ): Promise<{ url: string | null }> {
+    return await this.sessionGit(session, signal, (git, directory) => createGitHubPullRequest(git, this.gh, directory, input, signal))
+  }
+
+  /**
+   * Merge one GitHub pull request.
+   * @param session - Session whose workspace supplies the repository context.
+   * @param input - pull request number and merge method.
+   * @param signal - request cancellation.
+   */
+  @Remote
+  async gitGhMergePr(session: Session, input: GitWorkspaceMergePullRequest, signal: AbortSignal): Promise<void> {
+    await this.sessionGit(session, signal, async (_git, directory) => {
+      await mergeGitHubPullRequest(this.gh, directory, input, signal)
+    })
+  }
+
+  /**
+   * Create a GitHub issue for the Session workspace.
+   * @param session - Session whose workspace supplies the repository context.
+   * @param input - issue title and body.
+   * @param signal - request cancellation.
+   * @returns the created issue URL, when printed by the CLI.
+   */
+  @Remote
+  async gitGhCreateIssue(
+    session: Session,
+    input: GitWorkspaceCreateIssue,
+    signal: AbortSignal,
+  ): Promise<{ url: string | null }> {
+    return await this.sessionGit(session, signal, async (_git, directory) => {
+      return await createGitHubIssue(this.gh, directory, input, signal)
+    })
+  }
+
+  /** Run one Git workspace read or action in the Session directory. */
+  private async sessionGit<T>(
+    session: Session,
+    signal: AbortSignal,
+    action: (git: Git, directory: string) => Promise<T>,
+  ): Promise<T> {
+    signal.throwIfAborted()
+    const directory = this.home.workingDirectory.get(session)
+    if (directory === '') throw new RemoteError('forgePanel/not-a-checkout', 'The Session has no workspace directory', {})
+    try {
+      const git = gitIn(this.home, this.config, session, directory, signal)
+      return await action(git, directory)
+    } catch (error) {
+      if (signal.aborted) throw signal.reason
+      if (error instanceof RemoteError) throw error
+      throw new RemoteError('forgePanel/action-failed', messageOf(error), {}, { cause: error })
+    }
+  }
+
+  /** Run one Git workspace mutation inside the Session checkout and refresh the panel. */
+  private async workspaceGit<T>(
+    session: Session,
+    signal: AbortSignal,
+    action: (git: Git, root: string) => Promise<T>,
+  ): Promise<T> {
+    signal.throwIfAborted()
+    const inspection = await this.checkoutOf(session, signal)
+    try {
+      const git = gitIn(this.home, this.config, session, inspection.checkout.root, signal)
+      const result = await action(git, inspection.checkout.root)
+      this.panels.get(session)?.reinspect()
+      return result
+    } catch (error) {
+      if (signal.aborted) throw signal.reason
+      if (error instanceof RemoteError) throw error
+      throw new RemoteError('forgePanel/action-failed', messageOf(error), {}, { cause: error })
+    }
+  }
+
+  /**
    * Hold the turn of a message entering a Session's inbox while the
    * Session's requested worktree does not exist yet, or while the worktree
    * the Session works in is checked and, when gone, until it is restored or
@@ -1289,6 +1507,8 @@ function readError(failure: ForgeFailure): RemoteError {
     case 'stale': return new RemoteError('forgePanel/stale-head', failure.message, {})
     case 'not-found':
     case 'unauthenticated':
+    case 'rate-limited':
+    case 'tool-missing':
     case 'unsupported':
     case 'unavailable': return new RemoteError('forgePanel/diff-failed', failure.message, {})
     /* v8 ignore next -- closed ForgeFailure code union exhaustiveness guard */
@@ -1309,6 +1529,8 @@ function reviewError(failure: ForgeFailure): RemoteError {
     case 'not-found':
     case 'unauthenticated':
     case 'too-large':
+    case 'rate-limited':
+    case 'tool-missing':
     case 'unavailable': return new RemoteError('forgePanel/review-failed', failure.message, {})
     /* v8 ignore next -- closed ForgeFailure code union exhaustiveness guard */
     default: return assertNever(failure.code, 'ForgeFailure.code')

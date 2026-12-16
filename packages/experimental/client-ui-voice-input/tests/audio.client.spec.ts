@@ -136,7 +136,6 @@ it('contains a failing interruption callback and still releases the microphone',
   } finally { report.mockRestore(); await b.recording.dispose() }
 })
 
-
 it('previews an exact microphone without creating a recorder and releases it when disconnected', async () => {
   const b = captureFixture({ constructError: true }), failure = vi.fn()
   const preview = new Recording(() => {}, 'usb-microphone')

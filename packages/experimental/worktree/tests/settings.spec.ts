@@ -20,7 +20,7 @@ afterEach(async () => {
 })
 
 it('keeps its own instance off the generated Settings pages', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-worktree-settings-'))
+  const root = await mkdtemp(join(tmpdir(), 'qilin-worktree-settings-'))
   cleanups.push(() => rm(root, { recursive: true, force: true }))
   await omitsGeneratedPage(async (ctx) => {
     await ctx.plugin(SessionProjectionRegistry)

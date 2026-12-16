@@ -41,12 +41,27 @@
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/experimental-forge": "workspace:*",
-    "@qilin-agent/subprocess": "workspace:*"
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/experimental-forge-session": "workspace:*",
+    "@qilin-agent/kylin-plugin-loader": "workspace:~",
+    "@qilin-agent/settings": "workspace:*"
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/experimental-forge": "workspace:*",
-    "@qilin-agent/subprocess": "workspace:*"
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/experimental-forge-session": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@qilin-agent/experimental-forge-session": {
+      "optional": true
+    },
+    "@qilin-agent/kylin-plugin-loader": {
+      "optional": true
+    },
+    "@qilin-agent/settings": {
+      "optional": true
+    }
   }
 }

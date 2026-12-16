@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "qilin badge skill",
-    "description": "Offer the powered-by-qilin badge as a discoverable skill."
+    "description": "Let agents add a “powered by qilin” badge to documents, pull requests, and other outputs."
   }
 }

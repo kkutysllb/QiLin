@@ -362,7 +362,7 @@ export class SessionPanel {
         using timeout = deadline(this.lifetime.signal, this.config.readinessTimeoutMs, 'FORGE_PANEL_READINESS_TIMEOUT')
         readiness = await this.ctx.forge.readiness(repository, timeout.signal)
       } catch (error) {
-        readiness = { state: 'unavailable', message: error instanceof Error ? error.message : String(error) }
+        readiness = { state: 'unavailable', message: error instanceof Error ? error.message : String(error), signIn: null }
       }
       if (this.lifetime.signal.aborted || this.current.repository === null || hostOf(this.current.repository) !== host) return
       this.publish({ ...this.current, readiness })

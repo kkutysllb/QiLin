@@ -49,9 +49,10 @@ if (args[0] === 'pr' && args[1] === 'view') {
     if (fields === 'url' && process.env.FORGE_TEST_MODE === 'fail') process.exit(1)
     if (fields === 'url' && process.env.FORGE_TEST_MODE === 'invalid') { process.stdout.write('{}'); process.exit(0) }
     if (fields === 'url' && process.env.FORGE_TEST_MODE === 'wait') { setInterval(() => {}, 1000); }
-    else process.stdout.write(JSON.stringify(fields === 'url'
-      ? { url: 'https://' + (process.env.FORGE_TEST_HOST || 'github.com') + '/octo/demo/pull/9' }
-      : { number: 9, title: 'Change 9', body: 'Stacked on https://github.com/octo/demo/pull/6' }))
+    else if (fields === 'url') {
+      const url = 'https://' + (process.env.FORGE_TEST_HOST || 'github.com') + '/octo/demo/pull/9'
+      process.stdout.write(args.includes('--jq') ? url + '\n' : JSON.stringify({ url }))
+    } else process.stdout.write(JSON.stringify({ number: 9, title: 'Change 9', body: 'Stacked on https://github.com/octo/demo/pull/6' }))
     if (process.env.FORGE_TEST_MODE !== 'wait') process.exit(0)
     else await new Promise(() => {})
   }
@@ -86,7 +87,14 @@ const node = (number) => ({
   mergeStateStatus: number === 7 ? 'BLOCKED' : 'CLEAN',
   reviewDecision: null,
   viewerCanUpdateBranch: false,
+  viewerCanUpdate: false,
+  viewerCanClose: false,
+  viewerCanReopen: false,
   canBeRebased: false,
+  viewerCanEnableAutoMerge: false,
+  viewerCanDisableAutoMerge: false,
+  isMergeQueueEnabled: false,
+  autoMergeRequest: null,
   reviewThreads: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] },
   reviewRequests: { totalCount: 0, nodes: [] },
   latestReviews: { totalCount: 0, nodes: [] },
@@ -268,11 +276,11 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
     const f = await observerFixture()
     const reported = Promise.withResolvers<undefined>()
     const warn = vi.spyOn(f.ctx.logger, 'warn').mockImplementation((message) => {
-      if (String(message).includes('PR reference lookup failed')) reported.resolve(undefined)
+      if (String(message).includes('change request reference lookup failed')) reported.resolve(undefined)
     })
     f.ctx.emit('tools/result', { ...f.exec, arguments: { command: `${f.path} FORGE_TEST_MODE=${mode} gh pr view 9 -R octo/demo --json number` } }, f.result)
     await reported.promise
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PR reference lookup failed'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('change request reference lookup failed'))
     expect(f.records()).toEqual([])
   })
 
@@ -285,7 +293,7 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
     await f.entry.fiber?.dispose()
     expect((await f.query.promise).aborted).toBe(true)
     expect(f.records()).toEqual([])
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('PR reference lookup failed'))
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('change request reference lookup failed'))
   })
 
   it('skips calls without a completed foreground result, explicit repository, or live caller', async () => {
@@ -294,7 +302,6 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
     emit({ ...f.exec, name: 'pwsh' })
     const { agent: _agent, ...withoutAgent } = f.exec
     emit(withoutAgent)
-    emit({ ...f.exec, parent: f.exec.token })
     emit(f.exec, { isError: true, error: { message: 'failed' }, content: [] })
     emit({ ...f.exec, arguments: {} })
     emit(f.exec, { isError: false, value: { kind: 'background' }, content: [] })
@@ -328,7 +335,7 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
     f.controller.abort()
     pending.reject(new Error('cancelled during preparation'))
     await f.entry.fiber?.dispose()
-    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('PR reference lookup failed'))
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('change request reference lookup failed'))
     expect(f.records()).toEqual([])
   })
 
@@ -369,7 +376,7 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
     ])
     const lookups = (await readFile(join(root, 'gh.log'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
     expect(lookups.find(args => args.includes('branch=feat'))).toEqual(expect.arrayContaining(['--hostname', 'github.com', 'owner=octo', 'name=demo']))
-    expect(lookups).toContainEqual(['pr', 'view', '9', '--repo', 'octo/demo', '--json', 'url'])
+    expect(lookups).toContainEqual(['pr', 'view', '9', '--repo', 'octo/demo', '--json', 'url', '--jq', '.url'])
 
     const listener = vi.fn<SessionChangeRequestsListener>()
     ctx.forgeSession.watch(agent.session, listener)

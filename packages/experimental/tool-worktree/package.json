@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/experimental-tool-worktree",
-  "description": "Model tool that creates and enters a new Git worktree",
+  "description": "Model tools that create or enter a Git worktree and return to the source checkout",
   "version": "3.1.12",
   "icon": "./icon.svg",
   "publishConfig": {
@@ -30,6 +30,7 @@
   "files": [
     "icon.svg",
     "locale/*.json",
+    "docs",
     "lib/index.js",
     "cordis.patch.yml",
     "lib/types/**/*.d.ts"
@@ -58,7 +59,8 @@
     "@qilin-agent/subprocess-local": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
-    "@qilin-agent/working-directory": "workspace:*"
+    "@qilin-agent/working-directory": "workspace:*",
+    "@qilin-agent/brand": "workspace:*"
   },
   "qilin": {
     "bundle": {

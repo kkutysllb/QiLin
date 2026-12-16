@@ -3,7 +3,8 @@ import { FiberState, type Context, type Fiber } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/kylin-plugin-loader'
 import { credentialRef } from '@qilin-agent/credentials'
 import { launchEnvironmentOf } from '@qilin-agent/launch-environment'
-import { BlockAssembler, ReasoningEffortId, type LlmRuntime, type GenerateOptions, type RequestUserInput, type FinishReason, type TextBlock } from '@qilin-agent/llm'
+import { brandString } from '@qilin-agent/brand'
+import { BlockAssembler, type ReasoningEffortId, type LlmRuntime, type GenerateOptions, type RequestUserInput, type FinishReason, type TextBlock } from '@qilin-agent/llm'
 import type { Config as OfficialNativeConfig } from '@qilin-agent/llm-deepseek-api-key'
 import { deadline, timeoutOf } from '@qilin-agent/timeout'
 import { deepFreeze } from '@qilin-agent/util-values'
@@ -153,7 +154,7 @@ export async function translateWithDeepSeek(ctx: Context, spec: PaidTranslationS
       }
     }, { global: true })
     const prepared = await awaitMetadata(() => owner.llm.prepareCall({ provider: spec.provider, model: MODEL,
-      reasoningEffort: ReasoningEffortId('off'), maxTokens: config.deepseekMaxOutputTokens }, timeout.signal), timeout.signal, track)
+      reasoningEffort: brandString<ReasoningEffortId>('off'), maxTokens: config.deepseekMaxOutputTokens }, timeout.signal), timeout.signal, track)
     timeout.signal.throwIfAborted()
     if (await eligible(ctx, spec.provider, timeout.signal, track) === undefined || unchanged(ctx, spec.provider, accepted) === undefined) {
       throw new TranslationError('TRANSLATION_UNAVAILABLE', 'Native Flash translation provider changed before dispatch')

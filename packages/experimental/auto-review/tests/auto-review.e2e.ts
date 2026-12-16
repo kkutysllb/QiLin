@@ -29,7 +29,7 @@ import { expect, it, vi } from 'vitest'
 import * as AutoReview from '@qilin-agent/experimental-auto-review'
 
 const PROVIDER = 'deepseek-official'
-const FLASH = 'deepseek-flash'
+const FLASH = 'deepseek-v4-flash'
 const PRO = 'deepseek-v4-pro'
 const VISION = 'deepseek-v4-flash-vision-exp'
 const REAL = process.env.QILIN_AUTO_REVIEW_CERTIFICATION === '1'

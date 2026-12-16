@@ -8,10 +8,11 @@ import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime, { renderToolsSdk } from '@qilin-agent/tools'
 import type { ToolSdkSchema } from '@qilin-agent/tools/src/ts-types.ts'
 import TerminalSessionService, { TerminalSessionId } from '@qilin-agent/terminal'
-import type { TerminalBackend, TerminalBackendSession, TerminalSendOperation, TerminalSendRequest, TerminalSessionStatus, TerminalSignal } from '@qilin-agent/terminal'
+import type { TerminalBackend, TerminalBackendSession, TerminalSendOperation, TerminalSendRead, TerminalSendRequest, TerminalSessionStatus, TerminalSignal } from '@qilin-agent/terminal'
 import LocalJobRegistry from '@qilin-agent/jobs-local'
 import * as ToolJobs from '@qilin-agent/tool-jobs'
 import * as ToolPty from '@qilin-agent/experimental-tool-terminal'
+import { sendSource } from '../src/background.ts'
 import { provideWorkingDirectoryFixture, unsupportedInbox } from '@qilin-agent/agent-loop-testkit'
 
 async function fakeAgent(ctx: Context, rawId: string): Promise<Agent> {
@@ -280,17 +281,21 @@ describe('tool-terminal foreground API', () => {
 
   it('fails without an initiating agent and rejects background before writing', async () => {
     const { ctx, agent, stub } = await setup(false)
-    expect((await call(ctx, 'terminal_open', { type: 'stub' })).isError).toBe(true)
+    expect((await call(ctx, 'terminal_open', { type: 'stub' })).error?.info)
+      .toEqual({ name: 'ToolContextUnavailableError', code: 'TOOL_CONTEXT_UNAVAILABLE' })
     await call(ctx, 'terminal_open', { type: 'stub' }, agent)
     const result = await call(ctx, 'terminal_send', { sessionId: 'pty-1', text: 'sleep 1', run_in_background: true }, agent)
     expect(result.isError).toBe(true)
+    expect(result.error?.info).toEqual({ name: 'ToolContextUnavailableError', code: 'TOOL_CONTEXT_UNAVAILABLE' })
     expect(stub.sessions[0]?.operation).toBeUndefined()
   })
 
   it('validates required values and forwards optional spawn/read arguments', async () => {
     const { ctx, agent } = await setup(false)
-    expect((await call(ctx, 'terminal_open', { type: '' }, agent)).isError).toBe(true)
-    expect((await call(ctx, 'terminal_send', { sessionId: '', text: 'x' }, agent)).isError).toBe(true)
+    expect((await call(ctx, 'terminal_open', { type: '' }, agent)).error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    expect((await call(ctx, 'terminal_send', { sessionId: '', text: 'x' }, agent)).error?.info).toEqual({
+      name: 'ToolArgsError', code: 'INVALID_ARGS',
+    })
     expect((await call(ctx, 'terminal_send', { sessionId: 1, text: 'x' }, agent)).isError).toBe(true)
     expect((await call(ctx, 'terminal_send', { sessionId: 'pty-1', text: 1 }, agent)).isError).toBe(true)
     await call(ctx, 'terminal_open', { type: 'stub', name: 'named', cwd: '/tmp' }, agent)
@@ -326,7 +331,7 @@ describe('tool-terminal foreground API', () => {
     await call(disabled.ctx, 'terminal_open', { type: 'stub' }, disabled.agent)
     expect((await call(disabled.ctx, 'terminal_send', {
       sessionId: 'pty-1', text: 'work', run_in_background: true,
-    }, disabled.agent)).isError).toBe(true)
+    }, disabled.agent)).error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
 
     const defaults = await setupBase(false)
     ToolPty.apply(defaults.ctx)
@@ -475,10 +480,23 @@ describe('tool-terminal task integration', () => {
     stub.sessions[0]!.autoSettle = false
     const controller = new AbortController()
     const pending = callWithSignal(ctx, 'terminal_send', { sessionId: 'pty-1', text: 'sleep' }, agent, controller.signal)
-    await Promise.resolve()
+    await expect.poll(() => stub.sessions[0]!.operation).toBeDefined()
     controller.abort()
     stub.sessions[0]!.operation?.cancel()
-    expect((await pending).isError).toBe(true)
+    const cancelled = await pending
+    expect(cancelled.isError).toBe(true)
+    expect(cancelled.error?.info).toEqual({ name: 'AbortError', code: 'ABORTED' })
+  })
+
+  it('reads nothing before the send starts and counts delivered bytes afterwards', () => {
+    const reads: TerminalSendRead[] = [{ delta: '界', truncated: false }, { delta: '', truncated: true }]
+    const send: { operation?: TerminalSendOperation } = {}
+    const source = sendSource(() => send.operation)
+    expect(source.read(0)).toEqual({ text: '', nextOffset: 0, lossy: false })
+    send.operation = { readOutput: () => reads.shift()!, cancel: () => false, done: new Promise(() => {}) }
+    expect(source.read(0)).toEqual({ text: '界', nextOffset: 3, lossy: false })
+    // A truncated delta carries the same marker the foreground read shows.
+    expect(source.read(3)).toEqual({ text: '[output truncated]', nextOffset: 21, lossy: false })
   })
 
   it('renders the already-closing kill result', async () => {

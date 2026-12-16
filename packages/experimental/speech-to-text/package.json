@@ -56,6 +56,7 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/app-boot": "workspace:*",
     "@qilin-agent/settings": "workspace:*",
-    "@qilin-agent/kylin-plugin-loader": "workspace:~"
+    "@qilin-agent/kylin-plugin-loader": "workspace:~",
+    "@qilin-agent/config-editor": "workspace:*"
   }
 }

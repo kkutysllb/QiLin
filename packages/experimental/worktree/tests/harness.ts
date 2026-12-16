@@ -50,6 +50,11 @@ export function testAgent(ctx: Context, cwd: string, name = 'worktree-test'): Ag
   return agent
 }
 
+/** An Agent whose registration and creation listeners have finished. Registration here is synchronous. */
+export function announcedAgent(ctx: Context, cwd: string, name = 'worktree-test'): Agent {
+  return testAgent(ctx, cwd, name)
+}
+
 export async function repository(parent = tmpdir()): Promise<string> {
   const path = await realpath(await mkdtemp(join(parent, 'qilin-worktree-')))
   try {

@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/session-search/README.md
 /:
-  en: ac0fb71830f58337
+  en: c8e3f38d9f1a4e2f
   zh: 0ece950cf48261a1
 /qilin-agent-experimental-session-search:
   en: f34c0e9c5e84a2b9
   zh: be60de50f8676c25
 /qilin-agent-experimental-session-search/summary:
-  en: 3461520fc9a6b225
-  zh: aeedca620262e8ae
+  en: b97bf7f544470659
+  zh: ca0cc17a5806963f
 /qilin-agent-experimental-session-search/table-of-contents:
   en: d152484eb41ac6b4
   zh: 988e839059414d27
 /qilin-agent-experimental-session-search/use-this-package:
-  en: 29e4de34bed1ed2e
-  zh: 539638a62c0a99c3
+  en: 86ef43370604869c
+  zh: a272adc58eb1682d
 /qilin-agent-experimental-session-search/understand-the-implementation:
   en: 999a00da91761df8
   zh: f0df8e07f5b907b3

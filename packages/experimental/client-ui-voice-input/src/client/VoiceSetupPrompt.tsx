@@ -1,9 +1,10 @@
-/** Activation guidance after the Host inspects local recognition resources. */
+/** Activation guidance after the Host inspects recognition readiness. */
 import { useEffect } from 'react'
 import { VoiceSetupDialog } from './VoiceSetupDialog.tsx'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type {} from '@qilin-agent/client-ui-plugin-manager/client'
 import type { VoiceInputInjected } from './VoiceInput.tsx'
+import { voiceGuidance } from './guidance.ts'
 import type { NS } from './locales.ts'
 
 /** Registration shares for the bundle's activation guidance. */
@@ -11,17 +12,19 @@ export type VoiceSetupPromptProps = PropsRuntime<'plugins.bundle.activation'> & 
   & Pick<InjectFace<VoiceInputInjected>, 'useSpeechReadiness'>
 
 /**
- * Offer navigation to installation without starting a download.
- * @param props - activation navigation and the shared Host readiness observer.
- * @returns the shared modal only when the selected local provider needs preparation.
+ * Offer sign-in or navigation to installation without starting a download.
+ * @param props - activation navigation, the shared Host readiness observer and the optional sign-in entry.
+ * @returns the shared modal only when the selected provider needs sign-in or local preparation.
  */
 export function VoiceSetupPrompt({ useSpeechReadiness, onDismiss, onOpenDetails, t }: VoiceSetupPromptProps) {
   const readiness = useSpeechReadiness(value => value)
   const provider = readiness.catalog?.providers.find(item => item.id === readiness.catalog?.selection.providerId)
   const phase = readiness.connected ? provider?.preparation.phase : undefined
-  const needsSetup = phase === 'unprepared' && provider?.location === 'host-local'
+  const guidance = voiceGuidance(readiness.catalog, readiness.connected)
+  const prompt = guidance === 'unavailable' ? null : guidance
   useEffect(() => {
-    if (phase !== undefined && phase !== 'checking' && !needsSetup) onDismiss()
-  }, [phase, needsSetup, onDismiss])
-  return <VoiceSetupDialog open={needsSetup} needsInstallation onDismiss={onDismiss} onOpenDetails={onOpenDetails} t={t} />
+    if (phase !== undefined && phase !== 'checking' && prompt === null) onDismiss()
+  }, [phase, prompt, onDismiss])
+  return <VoiceSetupDialog open={prompt !== null} kind={prompt ?? 'install'} onDismiss={onDismiss} onOpenDetails={onOpenDetails}
+    t={t} />
 }

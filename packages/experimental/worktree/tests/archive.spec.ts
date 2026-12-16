@@ -64,7 +64,7 @@ function agentFor(ctx: Context, session: Session): Agent {
 }
 
 async function fixture(options: { cache?: boolean; retainOnArchive?: boolean; maxOutputBytes?: number } = {}) {
-  const temporary = await realpath(await mkdtemp(join(tmpdir(), 'dsh-worktree-archive-')))
+  const temporary = await realpath(await mkdtemp(join(tmpdir(), 'qilin-worktree-archive-')))
   cleanups.push(() => rm(temporary, { recursive: true, force: true }))
   const root = await repository(temporary)
   const ctx = new Context()
@@ -101,8 +101,8 @@ type Fixture = Awaited<ReturnType<typeof fixture>>
 
 /** The settled attempt of `session`, or null when the service registered none. */
 async function settled(f: Fixture, session: Session = f.session): Promise<WorktreeCleanup | null> {
-  const scheduled = await f.ctx.worktrees.cleanupOf(session, null)
-  return scheduled === null ? null : await f.ctx.worktrees.cleanupOf(session, scheduled.revision)
+  const scheduled = await f.ctx.worktrees.cleanupOf(session.id, null)
+  return scheduled === null ? null : await f.ctx.worktrees.cleanupOf(session.id, scheduled.revision)
 }
 
 async function persisted(f: Fixture, session: Session): Promise<void> {
@@ -130,7 +130,7 @@ describe('archive-triggered worktree cleanup', () => {
     const statuses: WorktreeCleanup['status'][] = []
     f.ctx.on('worktree/cleanup', ({ cleanup }) => { statuses.push(cleanup.status) })
     await f.ctx.workspaceRegistry.archiveSession(f.session.id)
-    expect(await f.ctx.worktrees.cleanupOf(f.session, null)).toMatchObject({ status: 'scheduled' })
+    expect(await f.ctx.worktrees.cleanupOf(f.session.id, null)).toMatchObject({ status: 'scheduled' })
     expect(await settled(f)).toMatchObject({ status: 'removed' })
     expect(statuses).toEqual(['scheduled', 'removed'])
     await expect(access(f.worktree.path)).rejects.toMatchObject({ code: 'ENOENT' })
@@ -181,7 +181,7 @@ describe('archive-triggered worktree cleanup', () => {
     })
     cleanups.push(async () => { release.resolve(undefined) })
     await f.ctx.workspaceRegistry.archiveSession(f.session.id)
-    expect(await f.ctx.worktrees.cleanupOf(f.session, null)).toMatchObject({ status: 'scheduled' })
+    expect(await f.ctx.worktrees.cleanupOf(f.session.id, null)).toMatchObject({ status: 'scheduled' })
     release.resolve(undefined)
     expect(await settled(f)).toMatchObject({ status: 'removed' })
   })
@@ -220,13 +220,13 @@ describe('archive-triggered worktree cleanup', () => {
     const f = await fixture()
     const other = f.ctx.sessions.create(brandString<SessionId>('no-checkout'), { meta: { cwd: f.root } })
     await f.ctx.workspaceRegistry.archiveSession(other.id)
-    expect(await f.ctx.worktrees.cleanupOf(other, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(other.id, null)).toBeNull()
     const seed = f.session.snapshotEvents()
     const fork = f.ctx.sessions.create(brandString<SessionId>('fork'), {
       seed, inheritedEventCount: SessionLogOffset(seed.length), meta: { isSeeded: true, cwd: f.root },
     })
     await f.ctx.workspaceRegistry.archiveSession(fork.id)
-    expect(await f.ctx.worktrees.cleanupOf(fork, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(fork.id, null)).toBeNull()
     await access(f.worktree.path)
   })
 
@@ -240,7 +240,7 @@ describe('archive-triggered worktree cleanup', () => {
     expect(await settled(f)).toMatchObject({ status: 'retained' })
     await access(f.worktree.path)
     await f.ctx.workspaceRegistry.archiveSession(fork.id)
-    expect(await f.ctx.worktrees.cleanupOf(fork, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(fork.id, null)).toBeNull()
     await access(f.worktree.path)
     await f.ctx.workspaceRegistry.unarchiveSession(f.session.id)
     const borrower = f.ctx.sessions.create(brandString<SessionId>('borrower'), { meta: { cwd: f.worktree.path } })
@@ -272,7 +272,7 @@ describe('archive-triggered worktree cleanup', () => {
     expect(await settled(f)).toMatchObject({ status: 'retained' })
   })
 
-  it('removes a persisted checkout without loading its Agent, reading cold Sessions from the projection cache when present', async () => {
+  it('removes a persisted checkout without loading its Agent, reading both cold Sessions from the projection cache', async () => {
     const f = await fixture({ cache: true })
     const owner = detachable(f, 'cold-owner', { cwd: f.root })
     const agent = agentFor(f.ctx, owner.session)
@@ -288,11 +288,37 @@ describe('archive-triggered worktree cleanup', () => {
     owner.detach()
     bystander.detach()
     expect(f.ctx.sessions.get(owner.session.id)).toBeUndefined()
-    const inspect = vi.spyOn(f.ctx.sessionQuery, 'inspectSession')
+    const observe = vi.spyOn(f.ctx.sessionQuery, 'observeSession')
     await f.ctx.workspaceRegistry.archiveSession(owner.session.id)
     expect(await settled(f, owner.session)).toMatchObject({ status: 'removed' })
-    // The creator is prepared once for its own creations and policy; the cached bystander never is.
-    expect(inspect.mock.calls.map(call => call[0])).toEqual([owner.session.id, owner.session.id])
+    // The creator's cache row misses (it was written before its last event settled), so its usage is
+    // observed once from the log; the bystander's cached row serves the eligibility check unobserved.
+    expect(observe.mock.calls.map(call => call[0])).toEqual([owner.session.id])
+    expect(f.ctx.sessions.get(owner.session.id)).toBeUndefined()
+    expect(f.ctx.agents.list().some(agent => agent.session.id === owner.session.id)).toBe(false)
+    await expect(access(worktree.path)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it("removes a cold creator's checkout through one log observation without attaching it", async () => {
+    const f = await fixture()
+    const owner = detachable(f, 'cold-owner', { cwd: f.root })
+    const agent = agentFor(f.ctx, owner.session)
+    const registration = f.ctx.agents.register(agent)
+    await registration
+    const worktree = await f.ctx.worktrees.create(agent, { name: 'cold-log' })
+    const bystander = detachable(f, 'cold-bystander', { cwd: f.root })
+    await persisted(f, owner.session)
+    await persisted(f, bystander.session)
+    await registration()
+    owner.detach()
+    bystander.detach()
+    expect(f.ctx.sessions.get(owner.session.id)).toBeUndefined()
+    const observe = vi.spyOn(f.ctx.sessionQuery, 'observeSession')
+    await f.ctx.workspaceRegistry.archiveSession(owner.session.id)
+    expect(await settled(f, owner.session)).toMatchObject({ status: 'removed' })
+    // The creator is observed once for its usage; the uncached bystander once by the eligibility
+    // check and once by the locked recheck.
+    expect(observe.mock.calls.map(call => call[0])).toEqual([owner.session.id, bystander.session.id, bystander.session.id])
     expect(f.ctx.sessions.get(owner.session.id)).toBeUndefined()
     expect(f.ctx.agents.list().some(agent => agent.session.id === owner.session.id)).toBe(false)
     await expect(access(worktree.path)).rejects.toMatchObject({ code: 'ENOENT' })
@@ -340,12 +366,14 @@ describe('archive-triggered worktree cleanup', () => {
     expect(await settled(f)).toMatchObject({ status: 'removed' })
   })
 
-  it('retains a checkout under its creator\'s read-only policy', async () => {
+  it('removes the checkout unconfined even under its creator\'s recorded read-only mode', async () => {
     const f = await fixture()
     f.session.append('sandbox/mode', { mode: 'read-only' })
     await f.ctx.workspaceRegistry.archiveSession(f.session.id)
-    expect(await settled(f)).toMatchObject({ status: 'retained' })
-    await access(f.worktree.path)
+    expect(await settled(f)).toMatchObject({ status: 'removed' })
+    // The fixture's sandbox throws on any confinement, so removal reaching Git proves it ran unconfined.
+    expect(removeCheckout).toHaveBeenCalledOnce()
+    await expect(access(f.worktree.path)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('keeps the archive and reports a failed removal', async () => {
@@ -377,7 +405,7 @@ describe('archive-triggered worktree cleanup', () => {
     release.resolve(undefined)
     await unarchive
     expect(f.ctx.workspaceRegistry.archivedSessionIds).not.toContain(f.session.id)
-    expect(await f.ctx.worktrees.cleanupOf(f.session, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(f.session.id, null)).toBeNull()
     await access(f.worktree.path)
     expect(await f.ctx.workingDirectory.ensure(f.agent)).toBe(f.worktree.path)
   })
@@ -419,7 +447,7 @@ describe('archive-triggered worktree cleanup', () => {
     await f.ctx.workspaceRegistry.archiveSession(cold.session.id)
     // A cold Session's creations are only known once its log or cache was read, so the placeholder settles to nothing.
     expect(await settled(f, cold.session)).toBeNull()
-    expect(await f.ctx.worktrees.cleanupOf(cold.session, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(cold.session.id, null)).toBeNull()
     await f.ctx.workspaceRegistry.unarchiveSession(cold.session.id)
     expect(f.ctx.workspaceRegistry.archivedSessionIds).not.toContain(cold.session.id)
   })
@@ -450,15 +478,15 @@ describe('archive-triggered worktree cleanup', () => {
   it('skips a creation record whose payload fails validation', async () => {
     const f = await fixture()
     f.ctx.sessionProjections.register(worktreeProjection)
-    const before = f.ctx.sessionProjections.stateOf(f.session, 'worktree')?.created
+    const before = (f.ctx.sessionProjections.stateOf(f.session, 'worktree' as never) as { created?: unknown } | undefined)?.created
     appendPluginRecord(f.session, CREATED_RECORD, { path: '', branch: 'x', baseCommit: 'y', repositoryRoot: 'z' })
-    expect(f.ctx.sessionProjections.stateOf(f.session, 'worktree')?.created).toEqual(before)
+    expect((f.ctx.sessionProjections.stateOf(f.session, 'worktree' as never) as { created?: unknown } | undefined)?.created).toEqual(before)
   })
 
   it('registers no attempt while retainOnArchive is set, and resumes once it is cleared', async () => {
     const f = await fixture({ retainOnArchive: true })
     await f.ctx.workspaceRegistry.archiveSession(f.session.id)
-    expect(await f.ctx.worktrees.cleanupOf(f.session, null)).toBeNull()
+    expect(await f.ctx.worktrees.cleanupOf(f.session.id, null)).toBeNull()
     await access(f.worktree.path)
     await f.ctx.workspaceRegistry.unarchiveSession(f.session.id)
     await f.worktrees.update({ retainOnArchive: false })
@@ -478,8 +506,8 @@ describe('archive-triggered worktree cleanup', () => {
     cleanups.push(async () => { release.resolve(undefined) })
     await f.ctx.workspaceRegistry.archiveSession(f.session.id)
     await entered.promise
-    const scheduled = await f.ctx.worktrees.cleanupOf(f.session, null)
-    const result = f.ctx.worktrees.cleanupOf(f.session, scheduled!.revision)
+    const scheduled = await f.ctx.worktrees.cleanupOf(f.session.id, null)
+    const result = f.ctx.worktrees.cleanupOf(f.session.id, scheduled!.revision)
     const disposing = f.ctx.fiber.dispose()
     release.resolve(undefined)
     await disposing

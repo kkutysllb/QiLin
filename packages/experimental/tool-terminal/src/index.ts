@@ -10,10 +10,11 @@ import { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import type { Agent } from '@qilin-agent/agent'
 import type { ContentBlock } from '@qilin-agent/llm'
+import { HarnessError } from '@qilin-agent/llm'
 import { TerminalSessionId } from '@qilin-agent/terminal'
 import type { TerminalSendOperation, TerminalSendResult, TerminalSessionId as TerminalSessionIdType, TerminalSignal } from '@qilin-agent/terminal'
 import type {} from '@qilin-agent/jobs'
-import { defineTool } from '@qilin-agent/tools'
+import { defineTool, ToolArgsError } from '@qilin-agent/tools'
 import type { ToolDefinition } from '@qilin-agent/tools'
 import { sendSource } from './background.ts'
 import { boundTerminalText, renderList, renderRead, renderSend, renderSpawn } from './render.ts'
@@ -118,13 +119,31 @@ const BACKGROUND_JOB_OUTPUT_SCHEMA = {
 } as const
 
 function requireAgent(agent: Agent | undefined): Agent {
-  if (agent === undefined) throw new Error('terminal tools require an initiating agent')
+  if (agent === undefined) throw new ToolContextUnavailableError('terminal tools require an initiating agent')
   return agent
+}
+
+/**
+ * A terminal tool call whose required execution context is missing. Package-local
+ * until `@qilin-agent/tools` exports the shared class; the structured error
+ * identity (`ToolContextUnavailableError` / `TOOL_CONTEXT_UNAVAILABLE`) matches
+ * the upstream contract.
+ */
+export class ToolContextUnavailableError extends HarnessError {
+  constructor(message: string) {
+    super(message, 'TOOL_CONTEXT_UNAVAILABLE')
+    this.name = 'ToolContextUnavailableError'
+  }
+}
+
+/** The cancellation for a foreground send the caller cancelled; the tool registry records it as `ABORTED`. */
+function sendAborted(): DOMException {
+  return new DOMException('terminal send aborted', 'AbortError')
 }
 
 function sessionId(args: SessionArgs): TerminalSessionIdType {
   if (args.sessionId.length === 0) {
-    throw new Error('sessionId must be a non-empty string')
+    throw new ToolArgsError(['sessionId must be a non-empty string'])
   }
   return TerminalSessionId(args.sessionId)
 }
@@ -183,7 +202,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       render: (_args, value) => [{ type: 'text', text: renderSpawn(value, maxResultBytes) }],
     },
     async execute(args: SpawnArgs, exec) {
-      if (args.type.length === 0) throw new Error('type must be a non-empty string')
+      if (args.type.length === 0) throw new ToolArgsError(['type must be a non-empty string'])
       const owner = requireAgent(exec.agent)
       const cwd = await ctx.workingDirectory.ensure(owner, exec.signal)
       const result = await ctx.terminals.spawn(owner, {
@@ -253,9 +272,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       const id = sessionId(args)
       const request = { text: args.text, submit: args.submit ?? true }
       if (args.run_in_background === true) {
-        if (!enableRunInBackground) throw new Error('background terminal sends are disabled by tool-terminal configuration')
+        if (!enableRunInBackground) throw new ToolArgsError(['run_in_background is disabled by tool-terminal configuration (enableRunInBackground: false)'])
         const jobs = ctx.get('jobs')
-        if (jobs === undefined) throw new Error('background terminal sends require @qilin-agent/jobs and @qilin-agent/tool-jobs')
+        if (jobs === undefined) throw new ToolContextUnavailableError('background terminal sends require @qilin-agent/jobs and @qilin-agent/tool-jobs')
         let cancelRequested = false
         let operation: TerminalSendOperation | undefined
         const jobId = jobs.start({
@@ -284,7 +303,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       }
       const operation = ctx.terminals.startSend(owner, id, { ...request, signal: exec.signal })
       const result = await operation.done
-      if (exec.signal.aborted) throw new Error('terminal send aborted')
+      if (exec.signal.aborted) throw sendAborted()
       return { kind: 'foreground' as const, ...result }
     },
     presentCall(args) {

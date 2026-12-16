@@ -108,15 +108,6 @@ export class Recording {
   }
 
   /**
-   * Identify the input actually acquired by this operation.
-   * @returns the audio track's name and device group, or undefined outside capture.
-   */
-  deviceInfo(): Pick<MediaDeviceInfo, 'label' | 'groupId'> | undefined {
-    const track = this.stream?.getAudioTracks()[0]
-    return track ? { label: track.label, groupId: track.getSettings().groupId ?? '' } : undefined
-  }
-
-  /**
    * Read the live microphone signal.
    * @returns the measured RMS level, or zero outside capture.
    */
@@ -126,6 +117,15 @@ export class Recording {
     let sum = 0
     for (const sample of this.samples) sum += sample * sample
     return Math.sqrt(sum / this.samples.length)
+  }
+
+  /**
+   * Identify the input actually acquired by this operation.
+   * @returns the audio track's name and device group, or undefined outside capture.
+   */
+  deviceInfo(): Pick<MediaDeviceInfo, 'label' | 'groupId'> | undefined {
+    const track = this.stream?.getAudioTracks()[0]
+    return track ? { label: track.label, groupId: track.getSettings().groupId ?? '' } : undefined
   }
 
   /**

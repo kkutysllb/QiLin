@@ -155,7 +155,7 @@ describe('forgePanel.follow', () => {
       directory: repo,
       checkout: { state: 'ready', checkout: { root: repo, branch: 'main', linked: false, commit: COMMIT } },
       repository: demo,
-      readiness: { state: 'ready', message: null },
+      readiness: { state: 'ready', message: null, signIn: null },
       changeRequests: [],
       worktree: UNAVAILABLE,
       // The remote was never fetched, so it names no default branch to fork from.
@@ -287,7 +287,7 @@ describe('forgePanel.follow', () => {
     const follower = reader(opened)
 
     await expect(follower.until(ready)).resolves.toMatchObject({
-      readiness: { state: 'unavailable', message: 'FORGE_PANEL_READINESS_TIMEOUT after 50ms' },
+      readiness: { state: 'unavailable', message: 'FORGE_PANEL_READINESS_TIMEOUT after 50ms', signIn: null },
     })
   })
 
@@ -295,23 +295,23 @@ describe('forgePanel.follow', () => {
     const { repo } = await project()
     const opened = await open(repo)
     const held = Promise.withResolvers<ForgeReadiness>()
-    opened.provider.readinessImpl = host => host === 'fake.test' ? held.promise : Promise.resolve({ state: 'unauthenticated', message: 'sign in' })
+    opened.provider.readinessImpl = host => host === 'fake.test' ? held.promise : Promise.resolve({ state: 'unauthenticated', message: 'sign in', signIn: null })
     const follower = reader(opened)
     await follower.until(state => state.repository?.host === 'fake.test')
 
     await git(repo, 'remote', 'set-url', 'origin', 'https://other.test/octo/demo.git')
     shellTurn(opened.session, 1, [{ callId: 'list', command: 'ls', output: '' }])
     const moved = await follower.until(state => state.repository?.host === 'other.test' && state.readiness !== null)
-    held.resolve({ state: 'ready', message: null })
+    held.resolve({ state: 'ready', message: null, signIn: null })
     await Promise.resolve()
 
-    expect(moved.readiness).toEqual({ state: 'unauthenticated', message: 'sign in' })
+    expect(moved.readiness).toEqual({ state: 'unauthenticated', message: 'sign in', signIn: null })
     expect(opened.provider.probes).toEqual(['fake.test', 'other.test'])
     // A new commit gives the next inspection a state of its own to publish.
     await git(repo, 'commit', '--allow-empty', '-m', 'again')
     shellTurn(opened.session, 2, [{ callId: 'again', command: 'ls', output: '' }])
     await follower.next(state => state.checkout.state === 'ready')
-    expect(follower.states.at(-1)?.readiness).toEqual({ state: 'unauthenticated', message: 'sign in' })
+    expect(follower.states.at(-1)?.readiness).toEqual({ state: 'unauthenticated', message: 'sign in', signIn: null })
     expect(opened.provider.probes).toEqual(['fake.test', 'other.test'])
   })
 
@@ -327,7 +327,7 @@ describe('forgePanel.follow', () => {
 
     await opened.ctx.workingDirectory.set(opened.agent, outside)
     await follower.until(state => state.directory === outside && state.checkout.state === 'none')
-    held.resolve({ state: 'ready', message: null })
+    held.resolve({ state: 'ready', message: null, signIn: null })
     await new Promise(resolve => setTimeout(resolve, 20))
 
     expect(follower.states.at(-1)).toMatchObject({ directory: outside, repository: null, readiness: null })
@@ -404,7 +404,7 @@ describe('forgePanel.follow', () => {
     const stopping = opened.panel.dispose().then(() => { stopped = true })
     await settle()
     expect(stopped).toBe(false)
-    held.resolve({ state: 'ready', message: null })
+    held.resolve({ state: 'ready', message: null, signIn: null })
     await stopping
 
     await ending
@@ -1078,7 +1078,7 @@ describe('forgePanel worktree requests', () => {
       directory: created?.path,
       checkout: { state: 'ready', checkout: { root: created?.path, branch: created?.branch, linked: true, commit: COMMIT } },
       repository: demo,
-      readiness: { state: 'ready', message: null },
+      readiness: { state: 'ready', message: null, signIn: null },
       changeRequests: [],
       worktree: { ...UNAVAILABLE, request: { from: null }, created },
       local: { base: created?.baseCommit.slice(0, 7), files: [] },
@@ -1788,7 +1788,7 @@ describe('forgePanel actions', () => {
     await vi.waitFor(() => { expect(opened.provider.probes).toHaveLength(3) })
     await settle()
     expect(settled).toBe(false)
-    probe.resolve({ state: 'ready', message: null })
+    probe.resolve({ state: 'ready', message: null, signIn: null })
     await probed
     expect(opened.provider.probes).toHaveLength(3)
   })

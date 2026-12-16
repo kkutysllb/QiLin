@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/worktrees.md
 /git-worktrees:
-  en: d491379c1076143c
-  zh: 337c451c3a0f0f03
+  en: 407573553ea92948
+  zh: 3ab7607681ee1aca
 /git-worktrees/creation-and-retention:
-  en: bb27d5c4b63e27e4
-  zh: a7f8aa246e88d356
+  en: d4db0f00c15eadcf
+  zh: 233d8412c1ef7c17
 /git-worktrees/request-and-result:
   en: 8391b091607600eb
   zh: 6c735a337d60d566

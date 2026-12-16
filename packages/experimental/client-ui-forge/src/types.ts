@@ -531,6 +531,10 @@ export interface Config {
   maxCachedLensBytes?: number
   /** Most line annotations a changes view shows in one file, across every annotation source. */
   maxAnnotationsPerFile?: number
+  /** GitHub CLI executable name or absolute host path for git workspace actions. */
+  ghCommand?: string
+  /** Deadline in milliseconds for one GitHub CLI invocation. */
+  ghTimeoutMs?: number
 }
 
 declare module '@qilin-agent/typert-protocol' {
@@ -621,3 +625,114 @@ declare module '@qilin-agent/session-projection/types' {
     forgeWorktree: ForgeSessionWorktree | null
   }
 }
+
+/** One changed file in a workspace snapshot. */
+export interface GitWorkspaceFile {
+  readonly path: string
+  readonly x: string
+  readonly y: string
+  readonly untracked: boolean
+  readonly staged: boolean
+  readonly changed: boolean
+  readonly added: number | null
+  readonly removed: number | null
+}
+
+/** One Git worktree registration. */
+export interface GitWorkspaceWorktree {
+  readonly path: string
+  readonly branch: string | null
+  readonly detached: boolean
+}
+
+/** One discovered plan document. */
+export interface GitWorkspacePlan {
+  readonly path: string
+  readonly title: string
+  readonly when: string
+}
+
+/** Everything dsh-git-panel's snapshot RPC returned for one workspace. */
+export interface GitWorkspaceSnapshot {
+  readonly workspace: string | null
+  readonly isRepo: boolean
+  readonly staged: number
+  readonly changed: number
+  readonly untracked: number
+  readonly added: number
+  readonly removed: number
+  readonly plans: readonly GitWorkspacePlan[]
+  readonly branch: string | null
+  readonly ahead: number
+  readonly behind: number
+  readonly hasUpstream: boolean
+  readonly remoteUrl: string | null
+  readonly defaultBranch: string | null
+  readonly worktrees: readonly GitWorkspaceWorktree[]
+  readonly root: string | null
+  readonly files: readonly GitWorkspaceFile[]
+  readonly filesTruncated: boolean
+  readonly error: string | null
+}
+
+/** Current branch and local branches, as the branch operation surface reads them. */
+export interface GitWorkspaceBranches {
+  readonly current: string | null
+  readonly branches: readonly string[]
+}
+
+/** Open pull request shape returned by the GitHub list operation. */
+export interface GitWorkspacePullRequest {
+  readonly number: number
+  readonly title: string
+  readonly head: string
+  readonly isDraft: boolean
+  readonly url: string | null
+  readonly author: string | null
+  readonly current: boolean
+}
+
+/** Open issue shape returned by the GitHub list operation. */
+export interface GitWorkspaceIssue {
+  readonly number: number
+  readonly title: string
+  readonly url: string | null
+  readonly author: string | null
+}
+
+/** Repository recognition and open GitHub work returned by the list operation. */
+export interface GitWorkspaceGitHubList {
+  readonly repo: string | null
+  readonly current: string | null
+  readonly prs: readonly GitWorkspacePullRequest[]
+  readonly issues: readonly GitWorkspaceIssue[]
+}
+
+/** Input for creating a pull request from the current branch. */
+export interface GitWorkspaceCreatePullRequest {
+  readonly title: string
+  readonly body: string
+  readonly base?: string
+}
+
+/** Input for merging a pull request. */
+export interface GitWorkspaceMergePullRequest {
+  readonly number: number
+  readonly method?: 'merge' | 'squash' | 'rebase'
+}
+
+/** Input for creating a GitHub issue. */
+export interface GitWorkspaceCreateIssue {
+  readonly title: string
+  readonly body: string
+}
+
+/** Complete output of one host GitHub CLI invocation. */
+export interface GhCommandOutput {
+  readonly exitCode: number
+  readonly stdout: string
+  readonly stderr: string
+}
+
+/** Runs `gh` with literal argv on the host. */
+export type GhRunner = (args: readonly string[], cwd: string, signal: AbortSignal) => Promise<GhCommandOutput>

@@ -35,6 +35,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~"
   },
   "peerDependencies": {

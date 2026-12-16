@@ -222,11 +222,11 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-tool-ralph` | yes | Model-facing fresh-agent Ralph loop over the workflow and subagent seams |
 | `@qilin-agent/experimental-tool-session-query` | yes | Workspace-authorized model-facing session history search, trace, and event read tools |
 | `@qilin-agent/experimental-tool-terminal` | yes | Six model-facing persistent PTY tools with owner isolation and generic background-job integration |
-| `@qilin-agent/experimental-tool-worktree` | no | Model tool that creates and enters a new Git worktree |
+| `@qilin-agent/experimental-tool-worktree` | no | Model tools that create or enter a Git worktree and return to the source checkout |
 | `@qilin-agent/experimental-translator` | yes | Machine translation with reusable Session results |
 | `@qilin-agent/experimental-webhook` | no | Fire-and-forget webhook rule runtime that creates Workspace-backed QiLin Sessions |
 | `@qilin-agent/experimental-webhook-github` | yes | Signed GitHub HTTP webhook adapter for the QiLin webhook runtime |
-| `@qilin-agent/experimental-worktree` | yes | Creates a named Git worktree, records it in the Session log, and reclaims it when the Session is archived |
+| `@qilin-agent/experimental-worktree` | yes | Creates, enters, and leaves retained Git worktrees, records them in the Session log, and reclaims clean checkouts when the Session is archived |
 
 ## extensions
 

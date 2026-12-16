@@ -48,7 +48,7 @@
 | `@qilin-agent/tool-agent-team` | `interrupt_agent`、`list_agents`、`send_message`、`spawn_teammate`、`team_task_create`、`team_task_get`、`team_task_list`、`team_task_update`、`wait_agent` | `ctx.tools`、`ctx.systemPrompt`、`ctx.agentTeams`、`an exact live Team member Agent` | `tool/call`、`team/member`、`team/message/queued`、`team/message/delivered`、`team/task`、`tool/result` | - | 这 9 个工具限定于隐式 Team Lead 与持久 teammate 作用域。随产品发布的 qilin-base bundle 默认禁用该包；文档中的 Agent Teams profile patch 会启用它，并禁用旧 continuable child 的同名控制工具。 |
 | `@qilin-agent/tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@qilin-agent/tool-working-directory` | `working_directory` | `ctx.tools`、`ctx.workingDirectory` | `tool/call`、`working-directory/change`、`user context for directory changes`、`tool/result` | - | 读取或切换发起调用的 Session 目录。已存在的 shell 与进程保留各自的目录；来源元数据与权限根保持不变。 |
-| `@qilin-agent/experimental-tool-worktree` | `create_worktree` | `ctx.tools`、`ctx.worktrees`、`a calling Agent (exec.agent selects the source repository)` | `tool/call`、`working-directory/change on success`、`tool/result` | - | 在发起调用的 Session 文件策略下创建并进入新的 Git 分支与检出目录；离开后检出目录与分支会保留。 |
+| `@qilin-agent/experimental-tool-worktree` | `enter_worktree`、`exit_worktree` | `ctx.tools`、`ctx.worktrees`、`a calling Agent (exec.agent selects the source repository)` | `tool/call`、`working-directory/change on success`、`tool/result` | - | 在发起调用的 Session 文件策略下创建并进入新的 Git 分支与检出目录；离开后检出目录与分支会保留。 |
 | `@qilin-agent/tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@qilin-agent/tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`、`tool/result` | - | - |
 | `@qilin-agent/tool-office-read` | `office_read` | `ctx.tools`、`ctx.fs` | `tool/call`、`tool/result` | - | - |
@@ -2537,9 +2537,9 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 
 ## `@qilin-agent/experimental-tool-worktree`
 
-### `create_worktree`
+### `enter_worktree`
 
-从本地提交、分支或标签创建新的 Git 分支与工作树，并将会话的工作目录切换到该工作树。未提交的文件留在源检出目录中。已存在的名称会失败。使用带 cd 的 working_directory 离开；检出目录与分支会保留。
+将会话的工作目录切换到当前检出目录所属的 Git 工作树。若名为 name 的工作树已存在，则直接进入；否则从本地提交、分支或标签创建新的分支与工作树，未提交的文件留在源检出目录。exit_worktree 返回源检出目录。
 
 ```json
 {
@@ -2547,13 +2547,26 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
   "properties": {
     "name": {
       "type": "string",
-      "description": "New branch name, also used as the checkout directory: a few lowercase words joined by hyphens that describe the task, such as fix-login-retry. Omit to generate a unique name."
+      "description": "Worktree to enter, also the branch name and checkout directory of a new one: a few lowercase words joined by hyphens that describe the task, such as fix-login-retry. Omit to create a worktree with a generated name."
     },
     "from": {
       "type": "string",
-      "description": "Local commit, branch, or tag to start from. Defaults to HEAD; no fetch is performed."
+      "description": "Local commit, branch, or tag a new worktree starts from. Defaults to HEAD; no fetch is performed. Fails when the worktree already exists."
     }
   }
+}
+```
+
+来源：[`packages/experimental/tool-worktree/src/index.ts`](../packages/experimental/tool-worktree/src/index.ts)
+
+### `exit_worktree`
+
+将会话的工作目录从当前工作树切回进入它之前的源检出目录，并报告离开的工作树。工作树及其分支会保留。
+
+```json
+{
+  "type": "object",
+  "properties": {}
 }
 ```
 

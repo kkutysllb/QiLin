@@ -1,5 +1,5 @@
 /** Translation controls for one expanded reasoning body. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, IconLoadingOutlineRegular } from '@qilin-agent/client-ui-primitives'
 import type { LocaleSnapshot } from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-chat/client'
@@ -35,7 +35,7 @@ export function TranslationBody(props: TranslationBodyProps) {
   const targetLanguage = preferences.targetLanguage === 'auto' ? locale : preferences.targetLanguage
   const [state, setState] = useState<TranslationState>({ text, pending: false, failed: false })
   const [original, setOriginal] = useState(false)
-  const translation = useRef<ReasoningTranslation>()
+  const translation = useRef<ReasoningTranslation>(undefined)
   useEffect(() => {
     const controller = new ReasoningTranslation({ provider: preferences.provider, targetLanguage }, maxTextChars, translate, setState)
     translation.current = controller
@@ -49,14 +49,16 @@ export function TranslationBody(props: TranslationBodyProps) {
   footnotes: t('footnotes') }), [t])
   const showOriginal = original || state.failed
   const actionLabel = t(showOriginal ? 'translation' : 'original')
+  const onToggleView = useCallback((): void => { setOriginal(!showOriginal) }, [showOriginal])
+  const onRetry = useCallback((): void => { translation.current?.retry() }, [])
   return <div data-cot-translation="true" data-translation-state={state.failed ? 'failed' : state.pending ? 'pending' : 'ready'}
     data-translation-view={showOriginal ? 'original' : 'translated'}>
     <div className={css.toolbar}>
       <Button className={css.viewToggle} size="sm" variant="ghost" disabled={state.failed}
-        onClick={() => { setOriginal(!showOriginal) }}>{actionLabel}</Button>
+        onClick={onToggleView}>{actionLabel}</Button>
       {state.pending && <span role="status" aria-label={t('translating')}><IconLoadingOutlineRegular size={14} className={css.spinner} /></span>}
       {state.failed && <><span className={css.failure} role="status">{t('failed')}</span>
-        <Button size="sm" variant="ghost" onClick={() => { translation.current?.retry() }}>{t('retry')}</Button></>}
+        <Button size="sm" variant="ghost" onClick={onRetry}>{t('retry')}</Button></>}
     </div>
     {renderFactorySlot('conversation.chat.reasoning.content', { text: showOriginal ? text : state.text, running, labels })}
   </div>

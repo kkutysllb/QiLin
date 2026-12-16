@@ -2,7 +2,8 @@
     - id: speech-to-text
       name: '@qilin-agent/experimental-speech-to-text'
       config:
-        defaultProvider: sensevoice-local
+        defaultProvider: auto
+        autoOrder: [sensevoice-local]
     - id: speech-to-text-sensevoice
       name: '@qilin-agent/experimental-speech-to-text-sensevoice'
       config:

@@ -9,8 +9,8 @@
   en: dd81e27c4521158a
   zh: 01417e2b5c61928a
 /tool-schema-catalog/tool-package-map:
-  en: b5aed120a81cf8a7
-  zh: f6624cdbbf4ee16d
+  en: 684b9ef54eb1a8e9
+  zh: f9939a983ab6c0cc
 /tool-schema-catalog/qilin-agent-plugin-manager:
   en: 45c8b03d92db06ad
   zh: 45c8b03d92db06ad
@@ -305,9 +305,12 @@
 /tool-schema-catalog/qilin-agent-experimental-tool-worktree:
   en: fd82a5eb874c73d0
   zh: fd82a5eb874c73d0
-/tool-schema-catalog/qilin-agent-experimental-tool-worktree/create-worktree:
-  en: f12376b0f493b66f
-  zh: 0cb0f42a83c35c08
+/tool-schema-catalog/qilin-agent-experimental-tool-worktree/enter-worktree:
+  en: fb9a393b6fe3523f
+  zh: 5ab9823cf95c8f2f
+/tool-schema-catalog/qilin-agent-experimental-tool-worktree/exit-worktree:
+  en: 55a627451dbf14f9
+  zh: e8514f2ca0ba5e19
 /tool-schema-catalog/qilin-agent-tool-workflow:
   en: 906222c95f62f5c4
   zh: 906222c95f62f5c4

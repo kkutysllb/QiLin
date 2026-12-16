@@ -25,7 +25,7 @@ afterEach(async () => {
 function output(overrides: Partial<ShellRunResult> = {}): ShellRunResult {
   return {
     exitCode: 0, signal: null, timedOut: false, aborted: false, timeoutMs: 1_234,
-    stdout: { text: JSON.stringify({ url: pullUrl(9) }), truncated: false },
+    stdout: { text: `${pullUrl(9)}\n`, truncated: false },
     stderr: { text: '', truncated: false },
     ...overrides,
   }
@@ -88,7 +88,7 @@ describe('PR reference lookup', () => {
     f.emit()
     await vi.waitFor(() => { expect(f.records()).toEqual([{ action: 'reference', url: pullUrl(9) }]) })
     expect(resolve).toHaveBeenCalledWith(expect.objectContaining({
-      command: 'env gh pr view 9 --repo octo/demo --json url', workdir: process.cwd(), timeoutMs: 1_234,
+      command: 'env gh pr view 9 --repo octo/demo --json url --jq .url', workdir: process.cwd(), timeoutMs: 1_234,
       qilinEnv: f.ctx.shellEnv.collect(f.exec),
     }))
     f.ctx.forgeSession.dismiss(f.agent.session, pullUrl(9))
@@ -115,7 +115,7 @@ describe('PR reference lookup', () => {
     const f = await fixture()
     f.run.mockResolvedValue(output(overrides))
     f.emit()
-    await vi.waitFor(() => { expect(f.warn).toHaveBeenCalledWith(expect.stringContaining('PR reference lookup failed')) })
+    await vi.waitFor(() => { expect(f.warn).toHaveBeenCalledWith(expect.stringContaining('change request reference lookup failed')) })
     expect(f.records()).toEqual([])
     expect(f.result.isError).toBe(false)
   })
@@ -182,16 +182,15 @@ describe('PR reference lookup', () => {
     expect(f.warn).not.toHaveBeenCalled()
   })
 
-  it('skips unsupported, unsuccessful, already identified, nested, or cancelled calls', async () => {
+  it('skips unsupported, unsuccessful, already identified, or cancelled calls', async () => {
     const f = await fixture()
     f.emit({ ...f.exec, name: 'pwsh' })
     const { agent: _agent, ...withoutAgent } = f.exec
     f.emit(withoutAgent)
-    f.emit({ ...f.exec, parent: f.exec.token })
     f.emit(f.exec, { isError: true, error: { message: 'failed' }, content: [] })
     f.emit({ ...f.exec, arguments: {} })
     f.emit(f.exec, { isError: false, value: { kind: 'background' }, content: [] })
-    f.emit({ ...f.exec, arguments: { command: 'gh pr view 9' } }, { ...f.result, content: [{ type: 'reasoning', text: 'thinking' }] })
+    f.emit({ ...f.exec, arguments: { command: 'ls' } }, { ...f.result, content: [{ type: 'reasoning', text: 'thinking' }] })
     f.emit({ ...f.exec, arguments: { command: 'gh pr view 9 -R fake.test/octo/demo' } })
     f.emit(f.exec, { ...f.result, content: [{ type: 'text', text: JSON.stringify({ url: pullUrl(9) }) }] })
     f.controller.abort()
@@ -200,5 +199,13 @@ describe('PR reference lookup', () => {
     expect(f.run).not.toHaveBeenCalled()
     expect(f.records()).toEqual([])
     expect(f.warn).not.toHaveBeenCalled()
+  })
+
+  it('queues a nested call until its enclosing call settles', async () => {
+    const f = await fixture()
+    f.emit({ ...f.exec, token: Symbol('nested') as ToolExecutionToken, parent: f.exec.token })
+    expect(f.run).not.toHaveBeenCalled()
+    f.emit(f.exec, { ...f.result, content: [{ type: 'text', text: JSON.stringify({ url: pullUrl(9) }) }] })
+    expect(f.run).toHaveBeenCalledTimes(1)
   })
 })

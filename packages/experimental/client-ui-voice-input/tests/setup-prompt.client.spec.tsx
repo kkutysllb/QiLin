@@ -19,7 +19,7 @@ function fixture() {
   render(<VoiceSetupPrompt {...props} />)
   return { onDismiss, onOpenDetails, publish(preparation: SpeechPreparationState, location: 'host-local' | 'cloud' = 'host-local') {
     act(() => { state.set({ connected: true, error: null, catalog: {
-      selection: { providerId, language: 'auto' }, maxAudioBytes: 1000, maxDurationSeconds: 120,
+      selection: { mode: 'explicit', providerId, language: 'auto' }, maxAudioBytes: 1000, maxDurationSeconds: 120,
       providers: [{ id: providerId, name: 'SenseVoice', location, languages: ['auto'], preparation }],
     } }) })
   } }

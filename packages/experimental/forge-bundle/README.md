@@ -27,7 +27,7 @@ Review each Session's change requests, checks, and diffs, start a new Session in
 
 Open Plugins and enable Change requests & worktrees in the Official group. In a Git workspace, check Worktree in the composer before the first message to start the Session in a new worktree. In a Session whose directory is inside a Git checkout, the header button opens the panel. GitHub pull requests that the Session creates with `gh pr create`, opens with `gh pr view`, `gh pr edit`, or `gh pr checkout`, or works on as its branch or updates with a later `git push`, appear as change requests without further steps. Run `gh auth login --hostname <host>` in a terminal to sign in; the panel shows the command when sign-in is missing. The [panel package](../client-ui-forge/README.md#use-this-package) describes each control.
 
-The same switch enables the model's [`create_worktree`](../tool-worktree/README.md) tool. Turning it off removes both the panel and the tool while retaining existing checkouts and branches. Selecting this bundle also retires a selected standalone `@qilin-agent/experimental-tool-worktree` entry, and the Plugins page says so once: both bundles insert the same `worktree` and `tool-worktree` rows, so the duplicate ids would leave those controls read-only. The [upgrade guide](../../../docs/upgrade-guide/v0.2.2-alpha.2/forge-worktree-entry/guide.md) carries the manual steps older releases still need.
+The same switch enables the model's [`enter_worktree` / `exit_worktree`](../tool-worktree/README.md) tools. Turning it off removes both the panel and the tool while retaining existing checkouts and branches. Selecting this bundle also retires a selected standalone `@qilin-agent/experimental-tool-worktree` entry, and the Plugins page says so once: both bundles insert the same `worktree` and `tool-worktree` rows, so the duplicate ids would leave those controls read-only. The [upgrade guide](../../../docs/upgrade-guide/v0.2.2-alpha.2/forge-worktree-entry/guide.md) carries the manual steps older releases still need.
 
 -----
 
@@ -53,7 +53,7 @@ The bundle mounts the forge registry, GitHub provider, Session bindings, the wor
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through the [`create_worktree`](../tool-worktree/README.md#model-experience) tool and the [panel’s directory notice](../client-ui-forge/README.md#model-experience) for Sessions that start in a worktree.
+Indirectly, through the [`enter_worktree` / `exit_worktree`](../tool-worktree/README.md#model-experience) tools and the [panel’s directory notice](../client-ui-forge/README.md#model-experience) for Sessions that start in a worktree.
 
 #### KV Cache effect
 

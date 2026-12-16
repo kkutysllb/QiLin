@@ -40,11 +40,45 @@ type ChangeRequestKey = Branded<'ChangeRequestKey'>
 ```ts type-equiv
 /**
  * Host-specific access registered with `ctx.forge`. One provider serves one
- * forge family; methods that take a signal must stop work when it aborts.
+ * forge family on the hosts it lists; methods that take a signal must stop work when it aborts.
  */
 interface ForgeProvider {
   /** Forge family name stored in every repository this provider returns. */
   readonly forge: string
+  /**
+   * Lowercase host names this provider serves, such as `github.com`; `repositoryFromRemote` and `changeRequestFromUrl`
+   * return only these hosts, and no other registered provider may list one of them.
+   */
+  readonly hosts: readonly string[]
+  /** Product name readers know this provider's hosts by, such as `GitHub`. */
+  readonly label: string
+  /** What this provider's hosts call a change request. */
+  readonly changeRequestNoun: ChangeRequestNoun
+  /**
+   * Where and which lists of the signed-in user's change requests this provider reads. A provider declares `viewer` and
+   * implements `listForViewer` and `countForViewer` together; omitting any declares that it reads no viewer lists.
+   */
+  readonly viewer?: ForgeViewerCapability
+  /**
+   * Read the change requests of one viewer list that are in the query's state, in the query's order, of the query's
+   * author when it names one. A query outside {@link ForgeProvider.viewer} resolves to an `unsupported` failure.
+   */
+  listForViewer?(query: ForgeViewerQuery, signal: AbortSignal): Promise<ForgeViewerList | ForgeFailure>
+  /** Count the open change requests in every list of {@link ForgeViewerCapability.filters} on one of its hosts. */
+  countForViewer?(host: string, signal: AbortSignal): Promise<ReadonlyMap<ForgeViewerFilter, number> | ForgeFailure>
+  /** Read the description and labels of a change request. Omission declares that this provider reads no descriptions. */
+  readDescription?(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestDescription | ForgeFailure>
+  /**
+   * Read the activity of a change request: the comments in its conversation, its submitted reviews, its commits, and
+   * the changes of its state. Omission declares that this provider reads no activity.
+   */
+  readActivity?(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestActivity | ForgeFailure>
+  /**
+   * Add a comment of Markdown source `body` to a change request's conversation, resolving to undefined once the host
+   * saved it. A comment is never retried. Omission declares that this provider adds no comments, and its `readActivity`
+   * then denies `viewerCanComment`.
+   */
+  addComment?(ref: ChangeRequestRef, body: string, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
   /** Publish a comment or completed review. Omission declares that this provider cannot write reviews. */
   submitReview?(ref: ChangeRequestRef, request: ForgeReviewRequest, signal: AbortSignal): Promise<ForgeReviewResult>
   /**
@@ -70,6 +104,23 @@ interface ForgeProvider {
     refs: readonly ChangeRequestRef[],
     signal: AbortSignal,
   ): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestSnapshot | ForgeFailure>>
+  /**
+   * Read the briefs of several change requests, returning one result per requested key. Omission declares that the
+   * provider reads briefs as snapshots through {@link ForgeProvider.fetch}.
+   */
+  fetchBriefs?(
+    refs: readonly ChangeRequestRef[],
+    signal: AbortSignal,
+  ): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestBrief | ForgeFailure>>
+  /**
+   * Most change requests of one host that one polling call of {@link ForgeProvider.fetch} reads, a positive safe
+   * integer. The registry then calls `fetch` once for every that many due change requests of a host, one call after
+   * another, each within its own fetch deadline, and publishes the results of a call when it returns. Omission
+   * declares that one call reads every due change request of the forge.
+   */
+  readonly snapshotBatchSize?: number
+  /** The same bound for one polling call of {@link ForgeProvider.fetchBriefs}. */
+  readonly briefBatchSize?: number
   /** Read all checks for one change request on demand; omission declares that only the polling preview is available. */
   fetchChecks?(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestSnapshot | ForgeFailure>
   /** Find open change requests whose head is `branch` in `repository`, excluding the default branch and forks. */
@@ -78,8 +129,22 @@ interface ForgeProvider {
   readiness(host: string, signal: AbortSignal): Promise<ForgeReadiness>
   /** Mark a draft change request ready for review, resolving to undefined once the host accepted it. */
   markReady(ref: ChangeRequestRef, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
+  /**
+   * Change the state of a change request, resolving to undefined once the host accepted it; `ready` is the change of
+   * {@link ForgeProvider.markReady}. Omission declares that the provider makes no other change of state, and its
+   * snapshots then carry no `stateChanges`.
+   */
+  changeState?(ref: ChangeRequestRef, change: ChangeRequestStateChange, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
   /** Merge a change request while its head is still `request.headSha`, resolving to undefined once merged. */
   merge(ref: ChangeRequestRef, request: MergeRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
+  /**
+   * Turn the host's automatic merge of a change request on, while its head is still the request's `headSha`, or off,
+   * resolving to undefined once the host accepted it. Omission declares that the provider sets no automatic merge, and
+   * its snapshots then carry no `autoMerge`.
+   */
+  setAutoMerge?(
+    ref: ChangeRequestRef, request: AutoMergeRequest, signal: AbortSignal,
+  ): Promise<ForgeActionFailure | undefined>
   /**
    * Read the changes of a change request at head commit `headSha` as the host computes them, as one unified
    * patch with `a/` and `b/` path prefixes. A patch is returned only when it describes `headSha`; once the
@@ -135,8 +200,10 @@ interface ForgeProvider {
   reviewerCandidates?(ref: ChangeRequestRef, query: string, signal: AbortSignal): Promise<readonly ForgeReviewerCandidate[] | ForgeFailure>
   /**
    * Bring the base branch's new commits into the head branch while its head is still `request.headSha`, resolving to
-   * undefined once the host accepted the update. Omission declares that the provider updates no branches, and its
-   * snapshots then offer no `branchUpdates`.
+   * undefined once the host accepted the update. A host whose update names the expected head checks it with the update;
+   * for one whose update cannot, the provider reads the head just before it, so a push between the read and the update
+   * is updated too. Omission declares that the provider updates no branches, and its snapshots then offer no
+   * `branchUpdates`.
    */
   updateBranch?(ref: ChangeRequestRef, request: BranchUpdateRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
 }
@@ -175,10 +242,15 @@ interface ForgeCommitList {
 ```ts type-equiv
 /** Whether a provider can reach one host with the current credentials. */
 interface ForgeReadiness {
-  /** `ready`, `unauthenticated` (sign-in needed), or `unavailable` (tool missing or host unreachable). */
-  readonly state: 'ready' | 'unauthenticated' | 'unavailable'
+  /**
+   * `ready`, `unauthenticated` (sign-in needed), `tool-missing` (the command-line tool the provider runs was not found
+   * on the host machine), or `unavailable` (the host is unreachable or the check failed in another way).
+   */
+  readonly state: 'ready' | 'unauthenticated' | 'tool-missing' | 'unavailable'
   /** Human-readable detail, or null when ready. */
   readonly message: string | null
+  /** Shell command the user runs on the host to sign in, while `unauthenticated`; null otherwise or when the provider names none. */
+  readonly signIn: { readonly command: string } | null
 }
 ```
 
@@ -247,6 +319,11 @@ interface ChangeRequestSnapshot {
   readonly state: ChangeRequestState
   /** Whether the author marked the change request as a draft. */
   readonly draft: boolean
+  /**
+   * The changes of state the signed-in user can ask the host for now, which follow the state and the user's rights; a
+   * merged change request has none. Omitted by a provider without {@link ForgeProvider.changeState}.
+   */
+  readonly stateChanges?: readonly ChangeRequestStateChange[]
   /** Author login, or null when the host hides it. */
   readonly author: string | null
   /** Branch that carries the proposed commits. */
@@ -273,6 +350,11 @@ interface ChangeRequestSnapshot {
   readonly mergeReady: boolean
   /** Merge methods the repository accepts, the signed-in user's usual one first. */
   readonly mergeMethods: readonly MergeMethod[]
+  /**
+   * How the change request stands with its host's automatic merge; omitted by a provider that sets none, whose change
+   * requests then offer no automatic merge.
+   */
+  readonly autoMerge?: ChangeRequestAutoMerge
   /**
    * Ways the signed-in user can bring the base branch's new commits into the head branch now; empty while the head is
    * up to date, while the branches conflict, when the user cannot update the head branch, or when the provider cannot,
@@ -317,9 +399,12 @@ interface ForgeFailure {
    * `not-found`: the host does not expose it; `unauthenticated`: credentials are missing or rejected;
    * `too-large`: the host or the provider refuses an answer over its size limit, so reading again fails
    * the same way; `stale`: the head is no longer the commit the read named, so reading again at the head of
-   * a later status can succeed; `unsupported`: the provider does not offer the read; `unavailable`: any other failure.
+   * a later status can succeed; `rate-limited`: the host refused the read under its rate limit, so reading again
+   * succeeds only after the limit resets; `unsupported`: the provider does not offer the read; `tool-missing`: the
+   * command-line tool the provider runs was not found on the host machine, so every read fails until it is installed;
+   * `unavailable`: any other failure.
    */
-  readonly code: 'not-found' | 'unauthenticated' | 'too-large' | 'stale' | 'unsupported' | 'unavailable'
+  readonly code: 'not-found' | 'unauthenticated' | 'too-large' | 'stale' | 'rate-limited' | 'unsupported' | 'tool-missing' | 'unavailable'
   /** Human-readable cause. */
   readonly message: string
 }
@@ -474,9 +559,9 @@ interface ForgeReviewComment {
 
 ```ts type-equiv
 /**
- * One review thread on a file of a change request. A line thread has two positions: `original` on the commit it was
- * written on, and `current` on the head commit of the read. `current` is null once the host no longer places the
- * thread on the head commit, as after later commits changed its lines.
+ * One review thread on a file of a change request. A line thread has two positions: `original` on a commit whose file
+ * holds the thread's lines as they were written, and `current` on the head commit of the read. `current` is null once
+ * the host no longer places the thread on the head commit, as after later commits changed its lines.
  */
 interface ForgeReviewThread {
   /** Host identity of the thread. */
@@ -489,7 +574,11 @@ interface ForgeReviewThread {
   readonly subject: 'line' | 'file'
   /** Lines in the diff that ends at the head commit of the read, whose `commit` is that head; null for an outdated or file thread. */
   readonly current: ForgeAnchor | null
-  /** Lines in the diff that ended at the commit the thread was written on; null for a file thread. */
+  /**
+   * Lines in the diff that ended at a commit whose file holds the lines as the thread was written on them: the commit
+   * the thread was written on, or a later one the host carried the thread to while the lines stayed unchanged; null for
+   * a file thread.
+   */
   readonly original: ForgeAnchor | null
   /** Diff hunk the host recorded when the thread was written, ending at its last line; null when it recorded none. */
   readonly diffHunk: string | null
@@ -525,6 +614,11 @@ interface ForgeReviewData {
    * false for a provider without it.
    */
   readonly viewerCanReview: boolean
+  /**
+   * Decisions the host lets the signed-in user record in a submitted review of this change request, such as only
+   * `comment` on their own pull request on GitHub; empty when `viewerCanReview` is false.
+   */
+  readonly reviewEvents: readonly ForgeReviewEvent[]
 }
 ```
 
@@ -717,11 +811,10 @@ interface ForgeViewedRequest {
 
 ```ts type-equiv
 /**
- * How a change request became bound to a Session: `created` when a
- * `gh pr create` result printed its URL, `referenced` when a `gh pr view`,
- * `gh pr edit`, or `gh pr checkout` call named it or its result printed its
- * own URL, `discovered` when a lookup found it for a branch the Session pushed
- * or works on, `tracked` when a caller bound it by URL.
+ * How a change request became bound to a Session: `created` when the result of a command a registered rule names as a
+ * creation printed its URL, `referenced` when a command a rule names as a reference named it, its result printed its
+ * own URL, or a lookup for it found the URL, `discovered` when a lookup found it for a branch the Session pushed or
+ * works on, `tracked` when a caller bound it by URL.
  */
 type BindingOrigin = 'created' | 'referenced' | 'discovered' | 'tracked'
 ```
@@ -731,7 +824,7 @@ type BindingOrigin = 'created' | 'referenced' | 'discovered' | 'tracked'
 interface BindingRecord {
   /**
    * `track` binds or restores, `dismiss` hides, `discover` binds a branch lookup,
-   * and `reference` binds a CLI selector lookup without restoring dismissed entries.
+   * and `reference` binds a command lookup without restoring dismissed entries.
    */
   readonly action: 'track' | 'dismiss' | 'discover' | 'reference'
   /** Web URL of the change request. */
@@ -1326,7 +1419,7 @@ Generated from source by `scripts/gen-kylin-catalog.ts` (verified fresh by `pnpm
 
 ### `ctx.forge` — `ForgeService`
 
-Registry of forge providers. Watchers of one change request share a single polling loop; each forge has at most one fetch in flight, which batches every due change request of that forge.
+Registry of forge providers. Watchers of one change request share a single polling loop, which reads its snapshot while a snapshot watcher remains and its brief otherwise. Each forge has at most one snapshot fetch and one brief fetch in flight; each batches every due change request of that forge at its level, and those past the midpoint of the wait after a status, so change requests that became due at different times come to share one fetch. A fetch calls a provider that names a batch size once per that many change requests of a host, and settles the results of each call when it returns.
 
 ```ts cordis-catalog
 /**
@@ -1334,21 +1427,30 @@ Registry of forge providers. Watchers of one change request share a single polli
  * fiber. Watches of that forge receive an `unavailable` failure when the
  * registration ends. Unregistering cancels and awaits its in-flight calls;
  * results from the withdrawn registration are discarded.
- * @param provider - provider to serve `provider.forge`.
- * @returns the disposer that unregisters the provider and waits for its calls to finish.
- * @throws when another provider already serves the same forge.
+ * @param provider - provider to serve `provider.forge` on `provider.hosts`.
+ * @returns the disposer that unregisters the provider and waits for its calls to finish, carrying
+ *   {@link ForgeRegistrationHandle.replace}.
+ * @throws when another provider already serves the same forge or one of the same hosts, compared without case, and
+ * when the provider names a batch size that is not a positive safe integer.
  */
-register(provider: ForgeProvider): () => Promise<void>
+register(provider: ForgeProvider): ForgeRegistrationHandle
 
 /**
- * Map a Git remote URL to a repository through the first provider that serves it.
+ * Name a forge family and its change requests for readers.
+ * @param forge - forge family name, such as `github`.
+ * @returns the registered provider's description, or undefined when no provider serves the family.
+ */
+describe(forge: string): ForgeDescription | undefined
+
+/**
+ * Map a Git remote URL to a repository through the provider that serves its host.
  * @param url - fetch or push URL as Git reports it.
  * @returns the repository, or undefined when no provider serves the URL.
  */
 repositoryFromRemote(url: string): ForgeRepository | undefined
 
 /**
- * Map a change request web URL through the first provider that serves it.
+ * Map a change request web URL through the provider that serves its host.
  * @param url - web URL of a pull or merge request.
  * @returns the change request, or undefined when no provider serves the URL.
  */
@@ -1373,13 +1475,14 @@ changeRequestUrl(ref: ChangeRequestRef): string
 async findByHead(repository: ForgeRepository, branch: string, signal: AbortSignal): Promise<readonly ChangeRequestRef[]>
 
 /**
- * Report whether the provider can reach the repository's host with current credentials.
- * @param repository - repository served by a registered provider.
+ * Report whether a provider can reach one host with current credentials. A provider replaced while it is probed gives
+ * no answer; its successor is probed instead.
+ * @param repository - forge family of a registered provider and the host to probe; a repository names both.
  * @param signal - cancellation for the probe.
  * @returns the provider's readiness for the host.
- * @throws when no provider serves the repository's forge.
+ * @throws when no provider serves the forge.
  */
-async readiness(repository: ForgeRepository, signal: AbortSignal): Promise<ForgeReadiness>
+async readiness(repository: Pick<ForgeRepository, 'forge' | 'host'>, signal: AbortSignal): Promise<ForgeReadiness>
 
 /**
  * Mark a draft change request ready for review, then poll it at once when it is watched.
@@ -1389,6 +1492,16 @@ async readiness(repository: ForgeRepository, signal: AbortSignal): Promise<Forge
  * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
  */
 async markReady(ref: ChangeRequestRef, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
+
+/**
+ * Change the state of a change request, then poll it at once when it is watched.
+ * @param ref - change request served by a registered provider.
+ * @param change - the change of state to ask the host for.
+ * @param signal - cancellation of the request.
+ * @returns undefined once the host accepted the change, or why it did not; a provider that changes no state fails.
+ * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
+ */
+async changeState(ref: ChangeRequestRef, change: ChangeRequestStateChange, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
 
 /**
  * Merge a change request while its head is still `request.headSha`, then
@@ -1443,6 +1556,17 @@ async reviewerCandidates( ref: ChangeRequestRef, query: string, signal: AbortSig
  * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
  */
 async updateBranch(ref: ChangeRequestRef, request: BranchUpdateRequest, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
+
+/**
+ * Turn the host's automatic merge of a change request on, while its head is still the request's `headSha`, or off,
+ * then poll it at once when it is watched.
+ * @param ref - change request served by a registered provider.
+ * @param request - on with the merge method and the head commit the user confirmed, or off.
+ * @param signal - cancellation of the request.
+ * @returns undefined once the host accepted it, or why it did not; a provider that sets no automatic merge fails.
+ * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
+ */
+async setAutoMerge( ref: ChangeRequestRef, request: AutoMergeRequest, signal: AbortSignal, ): Promise<ForgeActionFailure | undefined>
 
 /**
  * Read complete check details independently of periodic polling.
@@ -1551,6 +1675,60 @@ async compare(ref: ChangeRequestRef, base: string, head: string, signal: AbortSi
 async mergeBase(ref: ChangeRequestRef, base: string, head: string, signal: AbortSignal): Promise<string | ForgeFailure>
 
 /**
+ * List the viewer lists every registered provider offers; `forge/providers-changed` announces a change.
+ * @returns one source per provider that declares viewer lists and reads them, in registration order.
+ */
+viewerSources(): ForgeViewerSource[]
+
+/**
+ * Read the change requests of one list, in one state, that involve the signed-in user.
+ * @param forge - forge family of a registered provider.
+ * @param query - host, list, state, order, repository, author, and limit of the read.
+ * @param signal - cancellation of the read.
+ * @returns the list, or why the host did not provide it; `unsupported` when the provider does not offer the host or list.
+ * @throws when no provider serves `forge`, or with `signal.reason` when it aborts.
+ */
+async listForViewer(forge: string, query: ForgeViewerQuery, signal: AbortSignal): Promise<ForgeViewerList | ForgeFailure>
+
+/**
+ * Count the change requests in each viewer list a provider offers on one host.
+ * @param forge - forge family of a registered provider.
+ * @param host - lowercase host name the provider lists on.
+ * @param signal - cancellation of the read.
+ * @returns the count of each list, or why the host did not provide them; `unsupported` when the provider does not list on `host`.
+ * @throws when no provider serves `forge`, or with `signal.reason` when it aborts.
+ */
+async countForViewer(forge: string, host: string, signal: AbortSignal): Promise<ReadonlyMap<ForgeViewerFilter, number> | ForgeFailure>
+
+/**
+ * Read the description and labels of a change request.
+ * @param ref - change request served by a registered provider.
+ * @param signal - cancellation of the read.
+ * @returns the description, or why the host did not provide it; `unsupported` when the provider reads no descriptions.
+ * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
+ */
+async readDescription(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestDescription | ForgeFailure>
+
+/**
+ * Read the activity of a change request: its comments, submitted reviews, commits, and changes of state.
+ * @param ref - change request served by a registered provider.
+ * @param signal - cancellation of the read.
+ * @returns the activity, or why the host did not provide it; `unsupported` when the provider reads no activity.
+ * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
+ */
+async readActivity(ref: ChangeRequestRef, signal: AbortSignal): Promise<ChangeRequestActivity | ForgeFailure>
+
+/**
+ * Add a comment to a change request's conversation, then poll it at once when it is watched.
+ * @param ref - change request served by a registered provider.
+ * @param body - Markdown source of the comment.
+ * @param signal - cancellation of the request.
+ * @returns undefined once the host saved the comment, or why it did not; a provider that adds no comments fails.
+ * @throws when no provider serves the change request's forge, or with `signal.reason` when it aborts.
+ */
+async addComment(ref: ChangeRequestRef, body: string, signal: AbortSignal): Promise<ForgeActionFailure | undefined>
+
+/**
  * Publish one comment or a completed review, then refresh the watched status; a publication the host took is announced
  * with `forge/review-changed`.
  * @param ref - change request served by a registered provider.
@@ -1582,28 +1760,55 @@ async fileText(ref: ChangeRequestRef, commit: string, path: string, signal: Abor
 fileUrl(ref: ChangeRequestRef, commit: string, path: string): string
 
 /**
- * Watch one change request as an effect on the calling fiber. The first
- * watcher starts polling at once; listeners receive every later result,
- * and `latest` returns the current one. Polling stops when the last watcher
- * leaves. Listeners must not throw; a thrown error is logged and skipped.
+ * Watch the snapshot of one change request as an effect on the calling fiber. Its first snapshot watcher polls it at
+ * once, and a later one does when `options.maxAgeMs` is given and the latest result is older. Listeners receive every
+ * later snapshot poll result, and `latest` returns the current one. While a snapshot watcher remains, polls read the
+ * snapshot; polling stops when the last watcher of the snapshot and the brief leaves. Listeners must not throw; a
+ * thrown error is logged and skipped.
  * @param ref - change request to poll.
- * @param listener - receives each polling result.
+ * @param listener - receives each snapshot poll result.
+ * @param options - when the watcher needs a status newer than the latest one.
  * @returns the disposer that stops this watch.
  */
-watch(ref: ChangeRequestRef, listener: ChangeRequestListener): () => void
+watch(ref: ChangeRequestRef, listener: ChangeRequestListener, options: ChangeRequestWatchOptions = {}): () => void
+
+/**
+ * Watch the brief of one change request as an effect on the calling fiber. Listeners receive the brief of every
+ * later poll result: of a brief read while only brief watchers remain, and of a snapshot read otherwise. The first
+ * watcher of a change request polls it at once, or as `known` times it. Polling stops when the last watcher of the
+ * snapshot and the brief leaves. Listeners must not throw; a thrown error is logged and skipped.
+ * @param ref - change request to poll.
+ * @param listener - receives the brief of each poll result.
+ * @param known - the state the caller last saw, which times the first poll of a change request without a watcher.
+ * @returns the disposer that stops this watch.
+ */
+watchBrief(ref: ChangeRequestRef, listener: ChangeRequestBriefListener, known?: ChangeRequestKnownState): () => void
 
 /**
  * Poll a watched change request at once, including after a terminal state.
  * A fetch already in flight is followed immediately by another fetch; an
- * unwatched change request is unchanged.
+ * unwatched change request is unchanged. With `options.maxAgeMs`, the caller
+ * needs a status no older than that many milliseconds: a change request
+ * whose latest poll at either level, in flight or settled, started within
+ * them is left alone, and so is a merged one, whose status is final.
  * @param ref - change request to poll.
+ * @param options - when the caller needs a status newer than the latest one.
  */
-refresh(ref: ChangeRequestRef): void
+refresh(ref: ChangeRequestRef, options: ChangeRequestWatchOptions = {}): void
 
 /**
- * Read the latest polling result of a watched change request.
+ * Announce that a watched change request is about to change, as after a push to its head branch. It is polled at
+ * once and then every `activeIntervalMs`, until a status reports running checks or a closed or merged change
+ * request, and for at most `idleIntervalMs`; after that the regular cadence applies. A fetch already in flight is
+ * followed immediately by another fetch; an unwatched change request is unchanged.
+ * @param ref - change request the caller expects to change.
+ */
+expectChange(ref: ChangeRequestRef): void
+
+/**
+ * Read the latest snapshot poll result of a watched change request.
  * @param ref - change request to read.
- * @returns the latest result, or undefined before the first result or without a watch.
+ * @returns the latest result, or undefined before the first snapshot poll settled or without a watch.
  */
 latest(ref: ChangeRequestRef): ChangeRequestUpdate | undefined
 ```
@@ -2058,6 +2263,106 @@ registerLens(lens: ForgeLens): () => Promise<void>
  * source checkout no longer exists.
  */
 @Remote async continueInProject(session: Session, signal: AbortSignal): Promise<void>
+
+/**
+ * Read a dsh-git-panel-compatible Git workspace snapshot of the Session's
+ * current directory: status counts, changed files, branch state, plans,
+ * remotes, default branch, and worktree registrations.
+ * @param session - Session whose current directory is inspected.
+ * @param signal - request cancellation.
+ * @returns the workspace snapshot, or an error snapshot when Git cannot inspect the directory.
+ */
+@Remote async gitSnapshot(session: Session, signal: AbortSignal): Promise<GitWorkspaceSnapshot>
+
+/**
+ * Read the current branch and every local branch of the Session's checkout.
+ * @param session - Session whose current directory is inspected.
+ * @param signal - request cancellation.
+ * @returns the current branch and local branch names.
+ */
+@Remote async gitBranches(session: Session, signal: AbortSignal): Promise<GitWorkspaceBranches>
+
+/**
+ * Check out an existing local branch in the Session's checkout.
+ * @param session - Session whose checkout changes.
+ * @param branch - existing local branch name.
+ * @param signal - request cancellation.
+ */
+@Remote async gitCheckout(session: Session, branch: string, signal: AbortSignal): Promise<void>
+
+/**
+ * Create a local branch at HEAD and check it out.
+ * @param session - Session whose checkout changes.
+ * @param name - new branch name.
+ * @param signal - request cancellation.
+ */
+@Remote async gitCreateBranch(session: Session, name: string, signal: AbortSignal): Promise<void>
+
+/**
+ * Delete a local branch; safe mode refuses unmerged commits.
+ * @param session - Session whose checkout contains the branch.
+ * @param name - local branch name.
+ * @param force - delete unmerged branches when true.
+ * @param signal - request cancellation.
+ */
+@Remote async gitDeleteBranch(session: Session, name: string, force: boolean, signal: AbortSignal): Promise<void>
+
+/**
+ * Commit the Session checkout's changes; stage all changes first when none are staged.
+ * @param session - Session whose checkout commits.
+ * @param message - non-empty commit message of at most 2000 characters.
+ * @param signal - request cancellation.
+ */
+@Remote async gitCommit(session: Session, message: string, signal: AbortSignal): Promise<void>
+
+/**
+ * Push the Session checkout's current branch to its upstream.
+ * @param session - Session whose checkout pushes.
+ * @param signal - request cancellation.
+ */
+@Remote async gitPush(session: Session, signal: AbortSignal): Promise<void>
+
+/**
+ * Build the code-host compare URL for the current branch against the origin default branch.
+ * @param session - Session whose checkout is read.
+ * @param signal - request cancellation.
+ * @returns the compare URL.
+ */
+@Remote async gitCompareUrl(session: Session, signal: AbortSignal): Promise<string>
+
+/**
+ * List open GitHub pull requests and issues for the Session workspace.
+ * @param session - Session whose workspace supplies the repository context.
+ * @param signal - request cancellation.
+ * @returns repository recognition and open GitHub work.
+ */
+@Remote async gitGhList(session: Session, signal: AbortSignal): Promise<GitWorkspaceGitHubList>
+
+/**
+ * Push the current branch when needed and create a GitHub pull request.
+ * @param session - Session whose branch supplies the pull request.
+ * @param input - title, body, and optional base branch.
+ * @param signal - request cancellation.
+ * @returns the created pull request URL, when printed by the CLI.
+ */
+@Remote async gitGhCreatePr( session: Session, input: GitWorkspaceCreatePullRequest, signal: AbortSignal, ): Promise<{ url: string | null }>
+
+/**
+ * Merge one GitHub pull request.
+ * @param session - Session whose workspace supplies the repository context.
+ * @param input - pull request number and merge method.
+ * @param signal - request cancellation.
+ */
+@Remote async gitGhMergePr(session: Session, input: GitWorkspaceMergePullRequest, signal: AbortSignal): Promise<void>
+
+/**
+ * Create a GitHub issue for the Session workspace.
+ * @param session - Session whose workspace supplies the repository context.
+ * @param input - issue title and body.
+ * @param signal - request cancellation.
+ * @returns the created issue URL, when printed by the CLI.
+ */
+@Remote async gitGhCreateIssue( session: Session, input: GitWorkspaceCreateIssue, signal: AbortSignal, ): Promise<{ url: string | null }>
 ```
 
 Types: [Session](session.zh.md) · [WorktreeCleanup](worktrees.zh.md)
@@ -2068,9 +2373,28 @@ Source: [`packages/experimental/client-ui-forge/src/index.ts`](../../packages/ex
 
 ### `ctx.forgeSession` — `ForgeSessionService`
 
-Session-scoped change request bindings. The `forgeChangeRequests` projection derives them from `gh pr create`, `gh pr view`, `gh pr edit`, `gh pr checkout`, and `git push` results and from `plugin:forge-session/binding` records. After each push result, and when a caller reports the branch a Session works on, the service looks up open change requests whose head is that branch and records the unbound ones as discovered. Watching a Session polls its visible change requests through `ctx.forge`.
+Session-scoped change request bindings. The `forgeChangeRequests` projection derives them from the results of the creation and reference commands that forge providers register through `registerCommands`, from `git push` results, including those of shell calls inside PTC programs, and from `plugin:forge-session/binding` records. After each push result, and when a caller reports the branch a Session works on, the service looks up open change requests whose head is that branch and records the unbound ones as discovered. Watching a Session polls its visible change requests through `ctx.forge`.
 
 ```ts cordis-catalog
+/**
+ * Register the commands of one forge CLI as an effect on the calling fiber.
+ * A rule that changes the recognized rule set re-registers the
+ * `forgeChangeRequests` projection at the new set's state version, so every
+ * Session refolds its log with the new rules when next read, including
+ * commands that ran before the registration, and watchers receive the
+ * refolded bindings. Disposal does not change the recognized set: the rule
+ * keeps recognizing commands until the service restarts or another rule
+ * replaces its id or executable, so unloading a provider, including at
+ * shutdown, leaves the checkpointed state version unchanged. Only live
+ * registrations run reference lookups, so a disposed rule starts no CLI
+ * process; lookups that started before a change finish with the rules they
+ * started with.
+ * @param rule - the CLI's executable, subcommands, change request page path, and selection.
+ * @returns the disposer that ends the registration.
+ * @throws when the rule is malformed, or a live registration has its id or executable.
+ */
+registerCommands(rule: ForgeCommandRule): () => void
+
 /**
  * List the change requests bound to a Session and not dismissed.
  * @param session - Session whose bindings are read.
@@ -2112,15 +2436,17 @@ dismiss(session: Session, url: string): void
 /**
  * Watch a Session's visible change requests as an effect on the calling
  * fiber. Every visible change request that a provider recognizes is polled
- * through `ctx.forge` while the Session has a watcher. Listeners receive the
+ * for its snapshot through `ctx.forge` while the Session has a watcher. Listeners receive the
  * complete list after each later binding or provider change, or polling result; read the
  * current list with {@link changeRequests}. Listeners must not throw; a
  * thrown error is logged and skipped.
  * @param session - Session to watch.
  * @param listener - receives the complete visible list.
+ * @param options - when the Session's first watcher needs a status newer than the latest one; a later watcher's
+ * options change nothing.
  * @returns the disposer that stops this watch.
  */
-watch(session: Session, listener: SessionChangeRequestsListener): () => void
+watch(session: Session, listener: SessionChangeRequestsListener, options: ChangeRequestWatchOptions = {}): () => void
 ```
 
 Types: [Session](session.zh.md)
@@ -2135,11 +2461,11 @@ Source: [`packages/experimental/forge-session/src/index.ts`](../../packages/expe
 
 #### `forge/providers-changed` — parallel
 
-Announces a provider registration or withdrawal after the registry changes. Listener failures are logged without preventing other listeners from running.
+Announces a provider registration, replacement, or withdrawal after the registry changes. Listener failures are logged without preventing other listeners from running.
 
 ```ts cordis-catalog
 /**
- * Announces a provider registration or withdrawal after the registry changes.
+ * Announces a provider registration, replacement, or withdrawal after the registry changes.
  * Listener failures are logged without preventing other listeners from running.
  * @param forge - family whose provider changed.
  * @mode parallel

@@ -140,9 +140,13 @@ export class CreationFailure extends Error {
    * @param reason - the worktree service's failure text.
    * @param cause - the worktree service's error.
    */
-  constructor(readonly branch: string, readonly phase: CreateWorktreePhase, readonly reason: string, cause: unknown) {
+  /** Step that failed, with the fetch phase reported as prepare for the existing progress view. */
+  readonly phase: 'prepare' | 'checkout'
+
+  constructor(readonly branch: string, phase: CreateWorktreePhase, readonly reason: string, cause: unknown) {
     super(`The requested worktree ${branch} could not be created`, { cause })
     this.name = 'CreationFailure'
+    this.phase = phase === 'fetch' ? 'prepare' : phase
   }
 }
 
@@ -421,7 +425,7 @@ export class WorktreeCreations {
       let created: CreatedWorktree
       try {
         created = await worktrees.create(agent, { name: status.branch, ...from === null ? {} : { from } }, signal, (phase) => {
-          status = { ...status, phase }
+          status = { ...status, phase: phase === 'fetch' ? 'prepare' : phase }
           this.live.set(session, status)
           this.changed(session)
         })
