@@ -4841,6 +4841,9 @@ importers:
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../ui-slots
+      '@qilin-agent/client-ui-workspace':
+        specifier: workspace:*
+        version: link:../ui-workspace
       '@qilin-agent/host-open-in-app':
         specifier: workspace:*
         version: link:../../host/open-in-app

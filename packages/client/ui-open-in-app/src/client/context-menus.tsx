@@ -3,6 +3,7 @@ import { IconCopyOutlineRegular, IconFolderOpenOutlineRegular, IconRightUpOutlin
 import type { PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type { Context } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/client-ui-context-menu/client'
+import type {} from '@qilin-agent/client-ui-workspace/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import { resolveWorkspacePath } from '@qilin-agent/util-workspace-path'
 import type { OpenInAppController } from './controller.ts'
@@ -65,21 +66,20 @@ export function registerContextMenus(
   const sessionCwd = (sessionId: SessionId): string | undefined =>
     ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
   ctx.effect(() => ctx.contextMenus.register({
-    id: 'open-in-app.session', target: 'session', order: 500,
-    observe: () => [directories.apps, ctx.sessions.list, ctx.locale],
-    resolve: ({ sessionId }) => {
-      const directory = sessionCwd(sessionId)
+    id: 'open-in-app.workspace', target: 'workspace', order: 200,
+    observe: () => [directories.apps, ctx.locale],
+    resolve: ({ path }) => {
       const manager = fileManagerApp()
       return [{
         id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(),
-        disabled: directory === undefined || manager === undefined,
+        disabled: manager === undefined,
         failureLabel: t('path.revealError'),
-        ...directory === undefined || manager === undefined ? {} : {
-          run: async () => { await directories.launch(manager, directory) },
+        ...manager === undefined ? {} : {
+          run: async () => { await directories.launch(manager, path) },
         },
       }]
     },
-  }), 'open-in-app: Session directory menu')
+  }), 'open-in-app: Workspace directory menu')
   ctx.effect(() => ctx.contextMenus.register({
     id: 'open-in-app.directory', target: 'directory', order: 100,
     observe: () => [paths.desktop, ctx.sessions.list, ctx.locale],

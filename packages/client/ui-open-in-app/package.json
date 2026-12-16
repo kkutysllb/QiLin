@@ -79,6 +79,7 @@
     "@qilin-agent/session": "workspace:*",
     "@types/react": "~18.3.1",
     "react": "^18.2.0",
-    "@qilin-agent/client-ui-sidebar-files": "workspace:*"
+    "@qilin-agent/client-ui-sidebar-files": "workspace:*",
+    "@qilin-agent/client-ui-workspace": "workspace:*"
   }
 }

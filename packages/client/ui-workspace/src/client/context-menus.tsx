@@ -2,6 +2,7 @@
 import type { Context } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/client-ui-context-menu/client'
 import type {} from '@qilin-agent/client-locale/client'
+import type {} from '@qilin-agent/client-ui-session-status/client'
 import type { WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
 import type { ShortcutCommandId } from '@qilin-agent/client-shortcuts/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -20,6 +21,12 @@ export interface WorkspaceMenuActions {
   copySessionId: (sessionId: SessionId) => void
   /** Archive a Session into the registry-global set. */
   archive: (sessionId: SessionId) => void
+  /** Restore an archived Session. */
+  unarchive: (sessionId: SessionId) => void
+  /** Mark one Session read or unread through the Host reading record. */
+  markSession: (sessionId: SessionId, unread: boolean) => void
+  /** Archive every unarchived Session of one Workspace. */
+  archiveAllSessions: (workspaceId: WorkspaceId) => void
   /** Open the browser-owned Workspace rename or delete dialog. */
   requestWorkspaceAction: (workspaceId: WorkspaceId, currentTitle: string, action: 'rename' | 'delete') => void
 }
@@ -32,10 +39,13 @@ export interface WorkspaceMenuActions {
 export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActions): void {
   const t = ctx.locale.bind('workspace')
   const state = () => ctx.workspaces.list.getSnapshot()
+  const archived = (sessionId: SessionId): boolean => state().archivedSessionIds.includes(sessionId)
+
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.pin', target: 'session', order: 100,
     observe: () => [ctx.workspaces.list, ctx.locale],
     resolve: ({ sessionId }) => {
+      if (archived(sessionId)) return []
       const pinned = state().pinnedSessionIds.includes(sessionId)
       return [{
         id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'),
@@ -44,6 +54,7 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       }]
     },
   }), 'ui-workspace: pin menu')
+
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.rename', target: 'session', order: 200,
     resolve: ({ sessionId, displayTitle }) => [{
@@ -51,6 +62,24 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       run: () => { actions.requestSessionRename(sessionId, displayTitle) },
     }],
   }), 'ui-workspace: rename menu')
+
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.session.read', target: 'session', order: 250,
+    observe: () => [ctx.workspaces.list, ctx.locale, ctx.uiSession.sessionStatus, ctx.uiSession.sessionStatus.readingReady],
+    resolve: ({ sessionId }) => {
+      if (archived(sessionId)) return []
+      const status = ctx.uiSession.sessionStatus
+      const unread = status.getSnapshot().get(sessionId)?.completionUnread === true
+      return [{
+        id: 'mark', label: t(unread ? 'menu.markRead' : 'menu.markUnread'),
+        icon: { key: unread ? 'workspace.markRead' : 'workspace.markUnread' },
+        commandId: 'session.toggleRead' as ShortcutCommandId,
+        disabled: !status.readingReady.getSnapshot(),
+        run: () => { actions.markSession(sessionId, !unread) },
+      }]
+    },
+  }), 'ui-workspace: reading menu')
+
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.fork', target: 'session', order: 300,
     resolve: ({ sessionId }) => [{
@@ -58,6 +87,7 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       run: () => { actions.fork(sessionId) },
     }],
   }), 'ui-workspace: fork menu')
+
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.id', target: 'session', order: 450,
     resolve: ({ sessionId }) => [{
@@ -65,23 +95,55 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       run: () => { actions.copySessionId(sessionId) },
     }],
   }), 'ui-workspace: Session id menu')
+
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.archive', target: 'session', order: 600,
-    resolve: ({ sessionId }) => [{
-      id: 'archive', label: t('menu.archiveSession'), icon: { key: 'workspace.archive' },
-      separatorBefore: true, afterContent: true, commandId: 'session.archive' as ShortcutCommandId,
-      run: () => { actions.archive(sessionId) },
-    }],
+    observe: () => [ctx.workspaces.list, ctx.locale],
+    resolve: ({ sessionId }) => {
+      const restoring = archived(sessionId)
+      return [{
+        id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),
+        icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' },
+        separatorBefore: true, afterContent: true,
+        ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },
+        run: () => { (restoring ? actions.unarchive : actions.archive)(sessionId) },
+      }]
+    },
   }), 'ui-workspace: archive menu')
+
   ctx.effect(() => ctx.contextMenus.register({
-    id: 'workspace.header.rename', target: 'workspace', order: 100,
+    id: 'workspace.session.header.id', target: 'sessionHeader', order: 200,
+    resolve: ({ sessionId }) => [{
+      id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' },
+      run: () => { actions.copySessionId(sessionId) },
+    }],
+  }), 'ui-workspace: header Session id menu')
+
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.rename', target: 'workspace', order: 100,
     resolve: ({ workspaceId, displayTitle }) => [{
       id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' },
       run: () => { actions.requestWorkspaceAction(workspaceId, displayTitle, 'rename') },
     }],
   }), 'ui-workspace: Workspace rename menu')
+
   ctx.effect(() => ctx.contextMenus.register({
-    id: 'workspace.header.delete', target: 'workspace', order: 300,
+    id: 'workspace.archiveAllSessions', target: 'workspace', order: 250,
+    observe: () => [ctx.workspaces.list, ctx.locale],
+    resolve: ({ workspaceId }) => {
+      const snapshot = state()
+      const archivedIds = new Set(snapshot.archivedSessionIds)
+      const members = snapshot.items.find(row => row.workspaceId === workspaceId)?.sessionIds ?? []
+      return [{
+        id: 'archiveAllSessions', label: t('menu.archiveAllSessions'), icon: { key: 'workspace.archive' },
+        disabled: members.every(id => archivedIds.has(id)),
+        run: () => { actions.archiveAllSessions(workspaceId) },
+      }]
+    },
+  }), 'ui-workspace: archive all sessions menu')
+
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.delete', target: 'workspace', order: 300,
     resolve: ({ workspaceId, displayTitle }) => [{
       id: 'delete', label: t('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
       run: () => { actions.requestWorkspaceAction(workspaceId, displayTitle, 'delete') },

@@ -14,12 +14,13 @@ import clsx from 'clsx'
 import {
   HoverCard, IconArchiveOutlineRegular, IconBranch, IconBranchOutlineRegular, IconCopyOutlineRegular,
   IconEditOutlineRegular, IconEllipsisOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
-  IconPinFillRegular, IconPinOutlineRegular, IconPlusOutlineRegular, IconTrashOutlineRegular,
+  IconPinFillRegular, IconPinOutlineRegular, IconPlusOutlineRegular, IconTrashOutlineRegular, IconUnarchiveOutlineRegular,
   IconTriangleRightFillRegular, Menu, prefersReducedMotion, relativeTime,
   StateDot, Tooltip,
 } from '@qilin-agent/client-ui-primitives'
 import type { StateDotState } from '@qilin-agent/client-ui-primitives'
 import type { ContextMenuTriggerProps } from '@qilin-agent/client-ui-context-menu/client'
+import { MailReadIcon, MailUnreadIcon } from '../mail-icons.tsx'
 import type { PropsRenderSlots } from '@qilin-agent/client-ui-slots'
 import { abbreviateHomePath } from '@qilin-agent/util-workspace-path'
 import type { WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
@@ -226,7 +227,12 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
   onToggle: () => void
   onCreate: () => void
   /** Real-Workspace actions; absent for the ungrouped bucket (no menu shown). */
-  actions?: { rename: () => void; delete: () => void } | undefined
+  actions?: {
+    rename: () => void
+    archiveAll?: (() => void) | undefined
+    archiveAllDisabled?: boolean | undefined
+    delete: () => void
+  } | undefined
   /** Shared-menu gesture bindings for a real Workspace header. */
   menu?: RowMenus['workspace'] | undefined
   /** Present only for real Workspace rows in the grouped view. */
@@ -242,6 +248,10 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
   const [menuOpen, setMenuOpen] = useState(false)
   const workspaceMenuItems = [
     { id: 'rename', label: t('rename'), icon: <IconEditOutlineRegular /> },
+    ...(actions?.archiveAll === undefined ? [] : [{
+      id: 'archiveAll', label: t('menu.archiveAllSessions'), icon: <IconArchiveOutlineRegular size={16} />,
+      disabled: actions.archiveAllDisabled === true,
+    }]),
     { id: 'delete', label: t('delete.workspace'), icon: <IconTrashOutlineRegular />, danger: true },
   ]
   // A right-click anywhere on the header captures the same Workspace the
@@ -305,9 +315,10 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
               setMenuOpen(false)
               // Unknown ids leave before the dispatch: a future menu row must
               // not inherit the destructive branch as an else fallback.
-              /* v8 ignore next -- Menu can emit only the rename and delete rows supplied above. */
-              if (id !== 'rename' && id !== 'delete') return
+              /* v8 ignore next -- Menu can emit only the rows supplied above. */
+              if (id !== 'rename' && id !== 'archiveAll' && id !== 'delete') return
               if (id === 'rename') actions.rename()
+              else if (id === 'archiveAll') actions.archiveAll?.()
               else actions.delete()
             }}
             portal
@@ -531,7 +542,8 @@ export function SearchResultItem({ result, currentId, onOpen, t }: {
  * @returns the session row.
  */
 export function SessionNodeItem({
-  node, currentId, now, onOpen, onRename, onFork, onArchive, onCopyId, onPin, onUnpin, onReveal, drag, renderSlot, menu, t,
+  node, currentId, now, onOpen, onRename, onFork, onArchive, onCopyId, onPin, onUnpin, onReveal, drag, renderSlot, menu,
+  archived = false, unread = false, onUnarchive, onMarkRead, onMarkUnread, t,
 }: {
   node: SessionNode
   currentId: string | undefined
@@ -549,6 +561,16 @@ export function SessionNodeItem({
   onPin: (id: SessionNode['id']) => void
   /** Drop this session's pin (row menu and hover action). */
   onUnpin: (id: SessionNode['id']) => void
+  /** Whether the Session is in the registry-global archive set. */
+  archived?: boolean | undefined
+  /** Whether the Session carries an unread completion reminder. */
+  unread?: boolean | undefined
+  /** Restore this archived Session. */
+  onUnarchive?: ((id: SessionNode['id']) => void) | undefined
+  /** Mark this Session read through the Host reading record. */
+  onMarkRead?: ((id: SessionNode['id']) => void) | undefined
+  /** Mark this Session unread through the Host reading record. */
+  onMarkUnread?: ((id: SessionNode['id']) => void) | undefined
   /** Scroll this row into view after search navigation, then acknowledge it. */
   onReveal?: (() => void) | undefined
   /** Present on reorderable-list rows so every row can remain a drop target. */
@@ -580,19 +602,25 @@ export function SessionNodeItem({
   // touches the session log, so it is not styled as destructive and needs no
   // confirmation dialog.
   const sessionMenuItems = [
-    // Pin leads the menu: it changes where the row sits, before any action on
-    // its content. Upstream's order is pin 100, rename 200, fork 300, archive 400.
-    {
+    // Matches the shared context menu order: pin, rename, read state, fork,
+    // Session id, archive/unarchive.
+    ...(!archived ? [{
       id: 'pin',
       label: t(row.pinned ? 'menu.unpinSession' : 'menu.pinSession'),
       icon: row.pinned ? <IconPinFillRegular /> : <IconPinOutlineRegular />,
-    },
+    }] : []),
     { id: 'rename', label: t('rename'), icon: <IconEditOutlineRegular /> },
+    ...(!archived && (onMarkRead !== undefined || onMarkUnread !== undefined) ? [{
+      id: 'read-state',
+      label: t(unread ? 'menu.markRead' : 'menu.markUnread'),
+      icon: unread ? <MailReadIcon /> : <MailUnreadIcon />,
+    }] : []),
     { id: 'fork', label: t('menu.fork'), icon: <IconBranchOutlineRegular /> },
-    // 20-native glyph in the menu's 16px icon slot (Menu.module.css .itemIcon).
-    { id: 'archive', label: t('menu.archiveSession'), icon: <IconArchiveOutlineRegular size={16} /> },
-    // The id stays last: it acts on the row's identity, not on its content.
     { id: 'copyId', label: t('menu.sessionId'), icon: <IconCopyOutlineRegular /> },
+    // Archive is not destructive: the log and accounting slot remain.
+    archived
+      ? { id: 'unarchive', label: t('menu.unarchiveSession'), icon: <IconUnarchiveOutlineRegular size={16} /> }
+      : { id: 'archive', label: t('menu.archiveSession'), icon: <IconArchiveOutlineRegular size={16} /> },
   ]
   const ownRow = (
     <div
@@ -670,8 +698,10 @@ export function SessionNodeItem({
               setMenuOpen(false)
               if (id === 'pin') (row.pinned ? onUnpin : onPin)(node.id)
               if (id === 'rename') onRename(node.id, row.title)
+              if (id === 'read-state') (unread ? onMarkRead : onMarkUnread)?.(node.id)
               if (id === 'fork') onFork(node.id)
               if (id === 'archive') onArchive(node.id)
+              if (id === 'unarchive') onUnarchive?.(node.id)
               if (id === 'copyId') onCopyId(node.id)
             }}
             portal

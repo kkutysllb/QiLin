@@ -39,6 +39,8 @@ declare module '@qilin-agent/client-ui-context-menu/client' {
   interface ContextMenuTargetMap {
     /** Registered Workspace header; path and title belong to the clicked row. */
     workspace: { readonly workspaceId: WorkspaceId; readonly path: string; readonly displayTitle: string }
+    /** Session header More menu, capturing only the Session identity. */
+    sessionHeader: { readonly sessionId: SessionId }
   }
 }
 
@@ -213,6 +215,12 @@ export type WorkspaceBrowserInjected = {
    * session clears the selection into the New Session view state.
    */
   archiveSession: (sessionId: SessionId) => Promise<void>
+  /** Restore an archived Session to its recorded Workspace position. */
+  unarchiveSession: (sessionId: SessionId) => Promise<void>
+  /** Archive every unarchived Session of one Workspace. */
+  archiveAllSessions: (workspaceId: WorkspaceId) => void
+  /** Mark one Session read or unread through the Host reading record. */
+  markSession: (sessionId: SessionId, unread: boolean) => void
   /**
    * Pin a Session ahead of unpinned ones in its group and the flat list, and
    * front its saved manual position. Rejects on Host failure so the caller

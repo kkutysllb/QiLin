@@ -12,7 +12,7 @@ import { MenuRegistry } from '@qilin-agent/client-ui-context-menu/src/client/reg
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { SessionId } from '@qilin-agent/session/types'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
+import type { WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
 import { en, zh } from '../src/client/locales.ts'
 import { registerWorkspaceMenus, type WorkspaceMenuActions } from '../src/client/context-menus.tsx'
 
@@ -29,6 +29,7 @@ interface MenuAction {
   readonly danger?: boolean
   readonly separatorBefore?: boolean
   readonly afterContent?: boolean
+  readonly disabled?: boolean
   readonly run?: () => void
 }
 
@@ -53,8 +54,8 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     },
     notify: vi.fn(),
   } as never)
-  const list = createSnapshotStore({
-    items: [], archivedSessionIds: [], pinnedSessionIds: [...over.pinned ?? []],
+  const list = createSnapshotStore<WorkspaceSnapshot>({
+    items: [], archivedSessionIds: [], pinnedSessionIds: [...over.pinned ?? []].map(id => SessionId(id)),
     state: 'idle', phase: 'ready', error: null,
   })
   ctx.provide('workspaces', { list } as never)
@@ -62,6 +63,13 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
   locale.setLocale('en')
   ctx.provide('locale', locale)
   ctx.locale.register('workspace', { zh, en })
+  const status = new Map<string, { readonly completionUnread: boolean }>()
+  const sessionStatus = {
+    getSnapshot: () => status,
+    subscribe: () => () => {},
+    readingReady: { getSnapshot: () => true, subscribe: () => () => {} },
+  }
+  ctx.provide('uiSession', { sessionStatus } as never)
   const actions: WorkspaceMenuActions = {
     pin: vi.fn(),
     unpin: vi.fn(),
@@ -69,6 +77,9 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     fork: vi.fn(),
     copySessionId: vi.fn(),
     archive: vi.fn(),
+    unarchive: vi.fn(),
+    markSession: vi.fn(),
+    archiveAllSessions: vi.fn(),
     requestWorkspaceAction: vi.fn(),
   }
   const fiber = ctx.plugin({ name: 'workspace-menus', apply: (child) => {
@@ -87,7 +98,7 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     if (found === undefined) throw new Error('missing action ' + id)
     return found
   }
-  return { ctx, fiber, contributions, failed, registry, list, actions, resolve, byId }
+  return { ctx, fiber, contributions, failed, registry, list, status, actions, resolve, byId }
 }
 
 it('pins and unpins the clicked Session through the row callbacks', async () => {
@@ -137,21 +148,66 @@ it('renames, forks, copies the id of, and archives the clicked Session', async (
   } finally { await b.fiber.dispose() }
 })
 
-it('renames and deletes the clicked Workspace through the browser dialogs', async () => {
+it('renames, archives all sessions, and deletes the clicked Workspace through the shared menu', async () => {
   const b = await bench()
   try {
     const workspace = { workspaceId: 'ws-1' as WorkspaceId, displayTitle: 'Project' }
-    const [rename] = b.resolve('workspace.header.rename', workspace)
+    const [rename] = b.resolve('workspace.rename', workspace)
     expect(rename).toMatchObject({ id: 'rename', label: 'Rename', icon: { key: 'workspace.rename' } })
     rename?.run?.()
     expect(b.actions.requestWorkspaceAction).toHaveBeenCalledWith('ws-1', 'Project', 'rename')
 
-    const [remove] = b.resolve('workspace.header.delete', workspace)
+    b.list.set({ items: [{ workspaceId: 'ws-1' as WorkspaceId, path: '/projects/one', kind: 'directory', title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], createdAt: '', updatedAt: '' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    const [archiveAll] = b.resolve('workspace.archiveAllSessions', workspace)
+    expect(archiveAll).toMatchObject({ id: 'archiveAllSessions', label: 'Archive all sessions', icon: { key: 'workspace.archive' } })
+    expect(archiveAll?.disabled).toBe(false)
+    archiveAll?.run?.()
+    expect(b.actions.archiveAllSessions).toHaveBeenCalledWith('ws-1')
+
+    const [remove] = b.resolve('workspace.delete', workspace)
     expect(remove).toMatchObject({
       id: 'delete', label: 'Delete workspace', icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
     })
     remove?.run?.()
     expect(b.actions.requestWorkspaceAction).toHaveBeenCalledWith('ws-1', 'Project', 'delete')
+  } finally { await b.fiber.dispose() }
+})
+
+it('marks a Session read or unread and restores archived Sessions', async () => {
+  const b = await bench()
+  try {
+    b.status.set('s1', { completionUnread: false })
+    const [markUnread] = b.resolve('workspace.session.read')
+    expect(markUnread).toMatchObject({ id: 'mark', label: 'Mark as unread', icon: { key: 'workspace.markUnread' } })
+    markUnread?.run?.()
+    expect(b.actions.markSession).toHaveBeenCalledWith(SessionId('s1'), true)
+
+    b.status.set('s1', { completionUnread: true })
+    const [markRead] = b.resolve('workspace.session.read')
+    expect(markRead).toMatchObject({ id: 'mark', label: 'Mark as read', icon: { key: 'workspace.markRead' } })
+    markRead?.run?.()
+    expect(b.actions.markSession).toHaveBeenCalledWith(SessionId('s1'), false)
+
+    b.list.set({ items: [], archivedSessionIds: [SessionId('s1')], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    expect(b.resolve('workspace.session.pin')).toEqual([])
+    expect(b.resolve('workspace.session.read')).toEqual([])
+    const [archive] = b.resolve('workspace.session.archive')
+    expect(archive).toMatchObject({ label: 'Unarchive session', icon: { key: 'workspace.unarchive' } })
+    expect(archive?.commandId).toBeUndefined()
+    expect(archive?.separatorBefore).toBe(true)
+    expect(archive?.afterContent).toBe(true)
+    archive?.run?.()
+    expect(b.actions.unarchive).toHaveBeenCalledWith(SessionId('s1'))
+  } finally { await b.fiber.dispose() }
+})
+
+it('offers Copy Session ID in the Session header menu', async () => {
+  const b = await bench()
+  try {
+    const [copy] = await b.resolve('workspace.session.header.id', { sessionId: SessionId('s1') })
+    expect(copy).toMatchObject({ id: 'copy', label: 'Copy Session ID' })
+    copy?.run?.()
+    expect(b.actions.copySessionId).toHaveBeenCalledWith(SessionId('s1'))
   } finally { await b.fiber.dispose() }
 })
 
@@ -163,12 +219,12 @@ it('refreshes the pin label from the observed workspace snapshot', async () => {
     const label = (): string | undefined => occurrence.source.getSnapshot()
       .find(action => action.id === 'workspace.session.pin/pin')?.label
     expect(label()).toBe('Pin session')
-    b.list.set({ items: [], archivedSessionIds: [], pinnedSessionIds: ['s1'], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [], archivedSessionIds: [], pinnedSessionIds: [SessionId('s1')], state: 'idle', phase: 'ready', error: null })
     await vi.waitFor(() => { expect(label()).toBe('Unpin session') })
     // Every contribution shares the one Session occurrence and disposes with it.
     expect(occurrence.source.getSnapshot().map(action => action.id)).toEqual([
-      'workspace.session.pin/pin', 'workspace.session.rename/rename', 'workspace.session.fork/fork',
-      'workspace.session.id/copy', 'workspace.session.archive/archive',
+      'workspace.session.pin/pin', 'workspace.session.rename/rename', 'workspace.session.read/mark',
+      'workspace.session.fork/fork', 'workspace.session.id/copy', 'workspace.session.archive/archive',
     ])
     occurrence.dispose()
     expect(b.failed).not.toHaveBeenCalled()

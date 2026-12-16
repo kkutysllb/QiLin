@@ -13,10 +13,10 @@ import z from '@qilin-agent/schemastery'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { IWorkspaces, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type { IWorkspaces, WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
 import {
   IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconEditOutlineRegular,
-  IconPinFillRegular, IconPinOutlineRegular, IconTrashOutlineRegular, writeClipboard,
+  IconPinFillRegular, IconPinOutlineRegular, IconTrashOutlineRegular, IconUnarchiveOutlineRegular, writeClipboard,
 } from '@qilin-agent/client-ui-primitives'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { HostObservable, SnapshotSelectorHook } from '@qilin-agent/client-ui-slots'
@@ -30,6 +30,7 @@ import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-layout/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@qilin-agent/client-ui-session/client'
+import type {} from '@qilin-agent/client-ui-session-status/client'
 import type {
   RowToast, RowToastInjected, RowToastState, SessionRenameRequest, WorkspaceActionRequest,
   WorkspaceBrowserInjected, WorkspacePickerInjected,
@@ -43,6 +44,8 @@ import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
 import { RowActionToast } from './toast/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
+import { SessionHeaderMenu } from './SessionHeaderMenu.tsx'
+import { MailReadIcon, MailUnreadIcon } from './mail-icons.tsx'
 import { en, zh, type WorkspaceKey } from './locales.ts'
 
 export type { MainSelection, StartSessionOptions, UiWorkspace } from './navigation.ts'
@@ -192,6 +195,32 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       console.warn('session archive notice unavailable:', error)
     }
   }
+  const t = ctx.locale.bind(NS)
+  const reportFailure = (key: WorkspaceKey): void => { ctx.contextMenus.notify(t(key), false) }
+  const archiveAllSessions = (workspaceId: WorkspaceId): void => {
+    const snapshot = workspaces.list.getSnapshot()
+    const archived = new Set(snapshot.archivedSessionIds)
+    const pending = (snapshot.items.find(row => row.workspaceId === workspaceId)?.sessionIds ?? [])
+      .filter(sessionId => !archived.has(sessionId))
+    if (pending.length === 0) return
+    void (async () => {
+      let done = 0
+      let failed = 0
+      for (const sessionId of pending) {
+        try {
+          await uiWorkspace.archiveSession(sessionId)
+          await announceArchive(sessionId)
+          done += 1
+        } catch (error: unknown) {
+          failed += 1
+          console.warn('workspace sessions archive rejected:', error)
+        }
+      }
+      if (failed === 0) ctx.contextMenus.notify(t('notice.archiveAllDone', { n: done }), true)
+      else if (done === 0) reportFailure('notice.archiveAllFailed')
+      else ctx.contextMenus.notify(t('notice.archiveAllPartial', { n: done, failed }), false)
+    })()
+  }
   const browserInjected = (): WorkspaceBrowserInjected => ({
     // Explicit group actions keep their target; unscoped New Session inherits
     // the current Session Workspace before the recent-Workspace fallback.
@@ -222,6 +251,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       await uiWorkspace.archiveSession(sessionId)
       await announceArchive(sessionId)
     },
+    unarchiveSession: async (sessionId) => { await uiWorkspace.unarchiveSession(sessionId) },
+    archiveAllSessions,
+    markSession: (sessionId, unread) => {
+      void ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { reportFailure('notice.readFailed') })
+    },
     // A pin failure surfaces as a rejected promise: the row's own action
     // reports it, and nothing else on the surface moves.
     pinSession: sessionId => uiWorkspace.pinSession(sessionId),
@@ -251,19 +285,29 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     for (const [key, Icon] of Object.entries({
       'workspace.rename': IconEditOutlineRegular, 'workspace.delete': IconTrashOutlineRegular,
       'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,
-      'workspace.archive': IconArchiveOutlineRegular, 'workspace.fork': IconBranchOutlineRegular,
-      'workspace.copy': IconCopyOutlineRegular,
+      'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,
+      'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,
+      'workspace.markRead': MailReadIcon, 'workspace.markUnread': MailUnreadIcon,
     })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)
   })
   registerWorkspaceMenus(ctx, {
-    pin: (sessionId) => { void uiWorkspace.pinSession(sessionId) },
-    unpin: (sessionId) => { void uiWorkspace.unpinSession(sessionId) },
+    pin: (sessionId) => { void uiWorkspace.pinSession(sessionId).catch(() => {}) },
+    unpin: (sessionId) => { void uiWorkspace.unpinSession(sessionId).catch(() => {}) },
     requestSessionRename: (sessionId, currentTitle) => {
       sessionRenameRequest.set({ sessionId, currentTitle })
     },
     fork: (sessionId) => { browserInjected().forkSession(sessionId) },
     copySessionId: (sessionId) => { void browserInjected().copySessionId(sessionId) },
-    archive: (sessionId) => { void browserInjected().archiveSession(sessionId) },
+    archive: (sessionId) => {
+      void browserInjected().archiveSession(sessionId).catch(() => { reportFailure('notice.archiveFailed') })
+    },
+    unarchive: (sessionId) => {
+      void uiWorkspace.unarchiveSession(sessionId).catch(() => { reportFailure('notice.archiveFailed') })
+    },
+    markSession: (sessionId, unread) => {
+      void ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { reportFailure('notice.readFailed') })
+    },
+    archiveAllSessions,
     requestWorkspaceAction: (workspaceId, displayTitle, action) => {
       // Menu actions are re-checked here: the stored title is what the dialog edits.
       const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)
@@ -297,6 +341,17 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     },
     WorkspaceBrowser,
   ))
+  ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+    name: 'conversation.session.header.utilities',
+    id: 'session-menu',
+    order: 100,
+    locale: NS,
+    inject: sessionId => ({
+      open: (point: { readonly x: number; readonly y: number }) => {
+        ctx.contextMenus.open({ kind: 'sessionHeader', value: { sessionId } }, point)
+      },
+    }),
+  }, SessionHeaderMenu))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,
     children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } },

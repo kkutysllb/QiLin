@@ -46,7 +46,7 @@ const SEARCH_QUERY_MAX_CODE_UNITS = 500
 /** Non-blank Session rows visible per Workspace while no Session raises its watermark. */
 const SESSION_WATERMARK_BASE = 5
 /** Workspaces the project list keeps on its first page before folding the rest. */
-const WORKSPACE_FIRST_PAGE = 8
+const WORKSPACE_FIRST_PAGE = 10
 /** Highest watermark that attention-bearing Sessions raise automatically; Show more may exceed it. */
 const SESSION_WATERMARK_AUTO_MAX = 50
 
@@ -205,7 +205,7 @@ function workspaceGroupHalf(e: { clientY: number; currentTarget: HTMLElement }):
 
 type SessionTreeProps = Pick<
   WorkspaceBrowserProps,
-  'useSessionStatus' | 'startSession' | 'open' | 'forkSession' | 'copySessionId'
+  'useSessionStatus' | 'startSession' | 'open' | 'forkSession' | 'copySessionId' | 'unarchiveSession' | 'markSession' | 'archiveAllSessions'
   | 'insertWorkspaceBefore' | 't' | 'usePanelInfo' | 'renderSlot'
 > & {
   /** Always-mounted Session list snapshot. */
@@ -261,8 +261,8 @@ type SessionTreeProps = Pick<
 
 /** The scrolling session tree; unmounting drops the sessions subscription and expand-all state. */
 function SessionTree({
-  list, useSessionStatus, startSession, open, forkSession, copySessionId, workspaces, ungroupedSessionIds,
-  archivedSessionIds, pinnedSessionIds, onSessionPin, onSessionUnpin,
+  list, useSessionStatus, startSession, open, forkSession, copySessionId, unarchiveSession, markSession, archiveAllSessions,
+  workspaces, ungroupedSessionIds, archivedSessionIds, pinnedSessionIds, onSessionPin, onSessionUnpin,
   workspaceReady, usePanelInfo,
   onRenameRequest, onDeleteRequest, onSessionRename, onSessionArchive,
   insertWorkspaceBefore,
@@ -556,6 +556,11 @@ function SessionTree({
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
                 if (group.workspaceId !== undefined) onRenameRequest(group.workspaceId, group.label)
               },
+              archiveAll: () => {
+              /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
+                if (group.workspaceId !== undefined) archiveAllSessions(group.workspaceId)
+              },
+              archiveAllDisabled: group.sessions.every(session => archivedSessionIds.includes(session.id)),
               delete: () => {
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
                 if (group.workspaceId !== undefined) onDeleteRequest(group.workspaceId, group.label)
@@ -607,6 +612,11 @@ function SessionTree({
               onCopyId={(sessionId) => { void copySessionId(sessionId) }}
               onPin={onSessionPin}
               onUnpin={onSessionUnpin}
+              archived={archivedSessionIds.includes(node.id)}
+              unread={statuses.get(node.id)?.completionUnread === true}
+              onUnarchive={(sessionId) => { void unarchiveSession(sessionId) }}
+              onMarkRead={(sessionId) => { markSession(sessionId, false) }}
+              onMarkUnread={(sessionId) => { markSession(sessionId, true) }}
               onReveal={node.id === revealSessionId && group.key === revealGroup
                 ? () => { onSessionRevealed(node.id) }
                 : undefined}
@@ -733,8 +743,8 @@ function SessionTree({
 
 /** The flat "In one list" body: every session is one draggable top-level row. */
 function FlatList({
-  list, sessionIds, pinnedSessionIds, useSessionStatus, open, forkSession, copySessionId, onSessionRename, onSessionArchive,
-  onSessionPin, onSessionUnpin,
+  list, sessionIds, pinnedSessionIds, archivedSessionIds, useSessionStatus, open, forkSession, copySessionId, unarchiveSession, markSession,
+  onSessionRename, onSessionArchive, onSessionPin, onSessionUnpin,
   usePanelInfo, setSessionOrder, workspaceReady, animationResetKey,
   revealSessionId, onSessionRevealed, t, renderSlot, menu,
 }: Pick<
@@ -745,6 +755,9 @@ function FlatList({
   | 'open'
   | 'forkSession'
   | 'copySessionId'
+  | 'unarchiveSession'
+  | 'markSession'
+  | 'archivedSessionIds'
   | 'onSessionRename'
   | 'onSessionArchive'
   | 'onSessionPin'
@@ -821,6 +834,11 @@ function FlatList({
               onCopyId={(sessionId) => { void copySessionId(sessionId) }}
               onPin={onSessionPin}
               onUnpin={onSessionUnpin}
+              archived={archivedSessionIds.includes(node.id)}
+              unread={statuses.get(node.id)?.completionUnread === true}
+              onUnarchive={(sessionId) => { void unarchiveSession(sessionId) }}
+              onMarkRead={(sessionId) => { markSession(sessionId, false) }}
+              onMarkUnread={(sessionId) => { markSession(sessionId, true) }}
               onReveal={node.id === revealSessionId
                 ? () => { onSessionRevealed(node.id) }
                 : undefined}
@@ -965,6 +983,9 @@ export function WorkspaceBrowser({
   deleteWorkspace,
   insertWorkspaceBefore,
   archiveSession,
+  unarchiveSession,
+  archiveAllSessions,
+  markSession,
   copySessionId,
   pinSession,
   unpinSession,
@@ -1556,6 +1577,8 @@ export function WorkspaceBrowser({
                 open={open} forkSession={forkSession} copySessionId={copySessionId}
                 onSessionRename={onSessionRename} onSessionArchive={onSessionArchive}
                 onSessionPin={onSessionPin} onSessionUnpin={onSessionUnpin}
+                archivedSessionIds={archivedSessionIds}
+                unarchiveSession={unarchiveSession} markSession={markSession}
                 pinnedSessionIds={pinnedSessionIds}
                 setSessionOrder={saveSessionOrder}
                 revealSessionId={revealSessionId}
@@ -1578,6 +1601,7 @@ export function WorkspaceBrowser({
                 onSessionArchive={onSessionArchive}
                 onSessionPin={onSessionPin}
                 onSessionUnpin={onSessionUnpin}
+                unarchiveSession={unarchiveSession} markSession={markSession} archiveAllSessions={archiveAllSessions}
                 forkSession={forkSession}
                 workspaces={orderedWorkspaces}
                 ungroupedSessionIds={orderedUngroupedSessionIds}

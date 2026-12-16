@@ -163,9 +163,9 @@ describe('ui-workspace apply', () => {
     await fiber.await()
     const ids = b.menus.map(menu => (menu as { id: string }).id).sort()
     expect(ids).toEqual([
-      'workspace.header.delete', 'workspace.header.rename',
-      'workspace.session.archive', 'workspace.session.fork', 'workspace.session.id',
-      'workspace.session.pin', 'workspace.session.rename',
+      'workspace.archiveAllSessions', 'workspace.delete', 'workspace.rename',
+      'workspace.session.archive', 'workspace.session.fork', 'workspace.session.header.id',
+      'workspace.session.id', 'workspace.session.pin', 'workspace.session.read', 'workspace.session.rename',
     ])
     // A Session action runs through the same callbacks the row menus use.
     const rename = b.menus.find(menu => (menu as { id: string }).id === 'workspace.session.rename') as {

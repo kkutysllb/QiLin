@@ -125,7 +125,7 @@ describe('open-in-app browser half', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ apps: ['finder'] }), { status: 200 })))
     const { fiber, menus } = await bench({ sessions: [{ cwd: '/w/dir', mainView: 1 }] })
     expect(menus.map(menu => (menu as { id: string }).id).sort()).toEqual([
-      'open-in-app.directory', 'open-in-app.file', 'open-in-app.session', 'open-in-app.url',
+      'open-in-app.directory', 'open-in-app.file', 'open-in-app.url', 'open-in-app.workspace',
     ])
     await fiber.dispose()
     expect(menus).toEqual([])

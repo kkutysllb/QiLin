@@ -37,7 +37,7 @@ kind: "package-reference"
 
 ### 工作区层级
 
-选择**添加工作区**并选取目录，即可注册工作区并打开 Session。**视图选项 → 分组方式**默认为**按工作区**，将工作区作为同级分组显示：位于 Git 工作树内的 Workspace 在前，其余在后，未分组的 Session 再排在两者之后。未分组区没有背后的 Workspace，因此该行不提供「新建会话」控件。每个项目行在图标前用徽章标出自己的类型——仓库为**编码**，普通目录为**普通**——并相应显示分支图标或文件夹图标。仓库始终排在前面，不同 Host 列出的顺序如何；同类项目内部沿用 Host 自己的项目顺序，因此拖动项目只会在同类项目之间重排。首页只保留最近使用的 8 个 Workspace——活跃度取该 Workspace 内最新的 Session 更新时间，没有 Session 时取 Workspace 自身的最后修改时间——其余折叠在**更多 {n} 个工作区**之下；该展开/收起状态在浏览器中记住。选择**按工作区树**后，每个 Workspace 会位于最近的已注册祖先之下，之后添加的 Workspace 也会自动归入。每个 Workspace 保留自己的 Session 和行操作，子 Workspace 显示在父级自己的 Session 之前。祖先默认展开，已有的折叠偏好除外。保存的折叠状态也会隐藏当前 Session；如果后代 Workspace 包含当前 Session，祖先文件夹图标仍保持高亮。各层级的高亮和点击区域保持整行同宽，仅内容缩进。拖拽 Workspace 仅重排同级项目；落在后代行上时，由最近的兼容祖先接收，因此无需先折叠父级就能将其他工作区拖到其后。选择搜索结果会展开全部祖先。分组方式和展开状态保存在当前浏览器中；切换模式会保留各 Workspace 的展开偏好，单列表视图保持平铺。
+选择**添加工作区**并选取目录，即可注册工作区并打开 Session。**视图选项 → 分组方式**默认为**按工作区**，将工作区作为同级分组显示：位于 Git 工作树内的 Workspace 在前，其余在后，未分组的 Session 再排在两者之后。未分组区没有背后的 Workspace，因此该行不提供「新建会话」控件。每个项目行在图标前用徽章标出自己的类型——仓库为**编码**，普通目录为**普通**——并相应显示分支图标或文件夹图标。仓库始终排在前面，不同 Host 列出的顺序如何；同类项目内部沿用 Host 自己的项目顺序，因此拖动项目只会在同类项目之间重排。首页只保留最近使用的 10 个 Workspace——活跃度取该 Workspace 内最新的 Session 更新时间，没有 Session 时取 Workspace 自身的最后修改时间——其余折叠在**更多 {n} 个工作区**之下；该展开/收起状态在浏览器中记住。选择**按工作区树**后，每个 Workspace 会位于最近的已注册祖先之下，之后添加的 Workspace 也会自动归入。每个 Workspace 保留自己的 Session 和行操作，子 Workspace 显示在父级自己的 Session 之前。祖先默认展开，已有的折叠偏好除外。保存的折叠状态也会隐藏当前 Session；如果后代 Workspace 包含当前 Session，祖先文件夹图标仍保持高亮。各层级的高亮和点击区域保持整行同宽，仅内容缩进。拖拽 Workspace 仅重排同级项目；落在后代行上时，由最近的兼容祖先接收，因此无需先折叠父级就能将其他工作区拖到其后。选择搜索结果会展开全部祖先。分组方式和展开状态保存在当前浏览器中；切换模式会保留各 Workspace 的展开偏好，单列表视图保持平铺。
 
 层级仅使用已注册的规范路径，不扫描项目，也不解析符号链接别名。嵌套不会改变 Session 的工作目录、日志或 Workspace 归属。删除父 Workspace 后，子 Workspace 仍保持注册，并归入下一个已注册祖先；没有祖先时显示在根层级。
 
@@ -47,9 +47,9 @@ kind: "package-reference"
 
 ### 管理会话
 
-Session 行内的 Rename 操作打开一个以该行显示标题预填的对话框；确认未修改的标题是有意允许的——这正是把当前自动标题钉住、不再被重新生成覆盖的手势。Rename 使用临时 `workspaceOperation` reference，fork 标题设置则由 Session Controller 使用临时 `controllerOperation` reference；两者都等待该 reference 的首次历史打开。Archive 不经确认对话框直接提交（行菜单与悬停按钮都可触发），归档集合回声落地后，该行从所有分组视图中消失。Fork 在源会话最后一个已完成轮次处 fork，在客户端递增继承的持久化标题后再打开子会话。Workspace 行内的 Delete 操作会打开确认框，说明保留边界；成功后该分组被移除，其 Session 则留在 Ungrouped 下。
+Session 行内的 Rename 操作打开一个以该行显示标题预填的对话框；确认未修改的标题是有意允许的——这正是把当前自动标题钉住、不再被重新生成覆盖的手势。Rename 使用临时 `workspaceOperation` reference，fork 标题设置则由 Session Controller 使用临时 `controllerOperation` reference；两者都等待该 reference 的首次历史打开。Archive 不经确认对话框直接提交（行菜单与悬停按钮都可触发），归档集合回声落地后，该行从所有分组视图中消失。Fork 在源会话最后一个已完成轮次处 fork，在客户端递增继承的持久化标题后再打开子会话。Workspace 行内的 Delete 操作会打开确认框，说明保留边界；成功后该分组被移除，其 Session 则留在 Ungrouped 下。Workspace 行菜单还提供「归档所有会话」，依次归档该工作区中所有未归档成员；全部成员都已归档时该项禁用。Session 行菜单依次提供置顶/取消置顶、重命名、标为已读/未读（仅未归档 Session，通过 Host 阅读记录）、分叉会话、复制 Session ID 以及归档/取消归档；同一组操作也贡献给共享右键菜单。
 
-Session 行的 “...” 菜单最后一项为**复制 Session ID**：它关闭菜单并直接复制完整 ID 到剪贴板，不 retain 会话、不加载历史、也不调用 Host。复制成功经提示槽反馈；失败时可从菜单重试。
+Session 行的**复制 Session ID**操作关闭菜单并直接复制完整 ID 到剪贴板，不 retain 会话、不加载历史、也不调用 Host；它位于归档/取消归档之前。复制成功经提示槽反馈；失败时可从菜单重试。会话页头也提供 More 菜单，包含同一「复制 Session ID」操作。
 
 提示按类型键控：browser 只发布一条 `{ kind, seq }` 提示，`shell.overlay` 条目按类型把它派发到 keyed `workspace.toast` 槽，每种内置类型各自注册本地化显示数据。包内同一个 Factory 经共享 Toast primitive 渲染所有提示，因此新增一种提示只需注册其显示数据。
 

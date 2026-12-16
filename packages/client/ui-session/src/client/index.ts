@@ -178,9 +178,16 @@ declare module '@qilin-agent/api-session-controller/client' {
 declare module '@qilin-agent/kylin' {
   interface Context {
     /** Session Controller adapter and session-scoped source registry. */
-    uiSession: UiSession
+    uiSession: UiSessionService
   }
 }
+
+/**
+ * Type of `ctx.uiSession`: the {@link UiSession} service plus sub-services other Client packages provide beneath it.
+ * A package declares its sub-service `x`, provided as the Cordis service `uiSession.x` and read as `ctx.uiSession.x`,
+ * by merging a member into this interface; Typert analysis rejects members merged into the class.
+ */
+export interface UiSessionService extends UiSession {}
 
 type SessionSourceRoster = readonly string[] | undefined
 type StandardMemberKind = 'hook' | 'keyed hook' | 'prop'

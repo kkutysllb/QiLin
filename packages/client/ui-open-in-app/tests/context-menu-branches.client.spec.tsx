@@ -111,10 +111,10 @@ async function bench(over: {
   return { ctx, fiber, contributions, notify, failed, registry, remote, paths, directories, launch, resolve, byId }
 }
 
-it('reveals the Session directory with the installed file manager', async () => {
+it('reveals the Workspace directory with the installed file manager', async () => {
   const b = await bench({ apps: ['vscode', 'explorer'] })
   try {
-    const [reveal] = await b.resolve('open-in-app.session', { sessionId: SessionId('s1') })
+    const [reveal] = await b.resolve('open-in-app.workspace', { workspaceId: 'w1', path: '/ws/proj', displayTitle: 'Project' })
     // The generic file-manager label applies when Finder is not installed.
     expect(reveal?.label).toBe('Show in folder')
     expect(reveal?.disabled).toBe(false)
@@ -124,10 +124,10 @@ it('reveals the Session directory with the installed file manager', async () => 
   } finally { await b.fiber.dispose() }
 })
 
-it('disables the Session directory action without a directory or a file manager', async () => {
-  const b = await bench({ apps: ['vscode'], rows: { s1: {} } })
+it('disables the Workspace directory action without a file manager', async () => {
+  const b = await bench({ apps: ['vscode'] })
   try {
-    const [reveal] = await b.resolve('open-in-app.session', { sessionId: SessionId('s1') })
+    const [reveal] = await b.resolve('open-in-app.workspace', { workspaceId: 'w1', path: '/ws/proj', displayTitle: 'Project' })
     expect(reveal?.label).toBe('Show in folder')
     expect(reveal?.disabled).toBe(true)
     expect(reveal?.run).toBeUndefined()
@@ -292,9 +292,9 @@ it('opens a URL externally and copies its address', async () => {
 it('observes the desktop and directory state each contribution reads', async () => {
   const b = await bench({ apps: ['finder'] })
   try {
-    const session = b.registry.resolve({ kind: 'session', value: { sessionId: SessionId('s1') } } as never)
-    await session.ready
-    expect(session.source.getSnapshot().map(action => action.id)).toEqual(['open-in-app.session/reveal'])
+    const workspace = b.registry.resolve({ kind: 'workspace', value: { workspaceId: 'w1', path: '/ws/proj', displayTitle: 'Project' } } as never)
+    await workspace.ready
+    expect(workspace.source.getSnapshot().map(action => action.id)).toEqual(['open-in-app.workspace/reveal'])
 
     const directory = b.registry.resolve({ kind: 'directory', value: { sessionId: SessionId('s1'), path: 'sub' } } as never)
     await directory.ready
@@ -318,7 +318,7 @@ it('observes the desktop and directory state each contribution reads', async () 
     await url.ready
     expect(url.source.getSnapshot().map(action => action.id)).toEqual(['open-in-app.url/external', 'open-in-app.url/copy'])
 
-    for (const occurrence of [session, directory, file, url]) occurrence.dispose()
+    for (const occurrence of [workspace, directory, file, url]) occurrence.dispose()
     expect(b.failed).not.toHaveBeenCalled()
   } finally { await b.fiber.dispose() }
 })

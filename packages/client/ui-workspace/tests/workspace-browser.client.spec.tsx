@@ -121,6 +121,9 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     renameWorkspace: vi.fn(async () => {}),
     deleteWorkspace: vi.fn(async () => {}),
     archiveSession: vi.fn(async () => {}),
+    unarchiveSession: vi.fn(async () => {}),
+    archiveAllSessions: vi.fn(),
+    markSession: vi.fn(),
     copySessionId: vi.fn(async () => {}),
     pinSession: vi.fn(async () => {}),
     unpinSession: vi.fn(async () => {}),
@@ -161,11 +164,16 @@ describe('WorkspaceBrowser', () => {
       updatedAt: `2026-01-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
     })),
   ]
+  const twelveWorkspaces = (): WorkspaceView[] => [
+    ...tenWorkspaces(),
+    { ...workspace('w-11', []), updatedAt: '2026-01-11T00:00:00.000Z' },
+    { ...workspace('w-12', []), updatedAt: '2026-01-12T00:00:00.000Z' },
+  ]
 
-  it('keeps the newest eight workspaces on the first page and folds the rest under More', () => {
+  it('keeps the newest ten workspaces on the first page and folds the rest under More', () => {
     mount({
       useSessions: hook(sessionState([summary('active', Date.parse('2026-03-01T00:00:00.000Z'))])),
-      useWorkspaces: hook(workspaceState(tenWorkspaces())),
+      useWorkspaces: hook(workspaceState(twelveWorkspaces())),
     })
 
     // Session activity outranks the mutation time: w-1 leads the first page.
@@ -190,18 +198,18 @@ describe('WorkspaceBrowser', () => {
   })
 
   it('remembers the folded tail expanded across mounts', () => {
-    const b = mount({ useWorkspaces: hook(workspaceState(tenWorkspaces())) })
+    const b = mount({ useWorkspaces: hook(workspaceState(twelveWorkspaces())) })
     fireEvent.click(document.querySelector('[data-row-key="workspaces:more"]') as HTMLElement)
     expect(screen.getByText('w-2')).toBeTruthy()
     b.view.unmount()
-    mount({ useWorkspaces: hook(workspaceState(tenWorkspaces())) })
+    mount({ useWorkspaces: hook(workspaceState(twelveWorkspaces())) })
     expect(screen.getByText('w-2')).toBeTruthy()
   })
 
   it('shows no More row while every workspace fits the first page', () => {
-    mount({ useWorkspaces: hook(workspaceState(tenWorkspaces().slice(0, 8))) })
+    mount({ useWorkspaces: hook(workspaceState(tenWorkspaces())) })
     expect(document.querySelector('[data-row-key="workspaces:more"]')).toBeNull()
-    expect(screen.getByText('w-8')).toBeTruthy()
+    expect(screen.getByText('w-10')).toBeTruthy()
   })
 
   it('badges every project with its kind ahead of the icon, keeping the caller order', () => {

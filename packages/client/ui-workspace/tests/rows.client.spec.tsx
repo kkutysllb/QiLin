@@ -675,6 +675,29 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('offers read-state and unarchive actions in the Session menu', () => {
+    const onMarkRead = vi.fn()
+    const onUnarchive = vi.fn()
+    const node: SessionNode = {
+      id: sid('s1'), title: 'One', blank: false, running: false,
+      runningSubagentCount: 0, completed: true, updatedAt: 0, pinned: false,
+    }
+    const view = render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
+      onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} onPin={vi.fn()} onUnpin={vi.fn()}
+      onCopyId={vi.fn()} onMarkRead={onMarkRead} onMarkUnread={vi.fn()} unread
+      renderSlot={emptyRenderSlot} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: '会话“One”的操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '标为已读' }))
+    expect(onMarkRead).toHaveBeenCalledWith(node.id)
+    view.rerender(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()}
+      onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} onPin={vi.fn()} onUnpin={vi.fn()}
+      onCopyId={vi.fn()} onUnarchive={onUnarchive} archived renderSlot={emptyRenderSlot} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: '会话“One”的操作' }))
+    expect(screen.queryByRole('menuitem', { name: '置顶会话' })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: '取消归档' }))
+    expect(onUnarchive).toHaveBeenCalledWith(node.id)
+  })
+
   it('labels a row without a title as untitled and pins it from its hover button', () => {
     const actions = sessionActions()
     const node: SessionNode = {
