@@ -113,6 +113,8 @@ export interface TeamMemberProjection {
  * record; members and tasks then stay at the last valid state.
  */
 export interface TeamProjection {
+  /** Conversation-level Team mode recorded on the root Session (`team/mode`). */
+  readonly mode: TeamMode
   readonly members: TeamMemberProjection[]
   readonly tasks: TeamTaskView[]
   readonly failure?: string
@@ -263,14 +265,19 @@ export interface TeamWaitResult {
 /** Whether one Session currently runs as a Team Lead. */
 export type TeamMode = 'off' | 'on'
 
+/** Who drove the Team mode transition recorded in the Session log. */
+export type TeamModeSource = 'composition' | 'user'
+
 declare module '@qilin-agent/session/types' {
   interface SessionEventMap {
     /**
      * Team mode after a transition, stored only in the Team Lead Session.
      * Composition enables Team mode, so the service records `on` before its
      * first durable Team event; a session that leaves Team mode records `off`.
+     * `source` distinguishes a composition-driven transition from a
+     * conversation-level user switch.
      */
-    'team/mode': { mode: TeamMode; source?: 'composition' }
+    'team/mode': { mode: TeamMode; source?: TeamModeSource }
     /** Whole teammate lifecycle value, stored only in the Team Lead Session. */
     'team/member': { version: 2; teamId: TeamId; member: TeamMemberSnapshot }
     /** Whole shared-task value, stored only in the Team Lead Session. */

@@ -109,6 +109,13 @@ body {
   --dsw-alias-separator-primary: var(--qilin-alias-separator-primary);
   --dsw-alias-settings-card-fill: var(--qilin-alias-settings-card-fill);
   --dsw-alias-settings-card-stroke: var(--qilin-alias-settings-card-stroke);
+  --dsw-alias-card-fill: var(--qilin-alias-card-fill);
+  --dsw-alias-card-fill-hover: var(--qilin-alias-card-fill-hover);
+  --dsw-alias-hovercard-label-primary: var(--qilin-alias-hovercard-label-primary);
+  --dsw-alias-hovercard-label-secondary: var(--qilin-alias-hovercard-label-secondary);
+  --dsw-alias-hovercard-label-tertiary: var(--qilin-alias-hovercard-label-tertiary);
+  --dsw-alias-hovercard-state-done: var(--qilin-alias-hovercard-state-done);
+  --dsw-alias-hovercard-state-error: var(--qilin-alias-hovercard-state-error);
   --dsw-alias-state-business-primary: var(--qilin-alias-state-business-primary);
   --dsw-alias-state-business-primary-weak: var(--qilin-alias-state-business-primary-weak);
   --dsw-alias-state-business-tertiary: var(--qilin-alias-state-business-tertiary);

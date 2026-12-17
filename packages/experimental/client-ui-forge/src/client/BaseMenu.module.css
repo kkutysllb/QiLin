@@ -1,8 +1,20 @@
-/* Base branch trigger in the local changes header and its searchable menu. */
+/* The head and base branch triggers in the local changes header and their searchable menus. */
+/* Both names shorten at their end, the head name first: it is the longer one, and a base name cut short reads the
+   same as another remote's. The shrink factors differ by enough that the base name's share of a shortage stays under
+   a layout unit, where any share at all would draw its ellipsis. The header folds its other controls before either
+   name gets too short to tell. */
+.anchor,
+.headAnchor {
+  min-width: 3.5em;
+}
+
 .anchor {
-  flex: none;
-  min-width: 0;
+  flex: 0 1 auto;
   max-width: min(60%, 320px);
+}
+
+.headAnchor {
+  flex: 0 1000000 auto;
 }
 
 .trigger {
@@ -13,27 +25,27 @@
   max-width: 100%;
   height: 26px;
   padding: 0 6px 0 8px;
-  border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: var(--qilin-radius-sm);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-family: var(--ds-font-family-code);
   cursor: pointer;
 }
 
 .trigger[aria-expanded='true'] {
-  background: var(--qilin-alias-interactive-bg-hover);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
   .trigger:hover {
-    background: var(--qilin-alias-interactive-bg-hover);
+    background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
 .trigger:focus-visible {
-  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
 }
 
@@ -49,12 +61,12 @@
 }
 
 .missing .triggerName {
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
   text-decoration: line-through;
 }
 
 .warning {
-  color: var(--qilin-alias-state-warn-primary);
+  color: var(--dsw-alias-state-warn-primary);
 }
 
 .menu {
@@ -68,22 +80,8 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  color: var(--qilin-alias-label-primary);
+  color: var(--dsw-alias-label-primary);
   font-size: 12px;
-}
-
-.search {
-  padding: 8px;
-}
-
-.searchInput {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-}
-
-.searchInput input::placeholder {
-  color: var(--qilin-alias-label-secondary);
 }
 
 .rows {
@@ -94,7 +92,7 @@
 
 .label {
   padding: 6px 8px 4px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 15px;
 }
@@ -117,9 +115,9 @@
 .tag {
   flex: none;
   padding: 0 5px;
-  border-radius: var(--qilin-radius-xs);
-  background: var(--qilin-alias-interactive-bg-hover);
-  color: var(--qilin-alias-label-secondary);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
   font-size: 11px;
   line-height: 16px;
 }
@@ -127,7 +125,7 @@
 .check {
   flex: none;
   margin-left: auto;
-  color: var(--qilin-alias-state-business-primary);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .status {
@@ -135,19 +133,13 @@
   align-items: center;
   gap: 8px;
   padding: 12px 8px;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .note {
   padding: 8px 12px;
-  border-top: 1px solid var(--qilin-alias-border-l3);
-  color: var(--qilin-alias-label-tertiary);
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 16px;
-}
-
-@media (pointer: coarse) {
-  .search input {
-    font-size: 16px;
-  }
 }

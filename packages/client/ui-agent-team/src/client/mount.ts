@@ -1,4 +1,4 @@
-/** Source-safe Agent Teams browser registration: write bridge, shared-tasks activity, and Team page. */
+/** Source-safe Agent Teams browser registration: write bridge, shared-tasks activity, and Team tab. */
 
 import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { TypertRemoteContribution } from '@qilin-agent/typert-protocol'
@@ -9,13 +9,14 @@ import type { SessionId } from '@qilin-agent/session/types'
 import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
-import type {} from '@qilin-agent/client-ui-sidebar-right/client'
 import type {} from '@qilin-agent/client-ui-workspace/client'
 import type {} from '@qilin-agent/agent-team/remote'
 import type {} from '@qilin-agent/client-ui-conversation/client'
-import { TeamBody, TeamTitle } from './TeamBody.tsx'
-import { TeamPanelChip, type TeamPanelChipInjected } from './TeamPanelChip.tsx'
-import { TEAM_ID, TEAM_KIND, teamDefinition } from './definition.tsx'
+import type {} from '@qilin-agent/client-ui-model-selection/src/client/slots.ts'
+import { createSnapshotStore } from '@qilin-agent/client-store'
+import { TeamDisableConfirmation, type TeamDisableConfirmationInjected, type TeamDisableRequest } from './TeamDisableConfirmation.tsx'
+import { TeamModePane, TeamModeToggle, type TeamModePaneInjected } from './TeamModeToggle.tsx'
+import { TeamBody } from './TeamBody.tsx'
 import { createTeamPageStore } from './team-page-store.ts'
 import { teamWritesFace, type TeamWriteDeps } from './team-writes.ts'
 import { TeamRowActions, type TeamRowActionsInjected, TeamTaskContent, teamActivities } from './TeamBoard.tsx'
@@ -28,31 +29,33 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 }
 
+/** The conversation View id this package claims on the main window's tab strip. */
+const TEAM_CONVERSATION_VIEW = 'agent-team'
+
 /**
- * Required browser services: navigation, slots, locale, tab registry, and the
- * Remote carrier. The `agentTeams` namespace is absent on purpose — this plugin
- * mounts it, so declaring it here would leave the fiber PENDING forever waiting
- * for its own output.
+ * Required browser services: navigation, slots, locale, the Conversation
+ * service (the row control's View switcher), and the Remote carrier. The
+ * `agentTeams` namespace is absent on purpose — this plugin mounts it, so
+ * declaring it here would leave the fiber PENDING forever waiting for its own
+ * output.
  */
-export const inject = ['sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'sidebarRight', 'sidebarRightTabs',
+export const inject = ['sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
   'uiSession.sessionStatus']
 
 /** What the UI registration itself needs: the services above plus the namespace {@link mountAgentTeamUi} mounts first. */
 const UI_INJECT = [...inject, 'remote.agentTeams']
 
 /**
- * Register the Team locale dictionaries, the header tag that opens and closes
- * the right-Sidebar Team page, the Session panel's shared-tasks activity, and
- * that page. Both read the Lead Session's
- * `agentTeam` projection from the shared Session store; the page writes through
- * the mounted `agentTeams` Remote namespace, and the registration itself performs
- * no call.
+ * Register the Team locale dictionaries, the Session panel's shared-tasks
+ * activity, and the Team conversation View — the tab after Trajectory on the
+ * main window's strip. Both read the Lead Session's `agentTeam` projection
+ * from the shared Session store; the page writes through the mounted
+ * `agentTeams` Remote namespace, and the registration itself performs no call.
  * @param ctx - Client Context carrying the injected services.
  */
 export function registerAgentTeamUi(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'client-ui-agent-team: dictionaries')
-  ctx.effect(() => ctx.sidebarRightTabs.register(teamDefinition(t)), 'client-ui-agent-team: team type')
   // The browser Session contract, not the host-plane `SessionStore` that also
   // augments `Context.sessions` in this program: a client bundle mounts the
   // controller-owned layer, and the two declarations share one key. Splitting
@@ -70,20 +73,41 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
     mainViewCount: (sessionId: SessionId) => sessions.retainInfo(sessionId).getSnapshot().retainedBy.mainView ?? 0,
     openSession: (target) => { ctx.uiWorkspace.openSession(target) },
   }
-  // The header tag opens and closes this package's Team page in the right
-  // Sidebar, which draws both the graph and the shared board. It leads the
-  // utilities row, ahead of the Session panel toggle.
-  ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-    name: 'conversation.session.header.utilities',
-    id: 'agent-team-panel',
-    order: -20,
+  // The model-menu Team controls write the conversation-level `team/mode`
+  // through the same mounted `agentTeams` namespace the page uses. The
+  // disable confirmation outlives the menu: its request store and the wire
+  // call live here, in the plugin fiber, not in the menu component.
+  const disableRequest = createSnapshotStore<TeamDisableRequest | null>(null)
+  const selectTeamMode = async (sessionId: SessionId, enabled: boolean): Promise<string | null> => {
+    const response = await ctx.remote.agentTeams.setEnabled(sessionId, enabled)
+    return response.ok ? null : response.error.message
+  }
+  ctx.effect(() => ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({
+    name: 'conversation.input.model.options',
+    id: 'agent-team',
     locale: NS,
-    inject: (): TeamPanelChipInjected => ({
-      hooks: { openTabs: ctx.sidebarRight.openTabs },
-      openTeam: (target) => { ctx.sidebarRight.openTabIn(target, TEAM_KIND) },
-      closeTeam: (target, tabId) => { ctx.sidebarRight.closeIn(target, tabId) },
+  }, TeamModeToggle)), 'client-ui-agent-team: model-menu summary row')
+  ctx.effect(() => ctx.slots.inject('conversation.input.model.pane', () => ctx.slots.register({
+    name: 'conversation.input.model.pane',
+    key: 'agent-team',
+    locale: NS,
+    inject: (sessionId): TeamModePaneInjected => ({
+      selectTeamMode: enabled => selectTeamMode(sessionId, enabled),
+      requestDisableConfirmation: () => { disableRequest.set({ sessionId }) },
     }),
-  }, TeamPanelChip))
+  }, TeamModePane)), 'client-ui-agent-team: model-menu settings pane')
+  ctx.effect(() => ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+    name: 'conversation.input.overlay',
+    id: 'agent-team.disable',
+    locale: NS,
+    inject: (): TeamDisableConfirmationInjected => ({
+      hooks: { disableRequest },
+      cancelDisable: (sessionId) => {
+        if (disableRequest.getSnapshot()?.sessionId === sessionId) disableRequest.set(null)
+      },
+      disableTeam: sessionId => selectTeamMode(sessionId, false),
+    }),
+  }, TeamDisableConfirmation)), 'client-ui-agent-team: disable confirmation overlay')
   // The Session panel lists the Lead's shared tasks; a row opens the same
   // page. The panel provides the service; the entries below do not wait for it.
   ctx.inject(['sessionPanelActivities'], (scope) => {
@@ -129,17 +153,25 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
     key: 'shared-tasks',
     locale: NS,
     inject: (): TeamRowActionsInjected => ({
-      openTeam: (target) => { ctx.sidebarRight.openTabIn(target, TEAM_KIND) },
+      openTeam: (target) => { ctx.uiConversation.openView(target, TEAM_CONVERSATION_VIEW) },
     }),
   }, TeamRowActions))
-  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
-    { name: 'sidebar.right.pane.tab', key: TEAM_ID, locale: NS, store: createTeamPageStore(), inject: teamWritesFace(deps) },
+  // The Team page itself is a conversation View: the tab after Trajectory on
+  // the main window's strip. Its writes ride the same page store the
+  // Session-panel rows reach the face through.
+  ctx.effect(() => ctx.slots.inject('conversation.view', () => ctx.slots.register(
+    {
+      name: 'conversation.view',
+      id: TEAM_CONVERSATION_VIEW,
+      // After Trajectory (order 10), before every later View.
+      order: 20,
+      label: () => t('trigger'),
+      locale: NS,
+      store: createTeamPageStore(),
+      inject: teamWritesFace(deps),
+    },
     TeamBody,
-  )), 'client-ui-agent-team: team page body')
-  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
-    { name: 'sidebar.right.pane.tab.title', key: TEAM_ID },
-    TeamTitle,
-  )), 'client-ui-agent-team: team page title')
+  )), 'client-ui-agent-team: team conversation view')
 }
 
 /**

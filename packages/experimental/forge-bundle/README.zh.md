@@ -25,7 +25,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-打开插件页面，在官方分组中启用“变更请求与工作树”。在 Git 工作区中，发出第一条消息之前在输入框中勾选“工作树”，Session 就会在新的 worktree 中开始。Session 的目录位于 Git 检出中时，标题栏按钮会打开面板。Session 用 `gh pr create` 创建、用 `gh pr view`、`gh pr edit` 或 `gh pr checkout` 打开的 GitHub pull request，以及 Session 所在分支上或之后 `git push` 更新的 pull request，无需额外操作即会作为变更请求出现。在终端运行 `gh auth login --hostname <host>` 登录；缺少登录时，面板会显示这条命令。[面板包](../client-ui-forge/README.zh.md#use-this-package)说明了每个控件。
+打开插件页面，在官方分组中启用“变更请求与工作树”。在 Git 工作区中，发出第一条消息之前在输入框中勾选“工作树”，Session 就会在新的 worktree 中开始。Session 的目录位于 Git 检出中时，会话面板会显示检出、本地变更与已绑定的变更请求。组合包还会在左侧栏「扩展」分组加入「代码评审」入口：其页面列出当前登录用户在所有已配置主机上的 GitHub pull request，选中后在详情栏显示描述、状态、变更与对话，并可在右侧栏标签页打开单个变更请求。Session 用 `gh pr create` 创建、用 `gh pr view`、`gh pr edit` 或 `gh pr checkout` 打开的 GitHub pull request，以及 Session 所在分支上或之后 `git push` 更新的 pull request，无需额外操作即会作为变更请求出现。在终端运行 `gh auth login --hostname <host>` 登录；缺少登录时，面板会显示这条命令。[面板包](../client-ui-forge/README.zh.md#use-this-package)说明了每个控件。
 
 同一个开关也启用模型的 [`enter_worktree` / `exit_worktree`](../tool-worktree/README.zh.md) 工具。关闭后面板和工具一起移除，已有检出目录与分支仍然保留。选中本组合包时会同时移除已选中的独立工作树组合包 `@qilin-agent/experimental-tool-worktree`，插件页会提示一次：两个组合包插入相同的 `worktree` 与 `tool-worktree` 行，重复 id 会让这些控件变成只读。[升级指南](../../../docs/upgrade-guide/v0.2.2-alpha.2/forge-worktree-entry/guide.zh.md)保留了旧版本仍需的手工步骤。
 
@@ -37,7 +37,7 @@ kind: "package-bundle"
 <details>
 <summary>维护者细节——点击展开</summary>
 
-组合包挂载 Forge 注册表、GitHub 提供方、Session 绑定、工作树模型工具与面板。工具和面板共用顶层 `worktree` 服务，面板本身是顶层的 `forge-panel` 行，因此 profile 可以单独覆盖它的配置 id，或用 `disabled: true` 关掉面板而不影响工具。面板记录 Session 开始前请求的工作树；模型创建的工作树不会获得面板的恢复记录。这些行使用基于 base 的 profile 提供的 Session 投影、工作目录、文件系统、子进程和沙箱服务。
+组合包挂载 Forge 注册表、GitHub 提供方、Session 绑定、工作树模型工具与会话面板界面。工具和面板共用顶层 `worktree` 服务，面板本身是顶层的 `forge-panel` 行，因此 profile 可以单独覆盖它的配置 id，或用 `disabled: true` 关掉面板而不影响工具。面板记录 Session 开始前请求的工作树；模型创建的工作树不会获得面板的恢复记录。这些行使用基于 base 的 profile 提供的 Session 投影、工作目录、文件系统、子进程和沙箱服务。
 
 </details>
 
@@ -63,7 +63,7 @@ kind: "package-bundle"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 只有 GitHub 一个代码托管提供方，且本 Bundle 只服务 github.com；GitHub Enterprise 主机需要用 profile patch 把它列入 `forge-github` 行的 [`hosts`](../forge-github/README.zh.md#use-this-package)。没有提供方识别 GitLab 等其他平台。
+- 只有 GitHub 一个代码托管提供方，且本 Bundle 在添加其他主机前只服务 github.com：插件页上它的 GitHub 行打开主机列表页，可添加 GitHub Enterprise 主机并写入 profile patch 中 `forge-github` 行的 [`hosts`](../forge-github/README.zh.md#use-this-package)。没有提供方识别 GitLab 等其他平台。
 - 模型目前还没有读取已绑定变更请求的工具。
 
 -----

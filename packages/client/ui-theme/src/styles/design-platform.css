@@ -171,6 +171,8 @@ body[data-ds-dark-theme] {
 
 body {
   --qilin-alias-bg-base: var(--qilin-static-neutral-bluish-50);
+  --qilin-alias-card-fill: var(--qilin-static-neutral-50);
+  --qilin-alias-card-fill-hover: var(--qilin-static-neutral-100);
   --qilin-alias-bg-document-preview: var(--qilin-static-neutral-bluish-750);
   --qilin-alias-label-document-preview: var(--qilin-static-neutral-bluish-200);
   --qilin-alias-bg-layer-1: var(--qilin-static-neutral-bluish-00);
@@ -294,6 +296,8 @@ body {
 
 body[data-ds-dark-theme] {
   --qilin-alias-bg-base: var(--qilin-static-neutral-bluish-950);
+  --qilin-alias-card-fill: var(--qilin-static-neutral-850);
+  --qilin-alias-card-fill-hover: var(--qilin-static-neutral-800);
   --qilin-alias-bg-document-preview: var(--qilin-static-neutral-bluish-950);
   --qilin-alias-label-document-preview: var(--qilin-static-neutral-bluish-300);
   --qilin-alias-bg-layer-1: var(--qilin-static-neutral-bluish-875);
@@ -458,6 +462,11 @@ body {
   --qilin-alias-border-l: var(--qilin-alias-border-l2);
   --qilin-alias-settings-card-fill: var(--qilin-alias-bg-layer-2);
   --qilin-alias-settings-card-stroke: var(--qilin-alias-border-l4);
+  --qilin-alias-hovercard-label-primary: var(--qilin-static-neutral-bluish-00);
+  --qilin-alias-hovercard-label-secondary: var(--qilin-static-neutral-bluish-300);
+  --qilin-alias-hovercard-label-tertiary: var(--qilin-static-neutral-bluish-400);
+  --qilin-alias-hovercard-state-done: var(--qilin-static-violet-400);
+  --qilin-alias-hovercard-state-error: var(--qilin-static-red-400);
 
   /* The `color-*` generation: text, surfaces, and borders by role. */
   --qilin-color-text-primary: var(--qilin-alias-label-primary);

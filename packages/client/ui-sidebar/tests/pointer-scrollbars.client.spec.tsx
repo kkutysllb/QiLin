@@ -46,6 +46,7 @@ function mountColumn(): { column: HTMLElement; quiet: () => boolean } {
       collapsed={false} width={300} drawer={false}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={() => {}} setPinned={() => {}} trackEntryClick={() => {}}
+      renderFactorySlot={() => null}
       usePanels={selector => selector([])} useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useShortcuts={selector => selector([])}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}

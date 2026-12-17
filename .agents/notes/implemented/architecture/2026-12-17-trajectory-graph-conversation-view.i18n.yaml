@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-trajectory-graph-conversation-view.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-17-trajectory-graph-conversation-view.md
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab:
+  en: bbbd5ef3c8266bbd
+  zh: a1f6b113da837768
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab/problem:
+  en: 5f437711da00677d
+  zh: 8572c0e812bbbd44
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab/decision:
+  en: a8cc237460967d02
+  zh: 82f741f2d3529aa3
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab/alternatives-considered:
+  en: c553dbfe40c74273
+  zh: 5fca65a194c6655b
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab/consequences:
+  en: ae32fb5c52799bf4
+  zh: 2db999c869adfc13
+/agent-note-the-trajectory-graph-is-a-conversation-view-tab/verification:
+  en: e40f082c458438d7
+  zh: e3fb39e79fa70a74

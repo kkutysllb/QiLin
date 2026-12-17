@@ -43,6 +43,12 @@ Web GUI 允许用户通过 `/model` 弹窗或 composer 模型控件切换既有�
 
 以 type-only 方式导入本包的 `/client` 声明，再通过 `ctx.slots.inject('conversation.input.model.label', () => ctx.slots.register({ name: 'conversation.input.model.label' }, ModelLabel))` 注册。`ModelLabel` 的 props 从 `PropsRuntime<'conversation.input.model.label'>` 派生；用提供方 ID 选择 CSS Module 类，并保留 `model.name` 作为文字。注册随声明和贡献插件的生命周期清理。不替换组件时，样式也可以在三个显示位置通过名称外层的 `data-provider-id` 和 `data-model-id` 属性定位。
 
+### 模型菜单扩展
+
+两个会话作用域 slot 让插件在 composer 菜单中增加设置入口。`conversation.input.model.options` 是渲染在根菜单模型行与推理强度行之后的 `list`；其 owner props 为 `ModelMenuOptions` 面：`locked`、`dismiss()`、`reportFailure(message)` 与 `openPane({ key, title })`。每个贡献渲染一个 `button`（role 为 `menuitem`，或 `menuitemradio` / `switch`）；行本身标记 `data-model-menu-pane={key}`，供 Escape 与 Shift+Tab 返还焦点。`conversation.input.model.pane` 是以该 key 注册的 `keyed` slot，其 owner props 为 `ModelMenuControls`（`locked`、`dismiss()`、`reportFailure(message)`）。面板自行放置初始焦点；菜单表面保持可聚焦，因此未放置焦点的面板仍可由 Escape 与 Shift+Tab 离开；面板打开的固定浮层必须 portal 到 document body。`dismiss()` 关闭菜单并把焦点还给触发按钮，因此面板可以把后续交给比菜单活得久的确认框。
+
+以 type-only 方式导入本包的 `/client` 声明，再通过 `ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({ name: 'conversation.input.model.options' }, OptionsRow))` 与对应的 keyed 面板注册。导出的类型有 `ModelMenuPaneRef`、`ModelMenuControls` 与 `ModelMenuOptions`。
+
 ### 不可路由的会话
 
 当 Host 报告没有适配器服务该会话的路由时，本插件注册一个 composer 阻塞块，输入框随之停用并显示本插件自己的文案；恢复后无需重新加载即清除。首次加载之前或加载失败之后的 `null` 绝不阻断；目录成员关系同样不阻断——一条仍在服务、只是不公布该模型的路由不在分组里，却可用。

@@ -41,7 +41,7 @@ afterEach(async () => {
 const GIT_CONFIG = { gitCommand: 'git', gitTimeoutMs: 10_000, graceMs: 500, maxOutputBytes: 1_048_576 }
 const signal = new AbortController().signal
 
-async function fixture(): Promise<{ root: string; repo: string; session: ReturnType<typeof plainSession>; git: Git }> {
+async function fixture(): Promise<{ root: string; repo: string; session: Awaited<ReturnType<typeof plainSession>>; git: Git }> {
   const { path, remove } = await scratch('qilin-git-workspace-')
   cleanups.push(remove)
   const repo = await repository(path)
@@ -52,7 +52,7 @@ async function fixture(): Promise<{ root: string; repo: string; session: ReturnT
   const record = sandboxRecord()
   const ctx = await gitContext(record, repo)
   cleanups.push(() => ctx.fiber.dispose())
-  const session = plainSession(repo)
+  const session = await plainSession(repo)
   const runner = gitIn(ctx, GIT_CONFIG, session, repo, signal)
   return { root: path, repo, session, git: runner }
 }

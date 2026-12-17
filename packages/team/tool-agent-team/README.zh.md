@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-当模型应该通过工具运行一支团队时，在 `@qilin-agent/agent-team` 之上挂载本包。挂载后，每个团队成员——Lead 与每个 teammate——都会获得相同的已启用工具，以及相同的协作策略。`spawn_teammate` 原样发送初始任务；每个成员通过必需的 runtime context 接收当前角色和名字。
+当模型应该通过工具运行一支团队时，在 `@qilin-agent/agent-team` 之上挂载本包。Team 工具与指令跟随 Team 根会话的 `team/mode`：模式为 `on` 时成员——Lead 与每位 teammate——获得这些工具，切到 `off` 时卸下，模式仍为 `off` 的会话保留普通 subagent 工具。`spawn_teammate` 原样发送初始任务；每个成员通过必需的 runtime context 接收当前角色和名字。
 
 ### 何时选择
 
@@ -52,7 +52,7 @@ kind: "package-reference"
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agenttool-agent-team)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
-随包的 Agent Teams profile 设置 `interrupt: false`，为 Lead 和每个 teammate（包括恢复的成员）省略 `interrupt_agent` 及其策略指引；独立组合未设置 `interrupt: false` 时保留中断。其余八个工具与领域中断 API 仍然可用。此设置只控制本插件：请保持旧版 `tool-subagent-control` 插件禁用，以免其同名工具重新可见。
+随包的 Agent Teams profile 设置 `interrupt: false`，为 Lead 和每个 teammate（包括恢复的成员）省略 `interrupt_agent` 及其策略指引；独立组合未设置 `interrupt: false` 时保留中断。其余八个工具与领域中断 API 仍然可用。该 profile 不再禁用旧版 subagent 工具：Team 模式为 `off` 的对话保留它们，只有当模式为 `on` 时 Team 工具才取代它们。
 
 试试这样要求 Lead 模型：「创建一个名为 reviewer 的 teammate 检查 diff，再把变更摘要发给 reviewer」。模型会调用创建工具，然后调用消息工具。
 

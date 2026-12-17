@@ -60,6 +60,11 @@
   white-space: nowrap;
 }
 
+/* The error tally reads in the failure color so a session with errors scans. */
+.statError {
+  color: var(--qilin-alias-state-error-primary);
+}
+
 .legend {
   display: flex;
   flex: none;
@@ -662,6 +667,22 @@
 .toolPending {
   font-size: var(--qilin-font-xxxs-11-font-size);
   color: var(--qilin-alias-state-warn-primary);
+}
+
+/* The tool's declared purpose, as the request header's schema carried it. */
+.toolSchema {
+  margin-top: 4px;
+  font-size: var(--qilin-font-xxxs-11-font-size);
+  color: var(--qilin-alias-label-tertiary);
+}
+
+/* The raw user-facing failure reason, outside the model-facing content. */
+.toolReason {
+  margin-top: 4px;
+  font-size: var(--qilin-font-xxxs-11-font-size);
+  color: var(--qilin-alias-state-error-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .toolArgs {

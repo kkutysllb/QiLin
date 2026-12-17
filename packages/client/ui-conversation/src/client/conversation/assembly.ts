@@ -183,6 +183,21 @@ interface BindingRecord {
   disposeScope: () => void
 }
 
+/**
+ * The shell's View-selection delegate: the selection store is framework-bound
+ * per mounted occurrence, so the shell's own registration installs this
+ * delegate on the service, and cross-package callers reach View switching
+ * through {@link UiConversation.openView}.
+ */
+export interface ConversationViewSelection {
+  /** The Session whose shell selection store this delegate writes. */
+  readonly sessionId: SessionId
+  /**
+   * Resolve one View against the roster and write the shell's selection.
+   * @param view - the preferred View id; the roster resolves the fallback.
+   */
+  select(view: string): void
+}
 /** Root service owning Conversation registries and per-Session bindings. */
 export class UiConversation extends Service {
   /** Registry of event matchers and target snapshot builders. */
@@ -193,6 +208,8 @@ export class UiConversation extends Service {
   readonly groups: ConversationGroupRegistry
   private readonly bindings = new WeakMapWithValues<SessionBinding, BindingRecord>()
   private readonly images: HistoricalImageCache
+  private viewSelection: ConversationViewSelection | undefined
+  private pendingView: { sessionId: SessionId; view: string } | undefined
 
   /**
    * @param ctx - owning Client context.
@@ -235,6 +252,49 @@ export class UiConversation extends Service {
         for (const record of [...this.bindings.values]) this.drop(record, true)
       }
     }, 'ui-conversation assembly')
+  }
+
+  /**
+   * Install the shell's View-selection delegate. The Conversation shell calls
+   * this once while mounting; the delegate carries the registered roster and
+   * the selection store, both apply-closure state.
+   * @param selection - the delegate to install, replacing any earlier one.
+   */
+  attachViewSelection(selection: ConversationViewSelection): void {
+    this.viewSelection = selection
+  }
+
+  /**
+   * Select one registered View for one Session — the cross-package View
+   * switcher, SessionId-explicit like {@link fillDraft}. The mounted shell
+   * applies its own Session's request at once; a request for another Session
+   * stays queued until that Session's shell mounts, and the newest request
+   * for one Session wins. A Session without a binding ignores the request.
+   * @param sessionId - the Session whose View switches.
+   * @param view - the preferred View id; the roster resolves the fallback.
+   */
+  openView(sessionId: SessionId, view: string): void {
+    if (this.sessions.binding(sessionId) === undefined) return
+    if (this.viewSelection?.sessionId === sessionId) {
+      this.pendingView = undefined
+      this.viewSelection.select(view)
+      return
+    }
+    this.pendingView = { sessionId, view }
+  }
+
+  /**
+   * Consume the View request queued for one Session; the Session's shell
+   * store apply runs the returned preference at mount, ahead of the persisted
+   * one. A Session with no queued request reads null.
+   * @param sessionId - the Session whose shell is mounting.
+   * @returns the queued View preference, or null.
+   */
+  takeViewSelection(sessionId: SessionId): string | null {
+    if (this.pendingView === undefined || this.pendingView.sessionId !== sessionId) return null
+    const view = this.pendingView.view
+    this.pendingView = undefined
+    return view
   }
 
   /**

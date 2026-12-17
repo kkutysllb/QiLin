@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package puts a Team tag in the Web Session header that opens and closes the Team tab in the right Sidebar, and reports the Team's shared tasks in the Session panel, where a task row opens the same page. The tab draws the formation graph above the roster and shared task board, reads the Lead Session's `agentTeam` projection, and edits tasks through the Host's `agentTeams` write bridge — create, edit, complete, reopen, delete, and reassign travel as wire actions. Navigation stays on the stable addressed-subagent path. Choose it through the experimental Agent Teams Web profile. The projection does not extend the stable API Proxy, store Team state, or register model-facing input.
+This package ships the 智能体团队 View tab on the main window's tab strip after Trajectory, and reports the Team's shared tasks in the Session panel, where a task row opens the same View. The tab draws the formation graph above the roster and board, reads the Lead Session's `agentTeam` projection, and edits tasks through the Host's `agentTeams` write bridge: create, edit, complete, reopen, delete, and reassign as wire actions. Navigation stays on the addressed-subagent path. Choose it through the experimental Agent Teams Web profile. The projection does not extend the stable API Proxy, store Team state, or register model-facing input.
 
 ## Table of Contents
 
@@ -29,11 +29,15 @@ This package ships the Agent Teams Client plugin. No shipped bundle mounts it to
 
 ### Open the page
 
-The Session header carries a `团队智能体` tag ahead of the Session panel toggle. A press opens the Team page in the right Sidebar, or closes its tab while that page is open; the tag is filled with the brand colour while the page is open and shows a hairline outline otherwise. The header keeps no Agent Teams on/off switch: the layer is switched from the Plugins page like the other experimental bundles.
+The Team page is a conversation View tab, so switching happens on the main window's tab strip beside Chat and Trajectory; the tab is one per Session and reads no View request payload. The shipped profile layer adds the service, tools, and UI without disabling the legacy subagent tools; it is hidden from the Plugins page because the collaboration switch lives per conversation, not as a global bundle toggle.
+
+### Turn collaboration on per conversation
+
+The collaboration switch is in the composer's model menu. The root menu lists `智能体团队协作` with the saved `开启`/`关闭` state; selecting it opens a detail pane holding a Switch and its explanation. Turning the mode on or off writes `team/mode` (source `user`) for the Lead Session through the mounted `agentTeams.setEnabled` bridge, and the Team tools and guidance follow that mode. Disabling a conversation that has already used a model asks for confirmation in a dialog outside the menu before the write; a rejected write stays visible for retry. Addressed and listed subagent Sessions show none of these controls: collaboration belongs to the Lead conversation.
 
 ### Read the formation
 
-The `shared-tasks` activity sits in the Session panel after the subagents section and before background jobs. It lists every non-deleted task of the Lead Session's shared board — pending (blocked or ready), in progress, or completed — with its owner in the hover card and its description in the expanded row; a board failure is reported as one attention row. A teammate's panel reads its Lead's board. Each row's end control opens this Team page for the conversation in the right sidebar. Opening performs no projection request beyond the page's own reads; the toolbar refresh re-reads the viewed conversation's projections.
+The `shared-tasks` activity sits in the Session panel after the subagents section and before background jobs. It lists every non-deleted task of the Lead Session's shared board — pending (blocked or ready), in progress, or completed — with its owner in the hover card and its description in the expanded row; a board failure is reported as one attention row. A teammate's panel reads its Lead's board. Each row's end control opens this Team View through `uiConversation.openView`: the mounted Session switches at once, and a request for another Session waits for that Session's shell to mount. Opening performs no projection request beyond the page's own reads; the toolbar refresh re-reads the viewed conversation's projections.
 
 The page opens with the formation graph. Every agent of the conversation's family takes one card: an ordinal avatar, the durable label, its activity, the model its Session selected and creation mode, cumulative tokens, active-turn time, started step count, and whole-percent context occupancy coloured by pressure. Under those facts a stacked bar splits the used share into the meter's system, tool, and message composition with the free window behind it, and the legend above the canvas names the four segments plus the running edge. The Lead card carries the Lead mark, the conversation on screen carries the Current mark, and a running card shows the ongoing loader. Edges run from a parent card down to its children in the child's branch colour, and a running child's edge animates.
 
@@ -73,21 +77,19 @@ While one write is in flight the page locks its controls and shows a busy notice
 
 The Client export registers its locale dictionaries, the Session panel's `shared-tasks` activity with its row control, and the right-sidebar Team tab through Kylin effects; it mounts the `agentTeams` Remote namespace for its write bridge. Disposing the plugin fiber removes the registrations and withdraws the namespace.
 
-The graph reads the standing `useSessions` and `useSessionStatus` seats only. `squad-model.ts` resolves the family root by walking `parentId`, collects descendants in the parent's durable `subagentCatalog` order and appends rows the catalog does not know yet, then takes each agent's label, mode, running activity, ordinal, tokens, timing, occupancy, composition, and model from the projection values. `squadBarSegments` splits one card's occupancy into the reported composition plus the free remainder, and `layoutSquad` computes the tidy tree: leaves take slots on one row per depth level and each parent centers over its children, while a leaf count above the row capacity packs level bands instead. `TeamBoard.tsx` projects the board into panel rows (`teamActivities`) and supplies the expanded task content and the row control; the control opens the tab with `ctx.sidebarRight.openTabIn(sessionId, 'agent-team')`, so no page of its own is created. `SquadFormation` measures its stage, draws the edges as one SVG behind absolutely positioned cards, and reports the hovered owner name; `TeamBody` holds that name and passes it back down, which is how a board row and its card light each other.
+The graph reads the standing `useSessions` and `useSessionStatus` seats only. `squad-model.ts` resolves the family root by walking `parentId`, collects descendants in the parent's durable `subagentCatalog` order and appends rows the catalog does not know yet, then takes each agent's label, mode, running activity, ordinal, tokens, timing, occupancy, composition, and model from the projection values. `squadBarSegments` splits one card's occupancy into the reported composition plus the free remainder, and `layoutSquad` computes the tidy tree: leaves take slots on one row per depth level and each parent centers over its children, while a leaf count above the row capacity packs level bands instead. `TeamBoard.tsx` projects the board into panel rows (`teamActivities`) and supplies the expanded task content and the row control; the control switches the View with `ctx.uiConversation.openView(sessionId, 'agent-team')`, so no page of its own is created. `SquadFormation` measures its stage, draws the edges as one SVG behind absolutely positioned cards, and reports the hovered owner name; `TeamBody` holds that name and passes it back down, which is how a board row and its card light each other.
 
 
 | File | Role |
 |---|---|
-| [`src/client/mount.ts`](src/client/mount.ts) | Locale, tab, navigation, slot, and Remote-namespace registrations |
-| [`src/client/TeamPanelChip.tsx`](src/client/TeamPanelChip.tsx) | Session header tag that opens or closes the Team tab |
-| [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | Shared-tasks activity projection, expanded task content, and the row control opening the Team tab |
+| [`src/client/mount.ts`](src/client/mount.ts) | Locale, View-tab, navigation, slot, and Remote-namespace registrations |
+| [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | Shared-tasks activity projection, expanded task content, and the row control opening the Team View |
 | [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | Formation graph: agent cards, branch edges, hover neighbourhood, and card navigation |
 | [`src/client/squad-model.ts`](src/client/squad-model.ts) | Pure family, count, layout, and formatting arithmetic for the graph |
-| [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | Right-sidebar Team page: roster, board, forms, notices, and busy state |
+| [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | Team View tab: roster, board, forms, notices, and busy state |
 | [`src/client/team-writes.ts`](src/client/team-writes.ts) | Write face over the `agentTeams` namespace with conflict and refusal handling |
 | [`src/client/team-page-store.ts`](src/client/team-page-store.ts) | Page busy and notice state |
 | [`src/client/team-model.ts`](src/client/team-model.ts) | Pure roster, board, and form helpers |
-| [`src/client/definition.tsx`](src/client/definition.tsx) | Sidebar tab registration and guide entry |
 | [`src/client/locales.ts`](src/client/locales.ts) | English and Chinese page copy |
 | [`src/index.ts`](src/index.ts) | Inert Host entry |
 

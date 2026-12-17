@@ -408,16 +408,17 @@ describe('web e2e: shipped right Sidebar', () => {
 
       await expect.poll(async () => await tabTitles(column)).toEqual(['Start'])
       // The guide lists the upstream surfaces only: Git, tasks, plans, and
-      // sidechat are not mounted in this composition.
-      await expect.poll(async () => await column.locator('[data-sidebar-right-guide-entry]').count()).toBe(4)
-      for (const kind of ['files', 'terminal', 'trajectory-graph', 'browser']) {
+      // sidechat are not mounted in this composition, and the trajectory graph
+      // is a conversation View tab now.
+      await expect.poll(async () => await column.locator('[data-sidebar-right-guide-entry]').count()).toBe(3)
+      for (const kind of ['files', 'terminal', 'browser']) {
         expect(await column.locator('[data-sidebar-right-guide-entry="' + kind + '"]').count(), kind).toBe(1)
       }
-      for (const kind of ['tasks', 'plans', 'git']) {
+      for (const kind of ['tasks', 'plans', 'git', 'trajectory-graph']) {
         expect(await column.locator('[data-sidebar-right-guide-entry="' + kind + '"]').count(), kind).toBe(0)
       }
-      // The ledger keeps no guide entry: the graph page is the Sidebar's only
-      // trajectory page, and it carries the control that opens the ledger.
+      // The ledger keeps no guide entry either: the graph view's Ledger control
+      // and a Chat tool card's inspect action are the ways in.
       expect(await column.locator('[data-sidebar-right-guide-entry="trajectory"]').count()).toBe(0)
       await column.locator('[data-sidebar-right-guide-entry="files"]').click()
 

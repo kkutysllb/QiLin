@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-agent-teams-conversation-mode.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-17-agent-teams-conversation-mode.md
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch:
+  en: 127d547c7fda2d5f
+  zh: 40cc3fe173b25e2a
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch/problem:
+  en: affedd3c366acdff
+  zh: a8d290a3e246b629
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch/decision:
+  en: 6482ebdf135495e4
+  zh: 63579cbff476dae3
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch/alternatives-considered:
+  en: 18d20ad8f2616c02
+  zh: 66045ebc2b221d65
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch/consequences:
+  en: c8e26c14abb9fe4e
+  zh: 52dc11ea5d36e50a
+/agent-note-agent-teams-collaboration-is-a-conversation-level-switch/verification:
+  en: 6ed4f7199c9dd3e4
+  zh: 71de20eff1b07356

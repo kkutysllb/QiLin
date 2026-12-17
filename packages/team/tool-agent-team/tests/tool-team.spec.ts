@@ -69,7 +69,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-async function setup(script: ConstructorParameters<typeof MockAdapter>[0], legacyControl = false) {
+async function setup(script: ConstructorParameters<typeof MockAdapter>[0], legacyControl = false, fixtureSwitchOff = false) {
   const ctx = new Context()
   contexts.add(ctx)
   await mountAgentLoopTestDependencies(ctx)
@@ -88,6 +88,9 @@ async function setup(script: ConstructorParameters<typeof MockAdapter>[0], legac
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const lead = await ctx.agentLoop.create(SessionId('tool-team-lead'), { provider: 'mock', model: 'mock' })
+  // These tests exercise the installed Team scope; the conversation switch
+  // starts off, so each fixture turns it on unless the test owns the switch.
+  if (!fixtureSwitchOff) await ctx.agentTeams.setEnabled(lead, true)
   return { ctx, lead, fiber, adapter }
 }
 
@@ -428,6 +431,9 @@ describe('qilin-tool-team', () => {
       signal: SIGNAL,
     })
     try {
+      // The fork is an independent root whose conversation switch starts off;
+      // turning it on restores the Team scope the teammate request carried.
+      await ctx.agentTeams.setEnabled(handle.agent, true)
       const inheritedHistory = structuredClone(handle.agent.session.deriveMessages())
       await runTurn(handle.agent, 'Continue independently')
       const original = serializeRequest(adapter.requests.find(request => request.sessionId === teammateId)!)
@@ -841,5 +847,40 @@ describe('qilin-tool-team', () => {
     const childId = spawnedChildId(ctx, lead, result)
     await vi.waitFor(() => { expect(ctx.agents.get(childId)).toBeUndefined() }, { timeout: 5_000 })
     expect(ctx.agentTeams.listMembers(lead)[1]).toMatchObject({ provider: 'team-fresh' })
+  })
+  it('installs Team tools only while the conversation switch is on and resyncs every member on switch changes', async () => {
+    const { ctx, lead } = await setup(['hang'], false, true)
+    const teamTools = (agent: Agent) => assembly(ctx, agent).then(assembled =>
+      assembled.tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
+
+    // The switch starts off, so even the Lead carries no Team scope.
+    expect(await teamTools(lead)).toEqual([])
+    expect(renderPrompt(await assembly(ctx, lead))).not.toContain('Agent Teams is available')
+
+    await ctx.agentTeams.setEnabled(lead, true)
+    expect(await teamTools(lead)).toEqual(TOOL_NAMES)
+    expect(renderPrompt(await assembly(ctx, lead))).toContain('Agent Teams is available in this session')
+
+    const spawned = await execute(ctx, lead, 'spawn_teammate', {
+      name: 'switch-worker',
+      description: 'exercise the conversation switch',
+      prompt: 'stay available',
+    })
+    expect(spawned.isError, text(spawned)).toBe(false)
+    const child = await waitRunning(ctx, spawnedChildId(ctx, lead, spawned))
+    expect(await teamTools(child)).toEqual(TOOL_NAMES)
+
+    await ctx.agentTeams.setEnabled(lead, false)
+    await vi.waitFor(async () => { expect(await teamTools(lead)).toEqual([]) }, { timeout: 5_000 })
+    await vi.waitFor(async () => { expect(await teamTools(child)).toEqual([]) }, { timeout: 5_000 })
+    expect(renderPrompt(await assembly(ctx, child))).not.toContain('Agent Teams is available')
+
+    // Re-enabling reinstalls the scope without recreating any Agent.
+    await ctx.agentTeams.setEnabled(lead, true)
+    await vi.waitFor(async () => { expect(await teamTools(lead)).toEqual(TOOL_NAMES) }, { timeout: 5_000 })
+    await vi.waitFor(async () => { expect(await teamTools(child)).toEqual(TOOL_NAMES) }, { timeout: 5_000 })
+
+    ctx.agentTeams.interrupt(lead, 'switch-worker')
+    await vi.waitFor(() => { expect(ctx.agents.get(child.id)).toBeUndefined() }, { timeout: 5_000 })
   })
 })

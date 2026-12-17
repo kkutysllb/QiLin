@@ -314,6 +314,7 @@ describe('squadCounts', () => {
     ]
     expect(squadCounts(agents, undefined)).toEqual({ agents: 2, running: 1, tokens: 5, members: 0, tasks: 0 })
     expect(squadCounts(agents, {
+      mode: 'on',
       members: [{ id: LEAD, name: 'lead', role: 'lead', phase: 'active' }],
       tasks: [],
     })).toMatchObject({ members: 1, tasks: 0 })

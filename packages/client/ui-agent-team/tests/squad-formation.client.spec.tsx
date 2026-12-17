@@ -71,6 +71,7 @@ function bench(options: BenchOptions = {}) {
   const projections: Projections = options.projections ?? {
     [LEAD]: snapshot({
       agentTeam: options.team ?? {
+        mode: 'on',
         members: [
           { id: LEAD, name: 'lead', role: 'lead', phase: 'active' },
           { id: A, name: 'alpha', role: 'teammate', phase: 'active' },

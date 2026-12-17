@@ -85,8 +85,9 @@ describe('forgeWorktree projection', () => {
     expect(ctx.sessionProjections.summaryKeys().has('forgeWorktree')).toBe(true)
   })
 
-  it('starts from the directory the Session header records', () => {
-    expect(forgeWorktreeProjection.init(plainSession('/work/repo').header)).toEqual({ ...EMPTY, cwd: '/work/repo' })
+  it('starts from the directory the Session header records', async () => {
+    const session = await plainSession('/work/repo')
+    expect(forgeWorktreeProjection.init(session.header)).toEqual({ ...EMPTY, cwd: '/work/repo' })
   })
 
   it('replays incomplete restoration until an explicit successful completion', async () => {
@@ -117,9 +118,9 @@ describe('forgeWorktree projection', () => {
     const { session, state } = await folded()
 
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'request', from: null })
-    expect(state()?.request).toEqual({ from: null })
+    expect(state()?.request).toEqual({ from: null, name: null })
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'request', from: 'main' })
-    expect(state()?.request).toEqual({ from: 'main' })
+    expect(state()?.request).toEqual({ from: 'main', name: null })
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'cancel' })
     const withdrawn = state()
     expect(withdrawn).toEqual(EMPTY)
@@ -129,7 +130,7 @@ describe('forgeWorktree projection', () => {
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'request', from: 'feat' })
     startTurn(session, 1)
     const locked = state()
-    expect(locked).toEqual({ ...EMPTY, request: { from: 'feat' }, locked: true })
+    expect(locked).toEqual({ ...EMPTY, request: { from: 'feat', name: null }, locked: true })
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'request', from: 'main' })
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'cancel' })
     expect(state()).toBe(locked)
@@ -145,7 +146,7 @@ describe('forgeWorktree projection', () => {
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'request', from: null })
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'cancel' })
 
-    expect(created).toEqual({ ...EMPTY, request: { from: 'main' }, created: { ...WORKTREE, from: 'main' } })
+    expect(created).toEqual({ ...EMPTY, request: { from: 'main', name: null }, created: { ...WORKTREE, from: 'main' } })
     expect(state()).toBe(created)
   })
 
@@ -158,8 +159,8 @@ describe('forgeWorktree projection', () => {
     const created = state()
     startStep(session, 1)
 
-    expect(created).toEqual({ ...EMPTY, request: { from: null }, created: WORKTREE, locked: true })
-    expect(state()).toEqual({ ...EMPTY, request: { from: null }, created: WORKTREE, locked: true, stepped: true })
+    expect(created).toEqual({ ...EMPTY, request: { from: null, name: null }, created: WORKTREE, locked: true })
+    expect(state()).toEqual({ ...EMPTY, request: { from: null, name: null }, created: WORKTREE, locked: true, stepped: true })
   })
 
   it('ignores a created worktree without an open request or after the first step starts', async () => {
@@ -180,7 +181,7 @@ describe('forgeWorktree projection', () => {
     const stepped = state()
     appendPluginRecord(session, WORKTREE_RECORD, { action: 'created', worktree: WORKTREE })
 
-    expect(stepped).toEqual({ ...EMPTY, request: { from: null }, locked: true, stepped: true })
+    expect(stepped).toEqual({ ...EMPTY, request: { from: null, name: null }, locked: true, stepped: true })
     expect(state()).toBe(stepped)
   })
 
@@ -215,7 +216,7 @@ describe('forgeWorktree projection', () => {
     session.append('step/end', { turn: 1, step: 1 })
 
     expect(state()).toBe(requested)
-    expect(requested).toEqual({ ...EMPTY, request: { from: 'main' } })
+    expect(requested).toEqual({ ...EMPTY, request: { from: 'main', name: null } })
   })
 })
 
@@ -280,7 +281,7 @@ describe('creating a requested worktree', () => {
     const head = await git(repo, 'rev-parse', 'HEAD')
     request(opened, null)
 
-    const result = await opened.creations.create(opened.agent, null, signal, false)
+    const result = await opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false)
 
     const branch = result.branch
     expect(branch).toMatch(/^dsh-[0-9a-f]{8}$/)
@@ -302,9 +303,9 @@ describe('creating a requested worktree', () => {
     const opened = await creating(repo)
     request(opened, null)
 
-    const result = await opened.creations.create(opened.agent, null, signal, false)
+    const result = await opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false)
 
-    const running = { branch: result.branch, from: null, held: false }
+    const running = { branch: result.branch, from: null, held: false, fetch: false }
     expect(opened.changes).toEqual([{ ...running, phase: 'prepare' }, { ...running, phase: 'prepare' }, { ...running, phase: 'checkout' }, null])
     expect(opened.recorded).toEqual([null, null, null, worktreeOf(opened)])
     expect(worktreeOf(opened)).not.toBeNull()
@@ -319,7 +320,7 @@ describe('creating a requested worktree', () => {
     const opened = await creating(repo)
     request(opened, 'base')
 
-    await opened.creations.create(opened.agent, 'base', signal, false)
+    await opened.creations.create(opened.agent, { from: 'base', name: null }, signal, false, false)
 
     const created = worktreeOf(opened)
     expect(created).toMatchObject({ from: 'base', baseCommit: base })
@@ -333,7 +334,7 @@ describe('creating a requested worktree', () => {
     const opened = await creating(repo, { prefix: 'agent/task-' })
     request(opened, null)
 
-    const result = await opened.creations.create(opened.agent, null, signal, false)
+    const result = await opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false)
 
     expect(result.branch).toMatch(/^agent\/task-[0-9a-f]{8}$/)
     expect(opened.ctx.workingDirectory.get(opened.session)).toBe(join(repo, '.agents', 'worktrees', ...result.branch.split('/')))
@@ -344,7 +345,7 @@ describe('creating a requested worktree', () => {
     const opened = await creating(repo)
     request(opened, 'later')
 
-    const attempt = opened.creations.create(opened.agent, 'later', signal, false)
+    const attempt = opened.creations.create(opened.agent, { from: 'later', name: null }, signal, false, false)
     const branch = opened.changes[0]?.branch
     const cause: unknown = expect.objectContaining({ message: MISSING_BASE })
 
@@ -358,10 +359,10 @@ describe('creating a requested worktree', () => {
       cause,
     })
     expect(branch).toEqual(GENERATED_BRANCH)
-    const running = { phase: 'prepare', branch, from: 'later', held: false }
+    const running = { phase: 'prepare', branch, from: 'later', held: false, fetch: false }
     expect(opened.changes).toEqual([running, running, null])
     expect(opened.records).toEqual([{ action: 'request', from: 'later' }])
-    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: 'later' }, cwd: repo })
+    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: 'later', name: null }, cwd: repo })
     expect(opened.ctx.workingDirectory.get(opened.session)).toBe(repo)
   })
 
@@ -371,7 +372,7 @@ describe('creating a requested worktree', () => {
     request(opened, null)
     opened.sandbox.gate = argv => argv.includes('reset') ? Promise.reject(new Error('checkout refused')) : undefined
 
-    const attempt = opened.creations.create(opened.agent, null, signal, false)
+    const attempt = opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false)
     const branch = opened.changes[0]?.branch ?? ''
 
     await expect(attempt).rejects.toMatchObject({
@@ -392,7 +393,7 @@ describe('creating a requested worktree', () => {
     request(opened, null)
     opened.sandbox.failure = 'confinement denied'
 
-    await expect(opened.creations.create(opened.agent, null, signal, false))
+    await expect(opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false))
       .rejects.toMatchObject({ phase: 'prepare', reason: 'confinement denied', cause: 'confinement denied' })
     expect(opened.changes.at(-1)).toBeNull()
   })
@@ -497,7 +498,7 @@ describe('worktree creation at the first step proposal', () => {
     const repo = await project()
     const opened = await creating(repo)
     request(opened, null)
-    const created = await opened.creations.create(opened.agent, null, signal, false)
+    const created = await opened.creations.create(opened.agent, { from: null, name: null }, signal, false, false)
     const reports = opened.changes.length
     const proposed = prompt('go')
 
@@ -520,7 +521,7 @@ describe('worktree creation at the first step proposal', () => {
     await expect(proposeStep(opened.ctx, opened.agent, { turn: 1, step: 1, messages: [prompt('go')] }))
       .rejects.toMatchObject({ name: 'CreationFailure', branch: GENERATED_BRANCH, phase: 'prepare', reason: MISSING_BASE })
     const failed = opened.changes[0]?.branch
-    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: 'later' }, locked: true, cwd: repo })
+    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: 'later', name: null }, locked: true, cwd: repo })
     expect(opened.records).toEqual([{ action: 'request', from: 'later' }])
     expect(opened.ctx.workingDirectory.get(opened.session)).toBe(repo)
 
@@ -551,7 +552,7 @@ describe('worktree creation at the first step proposal', () => {
     expect(await settled).toBe(cause)
     expect(opened.changes.at(-1)).toBeNull()
     expect(opened.records).toEqual([{ action: 'request', from: null }])
-    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: null }, cwd: repo })
+    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: null, name: null }, cwd: repo })
     expect(opened.ctx.workingDirectory.get(opened.session)).toBe(repo)
     expect(await branches(repo)).toEqual(['main'])
   })
@@ -563,7 +564,7 @@ describe('worktree creation at the first step proposal', () => {
 
     await expect(proposeStep(opened.ctx, opened.agent, { turn: 1, step: 1, messages: [prompt('go')] }))
       .rejects.toThrow('No worktree service is mounted')
-    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: null }, cwd: repo })
+    expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: null, name: null }, cwd: repo })
     expect(opened.changes).toEqual([])
     expect(opened.ctx.workingDirectory.get(opened.session)).toBe(repo)
   })

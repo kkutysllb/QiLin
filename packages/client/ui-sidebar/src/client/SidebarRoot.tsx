@@ -18,14 +18,14 @@
  * pointing at carries no bar.
  */
 import {
-  Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent,
+  Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import clsx from 'clsx'
 import {
   focusWithoutRing, IconAppsAddOutlineRegular, IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, IconPinFillRegular,
   isBehindModal, isDarwinDesktop, Menu, QilinSeal, ShortcutKeys, Tooltip, useModalLayer,
 } from '@qilin-agent/client-ui-primitives'
-import type { InjectFace, PropsRenderSlots, PropsRuntime } from '@qilin-agent/client-ui-slots'
+import type { InjectFace, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionOwnerProps,
 } from './contract/slots.ts'
@@ -82,6 +82,7 @@ type PanelRowProps =
   & Pick<PropsRuntime<'sidebar'>, 'usePanelInfo'>
   & Pick<InjectFace<SidebarRootInjected>, 'selectPanel' | 'setPinned' | 'trackEntryClick'>
   & PropsRenderSlots<'sidebar.panellist'>
+  & PropsRenderFactories
   & {
     /** Localized accessible name of this row's unpin control. */
     readonly unpinLabel: string
@@ -100,8 +101,10 @@ function officialEntry(id: string): 'plugin' | 'cron' | undefined {
 /** Each panel row subscribes only to its own selection state. */
 function PanelRow({
   id, label, wide, unpinLabel, unpinTooltip, canUnpin, usePanelInfo, selectPanel, setPinned, trackEntryClick, renderSlot,
+  renderFactorySlot,
 }: PanelRowProps) {
   const active = usePanelInfo(info => info.activePanelId === id)
+  const trailing = useId()
   return (
     <div className={clsx(css.panelEntry, wide && css.panelEntryWide, active && css.panelEntryActive)}>
       <Tooltip label={label} delayMs={500} disabled={wide}>
@@ -109,6 +112,7 @@ function PanelRow({
           type="button"
           className={clsx(css.panelRow, active && css.panelActive)}
           aria-label={label}
+          aria-describedby={trailing}
           aria-current={active ? 'page' : undefined}
           onClick={() => {
             const entry = officialEntry(id)
@@ -124,6 +128,9 @@ function PanelRow({
               {label}
             </span>
           )}
+          <span id={trailing} className={css.panelTrailing}>
+            {renderFactorySlot('sidebar.panel.trailing', { id, wide, active })}
+          </span>
         </button>
       </Tooltip>
       {wide && canUnpin && (
@@ -194,6 +201,7 @@ export function SidebarRoot({
   usePanelInfo,
   t,
   renderSlot,
+  renderFactorySlot,
 }: SidebarRootComponentProps) {
   const panels = usePanels(snapshot => snapshot)
   const unpinned = useEntryPins(ids => ids)
@@ -530,6 +538,7 @@ export function SidebarRoot({
                       setPinned={setPinned}
                       trackEntryClick={trackEntryClick}
                       renderSlot={renderSlot}
+                      renderFactorySlot={renderFactorySlot}
                     />
                   ) : null}
                 </Fragment>

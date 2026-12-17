@@ -103,7 +103,7 @@ describe('file-diff, done-state, and violet vocabulary', () => {
     const changes = readFileSync(new URL('../../../experimental/client-ui-forge/src/client/ChangesTab.module.css', import.meta.url), 'utf8')
     expect(changes).toContain('var(--qilin-alias-file-diff-added-bg)')
     expect(changes).not.toContain('--dsw-alias-file-diff-')
-    const forge = readFileSync(new URL('../../../experimental/client-ui-forge/src/client/ForgeTab.module.css', import.meta.url), 'utf8')
+    const forge = readFileSync(new URL('../../../experimental/client-ui-forge/src/client/Forge.module.css', import.meta.url), 'utf8')
     expect(forge).toContain('var(--qilin-alias-state-done-primary)')
     expect(forge).not.toContain('--dsw-alias-state-done-primary')
     const sessions = readFileSync(new URL('../../../experimental/client-ui-forge/src/client/SessionList.module.css', import.meta.url), 'utf8')

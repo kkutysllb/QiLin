@@ -1,7 +1,8 @@
 /**
- * Browser trajectory plugin: two right-Sidebar page types over the same
- * Trajectory target — the event ledger, and the graph view that draws it as a
- * node and edge flow — without defining a service.
+ * Browser trajectory plugin over the Trajectory target without defining a
+ * service: the graph draws the ledger as a live node and edge flow on the
+ * conversation's View tab strip, and the right Sidebar keeps the event ledger
+ * page the graph's Ledger control and Chat's inspect action open.
  */
 import type { Context } from '@qilin-agent/kylin'
 import type { ImageAttachmentRef } from '@qilin-agent/attachment'
@@ -30,10 +31,7 @@ import type { TrajectorySnapshot } from './trajectory-contract.ts'
 import { registerTrajectoryToolDefinition } from './trajectory-tool-definition.ts'
 import { TRAJECTORY_ID, TRAJECTORY_KIND, trajectoryTabDefinition } from './trajectory-tab-definition.ts'
 import { TrajectoryView, type TrajectoryViewInjected } from './TrajectoryView.tsx'
-import { TrajectoryGraphView } from './TrajectoryGraphView.tsx'
-import {
-  TRAJECTORY_GRAPH_ID, trajectoryGraphTabDefinition,
-} from './trajectory-graph-tab-definition.ts'
+import { TrajectoryGraphView, type TrajectoryGraphViewInjected } from './TrajectoryGraphView.tsx'
 
 export type { TrajectoryKey } from './locales.ts'
 export type {
@@ -50,6 +48,13 @@ export { TRAJECTORY_ID, TRAJECTORY_KIND } from './trajectory-tab-definition.ts'
 export const inject = [
   'slots', 'sessions', 'uiSession', 'uiConversation', 'sidebarRight', 'sidebarRightTabs', 'locale',
 ]
+
+/**
+ * The conversation View id this package claims. It restates ui-conversation's
+ * `TRAJECTORY_VIEW_ID`: the roster hides that id while Developer tools are off,
+ * and a feature plugin must not runtime-import another plugin's value.
+ */
+const TRAJECTORY_CONVERSATION_VIEW = 'trajectory'
 
 /**
  * Client plugin body: register the Sidebar tab type, its body, and its data
@@ -93,10 +98,6 @@ export function apply(ctx: Context): void {
     () => ctx.sidebarRightTabs.register(trajectoryTabDefinition(t)),
     'ui-trajectory: tab type',
   )
-  ctx.effect(
-    () => ctx.sidebarRightTabs.register(trajectoryGraphTabDefinition(t)),
-    'ui-trajectory: graph tab type',
-  )
   ctx.uiSession.provide({
     hooks: ['trajectory'],
     resolve: binding => ({ hooks: { trajectory: trajectorySource(binding) } }),
@@ -130,17 +131,20 @@ export function apply(ctx: Context): void {
       }
     },
   }, TrajectoryView)), 'ui-trajectory: tab body')
-  ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
-    name: 'sidebar.right.pane.tab',
-    key: TRAJECTORY_GRAPH_ID,
+  // The graph itself is a conversation View: the tab strip after Chat, hidden
+  // with the rest of the trajectory surface while Developer tools are off.
+  // Its Ledger control opens the Sidebar's ledger page — the same one a Chat
+  // tool card's inspect action reaches, focused on a call.
+  ctx.effect(() => ctx.slots.inject('conversation.view', () => ctx.slots.register({
+    name: 'conversation.view',
+    id: TRAJECTORY_CONVERSATION_VIEW,
+    // Directly after Chat (order 0), before every later View.
+    order: 10,
+    label: () => t('view.trajectoryGraph'),
     locale: NS,
-    inject: (sessionId: SessionId) => ({
+    inject: (sessionId: SessionId): TrajectoryGraphViewInjected => ({
       loadImage: imageLoader(sessionId),
-      // The graph is the only trajectory page the Sidebar offers, so it carries
-      // the way to the ledger it draws. The ledger keeps its own type: the
-      // page opened here is the same one a Chat tool card's inspect action
-      // reaches, focused on a call.
       openLedger: () => { ctx.sidebarRight.openTab(TRAJECTORY_KIND) },
     }),
-  }, TrajectoryGraphView)), 'ui-trajectory: graph tab body')
+  }, TrajectoryGraphView)), 'ui-trajectory: conversation view')
 }

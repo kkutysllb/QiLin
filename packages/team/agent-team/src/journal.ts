@@ -4,9 +4,15 @@ import type { Agent } from '@qilin-agent/agent'
 import type { Context } from '@qilin-agent/kylin'
 import type { SessionEventMap, SessionId } from '@qilin-agent/session'
 import type { TeamEventType, TeamState } from './projection.ts'
+import type { TeamMode } from './types.ts'
 
 type AppendTeamEvent = <T extends TeamEventType>(type: T, data: SessionEventMap[T]) => void
 type MutableTeamEventType = 'team/member' | 'team/task'
+/** Raw non-surface Session append; the narrow capability drops Session.append's conditional surface argument. */
+function rawAppend(root: Agent): AppendTeamEvent {
+  const append = root.session.append.bind(root.session) as unknown as AppendTeamEvent
+  return append
+}
 
 /** Owns per-Lead transaction order and committed Team event publication. */
 export class TeamJournal {
@@ -49,6 +55,22 @@ export class TeamJournal {
     } finally {
       if (this.tails.get(rootId) === tail) this.tails.delete(rootId)
     }
+  }
+
+  /**
+   * Commit one conversation-level Team mode transition for one exact live
+   * Lead. Only an actual transition appends, so repeated requests with the
+   * same value are idempotent. Unlike {@link TeamJournal.appendAndFlush}, this
+   * face records the user's value verbatim and never force-enables the mode.
+   * @param root - exact live Lead whose Session owns the event.
+   * @param enabled - whether Team collaboration is enabled for the Session.
+   */
+  async setEnabled(root: Agent, enabled: boolean): Promise<void> {
+    const mode: TeamMode = enabled ? 'on' : 'off'
+    if (this.state(root).mode === mode) return
+    rawAppend(root)('team/mode', { mode, source: 'user' })
+    await this.ctx.sessions.flush(root.session)
+    this.onCommit(root)
   }
 
   /**

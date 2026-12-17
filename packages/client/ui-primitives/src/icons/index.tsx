@@ -1883,3 +1883,39 @@ export const IconAppsAddOutlineRegular = (props: AppsAddIconProps) => (
 export const IconAppsAddOutlineMedium = (props: AppsAddIconProps) => (
   <IconAppsAddOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
 )
+
+const IconEyeOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
+    <path d="M1.5 8C3.36 4.41 5.52 2.63 8 2.63C10.48 2.63 12.64 4.41 14.5 8C12.64 11.59 10.48 13.37 8 13.37C5.52 13.37 3.36 11.59 1.5 8Z" stroke="currentColor" />
+    <circle cx="8" cy="8" r="2.25" stroke="currentColor" />
+  </svg>
+)
+
+/** Regular one-pixel IconEyeOutline artwork. */
+export const IconEyeOutlineRegular = (props: IconProps) => (
+  <IconEyeOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconEyeOutline artwork with a 1.3px stroke. */
+export const IconEyeOutlineMedium = (props: IconProps) => (
+  <IconEyeOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)
+
+const IconFilesDiffOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
+    <path d="M4.5 4.5V3C4.5 2.17157 5.17157 1.5 6 1.5H13C13.8284 1.5 14.5 2.17157 14.5 3V10C14.5 10.8284 13.8284 11.5 13 11.5H11.5" stroke="currentColor" />
+    <path d="M10 4.5H3C2.17157 4.5 1.5 5.17157 1.5 6V13C1.5 13.8284 2.17157 14.5 3 14.5H10C10.8284 14.5 11.5 13.8284 11.5 13V6C11.5 5.17157 10.8284 4.5 10 4.5Z" stroke="currentColor" />
+    <path d="M4.75 8H8.25M6.5 6.25V9.75" stroke="currentColor" />
+    <path d="M4.75 12H8.25" stroke="currentColor" />
+  </svg>
+)
+
+/** Regular one-pixel IconFilesDiffOutline artwork. */
+export const IconFilesDiffOutlineRegular = (props: IconProps) => (
+  <IconFilesDiffOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconFilesDiffOutline artwork with a 1.3px stroke. */
+export const IconFilesDiffOutlineMedium = (props: IconProps) => (
+  <IconFilesDiffOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)

@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/experimental-client-ui-forge",
-  "description": "Sidebar panel for a Session's change requests, with a worktree option for new Sessions and its Host Remote",
+  "description": "Session panel entries and the code review page for change requests, with a worktree option for new Sessions and its Host Remote",
   "version": "3.1.13-rc.2",
   "publishConfig": {
     "access": "public"
@@ -43,11 +43,14 @@
   "qilin": {
     "client": {
       "inject": [
+        "@qilin-agent/api-remote-access",
         "@qilin-agent/api-remotes",
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-conversation",
         "@qilin-agent/client-ui-layout",
         "@qilin-agent/client-ui-plugin-manager",
+        "@qilin-agent/client-ui-responsive",
+        "@qilin-agent/client-ui-session-panel",
         "@qilin-agent/client-ui-settings",
         "@qilin-agent/client-ui-sidebar-right",
         "@qilin-agent/client-ui-workspace"
@@ -83,21 +86,27 @@
     "@qilin-agent/api-remote-access": "workspace:*",
     "@qilin-agent/api-remotes": "workspace:*",
     "@qilin-agent/api-session-controller": "workspace:*",
+    "@qilin-agent/api-workspace-controller": "workspace:*",
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-store": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
+    "@qilin-agent/client-ui-context-menu": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-layout": "workspace:*",
     "@qilin-agent/client-ui-plugin-manager": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
+    "@qilin-agent/client-ui-responsive": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-settings": "workspace:*",
+    "@qilin-agent/client-ui-sidebar": "workspace:*",
     "@qilin-agent/client-ui-sidebar-right": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/client-ui-workspace": "workspace:*",
     "@qilin-agent/experimental-forge": "workspace:*",
+    "@qilin-agent/experimental-forge-github": "workspace:*",
     "@qilin-agent/experimental-forge-session": "workspace:*",
     "@qilin-agent/experimental-worktree": "workspace:*",
     "@qilin-agent/fs": "workspace:*",
@@ -115,6 +124,7 @@
     "@qilin-agent/subprocess-local": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-text-search": "workspace:*",
     "@qilin-agent/util-workspace-path": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",
     "@testing-library/react": "^16.3.3",
@@ -123,8 +133,7 @@
     "@types/react-dom": "~18.3.0",
     "clsx": "^2.1.1",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "@qilin-agent/experimental-forge-github": "workspace:*"
+    "react-dom": "^18.2.0"
   },
   "files": [
     "locale/*.json",

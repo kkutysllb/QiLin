@@ -1558,3 +1558,43 @@ describe('Team direct messages and waiting', () => {
     })
   })
 })
+
+describe('Team conversation-level mode switch', () => {
+  it('rejects teammates and non-members and admits only the Lead', async () => {
+    const { ctx, lead } = await setup(['hang'])
+    const started = await spawn(ctx, lead, 'switch-worker')
+    const worker = await waitRunning(ctx, started.member.id)
+    await expect(ctx.agentTeams.setEnabled(worker, true)).rejects.toMatchObject({ code: 'TEAM_LEAD_REQUIRED' })
+
+    // A stale identity resolves no membership, so the probe reads false and the
+    // switch is refused without touching any Team journal.
+    const ghost = { id: SessionId('switch-ghost') } as Agent
+    await expect(ctx.agentTeams.setEnabled(ghost, true)).rejects.toMatchObject({ code: 'TEAM_LEAD_REQUIRED' })
+    expect(ctx.agentTeams.isEnabled(ghost)).toBe(false)
+    expect(ctx.agentTeams.isEnabled(worker)).toBe(true)
+
+    await ctx.agentTeams.setEnabled(lead, false)
+    expect(ctx.agentTeams.isEnabled(lead)).toBe(false)
+    expect(durable(lead).mode).toBe('off')
+    ctx.agentTeams.interrupt(lead, 'switch-worker')
+    await waitNoAgent(ctx, worker.id)
+  })
+
+  it('records the user source once per transition and keeps repeats idempotent', async () => {
+    const { ctx, lead } = await setup([])
+    expect(ctx.agentTeams.isEnabled(lead)).toBe(false)
+    await ctx.agentTeams.setEnabled(lead, true)
+    expect(ctx.agentTeams.isEnabled(lead)).toBe(true)
+    await ctx.agentTeams.setEnabled(lead, true)
+    await ctx.agentTeams.setEnabled(lead, false)
+    await ctx.agentTeams.setEnabled(lead, false)
+
+    const events = await storedEvents(ctx, lead.id)
+    const modes = events.flatMap(event => event.type === 'team/mode' ? [event.data] : [])
+    expect(modes).toEqual([
+      { mode: 'on', source: 'user' },
+      { mode: 'off', source: 'user' },
+    ])
+    expect(ctx.agentTeams.isEnabled(lead)).toBe(false)
+  })
+})

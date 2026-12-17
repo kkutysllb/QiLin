@@ -7,7 +7,7 @@
  * inclusive focus edge cases ride along.
  */
 import { AttachmentId } from '@qilin-agent/attachment'
-import type { GlobalStandardProps, StoredEntry } from '@qilin-agent/client-ui-slots'
+import { resolveSlotLabel, type GlobalStandardProps, type StoredEntry } from '@qilin-agent/client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, type ComponentProps, type FC } from 'react'
@@ -41,9 +41,6 @@ import { apply as localeApply, inject as localeInject } from '@qilin-agent/clien
 import { apply, inject } from '@qilin-agent/client-ui-trajectory/client'
 import { apply as nodeApply } from '@qilin-agent/client-ui-trajectory'
 import { TRAJECTORY_ID, TRAJECTORY_KIND } from '../src/client/trajectory-tab-definition.ts'
-import {
-  TRAJECTORY_GRAPH_ID, TRAJECTORY_GRAPH_KIND,
-} from '../src/client/trajectory-graph-tab-definition.ts'
 import {
   TrajectoryGraphView,
   type TrajectoryGraphViewProps,
@@ -338,6 +335,7 @@ async function bench(snapshot = historySnapshot(NODES)) {
         scope: 'session',
         inject: { hooks: { tabInfo: tabInfoFactory } },
       },
+      'conversation.view': { kind: 'list', scope: 'session' },
     },
     (_p: { renderSlot?: unknown }) => null,
   )
@@ -447,15 +445,15 @@ function mount(
 }
 
 describe('plugin registration', () => {
-  it('registers the trajectory page type and its keyed body seat', async () => {
+  it('registers the trajectory page type, its ledger body, and the conversation graph view', async () => {
     const b = await bench()
     const definition = b.tabs.get(TRAJECTORY_KIND)
 
     expect(definition?.id).toBe(TRAJECTORY_ID)
     expect(definition?.kind).toBe(TRAJECTORY_KIND)
     expect(definition?.priority).toBe('builtin')
-    // The ledger keeps off the guide page: the Sidebar lists the graph alone,
-    // and the type opens only from the actions that name it.
+    // The ledger keeps off the guide page: the graph lives on the conversation
+    // View strip now, and the type opens only from the actions that name it.
     expect(definition?.guide).toBeUndefined()
 
     const entry = bodyEntry(b)
@@ -463,17 +461,12 @@ describe('plugin registration', () => {
     expect(entry.component).toBe(TrajectoryView)
     expect(b.tabs.candidates(TRAJECTORY_ADDRESS)).toEqual([])
 
-    const graph = b.tabs.get(TRAJECTORY_GRAPH_KIND)
-    expect(graph?.id).toBe(TRAJECTORY_GRAPH_ID)
-    expect(graph?.kind).toBe(TRAJECTORY_GRAPH_KIND)
-    expect(graph?.priority).toBe('builtin')
-    expect(graph?.label?.()).toBe('Trajectory graph')
-    expect(graph?.guide?.map(item => [item.order, item.title(), item.description?.()]))
-      .toEqual([[35, 'Trajectory graph', 'The trajectory ledger drawn as a live node and edge flow']])
-    const graphEntry = b.slots.entries('sidebar.right.pane.tab')
-      .find(candidate => candidate.options.key === TRAJECTORY_GRAPH_ID)
+    const graphEntry = b.slots.entries('conversation.view')
+      .find(candidate => candidate.options.id === 'trajectory')
     expect(graphEntry?.locale).toBe('trajectory')
     expect(graphEntry?.component).toBe(TrajectoryGraphView)
+    expect(graphEntry?.options.order).toBe(10)
+    expect(resolveSlotLabel(graphEntry?.options.label)).toBe('Trajectory graph')
     // The graph body carries the way back to the ledger it draws.
     const graphInject = graphEntry?.inject as ((sessionId: SessionId) => { openLedger: () => void }) | undefined
     if (graphInject === undefined) throw new Error('ui-trajectory graph seat declares no inject face')
@@ -496,13 +489,15 @@ describe('plugin registration', () => {
     const b = await bench()
     expect(b.events.entries().length).toBeGreaterThan(0)
     expect(b.views.entries()).toHaveLength(1)
-    expect(b.slots.entries('sidebar.right.pane.tab')).toHaveLength(2)
+    expect(b.slots.entries('sidebar.right.pane.tab')).toHaveLength(1)
+    expect(b.slots.entries('conversation.view')).toHaveLength(1)
 
     await b.feature.dispose()
 
     expect(b.tabs.get(TRAJECTORY_KIND)).toBeUndefined()
     expect(b.tabs.entries()).toEqual([])
     expect(b.slots.entries('sidebar.right.pane.tab')).toEqual([])
+    expect(b.slots.entries('conversation.view')).toEqual([])
     expect(b.events.entries()).toEqual([])
     expect(b.views.entries()).toEqual([])
   })
@@ -768,8 +763,8 @@ describe('trajectory Sidebar tab body', () => {
       },
     ]
     const b = await bench(historySnapshot(nodes))
-    const graphEntry = b.slots.entries('sidebar.right.pane.tab')
-      .find(candidate => candidate.options.key === TRAJECTORY_GRAPH_ID)
+    const graphEntry = b.slots.entries('conversation.view')
+      .find(candidate => candidate.options.id === 'trajectory')
     expect(graphEntry).toBeDefined()
     const GraphView = graphEntry!.component as FC<TrajectoryGraphViewProps>
     const graphInjected = (graphEntry!.inject as

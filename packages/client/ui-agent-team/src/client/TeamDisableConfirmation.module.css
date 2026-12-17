@@ -1,0 +1,22 @@
+.content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--qilin-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.copy p {
+  margin: 0;
+}
+
+.error {
+  color: var(--qilin-alias-state-error-primary);
+  overflow-wrap: anywhere;
+}

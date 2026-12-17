@@ -1,17 +1,5 @@
-# Experimental Agent Teams profile layer. Apply after qilin-base so these replacements
-# keep direct delegation and coordination on the Team tools.
-
-- id: tool-subagent-control
-  disabled: true
-
-- id: tool-subagent-list-agents
-  disabled: true
-
-- id: tool-subagent
-  disabled: true
-
-- id: tool-subagent-fork
-  disabled: true
+# Experimental Agent Teams profile layer. Apply after qilin-base so these inserts
+# add the Team domain, its scoped tools, and the Team UI on top of direct delegation.
 
 - insert:
     - id: agent-team

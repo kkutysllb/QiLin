@@ -45,26 +45,23 @@ async function openFixtureSession(): Promise<void> {
 }
 
 /**
- * Reveal the right Sidebar's Trajectory page.
+ * Reveal the right Sidebar's Trajectory ledger.
  *
- * The ledger's only seat is that column now that the conversation header
- * carries no view tabs, so this jsdom scenario walks the same path the browser
- * helper does: expand the collapsed column, pick the trajectory-graph capsule
- * off the seeded guide page, and press that page's Ledger control — the ledger
- * type itself keeps no guide entry. Nothing here depends on rendered
- * visibility — jsdom has no layout, and the panel stays mounted while
- * collapsed.
+ * The graph is a conversation View tab now, so this jsdom scenario walks the
+ * same path the browser helper does: press the header's Trajectory-graph tab
+ * and then that view's Ledger control, which opens the ledger type in the
+ * Sidebar column — the ledger type itself keeps no guide entry. Nothing here
+ * depends on rendered visibility — jsdom has no layout, and the panel stays
+ * mounted while collapsed.
  */
 async function openTrajectoryPage(): Promise<void> {
-  const expand = document.querySelector('[data-sidebar-right-expand]')
-  if (!(expand instanceof HTMLElement)) throw new Error('right Sidebar expand control missing')
-  fireEvent.click(expand)
-  const capsule = await waitFor(() => {
-    const entry = document.querySelector('[data-sidebar-right-guide-entry="trajectory-graph"]')
-    if (!(entry instanceof HTMLElement)) throw new Error('trajectory graph guide entry missing')
+  const tab = await waitFor(() => {
+    const entry = [...document.querySelectorAll('[role="tab"]')]
+      .find(el => el.textContent === 'Trajectory graph')
+    if (!(entry instanceof HTMLElement)) throw new Error('trajectory graph view tab missing')
     return entry
   }, { timeout: 10_000 })
-  fireEvent.click(capsule)
+  fireEvent.click(tab)
   const ledger = await waitFor(() => {
     const control = document.querySelector('[aria-label="Ledger"]')
     if (!(control instanceof HTMLElement)) throw new Error('graph Ledger control missing')

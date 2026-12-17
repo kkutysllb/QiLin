@@ -12,6 +12,14 @@
  */
 export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/base',
+  // The Team collaboration switch lives in the conversation, not on the page;
+  // an installed profile still lists it in dependencies, so the page must
+  // still recognize it instead of surfacing it as an unrecognized plugin.
+  '@qilin-agent/agent-team-profile',
+  // The standalone worktree tool bundle is folded into the change-request and
+  // worktree bundle; the combined layer enables the same tools, so the
+  // standalone package keeps no card of its own.
+  '@qilin-agent/experimental-tool-worktree',
   '@qilin-agent/web-app',
   '@qilin-agent/headless',
   '@qilin-agent/sdk-app',
@@ -27,12 +35,10 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
  * Shipped profile layers the Plugins page lists with a switch, as it lists the
  * optional bundles. The browser templates select each one by default, so none
  * is an optional bundle (`OPTIONAL_BUNDLES`), yet a person switches it off and
- * on again from its card. The Session header's Team tag opens the Team page and
- * does not select the layer.
+ * on again from its card. An empty set means every shipped layer is either
+ * hidden or switched from a per-feature control instead.
  */
-export const SWITCHED_LAYERS: ReadonlySet<string> = new Set([
-  '@qilin-agent/agent-team-profile',
-])
+export const SWITCHED_LAYERS: ReadonlySet<string> = new Set([])
 
 /**
  * The optional bundles the Plugins page always holds on its main list, in this
@@ -53,7 +59,6 @@ export const EXTENSION_BUNDLES: readonly string[] = [
  * the More list holds every eligible bundle and ranks these last, in this order.
  */
 export const MORE_BUNDLES: readonly string[] = [
-  '@qilin-agent/experimental-tool-worktree',
   '@qilin-agent/experimental-cot-translation-bundle',
   '@qilin-agent/experimental-terminal-bundle',
   '@qilin-agent/experimental-session-search',
@@ -70,7 +75,6 @@ export const MORE_BUNDLES: readonly string[] = [
  * group, so promotion is one deletion here rather than a rename of the packages.
  */
 export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
-  '@qilin-agent/agent-team-profile',
   '@qilin-agent/experimental-auto-review',
   '@qilin-agent/experimental-badge-skill-bundle',
   '@qilin-agent/experimental-cot-translation-bundle',
@@ -80,7 +84,6 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/experimental-session-search',
   '@qilin-agent/experimental-session-titles-bundle',
   '@qilin-agent/experimental-terminal-bundle',
-  '@qilin-agent/experimental-tool-worktree',
   '@qilin-agent/experimental-voice-input-bundle',
   '@qilin-agent/experimental-deepseek-chat-import',
   '@qilin-agent/experimental-client-ui-connectors',

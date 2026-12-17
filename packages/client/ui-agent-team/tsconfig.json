@@ -33,6 +33,9 @@
       "path": "../../client/ui-conversation"
     },
     {
+      "path": "../../client/ui-model-selection"
+    },
+    {
       "path": "../../client/ui-primitives"
     },
     {
@@ -49,9 +52,6 @@
     },
     {
       "path": "../../typert/protocol"
-    },
-    {
-      "path": "../../client/ui-sidebar-right"
     },
     {
       "path": "../ui-session-status/tsconfig.client.json"

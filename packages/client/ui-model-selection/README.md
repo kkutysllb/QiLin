@@ -43,6 +43,12 @@ Contributions must render non-interactive content, such as a colored name or bad
 
 Import this package's `/client` declarations type-only, then register through `ctx.slots.inject('conversation.input.model.label', () => ctx.slots.register({ name: 'conversation.input.model.label' }, ModelLabel))`. Derive `ModelLabel` props from `PropsRuntime<'conversation.input.model.label'>`; use provider IDs to choose CSS Module classes and retain `model.name` as the text. Registration follows the declaration and contributing plugin lifetimes. Without a component replacement, styles can target the enclosing label's `data-provider-id` and `data-model-id` attributes in all three placements.
 
+### Model menu extensions
+
+Two session-scoped slots let a plugin add a settings entry to the composer menu. `conversation.input.model.options` is a `list` rendered after the model and effort rows of the root menu; its owner props are a `ModelMenuOptions` face: `locked`, `dismiss()`, `reportFailure(message)`, and `openPane({ key, title })`. Each contribution renders a `button` with role `menuitem` (or `menuitemradio` / `switch`); the row marks itself with `data-model-menu-pane={key}` so Escape and Shift+Tab return focus to it. `conversation.input.model.pane` is a `keyed` slot under that key whose owner props are `ModelMenuControls` (`locked`, `dismiss()`, `reportFailure(message)`). The pane places its own initial focus; the menu surface stays focusable so Escape and Shift+Tab still leave a pane that places none, and a fixed overlay a pane opens must portal to the document body. `dismiss()` closes the menu and returns focus to the trigger, so a pane can hand off to a confirmation that outlives the menu.
+
+Import the package's `/client` declarations type-only, then register through `ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({ name: 'conversation.input.model.options' }, OptionsRow))` and the matching keyed pane registration. `ModelMenuPaneRef`, `ModelMenuControls`, and `ModelMenuOptions` are exported types.
+
 ### Unroutable sessions
 
 When the Host reports that no adapter serves the session's route, this plugin raises a composer block and the input goes inert with its own copy; recovering clears it without a reload. A `null` before the first load or after one failed never blocks, and catalog membership never blocks either — a route serving a model it does not advertise is missing from the groups yet usable.

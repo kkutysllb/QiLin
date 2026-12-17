@@ -17,6 +17,13 @@
   box-shadow: var(--qilin-shadow-lv3);
 }
 
+/* Theme-following compact surface matching elevated light/dark app panels. */
+.surfaceTheme {
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-primary);
+  box-shadow: var(--qilin-elevation-panel);
+}
+
 .copyable {
   cursor: pointer;
 }

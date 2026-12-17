@@ -32,12 +32,12 @@ describe('Plugins page placement lists', () => {
     expect(isExperimentalBundle('@qilin-agent/experimental-voice-input-bundle')).toBe(true)
   })
 
-  it('lists Agent Teams as a switched layer: on the page with a switch, marked Experimental, in neither offered list', () => {
-    // The browser templates select the layer, so it is no optional bundle; the
-    // Session header's tag opens its page instead of selecting it.
-    expect(isSwitchedLayer('@qilin-agent/agent-team-profile')).toBe(true)
-    expect(isHiddenBundle('@qilin-agent/agent-team-profile')).toBe(false)
-    expect(isExperimentalBundle('@qilin-agent/agent-team-profile')).toBe(true)
+  it('keeps the Agent Teams layer off the page because its switch lives in the conversation', () => {
+    // The conversation-level team collaboration switch replaces the page card;
+    // an installed profile still lists the layer, so it stays recognized as hidden.
+    expect(isHiddenBundle('@qilin-agent/agent-team-profile')).toBe(true)
+    expect(isSwitchedLayer('@qilin-agent/agent-team-profile')).toBe(false)
+    expect(isExperimentalBundle('@qilin-agent/agent-team-profile')).toBe(false)
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/agent-team-profile')
     expect(MORE_BUNDLES).not.toContain('@qilin-agent/agent-team-profile')
     for (const name of SWITCHED_LAYERS) expect(HIDDEN_BUNDLES.has(name)).toBe(false)
@@ -48,6 +48,14 @@ describe('Plugins page placement lists', () => {
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/experimental-schedule-bundle')
     expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-voice-input-bundle')
     expect(isExperimentalBundle('@qilin-agent/experimental-voice-input-bundle')).toBe(true)
+  })
+
+  it('keeps the standalone worktree bundle off the page because the change-request bundle carries the worktree tools', () => {
+    // The standalone Git worktree bundle is folded into the change-request and
+    // worktree bundle, which inserts the same worktree runtime and model tool.
+    expect(isHiddenBundle('@qilin-agent/experimental-tool-worktree')).toBe(true)
+    expect(MORE_BUNDLES).not.toContain('@qilin-agent/experimental-tool-worktree')
+    expect(EXPERIMENTAL_BUNDLES).not.toContain('@qilin-agent/experimental-tool-worktree')
   })
 
   it('keeps the built-in profile layers out of every offered list', () => {
@@ -87,7 +95,7 @@ describe('Superseded bundles', () => {
     })
     for (const [replacing, retired] of Object.entries(SUPERSEDED_BUNDLES)) {
       expect(isExperimentalBundle(replacing)).toBe(true)
-      for (const name of retired) expect(isExperimentalBundle(name)).toBe(true)
+      for (const name of retired) expect(isHiddenBundle(name)).toBe(true)
     }
   })
 })

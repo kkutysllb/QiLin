@@ -14,13 +14,13 @@ The right Sidebar already provides a docked, resizable, splittable, floatable, f
 
 ## Decision
 
-`ui-trajectory` registers the ledger as a right-Sidebar page type. `trajectoryTabDefinition` declares kind `trajectory`, id `@qilin/client-ui-trajectory/trajectory`, band `builtin`, and the localized `view.trajectory` chip title; it contributes no guide entry, so the guide page lists the graph page alone and the ledger opens from the graph page's Ledger control or from a Chat tool card's inspect action. The body registers into the keyed `sidebar.right.pane.tab` seat under the same id, with `conversation.trajectory.images` as its declared child and an inject face supplying the paging loader, the image loader, and the duration preference. The registry captures the chip title when the tab opens, so no `sidebar.right.pane.tab.title` registration is needed for a title that never changes.
+`ui-trajectory` registers the ledger as a right-Sidebar page type. `trajectoryTabDefinition` declares kind `trajectory`, id `@qilin/client-ui-trajectory/trajectory`, band `builtin`, and the localized `view.trajectory` chip title; it contributes no guide entry, and the ledger opens from the trajectory graph's Ledger control or from a Chat tool card's inspect action, which focuses the open ledger on that call. The body registers into the keyed `sidebar.right.pane.tab` seat under the same id, with `conversation.trajectory.images` as its declared child and an inject face supplying the paging loader, the image loader, and the duration preference. The registry captures the chip title when the tab opens, so no `sidebar.right.pane.tab.title` registration is needed for a title that never changes. The graph page this decision moved beside the ledger later relocated to a conversation View tab — see [the trajectory graph conversation View note](../architecture/2026-12-17-trajectory-graph-conversation-view.md); the ledger keeps this Sidebar seat.
 
 Focus travels through the tab navigation record rather than a conversation-store request. `TrajectoryTabParams` is `{ focus?: string }`, declared as the `trajectory` entry of `SidebarRightTabParamsMap`; `ctx.sidebarRight.openTab("trajectory", { params: { focus: callId } })` opens the tab, focuses the call, and expands the column in one step. The body reads `useTabInfo().tab.navigation`, applies the focus while `navigation.revision !== appliedRevision`, and records the applied revision, so one navigation never re-applies and a later inspect of the same call does.
 
 `ui-chat` drops its `openView` owner prop for an injected `openTrajectory(callId)`; the tool card's inspect action opens the Sidebar tab instead of switching a conversation tab.
 
-`ui-conversation` keeps the `conversation.view` slot, the view roster, and the tab strip — Chat is still a registered view — but loses the one-shot focus request channel: `ConversationViewRequest`, the store `viewRequest` field, and the `openView`/`completeViewRequest` actions have no producer or consumer once Trajectory leaves the ring. `ConvViewOwnerProps` becomes a marker interface.
+`ui-conversation` keeps the `conversation.view` slot, the view roster, and the tab strip — Chat is still a registered view. The ledger move left the one-shot focus request channel without a consumer; the trajectory graph view's later return to the strip re-activated it as its focus path, so `ConversationViewRequest`, the store `viewRequest` field, and the `openView`/`completeViewRequest` actions are live surface again (see the note above).
 
 `ConversationRoot.module.css` loses the `:has([data-conversation-composer-overlay])` rules and `TrajectoryView` stops emitting the attribute: the ledger owns its own scrollers inside a Sidebar pane, and the conversation column never hosts it. The `composer-tab-geometry` browser scenario and its expected file are deleted with them, because their subject — the input card staying put across the two conversation tabs — no longer exists.
 
@@ -40,9 +40,9 @@ Focus travels through the tab navigation record rather than a conversation-store
 
 ## Consequences
 
-The ledger gains the Sidebar's placement model: docked, split, floated, resized, and fullscreen, and it opens focused on a tool call from Chat. The conversation header returns to one row, and the conversation column only ever hosts Chat.
+The ledger gains the Sidebar's placement model: docked, split, floated, resized, and fullscreen, and it opens focused on a tool call from Chat. The conversation header returns to one row, and the conversation column hosted only Chat until the trajectory graph view took a tab beside it.
 
-The right Sidebar now ships two guide entries, so a new pane seeds on the guide page instead of the sole entry — the seed rule in `contract/seed.ts` picks the only entry when exactly one exists and the guide otherwise.
+The right Sidebar ships several guide entries, so a new pane seeds on the guide page — the seed rule in `contract/seed.ts` picks the only entry when exactly one exists and the guide otherwise.
 
 Opening the ledger no longer requires the conversation view ring, so the trajectory body's focus, paging, and image loading all arrive through the Sidebar tab seat; a composition without `ui-sidebar-right` no longer shows the ledger at all.
 

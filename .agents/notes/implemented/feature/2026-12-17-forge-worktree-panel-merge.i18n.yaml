@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-forge-worktree-panel-merge.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-forge-worktree-panel-merge.md
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces:
+  en: 7549ffcf5830b118
+  zh: ecc69c52def45ef9
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces/problem:
+  en: 04e4bcd782cf2f06
+  zh: d7c6d77c69070791
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces/decision:
+  en: 89af905f59d0828d
+  zh: dfad1b5b1022fbb5
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces/alternatives-considered:
+  en: 67d33fccecebc849
+  zh: 5673ff131403a5f9
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces/consequences:
+  en: 80d9e536e934aa8c
+  zh: db43a4d0ceb33149
+/agent-note-change-requests-and-worktrees-are-session-panel-surfaces/verification:
+  en: 829cdd4d2ec819ed
+  zh: 04cebc4d4c61ed65

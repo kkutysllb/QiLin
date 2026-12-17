@@ -348,7 +348,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'agentTeams',
     summary: 'Agent Teams service backed by the exact live Lead Session log.',
-    description: 'Agent Teams service backed by the exact live Lead Session log. `createTask` and `updateTask` also carry the browser write bridge through the `agentTeams` Typert Remote namespace; the wire faces map domain failures onto the shared Remote failure vocabulary without changing the domain methods\' contracts.',
+    description: 'Agent Teams service backed by the exact live Lead Session log. `setEnabled`, `createTask`, and `updateTask` also carry the browser write bridge through the `agentTeams` Typert Remote namespace; the wire faces map domain failures onto the shared Remote failure vocabulary without changing the domain methods\' contracts.',
     methods: [
       {
         signature: 'membership(agent: Agent): TeamMembership',
@@ -411,6 +411,26 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'agent', description: 'exact live Team member resolved from the wire identity.' }, { name: 'request', description: 'task identity, expected revision, action, and action fields.' }],
         returns: 'the committed next task view.',
         throws: ['{RemoteError} `agent-team/not-a-member` when the identity is not a Team member, `agent-team/stale-revision` when the expected revision no longer matches, and `agent-team/rejected` when the domain refuses the transition.'],
+      },
+      {
+        signature: 'isEnabled(agent: Agent): boolean',
+        description: 'Read the conversation-level Team collaboration switch for one exact live Agent\'s Team Session.',
+        parameters: [{ name: 'agent', description: 'exact live Agent whose Team Session is read.' }],
+        returns: 'whether the Team mode is on; non-members read false.',
+      },
+      {
+        signature: 'async setEnabled(caller: Agent, enabled: boolean): Promise<void>',
+        description: 'Commit the conversation-level Team collaboration switch in the Lead Session log. Only the Lead authorizes the switch; teammates and non-members are refused.',
+        parameters: [{ name: 'caller', description: 'exact live Lead Agent authorizing the switch.' }, { name: 'enabled', description: 'whether Team collaboration is enabled for the Session.' }],
+        returns: 'fulfillment after the mode event flushes; an unchanged mode appends nothing.',
+        throws: ['{TeamError} `TEAM_LEAD_REQUIRED` when the caller is a teammate or a non-member.'],
+      },
+      {
+        signature: '@Remote(\'setEnabled\') async remoteSetEnabled(agent: Agent, enabled: boolean): Promise<void>',
+        description: 'Wire face of TeamService.setEnabled: commit the conversation-level Team collaboration switch on a person\'s behalf.',
+        parameters: [{ name: 'agent', description: 'exact live Lead resolved from the wire identity.' }, { name: 'enabled', description: 'whether Team collaboration is enabled for the Session.' }],
+        returns: 'fulfillment after the durable mode event flushes.',
+        throws: ['{RemoteError} `agent-team/not-a-member` when the identity is not a Team member, and `agent-team/rejected` with code `TEAM_LEAD_REQUIRED` when the identity is a teammate.'],
       },
       {
         signature: 'async waitForChange(caller: Agent, timeoutMs: number, signal: AbortSignal): Promise<TeamWaitResult>',

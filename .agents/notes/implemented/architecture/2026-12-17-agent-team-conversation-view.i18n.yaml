@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-agent-team-conversation-view.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-17-agent-team-conversation-view.md
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service:
+  en: c46da8f5ca02925e
+  zh: 64281354bd4845c4
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service/problem:
+  en: ce7c78d844388c3a
+  zh: bd159987953f0724
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service/decision:
+  en: f13017c3dea0ca0e
+  zh: acb6dd17ad024569
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service/alternatives-considered:
+  en: e0b33bb258598f0b
+  zh: ec1ae1f422549496
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service/consequences:
+  en: 1fb29a8f12098a84
+  zh: 6afcadc6c2740ad2
+/agent-note-the-agent-team-tab-is-a-conversation-view-and-view-switching-is-a-service/verification:
+  en: b181d578afdfa3ac
+  zh: b50b855642310c96

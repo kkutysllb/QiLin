@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-forge-review-page.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-forge-review-page.md
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar:
+  en: 25469a1fade0aeff
+  zh: ee2922b78baf62d5
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar/problem:
+  en: 4039d3164a275288
+  zh: fdc089e548c61760
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar/decision:
+  en: 2a681e3b766aa381
+  zh: 9e13a1715b13e0d8
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar/alternatives-considered:
+  en: 3ebc4279eba235b4
+  zh: c14841b97a31da56
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar/consequences:
+  en: 3b5eb7573cfc7d61
+  zh: dfc2740767a05fae
+/agent-note-the-forge-code-review-page-comes-to-the-session-panel-and-left-sidebar/verification:
+  en: 9c5de0c93e75228d
+  zh: a51de4ba11e2842e

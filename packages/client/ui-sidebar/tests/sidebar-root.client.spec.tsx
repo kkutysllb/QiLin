@@ -110,6 +110,7 @@ function mountShell({
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
       useContextMenu={useContextMenu}
       startSession={startSession} toggleSidebar={toggleSidebar} t={t}
+      renderFactorySlot={() => null}
       renderSlot={((
         key: string,
         owner: SidebarFooterActionOwnerProps | SidebarSectionOwnerProps | SidebarSettingsOwnerProps,
@@ -289,6 +290,7 @@ describe('SidebarRoot shell', () => {
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
+      renderFactorySlot={() => null}
       renderSlot={((_key: string, _owner: unknown, options?: { fallback?: ReactNode }) =>
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
@@ -317,6 +319,7 @@ describe('SidebarRoot shell', () => {
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
+      renderFactorySlot={() => null}
       renderSlot={((_key: string, _owner: unknown, options?: { fallback?: ReactNode }) =>
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
@@ -335,6 +338,7 @@ describe('SidebarRoot shell', () => {
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
+      renderFactorySlot={() => null}
       renderSlot={((_key: string, _owner: unknown, options?: { fallback?: ReactNode }) =>
         options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
     />)
@@ -388,6 +392,7 @@ describe('SidebarRoot shell', () => {
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
+      renderFactorySlot={() => null}
       renderSlot={((key: string) => key === 'sidebar.toggle.badge'
         ? <Tooltip label="Update — V1.2.3"><span data-testid="badge" /></Tooltip>
         : null) as SidebarRootComponentProps['renderSlot']}

@@ -215,6 +215,43 @@ describe('Conversation inject API', () => {
     await b.runtime.dispose()
   })
 
+  it('switches the View through the service and queues a request for an unmounted shell', async () => {
+    const b = await bench()
+    b.slots.register({ name: 'conversation.view', id: 'chat', order: 0 }, (() => null) as never)
+    b.slots.register({ name: 'conversation.view', id: 'trajectory', order: 10 }, (() => null) as never)
+    // Mounting the shell installs the service's selection delegate for this Session.
+    b.conversationApi(ROOT)
+
+    // A request for the mounted Session applies at once through the delegate.
+    b.runtime.ctx.uiConversation.openView(ROOT, 'trajectory')
+    expect(b.headerApi(ROOT).instance.store.getSnapshot().view).toBe('trajectory')
+
+    // A request for another bound Session queues while ROOT stays the
+    // displayed shell; that Session's mount consumes it. An unknown Session
+    // is ignored without queueing.
+    const other = 'service-view-other' as SessionId
+    await b.runtime.sessions.add({ id: other, session: {} })
+    using otherReference = b.runtime.sessions.retain(other)
+    const otherInstance = b.runtime.storeOf('conversation.session', otherReference) as ConversationInstance
+    // ROOT stays the displayed shell: the delegate is ROOT's, so the request
+    // for `other` queues instead of writing the mounted Session's store.
+    b.conversationApi(ROOT)
+    b.runtime.ctx.uiConversation.openView(other, 'chat')
+    expect(otherInstance.store.getSnapshot().view).toBeNull()
+    // `other`'s shell mount consumes the queue ahead of the persisted
+    // preference, writes its own store, and drains it.
+    const otherEntry = b.entryOf('conversation.session')
+    ;(otherEntry.inject as unknown as (
+      sessionId: SessionId,
+      actions: ConversationActions,
+    ) => ConversationSessionInjected)(other, otherInstance.actions)
+    expect(otherInstance.store.getSnapshot().view).toBe('chat')
+    expect(b.runtime.ctx.uiConversation.takeViewSelection(other)).toBeNull()
+    expect(() => { b.runtime.ctx.uiConversation.openView('missing' as SessionId, 'chat') }).not.toThrow()
+    expect(b.runtime.ctx.uiConversation.takeViewSelection('missing' as SessionId)).toBeNull()
+    await b.runtime.dispose()
+  })
+
   it('restores the selected View when a cached Session becomes Provider-bound', async () => {
     const b = await bench()
     const binding = b.runtime.ctx.uiConversation.binding(ROOT)

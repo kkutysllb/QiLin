@@ -123,7 +123,7 @@ function view(graph: TrajectoryGraph) {
 
 const EMPTY = {
   nodes: [], edges: [], bands: [], timeline: [],
-  stats: { nodes: 0, edges: 0, turns: 0, tools: 0, running: 0, errors: 0, tokens: {} },
+  stats: { nodes: 0, edges: 0, turns: 0, tools: 0, running: 0, errors: 0, models: 0, tokens: {} },
   live: false,
 }
 
@@ -382,9 +382,11 @@ describe('trajectory graph projection', () => {
     expect(byId.get('ev:tool-result:4')?.toolDetail?.resultText).toBeUndefined()
     expect(byId.get('ev:compaction:5')).toMatchObject({
       kind: 'compaction', lane: 'model', label: 'sum', badge: '1200 tok', detail: 'sum',
+      shadowedItems: 5,
     })
     expect(byId.get('ev:compaction:6')).toMatchObject({ label: 'Compaction' })
     expect(byId.get('ev:compaction:6')?.badge).toBeUndefined()
+    expect(byId.get('ev:compaction:6')?.shadowedItems).toBeUndefined()
     expect(byId.get('ev:model-retry:7')).toMatchObject({
       kind: 'retry', status: 'idle', label: 'Retry scheduled', badge: 'rate_limit',
     })
@@ -508,6 +510,117 @@ describe('trajectory graph projection', () => {
     // its live child. The settled child result (s1) inside the running tree has
     // no node of its own in this projection, so it cannot appear here.
     expect(graph.stats.tools).toBe(2)
+  })
+
+  it('carries the serving model, retry schedule, prompt change, and cumulative usage on requests', () => {
+    const graph = buildTrajectoryGraph(snapshotOf({
+      eventNodes: [message(1, 'go'), assistant(4, { turn: 1, step: 2 })],
+      requests: [
+        request({
+          startSeq: 2, completedAt: 200, usage: { inputTokens: 10, outputTokens: 4 },
+          providerMetadata: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+          promptChange: { seq: 1, time: 100, kind: 'tools' },
+          resultSeq: 4,
+        }),
+        compactionRequest({ startSeq: 3, usage: { inputTokens: 5 } }),
+        request({
+          startSeq: 5, status: 'error', error: 'boom', retry: 2, maxRetries: 5, retryDelayMs: 800,
+          requestConfig: { provider: 'openai', model: 'gpt-test' },
+        }),
+      ],
+    }), t)
+    const byId = new Map(graph.nodes.map(node => [node.id, node]))
+
+    expect(byId.get('req:2')).toMatchObject({
+      badge: 'DeepSeek-Flash',
+      model: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+      promptChange: 'tools',
+      cumulativeTokens: { input: 10, output: 4 },
+    })
+    expect(byId.get('creq:3')).toMatchObject({
+      cumulativeTokens: { input: 15, output: 4 },
+    })
+    expect(byId.get('creq:3')?.badge).toBeUndefined()
+    expect(byId.get('req:5')).toMatchObject({
+      badge: '2 of 5',
+      retry: { attempt: 2, max: 5, delayMs: 800 },
+      model: { provider: 'openai', model: 'gpt-test' },
+      cumulativeTokens: { input: 15, output: 4 },
+    })
+    // Two distinct serving models report in the stats.
+    expect(graph.stats.models).toBe(2)
+  })
+
+  it('carries the serving model and pacing on assistant records', () => {
+    const graph = buildTrajectoryGraph(snapshotOf({
+      eventNodes: [
+        assistant(1, {
+          providerMetadata: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+          timing: { stepStartTime: 1000, firstTokenTime: 1400, completedTime: 2400 },
+          usage: { outputTokens: 20 },
+        }),
+        assistant(2, {
+          blocks: [call('c1', 'read', '')],
+          requestConfig: { provider: 'openai', model: 'gpt-test' },
+        }),
+        assistant(3, {
+          timing: { stepStartTime: 1000, firstTokenTime: null, completedTime: 2000 },
+          usage: { outputTokens: 20 },
+        }),
+      ],
+    }), t)
+    const byId = new Map(graph.nodes.map(node => [node.id, node]))
+
+    expect(byId.get('ev:assistant:1')).toMatchObject({
+      badge: 'DeepSeek-Flash',
+      model: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+      ttftMs: 400,
+      tokensPerSecond: 20,
+    })
+    // A tool-call count keeps the badge; the model still travels for the inspector.
+    expect(byId.get('ev:assistant:2')).toMatchObject({
+      badge: '1×', model: { provider: 'openai', model: 'gpt-test' },
+    })
+    // No first token: no pacing facts.
+    expect(byId.get('ev:assistant:3')?.ttftMs).toBeUndefined()
+    expect(byId.get('ev:assistant:3')?.tokensPerSecond).toBeUndefined()
+  })
+
+  it('attaches the declared schema description to settled, waiting, and live calls', () => {
+    const schema = { name: 'read', description: 'Read a file.', parameters: {} }
+    const graph = buildTrajectoryGraph(snapshotOf({
+      eventNodes: [
+        assistant(1, { blocks: [call('w1', 'read', '')] }),
+        toolResult(2, 's1', { call: { name: 'read', argsRaw: '' } }),
+      ],
+      requests: [request({ startSeq: 3, status: 'running' })],
+      runningCalls: [runningCall('r1', { name: 'bash' })],
+      callSchemas: new Map([
+        ['s1', schema],
+        ['w1', schema],
+        ['r1', { name: 'bash', description: 'Run a command.', parameters: {} }],
+      ]),
+    }), t)
+    const byId = new Map(graph.nodes.map(node => [node.id, node]))
+
+    expect(byId.get('ev:tool-result:2')?.toolDetail?.schemaDescription).toBe('Read a file.')
+    expect(byId.get('waiting:w1')?.toolDetail?.schemaDescription).toBe('Read a file.')
+    expect(byId.get('call:r1')?.toolDetail?.schemaDescription).toBe('Run a command.')
+    // A schema-less call keeps its detail untouched.
+    expect(byId.get('waiting:w1')?.toolDetail?.errorReason).toBeUndefined()
+  })
+
+  it('carries the raw tool failure reason on errored results', () => {
+    const graph = buildTrajectoryGraph(snapshotOf({
+      eventNodes: [
+        toolResult(1, 'a', { isError: true, error: { name: 'ToolError', code: 'boom', reason: 'file vanished' } }),
+        toolResult(2, 'b', { isError: true, error: { name: 'ToolError', code: 'boom', reason: '' } }),
+      ],
+    }), t)
+    const byId = new Map(graph.nodes.map(node => [node.id, node]))
+
+    expect(byId.get('ev:tool-result:1')?.toolDetail?.errorReason).toBe('file vanished')
+    expect(byId.get('ev:tool-result:2')?.toolDetail?.errorReason).toBeUndefined()
   })
 
   it('draws the streaming prefix without blocks and requests that never landed', () => {
@@ -654,14 +767,17 @@ describe('trajectory graph projection', () => {
     expect(slowestTools(graph, 10)).toHaveLength(3)
   })
 
-  it('searches records by label, kind, id, and call id, case-insensitively', () => {
+  it('searches records by label, kind, id, call id, and model, case-insensitively', () => {
     const graph = buildTrajectoryGraph(snapshotOf({
       eventNodes: [
         message(1, 'Run the build now'),
         toolResult(2, 'call-ABC', { call: { name: 'Bash', argsRaw: '' } }),
         assistant(3, { blocks: [call('p1', 'bash', '')] }),
       ],
-      requests: [request({ startSeq: 4 })],
+      requests: [request({
+        startSeq: 4,
+        providerMetadata: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+      })],
     }), t)
 
     expect(searchTrajectoryNodes(graph, '')).toEqual([])
@@ -674,6 +790,9 @@ describe('trajectory graph projection', () => {
     expect(searchTrajectoryNodes(graph, 'abc')).toEqual(['ev:tool-result:2'])
     // Node id substring.
     expect(searchTrajectoryNodes(graph, 'req:4')).toEqual(['req:4'])
+    // Serving model name and provider.
+    expect(searchTrajectoryNodes(graph, 'deepseek-flash')).toEqual(['req:4'])
+    expect(searchTrajectoryNodes(graph, 'DeepSeek')).toEqual(['req:4'])
     // No match anywhere.
     expect(searchTrajectoryNodes(graph, 'zzz')).toEqual([])
   })

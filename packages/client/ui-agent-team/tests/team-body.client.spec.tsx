@@ -61,7 +61,7 @@ const TASK_2_VIEW: TeamTask = {
 }
 const LEAD_MEMBER: TeamMemberProjection = { id: SESSION, name: 'lead', role: 'lead', phase: 'active' }
 const WORKER_MEMBER: TeamMemberProjection = { id: WORKER, name: 'worker', role: 'teammate', phase: 'active' }
-const FULL_TEAM: TeamProjection = { members: [LEAD_MEMBER, WORKER_MEMBER], tasks: [TASK_1_VIEW, TASK_2_VIEW] }
+const FULL_TEAM: TeamProjection = { mode: 'on', members: [LEAD_MEMBER, WORKER_MEMBER], tasks: [TASK_1_VIEW, TASK_2_VIEW] }
 
 /** One scripted wire answer, held back as a pending promise while a write flies. */
 type Answer = RemoteResult<TeamTask> | Promise<RemoteResult<TeamTask>>
@@ -277,7 +277,7 @@ describe('TeamBody formation', () => {
 
   it('drops the description line for a task that records none', async () => {
     const bare: TeamTask = { ...TASK_2_VIEW, description: '' }
-    await bodyBench({ team: { members: [LEAD_MEMBER], tasks: [bare] } })
+    await bodyBench({ team: { mode: 'on', members: [LEAD_MEMBER], tasks: [bare] } })
     const row = document.querySelector('[data-squad-task="task-2"]') as HTMLElement
     expect(row.querySelector('[class*="compactDescription"]')).toBeNull()
     expect(row.textContent).toContain('Write tests')
@@ -328,13 +328,13 @@ describe('TeamBody board', () => {
   })
 
   it('renders the empty board without task cards', async () => {
-    await bodyBench({ team: { members: [LEAD_MEMBER], tasks: [] } })
+    await bodyBench({ team: { mode: 'on', members: [LEAD_MEMBER], tasks: [] } })
     expect(screen.getByText('暂无共享任务，可以通过对话创建')).toBeDefined()
     expect(screen.queryByText('Implement runtime')).toBeNull()
   })
 
   it('renders a failed persisted record with its diagnostic', async () => {
-    const failed: TeamProjection = { members: [], tasks: [], failure: 'generation gap' }
+    const failed: TeamProjection = { mode: 'on', members: [], tasks: [], failure: 'generation gap' }
     await bodyBench({ team: failed })
     expect(screen.getByText('团队持久记录无效：generation gap')).toBeDefined()
   })
@@ -363,7 +363,7 @@ describe('TeamBody board', () => {
       id: 'failed-id' as SessionId, name: 'broken', role: 'teammate', phase: 'failed', error: 'spawn failed',
     }
     await bodyBench({
-      team: { members: [LEAD_MEMBER, WORKER_MEMBER, provisioning, failed], tasks: [] },
+      team: { mode: 'on', members: [LEAD_MEMBER, WORKER_MEMBER, provisioning, failed], tasks: [] },
       running: { [WORKER]: true },
       memberValues: { [WORKER]: { modelSelection: { next: { model: 'deepseek-chat' } } } },
     })
@@ -380,7 +380,7 @@ describe('TeamBody board', () => {
   })
 
   it('shows ready and blocked copy on pending tasks', async () => {
-    await bodyBench({ team: { members: [LEAD_MEMBER], tasks: [
+    await bodyBench({ team: { mode: 'on', members: [LEAD_MEMBER], tasks: [
       { ...TASK_1_VIEW, id: 'task-p1' as TeamTaskId, status: 'pending', ready: true, blockedBy: [], writeScopeWarnings: [] },
       {
         ...TASK_1_VIEW, id: 'task-p2' as TeamTaskId, status: 'pending', ready: false,

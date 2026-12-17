@@ -101,3 +101,19 @@
   gap: 8px;
   padding: 0 24px;
 }
+
+.warning .title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.warningIcon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--qilin-alias-state-warn-primary);
+}
+
+.warning .header + .body {
+  margin-top: 0;
+}

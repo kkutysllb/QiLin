@@ -21,7 +21,7 @@
  */
 
 import type {
-  AssistantBlock, ConversationNode, ModelRetryNode, RequestView, RunningToolCall,
+  AssistantBlock, AssistantMessageNode, ConversationNode, ModelRetryNode, RequestView, RunningToolCall,
   ToolCallBlock,
 } from '@qilin-agent/client-ui-conversation/client'
 import type { ImageAttachmentRef, FileAttachmentRef, ImageMediaType } from '@qilin-agent/attachment'
@@ -109,6 +109,10 @@ export interface TrajectoryToolDetail {
   readonly argsRaw?: string
   /** Whether the call settled in error. */
   readonly isError?: boolean
+  /** Raw user-facing failure reason, outside the model-facing content. */
+  readonly errorReason?: string
+  /** Declared tool description, when a loaded request header carried the schema. */
+  readonly schemaDescription?: string
   /** Settled result text, verbatim; absent while the call is unsettled. */
   readonly resultText?: string
 }
@@ -128,6 +132,20 @@ export interface TrajectoryGraphNode {
   readonly turn: number | null
   /** Agent-loop step inside the turn, or null when the ledger records none. */
   readonly step: number | null
+  /** Serving model identity the record's request or message reports. */
+  readonly model?: { readonly provider: string; readonly model: string }
+  /** Retry schedule a failed request carries while the loop re-dispatches it. */
+  readonly retry?: { readonly attempt: number; readonly max?: number; readonly delayMs?: number }
+  /** Model-visible prompt change the request introduced against the previous header. */
+  readonly promptChange?: 'system' | 'tools' | 'system-and-tools'
+  /** Session-cumulative token totals through this record; carried by requests. */
+  readonly cumulativeTokens?: TrajectoryTokens
+  /** Milliseconds from step start to the first delivered token. */
+  readonly ttftMs?: number
+  /** Delivered output tokens per second across the decoding window. */
+  readonly tokensPerSecond?: number
+  /** Surface items the compaction checkpoint replaced. */
+  readonly shadowedItems?: number
   /** Chip label: the record's own text, or the localized name of its kind. */
   readonly label: string
   /** Optional chip badge (status, call-id tail, shadowed token count). */
@@ -191,6 +209,10 @@ export interface TrajectoryGraphStats {
   tools: number
   running: number
   errors: number
+  /** Wall time from the earliest to the latest timed record; absent when fewer than two distinct times are recorded. */
+  durationMs?: number
+  /** Distinct serving models the records report. */
+  models: number
   /** Summed provider token buckets; an absent bucket is skipped. */
   tokens: TrajectoryTokens
 }
@@ -337,19 +359,63 @@ function toolDetailOfCall(
   argsRaw: string | undefined,
   isError: boolean,
   resultText: string | undefined,
+  errorReason?: string,
 ): TrajectoryToolDetail {
   return {
     name,
     ...(callId === '' ? {} : { callId }),
     ...(argsRaw === undefined || argsRaw === '' ? {} : { argsRaw }),
     ...(isError ? { isError: true } : {}),
+    ...(errorReason === undefined || errorReason === '' ? {} : { errorReason }),
     ...(resultText === undefined || resultText === '' ? {} : { resultText }),
   }
+}
+
+/** Merge the declared schema description into one tool-call fact record. */
+function withSchemaDescription(
+  detail: TrajectoryToolDetail,
+  schema: { description: string } | undefined,
+): TrajectoryToolDetail {
+  const description = schema?.description
+  return description === undefined || description === ''
+    ? detail
+    : { ...detail, schemaDescription: description }
 }
 
 /** The short tail a call id is displayed by. */
 function callTail(callId: string): string {
   return callId.length > 10 ? callId.slice(-6) : callId
+}
+
+/** The serving model identity a request header or settled message reports. */
+function servingModel(record: {
+  providerMetadata?: { provider: string; model: string }
+  requestConfig?: { provider: string; model: string }
+}): TrajectoryGraphNode['model'] {
+  const reported = record.providerMetadata ?? record.requestConfig
+  if (reported === undefined || reported.model === '') return undefined
+  return { provider: reported.provider, model: reported.model }
+}
+
+/** First-token latency and decode throughput one recorded timing reports. */
+function assistantPacing(timing: AssistantMessageNode['timing'], tokens: TrajectoryTokens | undefined):
+Pick<DescribedNode, 'ttftMs' | 'tokensPerSecond'> {
+  const start = timing?.stepStartTime
+  const first = timing?.firstTokenTime
+  const completed = timing?.completedTime
+  const ttftMs = typeof start === 'number' && start > 0
+    && typeof first === 'number' && first >= start
+    ? first - start
+    : undefined
+  const output = tokens?.output
+  const tokensPerSecond = typeof first === 'number' && typeof completed === 'number' && completed > first
+    && typeof output === 'number' && output > 0
+    ? output / ((completed - first) / 1_000)
+    : undefined
+  return {
+    ...(ttftMs === undefined ? {} : { ttftMs }),
+    ...(tokensPerSecond === undefined ? {} : { tokensPerSecond }),
+  }
 }
 
 /** Read one token bucket from either the raw or the projected usage member names. */
@@ -388,6 +454,10 @@ interface DescribedNode {
   status: TrajectoryGraphNodeStatus
   label: string
   badge?: string
+  model?: TrajectoryGraphNode['model']
+  ttftMs?: number
+  tokensPerSecond?: number
+  shadowedItems?: number
   detail?: string
   attachments?: readonly TrajectoryAttachment[]
   toolDetail?: TrajectoryToolDetail
@@ -463,6 +533,8 @@ function describeEventNode(node: ConversationNode, t: TrajectoryTranslate): Desc
       const started = timing?.stepStartTime
       const completed = timing?.completedTime
       const attachments = attachmentsOfBlocks(node.blocks)
+      const model = servingModel(node)
+      const pacing = assistantPacing(timing, usage)
       return {
         kind: 'assistant',
         lane: 'model',
@@ -473,6 +545,9 @@ function describeEventNode(node: ConversationNode, t: TrajectoryTranslate): Desc
             count: calls.length,
           })),
         ...(calls.length === 0 ? {} : { badge: `${calls.length}×` }),
+        ...(model === undefined || calls.length > 0 ? {} : { badge: model.model }),
+        ...(model === undefined ? {} : { model }),
+        ...pacing,
         ...(full === '' ? {} : { detail: full }),
         ...(attachments.length === 0 ? {} : { attachments }),
         ...(usage === undefined ? {} : { tokens: usage }),
@@ -499,6 +574,7 @@ function describeEventNode(node: ConversationNode, t: TrajectoryTranslate): Desc
           head?.argsRaw,
           node.isError,
           content,
+          node.error?.reason,
         ),
         ...(started === null || started <= 0 || node.time < started
           ? {}
@@ -508,12 +584,14 @@ function describeEventNode(node: ConversationNode, t: TrajectoryTranslate): Desc
     case 'compaction': {
       const summary = node.summary
       const shadowed = node.shadowedTokenCount
+      const items = node.shadowedItemCount
       return {
         kind: 'compaction',
         lane: 'model',
         status: 'complete',
         label: chipLabel(summary ?? '', t('graph.node.compaction')),
         ...(shadowed === null ? {} : { badge: t('unit.tokens', { value: shadowed }) }),
+        ...(items === null ? {} : { shadowedItems: items }),
         ...(summary === null ? {} : { detail: summary }),
       }
     }
@@ -618,12 +696,20 @@ function buildStats(
   edges: readonly TrajectoryGraphEdge[],
 ): TrajectoryGraphStats {
   const tokens: TrajectoryTokens = {}
+  const models = new Set<string>()
+  let earliest = Number.POSITIVE_INFINITY
+  let latest = Number.NEGATIVE_INFINITY
   let turns = 0
   let tools = 0
   let running = 0
   let errors = 0
   for (const node of nodes) {
     if (node.turn !== null && node.turn > turns) turns = node.turn
+    if (node.model !== undefined) models.add(node.model.provider + '/' + node.model.model)
+    if (node.time > 0) {
+      earliest = Math.min(earliest, node.time)
+      latest = Math.max(latest, node.time)
+    }
     if (node.lane === 'tool' && node.status !== 'idle') tools += 1
     if (node.status === 'running') running += 1
     if (node.status === 'error') errors += 1
@@ -634,7 +720,12 @@ function buildStats(
       if (value !== undefined) tokens[key] = (tokens[key] ?? 0) + value
     }
   }
-  return { nodes: nodes.length, edges: edges.length, turns, tools, running, errors, tokens }
+  return {
+    nodes: nodes.length, edges: edges.length, turns, tools, running, errors,
+    ...(Number.isFinite(earliest) && latest > earliest ? { durationMs: latest - earliest } : {}),
+    models: models.size,
+    tokens,
+  }
 }
 
 /** The projection of a snapshot that carries no record at all. */
@@ -644,7 +735,7 @@ function emptyGraph(): TrajectoryGraph {
     edges: [],
     bands: [],
     timeline: [],
-    stats: { nodes: 0, edges: 0, turns: 0, tools: 0, running: 0, errors: 0, tokens: {} },
+    stats: { nodes: 0, edges: 0, turns: 0, tools: 0, running: 0, errors: 0, models: 0, tokens: {} },
     live: false,
   }
 }
@@ -665,6 +756,22 @@ export function buildTrajectoryGraph(
   /** callId to the node standing for that call: settled, in flight, or synthesized. */
   const callNodes = new Map<string, string>()
   const requests: { node: MutableNode; view: RequestView }[] = []
+  const callSchemas = snapshot.callSchemas
+  // Session-cumulative token totals in request order: every request's reported
+  // usage adds up along the ledger, so each request node reports the total the
+  // session had spent once its own call settled.
+  const cumulativeByStartSeq = new Map<number, TrajectoryTokens>()
+  const cumulative: TrajectoryTokens = {}
+  for (const view of [...snapshot.requests].sort((left, right) => left.startSeq - right.startSeq)) {
+    const buckets = tokenBuckets(view.usage)
+    if (buckets !== undefined) {
+      for (const key of TOKEN_KEYS) {
+        const value = buckets[key]
+        if (value !== undefined) cumulative[key] = (cumulative[key] ?? 0) + value
+      }
+    }
+    cumulativeByStartSeq.set(view.startSeq, { ...cumulative })
+  }
 
   // 1. Loaded system-prompt state.
   for (const prompt of snapshot.systemPrompts ?? []) {
@@ -691,6 +798,9 @@ export function buildTrajectoryGraph(
   for (const record of snapshot.eventNodes) {
     const described = describeEventNode(record, t)
     const id = `ev:${record.kind}:${record.seq}`
+    const toolDetail = described.toolDetail !== undefined && record.kind === 'tool-result'
+      ? withSchemaDescription(described.toolDetail, callSchemas.get(record.callId))
+      : described.toolDetail
     pending.push({
       order: record.seq,
       node: {
@@ -706,10 +816,14 @@ export function buildTrajectoryGraph(
         ...(described.badge === undefined ? {} : { badge: described.badge }),
         ...(described.detail === undefined ? {} : { detail: described.detail }),
         ...(described.attachments === undefined ? {} : { attachments: described.attachments }),
-        ...(described.toolDetail === undefined ? {} : { toolDetail: described.toolDetail }),
+        ...(toolDetail === undefined ? {} : { toolDetail }),
         ...(described.tokens === undefined ? {} : { tokens: described.tokens }),
         ...(described.durationMs === undefined ? {} : { durationMs: described.durationMs }),
         ...(described.opensTurn === undefined ? {} : { opensTurn: described.opensTurn }),
+        ...(described.model === undefined ? {} : { model: described.model }),
+        ...(described.ttftMs === undefined ? {} : { ttftMs: described.ttftMs }),
+        ...(described.tokensPerSecond === undefined ? {} : { tokensPerSecond: described.tokensPerSecond }),
+        ...(described.shadowedItems === undefined ? {} : { shadowedItems: described.shadowedItems }),
         live: described.status === 'running',
       },
     })
@@ -723,6 +837,22 @@ export function buildTrajectoryGraph(
       ? 'running'
       : view.status === 'error' ? 'error' : 'complete'
     const usage = tokenBuckets(view.usage)
+    const model = servingModel(view)
+    const retry = view.purpose === 'assistant' && typeof view.retry === 'number' && view.retry > 0
+      ? {
+        attempt: view.retry,
+        ...(typeof view.maxRetries === 'number' ? { max: view.maxRetries } : {}),
+        ...(typeof view.retryDelayMs === 'number' ? { delayMs: view.retryDelayMs } : {}),
+      }
+      : undefined
+    const promptChange = view.purpose === 'assistant' && view.promptChange !== undefined
+      && view.promptChange.kind !== 'initial'
+      ? view.promptChange.kind
+      : undefined
+    const cumulativeTokens = cumulativeByStartSeq.get(view.startSeq)
+    const settledBadge = retry !== undefined
+      ? t('request.retryProgress', { retry: retry.attempt, maximum: retry.max ?? retry.attempt })
+      : model?.model
     const node: MutableNode = {
       id: `${compaction ? 'creq:' : 'req:'}${view.startSeq}`,
       kind: compaction ? 'compact-request' : 'request',
@@ -734,6 +864,11 @@ export function buildTrajectoryGraph(
       step: view.step,
       label: t(compaction ? 'graph.node.compactionRequest' : 'graph.node.request'),
       ...(status === 'running' ? { badge: t('graph.status.running') } : {}),
+      ...(status === 'running' || settledBadge === undefined ? {} : { badge: settledBadge }),
+      ...(model === undefined ? {} : { model }),
+      ...(retry === undefined ? {} : { retry }),
+      ...(promptChange === undefined ? {} : { promptChange }),
+      ...(cumulativeTokens === undefined ? {} : { cumulativeTokens }),
       ...(view.error === undefined ? {} : { detail: view.error }),
       ...(usage === undefined ? {} : { tokens: usage }),
       ...(view.completedAt === null
@@ -749,6 +884,8 @@ export function buildTrajectoryGraph(
   const partial = snapshot.partial
   if (partial !== null) {
     const text = blocksText(partial.blocks, 52)
+    const start = partial.timing?.stepStartTime
+    const first = partial.timing?.firstTokenTime
     pending.push({
       order: LIVE_SEQ_BASE,
       node: {
@@ -762,6 +899,9 @@ export function buildTrajectoryGraph(
         step: partial.step,
         label: text === '' ? t('graph.node.streaming') : text,
         badge: t('graph.live'),
+        ...(typeof start === 'number' && start > 0 && typeof first === 'number' && first >= start
+          ? { ttftMs: first - start }
+          : {}),
         live: true,
       },
     })
@@ -785,9 +925,9 @@ export function buildTrajectoryGraph(
         step: call.step,
         label: call.name,
         badge: t('graph.live'),
-        toolDetail: toolDetailOfCall(call.name, call.callId,
+        toolDetail: withSchemaDescription(toolDetailOfCall(call.name, call.callId,
           call.phase === 'preparing' || call.argsRaw === '' ? undefined : call.argsRaw,
-          false, undefined),
+          false, undefined), callSchemas.get(call.callId)),
         live: true,
       },
     })
@@ -820,7 +960,10 @@ export function buildTrajectoryGraph(
           step: record.step,
           label: call.name,
           badge: callTail(call.callId),
-          toolDetail: toolDetailOfCall(call.name, call.callId, call.argsRaw, false, undefined),
+          toolDetail: withSchemaDescription(
+            toolDetailOfCall(call.name, call.callId, call.argsRaw, false, undefined),
+            callSchemas.get(call.callId),
+          ),
           live: false,
         },
       })
@@ -1046,6 +1189,8 @@ export function searchTrajectoryNodes(graph: TrajectoryGraph, query: string): re
     if (node.label.toLowerCase().includes(needle)
       || node.kind.includes(needle)
       || node.id.toLowerCase().includes(needle)
+      || node.model?.model.toLowerCase().includes(needle)
+      || node.model?.provider.toLowerCase().includes(needle)
       || (node.toolDetail?.callId ?? '').toLowerCase().includes(needle)) hits.push(node.id)
   }
   return hits

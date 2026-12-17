@@ -1,19 +1,20 @@
 import { Context, Service } from '@qilin-agent/kylin'
 import type { TypertRemoteContribution } from '@qilin-agent/typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
-import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { TeamProjection, TeamTaskId, TeamTaskView as TeamTask } from '@qilin-agent/agent-team/client'
 import type { RemoteResult } from '@qilin-agent/typert-protocol'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { SlotRegistry } from '@qilin-agent/client-ui-renderer/client'
+import { resolveSlotLabel } from '@qilin-agent/client-ui-slots'
 import { createTeamPageStore } from '../src/client/team-page-store.ts'
 import type { TeamPageInjected } from '../src/client/team-writes.ts'
 import type { SessionPanelActivities } from '@qilin-agent/client-ui-session-panel/client'
 import { mountAgentTeamUi } from '../src/client/mount.ts'
 import { TeamRowActions, type TeamRowActionsInjected, TeamTaskContent } from '../src/client/TeamBoard.tsx'
-import { TeamPanelChip, type TeamPanelChipInjected } from '../src/client/TeamPanelChip.tsx'
 import { TeamBody } from '../src/client/TeamBody.tsx'
+import { TeamModePane, TeamModeToggle, type TeamModePaneInjected } from '../src/client/TeamModeToggle.tsx'
+import { TeamDisableConfirmation, type TeamDisableConfirmationInjected } from '../src/client/TeamDisableConfirmation.tsx'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
@@ -68,15 +69,10 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
     openSession: (target: unknown) => { navigation.push(['open', target]) },
   } as never)
   ctx.provide('uiSession.sessionStatus', { getSnapshot: () => new Map(), subscribe: () => () => {} } as never)
-  const sidebarOpenTabIn = vi.fn((sessionId: SessionId, kind: string) => {
-    navigation.push(['tab', sessionId, kind])
+  const openView = vi.fn((sessionId: SessionId, view: string) => {
+    navigation.push(['view', sessionId, view])
   })
-  const sidebarCloseIn = vi.fn((sessionId: SessionId, tabId: string) => {
-    navigation.push(['close-tab', sessionId, tabId])
-  })
-  /** Open tabs of every Session the header tag's pressed state reads. */
-  const openTabs = createSnapshotStore<readonly { sessionId: SessionId; tabId: string; kind: string }[]>([])
-  ctx.provide('sidebarRight', { openTabIn: sidebarOpenTabIn, closeIn: sidebarCloseIn, openTabs } as never)
+  ctx.provide('uiConversation', { openView } as never)
   class Remote extends Service {
     constructor() { super(ctx, 'remote') }
     async $mount(contribution: TypertRemoteContribution) {
@@ -85,13 +81,14 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
     }
   }
   new Remote()
+  const setEnabled = vi.fn(async (_sessionId: SessionId, _enabled: boolean) => ({ ok: true as const, value: undefined }))
   ctx.provide('remote.agentTeams', {
     createTask: async () => okTask(),
     updateTask: async () => okTask(),
+    setEnabled,
   })
   ctx.provide('conversation', {})
   ctx.provide('locale', new LocaleRuntime(ctx))
-  ctx.provide('sidebarRightTabs', { register: vi.fn(() => () => {}) } as never)
   const activityRemoved = vi.fn()
   const registerActivity = vi.fn<SessionPanelActivities['register']>(() => activityRemoved)
   ctx.provide('sessionPanelActivities', { register: registerActivity } as never)
@@ -99,11 +96,12 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const collapseHeader = ctx.slots.register({
     name: 'root',
     children: {
-      'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
       'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' },
       'conversation.session.panel.activity.item.actions': { kind: 'keyed', scope: 'session', inline: true },
-      'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
-      'sidebar.right.pane.tab.title': { kind: 'keyed', scope: 'session' },
+      'conversation.view': { kind: 'list', scope: 'session' },
+      'conversation.input.model.options': { kind: 'list', scope: 'session' },
+      'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
+      'conversation.input.overlay': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
   /** The panel slot entries this package registers, found by the component they render. */
@@ -129,6 +127,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
         throw new Error('the UI is not mounted in this bench')
       },
       entry: entryOf(),
+      setEnabled,
       collapseHeader,
       select: (sessionId: SessionId) => { mainSessionId = sessionId },
     }
@@ -154,9 +153,8 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
     activity,
     rowActions,
     entry: entryOf(),
-    sidebarOpenTabIn,
-    sidebarCloseIn,
-    openTabs,
+    openView,
+    setEnabled,
     collapseHeader,
     select: (sessionId: SessionId) => { mainSessionId = sessionId },
   }
@@ -164,7 +162,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
 
 /** The Team page's face, resolved from the registered body and a fresh store instance. */
 function pageFace(b: Awaited<ReturnType<typeof bench>>, sessionId: SessionId = SESSION) {
-  const pageEntry = b.ctx.slots.entries('sidebar.right.pane.tab')
+  const pageEntry = b.ctx.slots.entries('conversation.view')
     .find(candidate => candidate.component === TeamBody)!
   const instance = createTeamPageStore().create()
   return (pageEntry.inject as unknown as (
@@ -179,7 +177,7 @@ describe('ui-team browser plugin', () => {
     // here: an entry waiting for a service its own apply creates never
     // activates (see default-product-isolation.e2e.ts).
     expect(inject).toEqual([
-      'sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'sidebarRight', 'sidebarRightTabs',
+      'sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
       'uiSession.sessionStatus',
     ])
     expect(b.mounts).toHaveLength(1)
@@ -196,37 +194,21 @@ describe('ui-team browser plugin', () => {
     expect(t('empty')).toBe('empty')
   })
 
-  it('registers the shared-tasks activity between subagents and background jobs, and opens the Team page by kind', async () => {
+  it('registers the shared-tasks activity between subagents and background jobs, and opens the Team View', async () => {
     const b = await bench()
     expect(b.activity()).toMatchObject({ id: 'shared-tasks', order: 250, showOnIsland: false })
     expect(b.activity().title()).toBe('Shared tasks')
     expect(b.entry.content()).toMatchObject({ options: { key: 'shared-tasks' }, locale: 'agent-team' })
     b.rowActions().openTeam(SESSION)
-    expect(b.sidebarOpenTabIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'agent-team')
-    expect(b.navigation).toEqual([['tab', SESSION, 'agent-team']])
+    expect(b.openView).toHaveBeenCalledExactlyOnceWith(SESSION, 'agent-team')
+    expect(b.navigation).toEqual([['view', SESSION, 'agent-team']])
     await b.fiber?.dispose()
-  })
-
-  it('registers the header tag ahead of the Session panel toggle; a press opens or closes the Team page', async () => {
-    const b = await bench()
-    const entry = b.ctx.slots.entries('conversation.session.header.utilities')
-      .find(candidate => candidate.component === TeamPanelChip)
-    expect(entry).toMatchObject({ options: { id: 'agent-team-panel', order: -20 }, locale: 'agent-team' })
-    const face = entry!.inject!() as unknown as TeamPanelChipInjected
-    face.openTeam(SESSION)
-    expect(b.sidebarOpenTabIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'agent-team')
-    face.closeTeam(SESSION, 'tab-1' as never)
-    expect(b.sidebarCloseIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'tab-1')
-    // The pressed state reads the same open-tab list the Sidebar publishes.
-    expect(face.hooks.openTabs).toBe(b.openTabs)
-    await b.fiber?.dispose()
-    expect(b.ctx.slots.entries('conversation.session.header.utilities')
-      .find(candidate => candidate.component === TeamPanelChip)).toBeUndefined()
   })
 
   it("lists the Lead's shared tasks for a teammate's panel and caches until the board or the locale changes", async () => {
     const b = await bench({ addressed: true })
     const team: TeamProjection = {
+      mode: 'on',
       members: [],
       tasks: [{
         id: TASK, revision: 1, subject: 'ship it', description: 'the whole thing', status: 'pending',
@@ -246,18 +228,43 @@ describe('ui-team browser plugin', () => {
     off()
 
     // A projected board with no tasks reports no rows.
-    b.projectionsBySession[SESSION as string] = { values: { agentTeam: { members: [], tasks: [] } } }
+    b.projectionsBySession[SESSION as string] = { values: { agentTeam: { mode: 'on', members: [], tasks: [] } } }
     expect(b.activity().observe(CHILD).getSnapshot()).toEqual([])
     await b.fiber?.dispose()
   })
 
-  it('registers the tab type, page body, and page title under the sidebar seats', async () => {
+  it('registers the model-menu Team row, settings pane, and disable confirmation', async () => {
     const b = await bench()
-    const tabEntries = b.ctx.slots.entries('sidebar.right.pane.tab')
-    expect(tabEntries.find(candidate => candidate.component === TeamBody)).toBeDefined()
-    const titleEntries = b.ctx.slots.entries('sidebar.right.pane.tab.title')
-    expect(titleEntries.length).toBeGreaterThan(0)
+    const optionsEntry = b.ctx.slots.entries('conversation.input.model.options')
+      .find(candidate => candidate.component === TeamModeToggle)
+    expect(optionsEntry).toMatchObject({ options: { id: 'agent-team' }, locale: 'agent-team' })
+    const paneEntry = b.ctx.slots.entries('conversation.input.model.pane')
+      .find(candidate => candidate.component === TeamModePane)
+    expect(paneEntry).toMatchObject({ options: { key: 'agent-team' }, locale: 'agent-team' })
+    const paneFace = (paneEntry!.inject as unknown as (sessionId: SessionId) => TeamModePaneInjected)(SESSION)
+    await paneFace.selectTeamMode(true)
+    expect(b.setEnabled).toHaveBeenCalledWith(SESSION, true)
+    await paneFace.selectTeamMode(false)
+    expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
+    const overlayEntry = b.ctx.slots.entries('conversation.input.overlay')
+      .find(candidate => candidate.component === TeamDisableConfirmation)
+    expect(overlayEntry).toBeDefined()
+    const overlayFace = overlayEntry!.inject!() as unknown as TeamDisableConfirmationInjected
+    await overlayFace.disableTeam(SESSION)
+    expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
     await b.fiber?.dispose()
+    expect(b.ctx.slots.entries('conversation.input.model.options')).toHaveLength(0)
+    expect(b.ctx.slots.entries('conversation.input.model.pane')).toHaveLength(0)
+    expect(b.ctx.slots.entries('conversation.input.overlay')).toHaveLength(0)
+  })
+
+  it('registers the Team page as the agent-team conversation View', async () => {
+    const b = await bench()
+    const entry = b.ctx.slots.entries('conversation.view').find(candidate => candidate.component === TeamBody)
+    expect(entry).toMatchObject({ options: { id: 'agent-team', order: 20 }, locale: 'agent-team' })
+    expect(resolveSlotLabel(entry?.options.label)).toBe('Agent Team')
+    await b.fiber?.dispose()
+    expect(b.ctx.slots.entries('conversation.view').find(candidate => candidate.component === TeamBody)).toBeUndefined()
   })
 
   it('routes page-face teammate navigation back through its Lead', async () => {

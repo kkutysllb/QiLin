@@ -25,7 +25,7 @@ Review each Session's change requests, checks, and diffs, start a new Session in
 <a id="use-this-package"></a>
 ## Use this package
 
-Open Plugins and enable Change requests & worktrees in the Official group. In a Git workspace, check Worktree in the composer before the first message to start the Session in a new worktree. In a Session whose directory is inside a Git checkout, the header button opens the panel. GitHub pull requests that the Session creates with `gh pr create`, opens with `gh pr view`, `gh pr edit`, or `gh pr checkout`, or works on as its branch or updates with a later `git push`, appear as change requests without further steps. Run `gh auth login --hostname <host>` in a terminal to sign in; the panel shows the command when sign-in is missing. The [panel package](../client-ui-forge/README.md#use-this-package) describes each control.
+Open Plugins and enable Change requests & worktrees in the Official group. In a Git workspace, check Worktree in the composer before the first message to start the Session in a new worktree. In a Session whose directory is inside a Git checkout, the Session panel shows the checkout row, the local-changes row, and the bound change requests. The bundle also adds a Code review entry to the left sidebar's Extensions section: its page lists the signed-in user's GitHub pull requests from every configured host, opens one in a detail pane with its description, status, changes, and chat, and opens a single change request in a right-sidebar tab. GitHub pull requests that the Session creates with `gh pr create`, opens with `gh pr view`, `gh pr edit`, or `gh pr checkout`, or works on as its branch or updates with a later `git push`, appear as change requests without further steps. Run `gh auth login --hostname <host>` in a terminal to sign in; the panel shows the command when sign-in is missing. The [panel package](../client-ui-forge/README.md#use-this-package) describes each control.
 
 The same switch enables the model's [`enter_worktree` / `exit_worktree`](../tool-worktree/README.md) tools. Turning it off removes both the panel and the tool while retaining existing checkouts and branches. Selecting this bundle also retires a selected standalone `@qilin-agent/experimental-tool-worktree` entry, and the Plugins page says so once: both bundles insert the same `worktree` and `tool-worktree` rows, so the duplicate ids would leave those controls read-only. The [upgrade guide](../../../docs/upgrade-guide/v0.2.2-alpha.2/forge-worktree-entry/guide.md) carries the manual steps older releases still need.
 
@@ -37,7 +37,7 @@ The same switch enables the model's [`enter_worktree` / `exit_worktree`](../tool
 <details>
 <summary>Maintainer details — click to expand</summary>
 
-The bundle mounts the forge registry, GitHub provider, Session bindings, the worktree model tool, and the panel. One top-level `worktree` service serves both the tool and the panel, and the panel is a top-level `forge-panel` row, so a profile can override its configuration id or turn the panel off with `disabled: true` without touching the tool. The panel records worktrees requested before a Session starts; model-created worktrees do not acquire the panel's recovery records. The rows use the Session projection, working-directory, filesystem, subprocess, and sandbox services from base-backed profiles.
+The bundle mounts the forge registry, GitHub provider, Session bindings, the worktree model tool, and the Session-panel surfaces. One top-level `worktree` service serves both the tool and the panel, and the panel is a top-level `forge-panel` row, so a profile can override its configuration id or turn the panel off with `disabled: true` without touching the tool. The panel records worktrees requested before a Session starts; model-created worktrees do not acquire the panel's recovery records. The rows use the Session projection, working-directory, filesystem, subprocess, and sandbox services from base-backed profiles.
 
 </details>
 
@@ -63,7 +63,7 @@ Enabling or disabling the bundle changes the model's tool schema list. Calls app
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- GitHub is the only code host provider, and the bundle serves github.com only; a GitHub Enterprise host needs a profile patch that lists it in the `forge-github` row's [`hosts`](../forge-github/README.md#use-this-package). No provider recognizes GitLab or other hosts.
+- GitHub is the only code host provider, and the bundle serves github.com until another host is added: the page of its GitHub row on the Plugins page adds a GitHub Enterprise host and writes it to the profile patch, in the `forge-github` row's [`hosts`](../forge-github/README.md#use-this-package). No provider recognizes GitLab or other hosts.
 - The model has no tool for bound change requests yet.
 
 -----

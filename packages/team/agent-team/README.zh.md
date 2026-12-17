@@ -57,7 +57,9 @@ kind: "package-reference"
 
 ### Team 模式
 
-Lead 会话在首个持久 Team 事件之前记录 Team 模式：`team/mode`，取值为 `{ mode: 'on', source: 'composition' }`。本检出用组合启用 Agent Teams，因此该标记说明会话拥有一个 Team。还原会话时，标记随日志其余部分一起恢复；不可读、重复或被拒绝的切换会让 Team 恢复失败，而不是在没有模式的情况下启动 Team。Team 模式只进日志，从不进入模型可见面。
+### Team 模式
+
+Lead 会话把 Team 模式记录在日志里。首个持久 Team 事件写入 `team/mode`，取值为 `{ mode: 'on', source: 'composition' }`；用户的会话级开关经 `setEnabled` 写入 `{ mode: 'on' | 'off', source: 'user' }`，且只有 Lead 可以调用。`isEnabled(agent)` 读取该 Agent 所属 Team 根会话的模式。还原会话时，标记随日志其余部分一起恢复；不可读、重复或被拒绝的切换会让 Team 恢复失败，而不是在没有模式的情况下启动 Team。Team 模式只进日志，从不进入模型可见面；`agentTeam` 投影的 wire 视图携带 `mode`，供会话级开关读取。Team 工具及其指令跟随该模式：为 `on` 时装上，为 `off` 时卸下。
 
 ### Teammate
 

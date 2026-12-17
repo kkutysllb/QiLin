@@ -239,12 +239,11 @@ export async function openSettings(page: Page, label = { menu: '设置', dialog:
 }
 
 /**
- * Reveal the right Sidebar's Trajectory page, whatever state the column is in.
- * The ledger's only seat is that column now that the conversation header
- * carries no view tabs, and the column starts collapsed: the header's corner
- * control expands it, the strip's add control reveals the guide page while the
- * page is absent, and the graph page's Ledger control opens the ledger — the
- * ledger type keeps no guide entry of its own. A column that already shows the
+ * Reveal the right Sidebar's Trajectory ledger, whatever state the column is in.
+ * The graph is a conversation View tab now: the header's tab strip opens it,
+ * its Ledger control opens the ledger type in the Sidebar column — the ledger
+ * keeps no guide entry of its own — and the column starts collapsed, so the
+ * header's corner control expands it first. A column that already shows the
  * ledger is left alone, but a collapsed one keeps its panel mounted off-edge,
  * so presence alone is not enough to skip the expansion. Resolves once the
  * ledger's scroll container is on screen; its table follows under the same seat.
@@ -255,9 +254,7 @@ export async function openTrajectoryTab(page: Page): Promise<void> {
   if (await ledger.isVisible()) return
   const expand = page.getByRole('button', { name: 'Open right sidebar' })
   if (await expand.count() > 0) await expand.click()
-  const graphCapsule = page.locator('[data-sidebar-right-guide-entry="trajectory-graph"]')
-  if (await graphCapsule.count() === 0) await page.getByRole('button', { name: 'New tab' }).first().click()
-  await graphCapsule.click()
+  await page.getByRole('tab', { name: 'Trajectory graph' }).click()
   await page.getByRole('button', { name: 'Ledger', exact: true }).click()
   await ledger.waitFor({ timeout: 30_000 })
 }

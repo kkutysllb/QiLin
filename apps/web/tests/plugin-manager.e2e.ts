@@ -91,9 +91,9 @@ describe('web e2e: plugin manager', () => {
     const panel = await openPluginsPanel()
 
     // The page opens on the built-in category: the installation's official
-    // plugins that registered their configuration. Agent Teams is switched from
-    // the Session header, and the automation tasks layer is always on with no
-    // control at all, so neither appears as a card.
+    // plugins that registered their configuration. Agent Teams is switched per
+    // conversation from the model menu, and the automation tasks layer is always
+    // on with no control at all, so neither appears as a card.
     expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-item]').count()).toBe(4)
     expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-package]').count()).toBe(0)
     // The Experimental category holds the badged bundles alone.

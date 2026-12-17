@@ -609,6 +609,17 @@
   white-space: nowrap;
 }
 
+.panelTrailing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
 .collapsed .panelList {
   gap: 12px;
   margin-bottom: 12px;
@@ -623,6 +634,12 @@
   background-clip: border-box;
   padding: 0;
   color: var(--qilin-alias-label-primary);
+}
+
+.collapsed .panelTrailing {
+  position: absolute;
+  right: 5px;
+  top: 5px;
 }
 
 /* Region seat: always mounted so the foot never moves. Its trailing margin
@@ -784,4 +801,13 @@
   .panelUnpin:hover { color: var(--qilin-alias-label-primary); }
   .panelEntry:hover .panelUnpin,
   .panelEntry:has(:focus-visible) .panelUnpin { opacity: 1; }
+
+  /* The unpin action shows only while its row is hovered or holds keyboard focus, so trailing content rests in the
+     action's place, as a Session row's time rests in the place of its actions. */
+  .panelEntryWide .panelTrailing {
+    justify-content: flex-end;
+    min-width: 31px;
+  }
+  .panelEntry:has(.panelUnpin):hover .panelTrailing,
+  .panelEntry:has(.panelUnpin):has(:focus-visible) .panelTrailing { opacity: 0; }
 }

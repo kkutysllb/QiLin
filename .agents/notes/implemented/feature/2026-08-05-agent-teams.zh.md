@@ -22,7 +22,7 @@ Lead 必须等待所需工作后才能给出最终答案。进程 teardown 仍�
 
 ## Profile delegation
 
-[Team profile](../../../../packages/team/agent-team-profile/README.zh.md) 禁用 `subagent`、`subagent_fork` 以及名称重叠的全局控件。模型直接委派使用支持 fresh 或 fork 上下文的 `spawn_teammate`，使这些子代理进入持久 roster。Workflow 仍通过 base profile 的 fresh `spawn` 提供方执行脚本编排；经模型工具创建的 workflow 子代理不会继承 teammate 的对话身份。Subagent 服务和提供方仍是共享基础设施。普通 Session fork 保留历史，不纠正身份。提供方所拥有的子代理工具可见性仍是[已记录的限制](../../../../packages/team/tool-agent-team/README.zh.md#known-limitations-and-deferred-work)。
+[Team profile](../../../../packages/team/agent-team-profile/README.zh.md) 是增量层：它插入服务、工具与 UI，不再禁用 `subagent`、`subagent_fork` 或名称重叠的全局控件。Team 工具与指引跟随对话级 Team 模式（`team/mode`）：模式为 off 的会话保留普通 subagent 工具，模式为 on 的会话获得 `spawn_teammate` 与 Team 任务板工具（见[对话级开关的备注](../architecture/2026-12-17-agent-teams-conversation-mode.zh.md)）。模型直接委派使用支持 fresh 或 fork 上下文的 `spawn_teammate`，使这些子代理进入持久 roster。Workflow 仍通过 base profile 的 fresh `spawn` 提供方执行脚本编排；经模型工具创建的 workflow 子代理不会继承 teammate 的对话身份。Subagent 服务和提供方仍是共享基础设施。普通 Session fork 保留历史，不纠正身份。提供方所拥有的子代理工具可见性仍是[已记录的限制](../../../../packages/team/tool-agent-team/README.zh.md#known-limitations-and-deferred-work)。
 
 ## Team identity
 

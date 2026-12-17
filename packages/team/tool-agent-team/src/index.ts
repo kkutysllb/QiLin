@@ -466,15 +466,35 @@ export function apply(ctx: Context, config: Config = {}): void {
     forkProvider: config.forkProvider ?? 'fork',
   }
   const installed = new Map<Agent, () => void>()
-  const maybeInstall = (agent: Agent): void => {
-    if (installed.has(agent) || ctx.agentTeams.tryMembership(agent) === undefined) return
-    installed.set(agent, install(agent, ctx, resolved))
+  // One exact live Agent carries the Team tools exactly while it has a Team
+  // membership and its Team Session's collaboration mode is on; the tools
+  // follow the durable `team/mode` switch in both directions.
+  const syncAgent = (agent: Agent): void => {
+    const enabled = ctx.agentTeams.tryMembership(agent) !== undefined && ctx.agentTeams.isEnabled(agent)
+    console.log('[dbg] sync', agent.id, 'enabled=', enabled, 'installed=', installed.has(agent))
+    if (enabled) {
+      if (!installed.has(agent)) installed.set(agent, install(agent, ctx, resolved))
+      return
+    }
+    console.log('[dbg] uninstall', agent.id, installed.has(agent))
+    installed.get(agent)?.()
+    installed.delete(agent)
   }
-  for (const agent of ctx.agents.list()) maybeInstall(agent)
-  ctx.on('agent/created', ({ agent }) => { maybeInstall(agent) })
+  for (const agent of ctx.agents.list()) syncAgent(agent)
+  ctx.on('agent/created', ({ agent }) => { syncAgent(agent) })
   ctx.on('agent/disposed', ({ agent }) => {
     installed.get(agent)?.()
     installed.delete(agent)
+  })
+  // The Team journal commits on the Lead Session, and every member's switch
+  // derives from that same journal, so one committed `team/mode` event resyncs
+  // every live member scoped to that Session.
+  ctx.on('session/event', (session, event) => {
+    if (event.type !== 'team/mode') return
+    for (const agent of ctx.agents.list()) {
+      const membership = ctx.agentTeams.tryMembership(agent)
+      if (membership !== undefined && membership.root.session === session) syncAgent(agent)
+    }
   })
   ctx.effect(() => () => {
     for (const dispose of installed.values()) dispose()

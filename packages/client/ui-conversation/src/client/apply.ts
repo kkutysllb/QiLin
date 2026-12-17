@@ -237,9 +237,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     }
     return tabs
   }
-  const activateView = (sessionId: SessionId, preferred: string | null): void => {
+  /** Resolve a preferred View against the roster, activate its target, and report the resolved id. */
+  const activateView = (sessionId: SessionId, preferred: string | null): string | null => {
     const active = resolveActiveView(viewTabs(), preferred)
     if (active !== undefined) uiConversation.binding(sessionId).activate(active.id)
+    return active?.id ?? null
   }
   const restoreView = (sessionId: SessionId): void => {
     activateView(sessionId, readConversationViewPreference(sessionId))
@@ -385,14 +387,27 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.view': { kind: 'list', scope: 'session' },
     },
     store: conversationStore,
-    inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionInjected => ({
-      hooks: { conversationViews },
-      bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
-      openView: (view, focus) => {
-        activateView(sessionId, view)
-        actions.openView(view, focus)
-      },
-    }),
+    inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionInjected => {
+      // The service's cross-package View switcher rides this occurrence's
+      // framework-bound store actions: a queued request for this Session
+      // applies ahead of the persisted preference, and the delegate serves
+      // later openView calls for the mounted Session.
+      const selectShellView = (view: string): void => {
+        const active = activateView(sessionId, view)
+        if (active !== null) actions.setView(active)
+      }
+      const queued = uiConversation.takeViewSelection(sessionId)
+      if (queued !== null) selectShellView(queued)
+      uiConversation.attachViewSelection({ sessionId, select: selectShellView })
+      return {
+        hooks: { conversationViews },
+        bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
+        openView: (view, focus) => {
+          activateView(sessionId, view)
+          actions.openView(view, focus)
+        },
+      }
+    },
   }, ConversationSession)
 
   // The resident header owns the global navigation seat and defers the

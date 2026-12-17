@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import type { CSSProperties, ReactNode, SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { IconCheckOutlineRegular } from './icons/index.tsx'
+import { IconCheckOutlineRegular, IconSearchOutlineRegular } from './icons/index.tsx'
 import { useAnchoredPosition } from './useAnchoredPosition.ts'
 import { usePointerGrace } from './pointer-grace.ts'
 import { isBehindModal } from './useModalLayer.ts'
@@ -210,7 +210,7 @@ const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
  * document.body outside the owner's DOM subtree.
  * @returns anchor wrapper with the conditional list.
  */
-export function Menu({ open, anchor, items = [], children, selectedId, selectedIds, onSelect, onClose, align = 'start', side = 'bottom', portal = false, closeOnPointerLeave = false, dense = false, compact = false, autoFocus = false, selection = 'check', getAnchorRect, minWidthFromAnchor = false, footer, className, listClassName, contextual = false, exiting, returnFocus }: {
+export function Menu({ open, anchor, items = [], children, selectedId, selectedIds, onSelect, onClose, align = 'start', side = 'bottom', portal = false, closeOnPointerLeave = false, dense = false, compact = false, autoFocus = false, selection = 'check', getAnchorRect, minWidthFromAnchor = false, footer, search, className, listClassName, contextual = false, exiting, returnFocus }: {
   open: boolean
   /** Pointer-positioned popup: cursor clearance, grouped icons, and context gestures. */
   contextual?: boolean
@@ -223,6 +223,18 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
   items?: readonly MenuEntry[]
   children?: ReactNode
   footer?: readonly MenuEntry[]
+  /** Localized single-panel return label of the submenu card; omitted keeps the parent row unlabeled. */
+  submenuBackLabel?: string | undefined
+  /**
+   * Controlled search field rendered above the rows. It focuses on open unless `skipAutoFocusOnTouch` and the device is
+   * touch; the caller filters the rows it shows.
+   */
+  search?: {
+    readonly label: string
+    readonly value: string
+    readonly onChange: (value: string) => void
+    readonly skipAutoFocusOnTouch?: boolean | undefined
+  } | undefined
   selectedId?: string | undefined
   selectedIds?: readonly string[] | undefined
   onSelect?: (id: string) => void
@@ -241,6 +253,8 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
 }) {
   const rootRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const openedByTouch = useRef(false)
   const menuId = useId()
   useLayoutEffect(() => {
     const trigger = returnFocus?.()
@@ -346,6 +360,12 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
   }, [open, autoFocus, items.length, footer?.length, positioned, exiting])
 
   useEffect(() => {
+    if (!open || exiting !== undefined || search === undefined || !positioned) return
+    if (search.skipAutoFocusOnTouch === true && openedByTouch.current) return
+    searchRef.current?.focus({ preventScroll: true })
+  }, [open, exiting, search, positioned])
+
+  useEffect(() => {
     if (!open || exiting !== undefined) {
       setOpenSubmenuId(null)
       walkIndex.current = null
@@ -365,8 +385,19 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
       // Where the keyboard is, computed once: the menu owns it when it holds a
       // row or sits on its anchor region.
       const focused = document.activeElement
+      const inSearch = focused !== null && focused === searchRef.current
       const insideList = listRef.current?.contains(focused) === true
       const anchored = focused === returnFocus?.() || rootRef.current?.contains(focused) === true || insideList
+      if (inSearch && e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        if (!e.repeat) {
+          const viewport = listRef.current?.querySelector<HTMLElement>(`.${css.viewport}`) ?? listRef.current
+          const button = Array.from(viewport?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? [])
+            .find(candidate => candidate.getAttribute('aria-disabled') !== 'true')
+          button?.click()
+        }
+        return
+      }
       if (e.key === 'Escape' && !e.shiftKey) {
         e.preventDefault()
         if (e.repeat) return
@@ -423,6 +454,7 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
       // otherwise re-enter at the near end on every press and the walk would
       // alternate between two rows.
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+      if (inSearch && (e.key === 'Home' || e.key === 'End')) return
       const list = listRef.current
       if (list === null || !anchored) return
       const buttons = Array.from(list.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
@@ -520,14 +552,16 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
         </button>
         {subOpen && entry.submenu !== undefined && (
           <MenuSurface compact={compact} className={clsx(css.submenu, compact && css.compactList)} role="menu">
-            {entry.submenu.map(sub => isSeparator(sub)
-              ? <div key={sub.id} className={css.separator} role="separator" />
-              : isLabel(sub) ? <div key={sub.id} className={css.label}>{sub.text}</div> : (
+            {entry.submenu.map((sub) => {
+              if (isSeparator(sub)) return <div key={sub.id} className={css.separator} role="separator" />
+              if (isLabel(sub)) return <div key={sub.id} className={css.label}>{sub.text}</div>
+              const subSelected = sub.id === selectedId || selectedIds?.includes(sub.id) === true
+              return (
                 <button
                   key={sub.id}
                   type="button"
                   role="menuitem"
-                  className={css.item}
+                  className={clsx(css.item, subSelected && (selection === 'fill' ? css.selectedFill : css.selected), sub.danger === true && css.danger)}
                   disabled={sub.disabled}
                   aria-keyshortcuts={sub.shortcut?.aria}
                   onClick={() => { onSelect?.(sub.id); refocusAfterSelection() }}
@@ -535,8 +569,10 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
                   {(sub.icon !== undefined || subColumns.has(sub)) && <span aria-hidden="true" className={css.itemIcon}>{sub.icon}</span>}
                   <span className={css.itemLabel}>{sub.label}</span>
                   {sub.shortcut !== undefined && <span aria-hidden="true" className={css.shortcut}><ShortcutKeys keys={sub.shortcut.keys} className={css.shortcutKeys} /></span>}
+                  {subSelected && selection === 'check' && <IconCheckOutlineRegular className={css.check} />}
                 </button>
-              ))}
+              )
+            })}
           </MenuSurface>
         )}
       </div>
@@ -558,6 +594,9 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
   const list = open && (
     <MenuSurface compact={compact} id={contextual ? menuId : undefined}
       ref={listRef}
+      data-anchor-side={portal ? side : undefined}
+      data-anchor-align={portal ? align : undefined}
+      data-menu-popup={search !== undefined ? '' : undefined}
       className={clsx(css.list, listClassName, dense && css.denseList, compact && css.compactList, scrollable && css.scrollable, portal && css.portal, side === 'top' && !portal && css.sideTop, align === 'end' && !portal && css.alignEnd)}
       style={portal ? fixedPos ?? MEASURE_STYLE : undefined}
       role={exiting === undefined ? 'menu' : undefined}
@@ -582,6 +621,21 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
       onFocus={collapseSubmenuFrom}
     >
       <div className={css.viewport} role="presentation">
+        {search !== undefined && (
+          <div className={css.searchRow} role="presentation">
+            <span className={css.searchIcon} aria-hidden="true"><IconSearchOutlineRegular size={14} /></span>
+            <input
+              ref={searchRef}
+              type="text"
+              role="searchbox"
+              className={css.searchInput}
+              aria-label={search.label}
+              placeholder={search.label}
+              value={search.value}
+              onChange={(event) => { search.onChange(event.currentTarget.value) }}
+            />
+          </div>
+        )}
         {items.map(entry => renderEntry(entry, itemColumns))}
         {children}
       </div>
@@ -601,6 +655,7 @@ export function Menu({ open, anchor, items = [], children, selectedId, selectedI
     <span
       ref={rootRef}
       className={clsx(css.root, className)}
+      onPointerDownCapture={(event) => { openedByTouch.current = event.pointerType === 'touch' }}
       onPointerEnter={closeOnPointerLeave ? cancelClose : undefined}
       onPointerLeave={closeOnPointerLeave ? () => { if (open) armClose() } : undefined}
     >

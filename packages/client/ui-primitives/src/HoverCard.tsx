@@ -51,6 +51,7 @@ interface CardPosition {
 export function HoverCard({
   anchor, content, openDelayMs = 500, disabled = false, grouped = false,
   copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, fitContent = false,
+  side = 'end', gap, surface = 'dark',
 }: {
   anchor: ReactNode
   /** Inline media preview using the shared menu material and keyboard focus. */
@@ -62,6 +63,12 @@ export function HoverCard({
   grouped?: boolean
   variant?: 'compact' | 'preview'
   widthAnchorRef?: RefObject<HTMLElement | null>
+  /** Preferred horizontal side for compact cards (`end` defaults to right in LTR; `start` prefers left). */
+  side?: 'end' | 'start'
+  /** Horizontal gap in pixels between anchor and compact card (defaults to 8). */
+  gap?: number
+  /** Compact card surface palette (`dark` stays dark in both themes; `theme` follows app light/dark surface). */
+  surface?: 'dark' | 'theme'
 } & ({ copyText?: string | undefined; copyLabel: string; copiedLabel: string } | {
   copyText?: undefined
   copyLabel?: string
@@ -221,7 +228,12 @@ export function HoverCard({
         return
       }
       const top = r.top + h > window.innerHeight - VIEWPORT_MARGIN ? window.innerHeight - h - VIEWPORT_MARGIN : r.top
-      setPos({ left: r.right + ANCHOR_GAP, top })
+      const gapPx = gap ?? ANCHOR_GAP
+      const width = cardRef.current?.offsetWidth ?? 0
+      const left = side === 'start'
+        ? Math.max(VIEWPORT_MARGIN, r.left - width - gapPx)
+        : r.right + gapPx
+      setPos({ left, top })
     }
     place()
     // Observe only the anchor's ancestors: an offscreen drawer can hide without resizing its retained row.
@@ -241,7 +253,7 @@ export function HoverCard({
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open, variant, widthAnchorRef, positioned, inline, fitContent, dismissImmediately])
+  }, [open, variant, widthAnchorRef, positioned, inline, fitContent, dismissImmediately, side, gap])
 
   // The first placement ran before the card mounted (height read 0): once the
   // card's real height is measurable, correct the bottom-edge clamp. The
@@ -280,7 +292,7 @@ export function HoverCard({
   const card = open && pos !== null && (
     <div
       ref={cardRef}
-      className={clsx(css.card, variant === 'preview' && css.preview, inline && css.media, inline && fitContent && css.fitContent, copyable && css.copyable, copied && css.feedback)}
+      className={clsx(css.card, variant === 'preview' && css.preview, variant !== 'preview' && !inline && surface === 'theme' && css.surfaceTheme, inline && css.media, inline && fitContent && css.fitContent, copyable && css.copyable, copied && css.feedback)}
       data-closing={closing || undefined}
       style={{
         left: pos.left, top: pos.top, width: pos.width, maxWidth: pos.maxWidth, maxHeight: pos.maxHeight,

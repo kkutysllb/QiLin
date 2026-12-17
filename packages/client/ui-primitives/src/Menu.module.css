@@ -321,3 +321,31 @@
   max-height: min(calc(100vh - 24px), var(--dsh-anchored-max-height, 100vh));
   max-height: min(calc(100dvh - 24px), var(--dsh-anchored-max-height, 100vh));
 }
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin: 2px 4px 4px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--qilin-alias-border-l2);
+}
+
+.searchIcon {
+  flex: none;
+  display: inline-flex;
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qilin-alias-label-primary);
+  font: inherit;
+  line-height: inherit;
+  outline: none;
+}

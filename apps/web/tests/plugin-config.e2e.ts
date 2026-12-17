@@ -117,8 +117,8 @@ describe('web e2e: plugin configuration pages', () => {
     const extensions = panel.locator('[data-plugin-group="extensions"]')
     expect(await extensions.locator('[data-plugin-package]').count()).toBe(3)
     // The built-in tab holds the configuration pages alone: Agent Teams is switched
-    // from the Session header, and the automation tasks layer is always on with no
-    // card of its own.
+    // per conversation from the model menu, and the automation tasks layer is always
+    // on with no card of its own.
     await panel.getByRole('tab', { name: '内置插件', exact: true }).click()
     const items = panel.locator('[data-plugin-group="basic"]')
     expect(await items.locator('[data-plugin-item]').count()).toBe(4)

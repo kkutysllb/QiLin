@@ -25,7 +25,7 @@ This package lets the model create named teammates, send them messages, inspect 
 <a id="use-this-package"></a>
 ## Use this package
 
-Add this package on top of `@qilin-agent/agent-team` when the model should run a team through tools. Once mounted, every team member — the Lead and each teammate — gets the same enabled tools plus the same coordination policy. Each member receives its current role and name through required runtime context; `spawn_teammate` sends the initial task unchanged.
+Add this package on top of `@qilin-agent/agent-team` when the model should run a team through tools. Team tools and guidance follow the Team root Session's `team/mode`: a member — the Lead and each teammate — receives them while the mode is `on` and loses them when it switches `off`, and a Session whose mode is still `off` keeps the ordinary subagent tools. Each member receives its current role and name through required runtime context; `spawn_teammate` sends the initial task unchanged.
 
 ### When to choose it
 
@@ -52,7 +52,7 @@ The smallest addition to an existing composition is the two-package fragment fro
 
 The generated [configuration catalog](../../../docs/config-catalog.md#qilin-agenttool-agent-team) is the exhaustive source for every accepted field and its JSDoc.
 
-The shipped Agent Teams profile sets `interrupt: false`, omitting `interrupt_agent` and its policy guidance for the Lead and every teammate, including resumed members. An independent composition retains interruption unless it sets `interrupt: false`. The other eight tools and the domain interruption API remain available. This setting controls only this plugin: keep the legacy `tool-subagent-control` plugin disabled so its same-named tool cannot become visible.
+The shipped Agent Teams profile sets `interrupt: false`, omitting `interrupt_agent` and its policy guidance for the Lead and every teammate, including resumed members. An independent composition retains interruption unless it sets `interrupt: false`. The other eight tools and the domain interruption API remain available. The profile no longer disables the legacy subagent tools: a conversation with Team mode `off` keeps them, and the Team tools replace them only while the mode is `on`.
 
 Try it by asking the Lead model: "create a teammate named reviewer to check the diff, then send reviewer the change summary". The model calls the creation tool and then the messaging tool.
 

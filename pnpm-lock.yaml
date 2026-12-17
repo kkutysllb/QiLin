@@ -3660,6 +3660,9 @@ importers:
       '@qilin-agent/client-ui-conversation':
         specifier: workspace:*
         version: link:../ui-conversation
+      '@qilin-agent/client-ui-model-selection':
+        specifier: workspace:*
+        version: link:../ui-model-selection
       '@qilin-agent/client-ui-primitives':
         specifier: workspace:*
         version: link:../ui-primitives
@@ -3675,9 +3678,6 @@ importers:
       '@qilin-agent/client-ui-session-status':
         specifier: workspace:*
         version: link:../ui-session-status
-      '@qilin-agent/client-ui-sidebar-right':
-        specifier: workspace:*
-        version: link:../ui-sidebar-right
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../ui-slots
@@ -10446,6 +10446,9 @@ importers:
       '@qilin-agent/api-session-controller':
         specifier: workspace:*
         version: link:../../api/session-controller
+      '@qilin-agent/api-workspace-controller':
+        specifier: workspace:*
+        version: link:../../api/workspace-controller
       '@qilin-agent/brand':
         specifier: workspace:*
         version: link:../../util/brand
@@ -10458,6 +10461,9 @@ importers:
       '@qilin-agent/client-test-runtime':
         specifier: workspace:*
         version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-context-menu':
+        specifier: workspace:*
+        version: link:../../client/ui-context-menu
       '@qilin-agent/client-ui-conversation':
         specifier: workspace:*
         version: link:../../client/ui-conversation
@@ -10473,12 +10479,21 @@ importers:
       '@qilin-agent/client-ui-renderer':
         specifier: workspace:*
         version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-responsive':
+        specifier: workspace:*
+        version: link:../../client/ui-responsive
       '@qilin-agent/client-ui-session':
         specifier: workspace:*
         version: link:../../client/ui-session
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../../client/ui-session-panel
       '@qilin-agent/client-ui-settings':
         specifier: workspace:*
         version: link:../../client/ui-settings
+      '@qilin-agent/client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
       '@qilin-agent/client-ui-sidebar-right':
         specifier: workspace:*
         version: link:../../client/ui-sidebar-right
@@ -10545,6 +10560,9 @@ importers:
       '@qilin-agent/timeout':
         specifier: workspace:*
         version: link:../../util/timeout
+      '@qilin-agent/util-text-search':
+        specifier: workspace:*
+        version: link:../../util/text-search
       '@qilin-agent/util-workspace-path':
         specifier: workspace:*
         version: link:../../util/workspace-path

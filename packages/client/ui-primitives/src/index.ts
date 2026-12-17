@@ -145,3 +145,5 @@ export type { FileDragActions, FileDragSource, PreparedFileDrag } from './file-d
 export { DraggableImage } from './DraggableImage.tsx'
 export type { DraggableImageProps } from './DraggableImage.tsx'
 export { FishLogo, FISH_LOGO_PATH, FISH_LOGO_VIEWBOX } from './FishLogo.tsx'
+export { MarqueeText, useHoverMarquee } from './Marquee.tsx'
+export type { HoverMarquee, HoverMarqueeOptions, MarqueeTextProps } from './Marquee.tsx'

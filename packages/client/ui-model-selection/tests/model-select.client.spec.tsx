@@ -100,6 +100,8 @@ describe('ModelSelect label slot', () => {
     const directory = createSnapshotStore(state({ groups, current: { provider: 'trusted', model: 'same-model' } }))
     await runtime.root.declare({
       'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
+      'conversation.input.model.options': { kind: 'list', scope: 'session' },
+      'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
     }, ({ renderSlot, SessionProvider }) => (
       <SessionProvider session={session}>
         <ModelSelectImpl
@@ -160,6 +162,8 @@ describe('ModelSelect label slot', () => {
     const directory = createSnapshotStore(state({ groups: account, current: { provider: 'deepseek-account', model: 'deepseek-flash' } }))
     await runtime.root.declare({
       'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
+      'conversation.input.model.options': { kind: 'list', scope: 'session' },
+      'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
     }, ({ renderSlot, SessionProvider }) => (
       <SessionProvider session={session}>
         <ModelSelectImpl
@@ -241,6 +245,8 @@ describe('ModelSelect catalog badges', () => {
     const session = runtime.sessions.retainFor(runtime.ctx, sessionId)
     await runtime.root.declare({
       'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
+      'conversation.input.model.options': { kind: 'list', scope: 'session' },
+      'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
     }, ({ renderSlot, SessionProvider }) => (
       <SessionProvider session={session}>
         <ModelSelectImpl locked={false} available directory={createSnapshotStore(badged())}

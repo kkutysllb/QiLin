@@ -4,6 +4,8 @@ import type { ChangeRequestRef, ChangeRequestState } from '@qilin-agent/experime
 import type { ForgeLensFile } from '../types.ts'
 import type { ChangesTarget } from './changes-address.ts'
 import type { ForgeLineAnnotation } from './changes-service.ts'
+import type { ForgeReviewDetailInjected, ForgeReviewDetailInput } from './review-page/ReviewDetailPane.tsx'
+import type { createReviewStore } from './review-page/review-store.ts'
 
 /** Owner props of `forge.changes.toolbar`. */
 export interface ForgeChangesToolbarProps {
@@ -65,8 +67,13 @@ export interface ForgeChangeRequestCardActionsProps {
   readonly state: ChangeRequestState | null
 }
 
+/** Owner props of `forge.review.conversation`: the embedded conversation reads its Session from the scope. */
+export type ForgeReviewConversationProps = Record<never, never>
+
 declare module '@qilin-agent/client-ui-slots' {
   interface SlotMap {
+    /** The review detail's conversation about one change request, in the Session its chat tab shows. */
+    'forge.review.conversation': { kind: 'single'; scope: 'session'; owner: ForgeReviewConversationProps }
     /** Tools a plugin adds to the changes toolbar, after its flexible space and before the thread list toggle. */
     'forge.changes.toolbar': { kind: 'list'; scope: 'session'; owner: ForgeChangesToolbarProps }
     /** Rows a plugin adds to a file's menu, below the built-in rows. */
@@ -75,7 +82,19 @@ declare module '@qilin-agent/client-ui-slots' {
     'forge.diff.line.annotation': { kind: 'keyed'; scope: 'session'; owner: ForgeLineAnnotationProps }
     /** Buttons a plugin adds to the line comment form, between Add to input and the code host actions. */
     'forge.diff.comment.actions': { kind: 'list'; scope: 'session'; owner: ForgeCommentActionsProps }
-    /** Icon buttons a plugin adds to a change request card's head, before Open in browser. */
+    /** Icon buttons a plugin adds to a change request card's head, before the card's actions menu. */
     'forge.change-request.card.actions': { kind: 'list'; scope: 'session'; owner: ForgeChangeRequestCardActionsProps }
+  }
+
+  interface SlotFactoryMap {
+    /** The review detail of one change request, rendered by the review page and a right-Sidebar resource tab. */
+    'forge.review.detail': {
+      scope: 'root'
+      props: ForgeReviewDetailInput
+      store: typeof createReviewStore
+      inject: ForgeReviewDetailInjected
+      locale: 'forgePanel'
+      children: { 'forge.review.conversation': { kind: 'single'; scope: 'session' } }
+    }
   }
 }

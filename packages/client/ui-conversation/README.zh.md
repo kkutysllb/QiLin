@@ -58,7 +58,7 @@ target package 通过 declaration merge 扩展 snapshot 与 Location data map，
 
 常驻的 `conversation.header` entry 无论是否选中 Session 都挂载 root 作用域的 `conversation.header.leading` 席位，并把标题、actions、utilities 与 View tabs 交给它的 strict Session 子项 `conversation.session.header`。blank Session 保留 header 的 leading 与 corner 控件，包括右侧栏展开入口，同时隐藏标题、actions、utilities 和 View tabs。选择 Workspace 会创建这些控件所需的 Session，无需先发送消息。没有选中 Session 时，strict Session header 不挂载，而 leading 席位仍在屏上。侧栏各入口仍遵循自身的数据与执行环境要求。
 
-View 选择规则固定：有效且已注册的持久化选择优先，其次是已注册的 `chat`，否则不渲染 View；绝不选择第一个已注册 View。`ctx.configForms.developerTools` 关闭时，roster 隐藏 `trajectory` View，并跟随该偏好，在开发者工具重新打开时让标签页回来。Shell phase 只组合 Session lifecycle 与 active-target set，不读取任何 target-specific 快照。
+View 选择规则固定：有效且已注册的持久化选择优先，其次是已注册的 `chat`，否则不渲染 View；绝不选择第一个已注册 View。`ctx.configForms.developerTools` 关闭时，roster 隐藏 `trajectory` View，并跟随该偏好，在开发者工具重新打开时让标签页回来。跨包调用方通过 `uiConversation.openView(sessionId, view)` 切换 View：已挂载会话的请求立即生效，发往其他会话的请求排队，在该会话的 shell 挂载时先于持久偏好生效；两种路径都由 shell 内部解析名册。Shell phase 只组合 Session lifecycle 与 active-target set，不读取任何 target-specific 快照。
 
 root 作用域的 `conversation.session.header.views.actions` list 有注册项时，View 标签之后出现**更多会话视图**按钮。它打开的菜单以该 list 的注册项为行；每个注册项接收 `entries`（头部之外的 View，含 `id`、`label`、`pinned` 与 `active`；不含 Chat）、`onOpen(id)`、`onPinnedChange(id, pinned)` 与 `onDismiss()`。头部为所有 Session 保存同一份内存已收起列表，把已注册的 Chat 放在首位，并在其余 View 全部收起时仍保留标签栏与更多按钮；当 action list 有注册项时，即使只注册了 Chat，也会渲染标签栏，让原生 Chat 显示自己的标签与更多按钮；插件重载重置选择，不读取旧存储值。头部按行宽预算分配（更多按钮与内边距 48px，每标签 120px），用一个 ResizeObserver 观察标签行；环境没有该观察器时按初始宽度计算。长标题截断并附全名提示；当前 View 被折叠时启动按钮高亮并在提示中显示其名称。
 

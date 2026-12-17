@@ -494,6 +494,7 @@ describe('Agent Teams projection events', () => {
       const view = teamProjectionView(state)
       expect(teamProjectionDefinition.wire.viewSchema.parse(view)).toEqual(view)
       expect(view).toEqual({
+        mode: 'off',
         members: [
           { id: ROOT, name: 'lead', role: 'lead', phase: 'active' },
           { id: CHILD, name: 'worker-a', role: 'teammate', phase: 'active' },
@@ -554,6 +555,7 @@ describe('Agent Teams projection events', () => {
       const lead = ctx.sessions.create(ROOT)
       const other = ctx.sessions.create(SessionId('other-root'))
       expect(ctx.sessionProjections.snapshot(lead).values['agentTeam']).toEqual({
+        mode: 'off',
         members: [{ id: ROOT, name: 'lead', role: 'lead', phase: 'active' }],
         tasks: [],
       })
@@ -599,6 +601,16 @@ describe('Agent Teams mode', () => {
       event('team/mode', { mode: 'off' }, SessionSeq(1)),
     ])
     expect(state.mode).toBe('off')
+  })
+
+  it('carries the mode on the client view and republishes it when the mode changes', () => {
+    const off = projectTeam(ROOT, [])
+    const on = projectTeam(ROOT, [event('team/mode', { mode: 'on', source: 'user' }, SessionSeq(0))])
+    expect(teamProjectionView(off)).toMatchObject({ mode: 'off' })
+    expect(teamProjectionView(on)).toMatchObject({ mode: 'on' })
+    expect(teamProjectionView(on)).not.toBe(teamProjectionView(off))
+    // Same mode and collections reuse the published view reference.
+    expect(teamProjectionView(on)).toBe(teamProjectionView(on))
   })
 
   it('fails the projection on a repeated mode', () => {

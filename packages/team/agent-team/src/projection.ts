@@ -127,7 +127,7 @@ const teamMessageDeliveredEventSchema = z.object({
 // Team mode is Session-scoped, so its payload carries no Team identity or version.
 const teamModeEventSchema = z.object({
   mode: z.enum(['off', 'on']),
-  source: z.literal('composition').optional(),
+  source: z.enum(['composition', 'user']).optional(),
 }).strict() as z.ZodType<SessionEventMap['team/mode']>
 
 /**
@@ -351,13 +351,17 @@ const teamTaskViewSchema = z.object({
 }).strict() as z.ZodType<TeamTaskView>
 
 const teamProjectionSchema = z.object({
+  mode: z.enum(['off', 'on']),
   members: z.array(teamMemberProjectionSchema),
   tasks: z.array(teamTaskViewSchema),
   failure: z.string().optional(),
 }).strict() as z.ZodType<TeamProjection>
 
-/** Client views keyed by the member and task collections they were derived from. */
-const teamProjectionViews = new WeakMap<readonly TeamMemberSnapshot[], WeakMap<readonly TeamTaskSnapshot[], TeamProjection>>()
+/** Client views keyed by the mode, member, and task collections they were derived from. */
+const teamProjectionViews = new WeakMap<
+  readonly TeamMemberSnapshot[],
+  WeakMap<readonly TeamTaskSnapshot[], Map<TeamMode, TeamProjection>>
+>()
 
 function buildTeamProjection(state: TeamProjectionState): TeamProjection {
   const rootId = brandString<SessionId>(state.id)
@@ -372,6 +376,7 @@ function buildTeamProjection(state: TeamProjectionState): TeamProjection {
     })
   }
   return {
+    mode: state.mode,
     members,
     tasks: state.tasks
       .filter(task => task.status !== 'deleted')
@@ -395,15 +400,20 @@ export function teamProjectionView(state: TeamProjectionState): TeamProjection {
     byTasks = new WeakMap()
     teamProjectionViews.set(state.members, byTasks)
   }
-  let view = byTasks.get(state.tasks)
+  let byMode = byTasks.get(state.tasks)
+  if (byMode === undefined) {
+    byMode = new Map()
+    byTasks.set(state.tasks, byMode)
+  }
+  let view = byMode.get(state.mode)
   if (view === undefined) {
     view = buildTeamProjection(state)
-    byTasks.set(state.tasks, view)
+    byMode.set(state.mode, view)
   }
   return view
 }
 
-/** Team projection selected by the projected Session identity; the wire view carries durable roster and task state only. */
+/** Team projection selected by the projected Session identity; the wire view carries the mode plus durable roster and task state. */
 export const teamProjectionDefinition = {
   key: 'agentTeam',
   stateVersion: 5,

@@ -120,7 +120,12 @@ function stubLoader(over: { peek?: string | undefined; reject?: boolean } = {}):
  */
 function mountGraph(
   snapshot: TrajectorySnapshot,
-  over: { loadImage?: MessageImageLoader; openLedger?: () => void } = {},
+  over: {
+    loadImage?: MessageImageLoader
+    openLedger?: () => void
+    viewRequest?: { view: string; focus: string } | null
+    completeViewRequest?: () => void
+  } = {},
 ) {
   const trajectory = createSnapshotStore<TrajectorySnapshot>(snapshot)
   const props: Partial<Parameters<typeof TrajectoryGraphView>[0]> = {
@@ -129,6 +134,8 @@ function mountGraph(
     loadImage: over.loadImage ?? stubLoader(),
     openLedger: over.openLedger ?? vi.fn(),
     t: tTrajectory,
+    ...(over.viewRequest === undefined ? {} : { viewRequest: over.viewRequest }),
+    ...(over.completeViewRequest === undefined ? {} : { completeViewRequest: over.completeViewRequest }),
   }
   return { view: render(<TrajectoryGraphView {...(props as Parameters<typeof TrajectoryGraphView>[0])} />), trajectory }
 }
@@ -270,14 +277,15 @@ describe('TrajectoryGraphView toolbar', () => {
     expect(screen.getByText('3 edges')).toBeTruthy()
     // The stats templates do not pluralize.
     expect(screen.getByText('1 turns')).toBeTruthy()
+    expect(screen.getByText('1 tools')).toBeTruthy()
     expect(screen.getByText('20 tokens')).toBeTruthy()
     expect(screen.getByText('Input')).toBeTruthy()
     expect(screen.getByText('Tool')).toBeTruthy()
     // The token stat breaks its buckets down in the tooltip.
     expect(screen.getByText('20 tokens').getAttribute('title')).toContain('Input 10')
     expect(screen.getByText('20 tokens').getAttribute('title')).toContain('Reasoning 3')
-    // The turn-less unknown record opens no band label.
-    expect(screen.getAllByText('Turn 1').length).toBe(1)
+    // The turn band labels the turn and its opening clock.
+    expect(screen.getAllByText(/^Turn 1 ·/).length).toBe(1)
   })
 
   it('ranks the slowest tool records and omits the chip when none carries a duration', () => {
@@ -626,6 +634,113 @@ describe('TrajectoryGraphView selection and inspector', () => {
     // No arguments captured, no result landed: only the head shows.
     expect(screen.queryByText('Arguments JSON')).toBeNull()
     expect(view.container.querySelector('[class*="toolResult"]')).toBeNull()
+  })
+
+  it('reads the tool schema description and the raw failure reason', () => {
+    mountGraph(snapshotOf({
+      eventNodes: [
+        toolResultNode(2, 'ok1', { call: { name: 'read', argsRaw: '' } }),
+        toolResultNode(3, 'err1', {
+          isError: true, error: { name: 'ToolError', code: 'boom', reason: 'file vanished' },
+          call: { name: 'bash', argsRaw: '' },
+        }),
+      ],
+      callSchemas: new Map([['ok1', { name: 'read', description: 'Read a file from disk.', parameters: {} }]]),
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tool node: read' }))
+    expect(screen.getByText('Read a file from disk.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Tool node: bash' }))
+    expect(screen.getByText('file vanished')).toBeTruthy()
+  })
+
+  it('focuses the call a conversation View request names and consumes the request', () => {
+    const completeViewRequest = vi.fn()
+    mountGraph(staticSnapshot(), {
+      viewRequest: { view: 'trajectory', focus: 'abcdef1234567' },
+      completeViewRequest,
+    })
+    // The named call's record is selected without a canvas click.
+    expect(screen.getByText('Arguments JSON')).toBeTruthy()
+    expect(completeViewRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips a foreign view request, an unknown call still consumes, and one request applies once', () => {
+    const completeViewRequest = vi.fn()
+    const mounted = mountGraph(staticSnapshot(), {
+      viewRequest: { view: 'chat', focus: 'abcdef1234567' },
+      completeViewRequest,
+    })
+    expect(completeViewRequest).not.toHaveBeenCalled()
+    expect(screen.queryByText('Arguments JSON')).toBeNull()
+    // A rerender with the seat's remaining runtime members, cast like mountGraph.
+    const rerenderWith = (viewRequest: { view: string; focus: string } | null) => {
+      const props: Partial<Parameters<typeof TrajectoryGraphView>[0]> = {
+        sessionId: SID,
+        useTrajectory: bindSnapshotSelector(createSnapshotStore(staticSnapshot())),
+        loadImage: stubLoader(),
+        openLedger: vi.fn(),
+        t: tTrajectory,
+        openView: vi.fn(),
+        viewRequest,
+        completeViewRequest,
+      }
+      mounted.view.rerender(<TrajectoryGraphView {...(props as Parameters<typeof TrajectoryGraphView>[0])} />)
+    }
+    // An unknown call id still consumes the request; nothing selects.
+    rerenderWith({ view: 'trajectory', focus: 'missing' })
+    expect(completeViewRequest).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Arguments JSON')).toBeNull()
+    // The consumed request clears without re-applying.
+    rerenderWith(null)
+    expect(completeViewRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the serving model, pacing, and cumulative usage in the inspector meta', () => {
+    const base = staticSnapshot()
+    mountGraph(snapshotOf({
+      ...base,
+      eventNodes: base.eventNodes.map(node => node.kind === 'assistant'
+        ? { ...node, providerMetadata: { provider: 'deepseek', model: 'DeepSeek-Flash' } }
+        : node),
+      requests: [
+        requestView(3, {
+          startedAt: 1000, completedAt: 3500, resultSeq: 4, usage: FULL_USAGE,
+          providerMetadata: { provider: 'deepseek', model: 'DeepSeek-Flash' },
+          retry: 2, maxRetries: 5, retryDelayMs: 800,
+          promptChange: { seq: 2, time: 900, kind: 'system-and-tools' },
+        }),
+        requestView(30, { startedAt: 40000, completedAt: 40500 }),
+      ],
+    }))
+    // Assistant: model, TTFT, and decode throughput.
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant message node: Answer' }))
+    expect(screen.getByText(/Model deepseek\/DeepSeek-Flash/)).toBeTruthy()
+    expect(screen.getByText(/TTFT 500 ms/)).toBeTruthy()
+    expect(screen.getByText(/Throughput 2\.0 tok\/s/)).toBeTruthy()
+    // The settled request: model badge, retry schedule, prompt change, cumulative tokens.
+    const requestChip = screen.getAllByRole('button', { name: 'Model request node: Model request' })[0]!
+    expect(screen.getAllByText('DeepSeek-Flash').length).toBeGreaterThanOrEqual(1)
+    fireEvent.click(requestChip)
+    expect(screen.getByText(/Retry 2 of 5 · Retry delay 800 ms/)).toBeTruthy()
+    expect(screen.getByText(/System Prompt and Tools Updated/)).toBeTruthy()
+    expect(screen.getByText(/Session cumulative 20 tok/)).toBeTruthy()
+  })
+
+  it('sums errors and distinct models into the stats strip', () => {
+    mountGraph(snapshotOf({
+      eventNodes: [
+        userNode(1),
+        toolResultNode(2, 'e1', {
+          isError: true, error: { name: 'x', code: 'y' }, call: { name: 'bash', argsRaw: '' },
+        }),
+        assistantNode(3, { providerMetadata: { provider: 'deepseek', model: 'model-a' } }),
+        assistantNode(4, { providerMetadata: { provider: 'deepseek', model: 'model-b' } }),
+        assistantNode(5, { providerMetadata: { provider: 'deepseek', model: 'model-a' } }),
+      ],
+      requests: [requestView(6)],
+    }))
+    expect(screen.getByText('1 errors')).toBeTruthy()
+    expect(screen.getByText('2 models').getAttribute('title')).toBe('model-a\nmodel-b')
   })
 
   it('renders an assistant detail as Markdown with the package chrome labels', () => {

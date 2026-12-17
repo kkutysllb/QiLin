@@ -41,7 +41,7 @@ kind: "package-library"
 | `SegmentedControl` | 由两个及以上等宽分段构成的 tablist，用一个滑动指示块在若干模式间切换卡片或面板；选中值由拥有者持有，`label` 为列表命名。`id` 派生出每个页签的 id（`<id>-<value>`）与它所控制的面板（`<id>-<value>-panel`），面板由拥有者渲染并用 `aria-labelledby` 指回页签；单个分段可 `disabled` 并带 `title`，控件级 `disabled` 会在所示面板有在途写入或请求时锁住全部分段。 |
 | `Checkbox` | 带标签的原生复选框，支持受控状态、键盘交互和禁用样式；调用方提供本地化的 `label` 文本。 |
 | `Input` | 单行文本输入，用于搜索框与行内表单。 |
-| `Menu` | 由条目、分隔线与分组标题构成的下拉菜单，支持嵌套子菜单。打开期间 `↑`／`↓`（以及 Home、End）在列表中走位，Tab 选定聚焦行，Escape 或 Shift+Tab 关闭并把焦点还给锚点；选定一行同样把键盘还给锚点——除非拥有者自己移动了焦点。只拦截位于锚点或列表内的键盘，`autoFocus` 仅决定打开时是否聚焦首行。 |
+| `Menu` | 由条目、分隔线与分组标题构成的下拉菜单，支持嵌套子菜单。打开期间 `↑`／`↓`（以及 Home、End）在列表中走位，Tab 选定聚焦行，Escape 或 Shift+Tab 关闭并把焦点还给锚点；选定一行同样把键盘还给锚点——除非拥有者自己移动了焦点。只拦截位于锚点或列表内的键盘，`autoFocus` 仅决定打开时是否聚焦首行。`search` 在列表上方固定一个受控搜索框并在打开时聚焦，触屏且设置了 `skipAutoFocusOnTouch` 时不聚焦；Enter 激活视口内第一个可用条目，Home/End 在搜索框内移动光标。子菜单里被选中的行显示勾选标记，`submenuBackLabel` 为以单面板形式展示子菜单时的返回行提供文字。 |
 | `Pill` | 可选中的胶囊按钮，用于视图切换与筛选器；接受 `active` 与 `onClick`。 |
 | `Tag` | 只读胶囊徽章；`tone` 选择八种配色之一。 |
 | `PathLabel` | 单行文件路径：目录弱化、文件名为主要信息、悬停时显示完整路径。放得下时左对齐；被裁剪时保留尾部并在左缘渐隐，路径或尺寸变化都会重新判定。 |
@@ -51,11 +51,12 @@ kind: "package-library"
 | `AnimatedRows` | 带键列表的位移动画：移动 200 ms，进出淡变 100 ms。列表内发生指针或键盘输入后才启用，遵循减少动态效果设置，加载或替换视图时直接完成。为行标记 `data-row-key` 并传入对应的 `rowKeys`，为父容器设置定位以承载不可交互的退出层；`role` 与 `label` 由调用方提供。 |
 | `useRowDragPreview` | 使用不可交互的离屏行副本生成原生拖拽预览。传入设置表面底色的类名；拖拽来自子级手柄时，将行元素传给 `start`；`clear` 与卸载会移除副本。 |
 | `CommandText` | 一行命令文本：仅在横向溢出时才获得 Tab 停靠、group 角色与可访问名。 |
-| `Modal` | 页面遮罩之上的居中对话框。 |
+| `Modal` | 页面遮罩之上的居中对话框。`tone="warning"` 在标题中显示琥珀色警示图标并去掉正文的额外上边距。 |
 | `RiskConfirmation` | 以显式复选框把关的敏感操作确认。 |
 | `OnboardingSurface` | 首次运行的引导舞台，期间保持应用根节点 inert。 |
 | `Tooltip` | 克隆锚点上的悬停文本，可置于右、下、上三个方向；`openOnClick` 为点击阅读者钉住气泡，`focusDelayMs` 延迟键盘弹出。 |
-| `HoverCard` | 指针可停留、可选中的悬停预览；可选带复制按钮。 |
+| `HoverCard` | 指针可停留、可选中的悬停预览；可选带复制按钮。紧凑卡片支持 `side`（默认 `end` 或 `start`）、`gap` 与 `surface`（默认 `dark` 或跟随应用主题的 `theme`）。 |
+| `MarqueeText`、`useHoverMarquee` | 静止时以省略号裁切的单行文本，以及驱动它滚动的 hook：把返回的指针处理函数展开到所属行上，指针停在行上时被裁切的文本以 30px/s 移到末尾并停在那里，同时淡出仍遮挡文字的边缘；离开时立即回到起点。`hold` 让文本在没有指针时保持滚动。溢出不超过 8px、触屏指针与放得下的文本都不动；减少动效时直接显示末尾。 |
 | `ImageLightbox` | 共享图片浮层，支持焦点恢复与 Esc 关闭。 |
 | `Toast` | 顶部居中的瞬时横幅，保持时长由所有者的 `holdMs` 决定。 |
 | `JsonTree`、`JsonBlock` | 只读 JSON 查看。 |
@@ -65,7 +66,7 @@ kind: "package-library"
 | `UserMessageBubble` | 用户消息的背景、圆角、内容内边距、字体与纯文本换行规则。接收原生 div props；行对齐、宽度、内容和操作由调用方拥有。 |
 | `QuotePreview` | 单条引文：引号标记、限宽文本、复制控件，以及持有方指明来源时的跳转控件。持有方提供摘要时，正文与浮层都改用摘要；提供移除动作时，引号标记变成整条引文的移除控件。被裁切的引文在悬停时展开全文。 |
 | `SettingsForm`、`SettingsValueField`、`SettingsSecretField` | 基于 `SettingsFormModel` 的分阶段配置表单：字段如实报告读者输入，保存是草稿变成文档变更的唯一入口。 |
-| `icons/*`、`QilinSeal`、`ReferenceIcon`、`LinkIcon` | 字形与品牌标识。`LinkIcon` 用于 14px 的可点击链接分类及已知站点标记。 |
+| `icons/*`、`QilinSeal`、`ReferenceIcon`、`LinkIcon` | 字形与品牌标识，包含评审评论与变更文件使用的 `IconEyeOutlineRegular` 与 `IconFilesDiffOutlineRegular`。`LinkIcon` 用于 14px 的可点击链接分类及已知站点标记。 |
 | `FileTypeIcon`、`classifyFileType`、`fileExtension` | 按类别着色的 28px 文件或文件夹图形，以及它背后共享的不区分大小写文件名映射。代码与配置文件使用细分的全彩技术图形；链接前置图形使用 `LinkIcon`，图片内容使用图片预览。 |
 | `InlineEditor` | 面向排队消息与目标等短草稿的自动聚焦多行行内编辑器。高度随文字增长、宽度自适应，到六行后滚动；Enter 保存，Shift+Enter 换行，IME 组合期间的 Enter 不生效，Escape 取消。调用方提供本地化的 `label`，并在抬升表面上重绑滚动条。 |
 

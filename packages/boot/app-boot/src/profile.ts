@@ -361,9 +361,9 @@ export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@qilin-agent/base']
  * runtime dependency of the installation that declares `qilin.bundle.patch`,
  * an `icon`, and `./locale/*.json` display metadata, selected by no shipped
  * template, and offered switched off by the plugin manager. Agent Teams is a
- * shipped default layer (the browser templates select it) rather than an
- * optional one; the Plugins page lists it with a switch through the
- * `SWITCHED_LAYERS` set in `@qilin-agent/official-bundles`
+ * shipped default layer (the browser templates select it) and its
+ * collaboration switch lives per conversation in the model menu, so it is
+ * hidden from the Plugins page rather than listed there
  * ([rationale](../../../../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md),
  * [admission](../../../../.agents/notes/implemented/architecture/2026-09-21-experimental-capabilities-as-optional-bundles.md)).
  */

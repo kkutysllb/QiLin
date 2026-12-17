@@ -14,13 +14,13 @@ Status: implemented
 
 ## Decision
 
-`ui-trajectory` 把记录表注册为右侧边栏的页面类型。`trajectoryTabDefinition` 声明 kind 为 `trajectory`、id 为 `@qilin/client-ui-trajectory/trajectory`、band 为 `builtin`、本地化的 `view.trajectory` 标签标题；它不提供引导页条目，因此引导页只列轨迹图页面，记录表改由轨迹图页面的账本控件或 Chat 工具卡片的查看操作打开。正文以同一 id 注册进键控座位 `sidebar.right.pane.tab`，把 `conversation.trajectory.images` 声明为子槽位，并由 inject face 提供分页加载器、图片加载器与时长偏好。注册表在标签页打开时捕获标题，因此标题永不变化的本类型无需注册 `sidebar.right.pane.tab.title`。
+`ui-trajectory` 把记录表注册为右侧边栏的页面类型。`trajectoryTabDefinition` 声明 kind 为 `trajectory`、id 为 `@qilin/client-ui-trajectory/trajectory`、band 为 `builtin`、本地化的 `view.trajectory` 标签标题；它不提供引导页条目，记录表改由轨迹图的账本控件或 Chat 工具卡片的查看操作打开，后者会把已打开的记录表聚焦到该调用。正文以同一 id 注册进键控座位 `sidebar.right.pane.tab`，把 `conversation.trajectory.images` 声明为子槽位，并由 inject face 提供分页加载器、图片加载器与时长偏好。注册表在标签页打开时捕获标题，因此标题永不变化的本类型无需注册 `sidebar.right.pane.tab.title`。本决定放在记录表旁边的轨迹图页面后来迁往对话 View 页签——见[轨迹图对话 View 页签的备注](../architecture/2026-12-17-trajectory-graph-conversation-view.zh.md)；记录表保留这个侧边栏座位。
 
 焦点经由标签页导航记录传递，而不是会话 store 的请求。`TrajectoryTabParams` 为 `{ focus?: string }`，声明为 `SidebarRightTabParamsMap` 的 `trajectory` 条目；`ctx.sidebarRight.openTab("trajectory", { params: { focus: callId } })` 一次完成打开标签页、聚焦该调用并展开侧边栏。正文读取 `useTabInfo().tab.navigation`，在 `navigation.revision !== appliedRevision` 期间应用焦点，随后记录已应用的 revision：同一次导航不会重复应用，之后再次查看同一调用则会重新应用。
 
 `ui-chat` 用注入的 `openTrajectory(callId)` 取代 `openView` owner prop；工具卡片的查看操作用于打开侧边栏标签页，而不再切换会话标签。
 
-`ui-conversation` 保留 `conversation.view` 槽位、视图名册与标签条——Chat 仍是注册视图——但去掉一次性焦点请求通道：Trajectory 离开视图环后，`ConversationViewRequest`、store 的 `viewRequest` 字段与 `openView`/`completeViewRequest` 动作都没有生产者与消费者。`ConvViewOwnerProps` 变为标记接口。
+`ui-conversation` 保留 `conversation.view` 槽位、视图名册与标签条——Chat 仍是注册视图。记录表的迁移曾让一次性焦点请求通道失去消费者；轨迹图视图后来回到标签条时重新启用了它作为自己的焦点路径，因此 `ConversationViewRequest`、store 的 `viewRequest` 字段与 `openView`/`completeViewRequest` 动作重新成为活动表面（见上文备注）。
 
 `ConversationRoot.module.css` 去掉 `:has([data-conversation-composer-overlay])` 规则，`TrajectoryView` 不再输出该属性：记录表在侧边栏面板内自持滚动容器，会话列不再承载它。浏览器场景 `composer-tab-geometry` 及其期望文件随之删除，因为其主题——输入卡在两个会话标签间保持位置——已不存在。
 
@@ -40,9 +40,9 @@ Status: implemented
 
 ## Consequences
 
-记录表获得侧边栏的摆放模型：停靠、拆分、浮动、调整尺寸与全屏，并且可以从 Chat 聚焦到某个工具调用打开。会话头部回到一行，会话列只承载 Chat。
+记录表获得侧边栏的摆放模型：停靠、拆分、浮动、调整尺寸与全屏，并且可以从 Chat 聚焦到某个工具调用打开。会话头部回到一行，会话列在轨迹图视图回到标签条之前只承载 Chat。
 
-右侧边栏现有两个引导页条目，因此新面板以引导页为初始标签，而非唯一的那个条目——`contract/seed.ts` 的种子规则在恰好一个条目时选中它，否则选引导页。
+右侧边栏现有若干引导页条目，因此新面板以引导页为初始标签——`contract/seed.ts` 的种子规则在恰好一个条目时选中它，否则选引导页。
 
 打开记录表不再需要会话视图环，因此正文的焦点、分页与图片加载都经由侧边栏标签页座位抵达；未组合 `ui-sidebar-right` 时记录表完全不再出现。
 

@@ -36,11 +36,11 @@ describe('Agent Teams profile bundle', () => {
       config?: Record<string, unknown>
       insert?: { id?: string; name?: string; config?: Record<string, unknown> }[]
     }[]
-    expect(patches.find(patch => patch.id === 'tool-subagent-control')).toMatchObject({ disabled: true })
-    expect(patches.find(patch => patch.id === 'tool-subagent-list-agents')).toMatchObject({ disabled: true })
-    expect(patches.find(patch => patch.id === 'tool-subagent')).toMatchObject({ disabled: true })
-    expect(patches.find(patch => patch.id === 'tool-subagent-fork')).toMatchObject({ disabled: true })
+    // The layer is purely additive: it disables nothing, and the Team tools
+    // follow the conversation-level team/mode switch instead.
+    expect(patches.filter(patch => patch.id !== undefined && patch.disabled === true)).toEqual([])
     const inserted = patches.flatMap(patch => patch.insert ?? [])
+    expect(inserted.map(entry => entry.id)).toEqual(['agent-team', 'tool-agent-team', 'ui-agent-team'])
     expect(inserted.find(entry => entry.id === 'agent-team')).toMatchObject({
       name: '@qilin-agent/agent-team',
       config: { maxMembers: 8 },

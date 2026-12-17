@@ -14,6 +14,11 @@
  * The canvas adapts to its pane: a ResizeObserver feeds the measured canvas
  * width into the layout, so the graph spreads its swimlanes across a wide pane
  * and the canvas centers the sheet whenever it fits no more.
+ *
+ * The body renders as the conversation View tab this package ships on the
+ * main window's tab strip. A conversation View focus request addresses one
+ * tool call; the body selects and reveals that record, then acknowledges the
+ * request.
  */
 import { useCallback, useEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
@@ -25,8 +30,6 @@ import {
 import type { ImageLightboxLabels } from '@qilin-agent/client-ui-primitives'
 import type { MessageImageLoader } from '@qilin-agent/client-ui-conversation/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
-// Type-only: the 'sidebar.right.pane.tab' SlotMap row.
-import type {} from '@qilin-agent/client-ui-sidebar-right/client'
 import type { TrajectoryKey, TrajectoryTranslate } from './locales.ts'
 import {
   ZOOM_MAX, ZOOM_MIN, ZOOM_WHEEL_STEP, anchoredScroll, clamp, hopDelay, nextSpeed,
@@ -37,7 +40,7 @@ import { ellipsize, layoutTrajectoryGraph, type LaidOutGraphNode } from './traje
 import {
   buildTrajectoryGraph, searchTrajectoryNodes, slowestTools, windowTrajectoryGraph,
   type TrajectoryAttachment, type TrajectoryGraphEdgeKind,
-  type TrajectoryGraphNodeKind, type TrajectoryGraphNodeStatus, type TrajectoryLane,
+  type TrajectoryGraphNode, type TrajectoryGraphNodeKind, type TrajectoryGraphNodeStatus, type TrajectoryLane,
   type TrajectoryToolDetail, type TrajectoryTokens,
 } from './trajectory-graph.ts'
 import css from './TrajectoryGraphView.module.css'
@@ -115,6 +118,13 @@ const STATUS_KEY: Readonly<Record<TrajectoryGraphNodeStatus, TrajectoryKey>> = {
   interrupted: 'graph.status.interrupted',
 }
 
+/** Localized name of each model-visible prompt change a request reports. */
+const PROMPT_CHANGE_KEY: Readonly<Record<NonNullable<TrajectoryGraphNode['promptChange']>, TrajectoryKey>> = {
+  system: 'layout.systemPromptUpdated',
+  tools: 'layout.toolsUpdated',
+  'system-and-tools': 'layout.systemPromptAndToolsUpdated',
+}
+
 /** Join the class names that are present; an absent sheet class joins as nothing. */
 function cx(...parts: readonly (string | undefined | false)[]): string {
   return parts.filter((part): part is string => typeof part === 'string' && part !== '').join(' ')
@@ -132,6 +142,13 @@ function durationLabel(ms: number, t: TrajectoryTranslate): string {
   return ms < 1000
     ? t('unit.milliseconds', { value: Math.round(ms) })
     : t('unit.seconds', { value: (ms / 1000).toFixed(1) })
+}
+
+/** Turn band label: the turn number plus its opening clock, when recorded. */
+function bandClock(turn: number, startMs: number, t: TrajectoryTranslate): string {
+  return startMs > 0
+    ? t('graph.turnClock', { turn, time: clockLabel(startMs) })
+    : t('turn.label', { turn })
 }
 
 /** Total reported tokens of one record. */
@@ -222,13 +239,13 @@ interface ReplayState {
 export interface TrajectoryGraphViewInjected {
   /** Session-authorized image URL loader with its synchronous cache read. */
   loadImage: MessageImageLoader
-  /** Reveal the ledger page this graph draws, in the same pane. */
+  /** Reveal the ledger page this graph draws, in the right Sidebar. */
   openLedger: () => void
 }
 
-/** The graph body's composed props: the Sidebar tab seat, its image loader, the ledger control, and the trajectory locale. */
+/** The graph body's composed props: the conversation View seat, its image loader, the ledger control, and the trajectory locale. */
 export type TrajectoryGraphViewProps =
-  & PropsRuntime<'sidebar.right.pane.tab'>
+  & PropsRuntime<'conversation.view'>
   & InjectFace<TrajectoryGraphViewInjected>
   & PropsLocale<'trajectory'>
 
@@ -239,8 +256,13 @@ export type TrajectoryGraphViewProps =
  * @returns The graph body, or its empty and hint states.
  */
 export function TrajectoryGraphView(
-  { useTrajectory, loadImage, openLedger, t }: TrajectoryGraphViewProps,
+  props: TrajectoryGraphViewProps,
 ): ReactNode {
+  // The owner share types the request as `| null`; an omitted member (a test
+  // mount) reads the same as "no request pending".
+  const { useTrajectory, loadImage, openLedger, t } = props
+  const focusRequest = props.viewRequest ?? null
+  const completeFocus = props.completeViewRequest
   const snapshot = useTrajectory(value => value)
   const graph = useMemo(() => buildTrajectoryGraph(snapshot, t), [snapshot, t])
   const windowed = useMemo(() => windowTrajectoryGraph(graph, RENDER_LIMIT), [graph])
@@ -503,6 +525,32 @@ export function TrajectoryGraphView(
       ...(selected.tokens === undefined
         ? []
         : [t('graph.tokens') + ' ' + t('unit.tokens', { value: tokenTotal(selected.tokens) })]),
+      ...(selected.model === undefined
+        ? []
+        : [t('details.model') + ` ${selected.model.provider}/${selected.model.model}`]),
+      ...(selected.retry === undefined
+        ? []
+        : [t('details.retry') + ' ' + t('request.retryProgress', {
+          retry: selected.retry.attempt,
+          maximum: selected.retry.max ?? selected.retry.attempt,
+        }) + (selected.retry.delayMs === undefined
+          ? ''
+          : ` · ${t('details.retryDelay')} ${durationLabel(selected.retry.delayMs, t)}`)]),
+      ...(selected.promptChange === undefined ? [] : [t(PROMPT_CHANGE_KEY[selected.promptChange])]),
+      ...(selected.cumulativeTokens === undefined
+        ? []
+        : [t('usage.sessionCumulative') + ' ' + t('unit.tokens', { value: tokenTotal(selected.cumulativeTokens) })]),
+      ...(selected.ttftMs === undefined
+        ? []
+        : [t('timing.ttft') + ' ' + durationLabel(selected.ttftMs, t)]),
+      ...(selected.tokensPerSecond === undefined
+        ? []
+        : [t('timing.throughput') + ' ' + t('unit.tokensPerSecond', {
+          value: selected.tokensPerSecond.toFixed(1),
+        })]),
+      ...(selected.shadowedItems === undefined
+        ? []
+        : [t('graph.compaction.items', { count: selected.shadowedItems })]),
     ]
   const markdownLabels = useMemo(() => ({
     code: { copyLabel: t('graph.markdown.copy'), copiedLabel: t('graph.markdown.copied') },
@@ -519,6 +567,32 @@ export function TrajectoryGraphView(
   const slowest = useMemo(() => slowestTools(windowed.graph, SLOWEST_LIMIT), [windowed])
   const statTokens = windowed.graph.stats.tokens
   const statBreakdown = tokenBreakdown(statTokens, t).join(' · ')
+  const modelNames = useMemo(
+    () => [...new Set(windowed.graph.nodes.flatMap(node =>
+      node.model === undefined ? [] : [node.model.model]))],
+    [windowed],
+  )
+
+  // A conversation View focus request selects the record its call id names:
+  // the selection opens the inspector, the canvas follows the record, and the
+  // request is consumed. A record outside the render window silently skips.
+  const appliedFocusRef = useRef<NonNullable<TrajectoryGraphViewProps['viewRequest']> | null>(null)
+  useEffect(() => {
+    if (focusRequest === null || focusRequest === appliedFocusRef.current) return
+    appliedFocusRef.current = focusRequest
+    if (focusRequest.view !== 'trajectory') return
+    const callId = focusRequest.focus
+    const node = windowed.graph.nodes.find(candidate => candidate.toolDetail?.callId === callId)
+    if (node !== undefined) {
+      setSelectedId(node.id)
+      setFollow(false)
+      setReplay(current => (current === null ? null : { ...current, playing: false }))
+      const element = canvasRef.current
+      const laid = laidById.get(node.id)
+      if (element !== null && laid !== undefined) centerInView(element, laid, scale)
+    }
+    completeFocus?.()
+  }, [focusRequest, completeFocus, windowed, laidById, scale])
 
   return (
     <div className={cx(css.root, paused && css.paused)}>
@@ -619,6 +693,22 @@ export function TrajectoryGraphView(
         <span className={css.stat}>{t('graph.stats.nodes', { count: windowed.graph.stats.nodes })}</span>
         <span className={css.stat}>{t('graph.stats.edges', { count: windowed.graph.stats.edges })}</span>
         <span className={css.stat}>{t('graph.stats.turns', { count: windowed.graph.stats.turns })}</span>
+        <span className={css.stat}>{t('graph.stats.tools', { count: windowed.graph.stats.tools })}</span>
+        {windowed.graph.stats.errors > 0 && (
+          <span className={cx(css.stat, css.statError)}>
+            {t('graph.stats.errors', { count: windowed.graph.stats.errors })}
+          </span>
+        )}
+        {windowed.graph.stats.durationMs !== undefined && (
+          <span className={css.stat}>
+            {t('graph.stats.duration', { duration: durationLabel(windowed.graph.stats.durationMs, t) })}
+          </span>
+        )}
+        {modelNames.length > 1 && (
+          <span className={css.stat} title={modelNames.join('\n')}>
+            {t('graph.stats.models', { count: modelNames.length })}
+          </span>
+        )}
         <span className={css.stat} title={statBreakdown}>
           {t('graph.stats.tokens', { count: tokenTotal(statTokens) })}
         </span>
@@ -737,7 +827,7 @@ export function TrajectoryGraphView(
                       rx={8}
                     />
                     <text className={css.bandLabel} x={8} y={band.y + 14}>
-                      {t('turn.label', { turn: band.turn })}
+                      {bandClock(band.turn, windowed.graph.nodes[band.from]?.time ?? 0, t)}
                     </text>
                   </g>
                 )))}
@@ -955,6 +1045,12 @@ function ToolInspectorBody({ tool, t }: {
         {tool.isError === true && <span className={css.toolError}>{t('status.failed')}</span>}
         {tool.resultText === undefined && <span className={css.toolPending}>{t('graph.tool.pending')}</span>}
       </div>
+      {tool.schemaDescription === undefined
+        ? null
+        : <div className={css.toolSchema}>{tool.schemaDescription}</div>}
+      {tool.errorReason === undefined
+        ? null
+        : <div className={css.toolReason}>{tool.errorReason}</div>}
       {prettyArgs === '' ? null : (
         <details className={css.toolArgs}>
           <summary>{t('graph.tool.args')}</summary>

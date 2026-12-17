@@ -1,7 +1,8 @@
 import type {} from '@qilin-agent/client-ui-session-status/client'
 /**
- * The `agent-team` right-Sidebar page: roster, shared-task board, and the
- * create/edit forms, driven by the `agentTeams` write bridge.
+ * The `agent-team` conversation View: roster, shared-task board, and the
+ * create/edit forms on the main window's tab strip, driven by the `agentTeams`
+ * write bridge.
  *
  * The board reads the Lead Session's `agentTeam` projection through the
  * shared Session store — every committed write arrives as a projection push,
@@ -29,7 +30,6 @@ import type {
   PropsStore,
   TranslateNS,
 } from '@qilin-agent/client-ui-slots'
-import type {} from '@qilin-agent/client-ui-sidebar-right/client'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
@@ -52,27 +52,12 @@ import type { TeamPageInjected } from './team-writes.ts'
 import { NS } from './locales.ts'
 import css from './TeamBody.module.css'
 
-/** The body's composed props: the tab it draws, its store, its face, and its copy. */
+/** The body's composed props: the View seat it renders on, its store, its face, and its copy. */
 export type TeamBodyProps =
-  & PropsRuntime<'sidebar.right.pane.tab'>
+  & PropsRuntime<'conversation.view'>
   & PropsStore<ReturnType<typeof createTeamPageStore>>
   & InjectFace<TeamPageInjected>
   & PropsLocale<typeof NS>
-
-/**
- * The Team type's chip title: the person glyph before the type's label.
- * @param props - the tab information hook.
- * @returns the glyph followed by the tab's title text.
- */
-export function TeamTitle({ useTabInfo }: PropsRuntime<'sidebar.right.pane.tab.title'>): ReactNode {
-  const { tab } = useTabInfo()
-  return (
-    <>
-      <IconUserOutlineRegular size={16} className={css.titleIcon} />
-      {tab.title}
-    </>
-  )
-}
 
 /** The create or edit form the page may show, one at a time. */
 type PageForm = { readonly kind: 'create'; readonly draft: TeamDraft }

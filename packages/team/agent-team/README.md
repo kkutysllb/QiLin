@@ -57,7 +57,9 @@ The generated [configuration catalog](../../../docs/config-catalog.md#qilin-agen
 
 ### Team mode
 
-The Lead Session records Team mode before its first durable Team event: `team/mode` with `{ mode: 'on', source: 'composition' }`. Composition enables Agent Teams in this checkout, so the marker states that the Session owns a Team. A restored Session recovers the marker with the rest of its log; an unreadable, repeated, or refused transition fails Team recovery instead of starting a Team without its mode. Team mode is log-only and never enters the model-visible surface.
+### Team mode
+
+The Lead Session records Team mode in the log. The first durable Team event writes `team/mode` with `{ mode: 'on', source: 'composition' }`; the person's conversation-level switch writes `{ mode: 'on' | 'off', source: 'user' }` through `setEnabled`, and only the Lead may call it. `isEnabled(agent)` reads the mode for the Agent's Team root Session. A restored Session recovers the marker with the rest of its log; an unreadable, repeated, or refused transition fails Team recovery instead of starting a Team without its mode. Team mode is log-only and never enters the model-visible surface, and the wire view of the `agentTeam` projection carries `mode` so the conversation-level switch can read it. Team tools and their guidance follow the mode: they are installed while it is `on` and removed while it is `off`.
 
 ### Teammates
 

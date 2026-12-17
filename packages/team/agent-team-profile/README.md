@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`qilin-agent-team-profile` enables [Agent Teams](../agent-team/README.md) collaboration, tools, and Web UI with one bundle. Delegate work to teammates and view members, shared tasks, and teammate sessions in Web. Ordinary subagent delegation and overlapping global child controls are disabled; Workflow can still create fresh children. The bundle ships selected by the browser profile templates, so Web and Desktop start with Agent Teams on; the switch that leads the Session header's utilities turns it off and on again. The Plugins page leaves the bundle out, and a headless profile adds it explicitly.
+`qilin-agent-team-profile` enables [Agent Teams](../agent-team/README.md) collaboration, tools, and Web UI with one bundle. Delegate work to teammates and view members, shared tasks, and teammate sessions in Web. The layer is purely additive: it inserts the Agent Teams service, Team tools, and Team UI; the tools install and uninstall per Session following the conversation-level `team/mode` switch. Workflow can still create fresh children. Browser profile templates select the bundle, so Web and Desktop start with Agent Teams available; the model-menu switch turns collaboration on per conversation. The Plugins page hides it; a headless profile adds it explicitly.
 
 ## Table of Contents
 
@@ -36,7 +36,7 @@ qilin --profile headless "Use Agent Teams to split this task between two teammat
 
 The profile must already contain `@qilin-agent/base`, whose Subagent services and provider rows this layer consumes. Removing the package with `qilin plugin --profile <name> remove @qilin-agent/agent-team-profile` removes the bundle from the profile's ordered layer list.
 
-Enable Agent Teams with the Session header switch on Web or Desktop, or add it to a CLI Web profile with:
+Enable Agent Teams collaboration per conversation from the composer's model menu on Web or Desktop, or add the layer to a CLI Web profile with:
 
 ```sh
 qilin plugin --profile web add @qilin-agent/agent-team-profile
@@ -46,7 +46,7 @@ In an existing profile’s `package.json`, keep `@qilin-agent/agent-team-profile
 
 ### What you get
 
-The layer adds the Agent Teams domain and its scoped creation, roster, messaging, interruption, waiting, and task-board tools. Direct delegation uses `spawn_teammate`, which supports fresh and fork context. The `subagent` and `subagent_fork` tools and overlapping global child controls are disabled. Workflow retains the base profile’s `spawn` provider, while the underlying Subagent services and both providers remain available to teammates and workflow.
+The layer is purely additive: it inserts the Agent Teams domain and its scoped creation, roster, messaging, interruption, waiting, and task-board tools. Direct delegation uses `spawn_teammate`, which supports fresh and fork context. The Team tools install and uninstall per Agent following the Session's durable `team/mode` switch, so an off Session keeps the ordinary Subagent tools. Workflow retains the base profile’s `spawn` provider, while the underlying Subagent services and both providers remain available to teammates and workflow.
 
 In Web and Desktop conversations, the [Team UI](../../client/ui-agent-team/README.md) displays the member roster and shared task board and opens teammate sessions. The same bundle switch controls the tools and browser UI. The Plugins page reads the bundle's [icon](icon.svg) from its `package.json.icon` declaration, including while the bundle is disabled.
 
@@ -58,7 +58,7 @@ In Web and Desktop conversations, the [Team UI](../../client/ui-agent-team/READM
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The package's runtime content is [`cordis.patch.yml`](cordis.patch.yml). Applied after `qilin-base`, the patch disables `tool-subagent-control`, `tool-subagent-list-agents`, `tool-subagent`, and `tool-subagent-fork`, and inserts the Team service, tools, and UI with explicit providers and limits. The UI plugin has an inert Host entry; only the Web Client loader mounts its browser entry, so headless needs no Web server.
+The package's runtime content is [`cordis.patch.yml`](cordis.patch.yml). Applied after `qilin-base`, the patch inserts the Team service, tools, and UI with explicit providers and limits and disables no existing row. The UI plugin has an inert Host entry; only the Web Client loader mounts its browser entry, so headless needs no Web server.
 
 | File | Role |
 |---|---|
@@ -87,7 +87,7 @@ The package's runtime content is [`cordis.patch.yml`](cordis.patch.yml). Applied
 
 #### What the model sees
 
-The Team policy and schemas belong to [`@qilin-agent/tool-agent-team`](../tool-agent-team/README.md). This bundle changes composition only: Team-scoped `list_agents` and `send_message` replace the disabled global continuable-child controls, and the Team tools are configured with `interrupt: false`. `spawn_teammate` is the direct delegation tool. Workflow’s `agent()` calls create fresh one-shot children; their prompts must contain the context needed for their tasks.
+The Team policy and schemas belong to [`@qilin-agent/tool-agent-team`](../tool-agent-team/README.md). This bundle changes composition only: the Team tools are an additive scope installed while the Session's team/mode switch is on, and they are configured with `interrupt: false`. `spawn_teammate` is the direct delegation tool. Workflow’s `agent()` calls create fresh one-shot children; their prompts must contain the context needed for their tasks.
 
 #### Token effect
 

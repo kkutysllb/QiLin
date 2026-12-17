@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-`qilin-agent-team-profile` 让 [Agent Teams](../agent-team/README.zh.md) 的团队协作、工具和 Web 界面通过一个组合包启用。开启后可委派 teammate，并在 Web 中查看成员、任务看板和成员会话。普通 subagent 委派及名称重叠的全局 child control 会被禁用；Workflow 仍可创建 fresh 子代理。本包随 qilin 安装提供，浏览器端的 profile 模板默认选中它，因此 Web 与 Desktop 启动即开启团队能力；会话标题栏右上角、工具区首位的开关可以随时关闭或重新开启。插件页不再列出这个组合包，headless profile 需显式添加。
+`qilin-agent-team-profile` 通过一个组合包启用 [Agent Teams](../agent-team/README.zh.md) 的团队协作、工具和 Web 界面。可委派 teammate，并在 Web 中查看成员、任务看板和成员会话。本层是纯增量层：插入 Agent Teams 服务、Team 工具与团队 UI；Team 工具按会话 team/mode 状态逐 Agent 动态装卸。Workflow 仍可创建 fresh 子代理。浏览器端 profile 模板默认选中本包，因此 Web 与 Desktop 启动即具备团队能力；模型菜单的开关按对话开启协作。插件页不再列出这个组合包，headless profile 需显式添加。
 
 ## 目录
 
@@ -46,7 +46,7 @@ qilin plugin --profile web add @qilin-agent/agent-team-profile
 
 ### 获得的功能
 
-本层会添加 Agent Teams domain，以及 Team-scoped 创建、roster、消息、interrupt、等待与任务板工具。直接委派使用支持 fresh 和 fork 上下文的 `spawn_teammate`。`subagent`、`subagent_fork` 工具和名称重叠的全局 child control 均被禁用。Workflow 保留 base profile 的 `spawn` 提供方，底层 Subagent 服务和两个提供方仍供 teammate 与 workflow 使用。
+本层是纯增量层：插入 Agent Teams domain，以及 Team-scoped 创建、roster、消息、interrupt、等待与任务板工具。直接委派使用支持 fresh 和 fork 上下文的 `spawn_teammate`。Team 工具按会话持久的 `team/mode` 状态逐 Agent 动态装卸，关闭的会话继续保留普通 Subagent 工具。Workflow 保留 base profile 的 `spawn` 提供方，底层 Subagent 服务和两个提供方仍供 teammate 与 workflow 使用。
 
 在 Web 和 Desktop 会话中，[Team UI](../../client/ui-agent-team/README.zh.md) 显示成员列表与共享任务看板，并可打开成员会话。同一个组合包开关控制工具与浏览器 UI。插件页通过组合包的 `package.json.icon` 声明读取其[图标](icon.svg)，组合包禁用时也会显示。
 
@@ -58,7 +58,7 @@ qilin plugin --profile web add @qilin-agent/agent-team-profile
 <details>
 <summary>实现细节——点击展开</summary>
 
-本包的运行时内容是 [`cordis.patch.yml`](cordis.patch.yml)。在 `qilin-base` 之后应用时，patch 会禁用 `tool-subagent-control`、`tool-subagent-list-agents`、`tool-subagent` 和 `tool-subagent-fork`，并以显式 provider 和限制插入 Team 服务、工具和 UI 行。UI 插件的 Host 入口不执行逻辑；只有 Web 客户端加载器会挂载其浏览器入口，因此 headless 无需启动 Web 服务。
+本包的运行时内容是 [`cordis.patch.yml`](cordis.patch.yml)。在 `qilin-base` 之后应用时，patch 以显式 provider 和限制插入 Team 服务、工具和 UI 行，不禁用任何已有配置行。UI 插件的 Host 入口不执行逻辑；只有 Web 客户端加载器会挂载其浏览器入口，因此 headless 无需启动 Web 服务。
 
 | 文件 | 职责 |
 |---|---|
@@ -87,7 +87,7 @@ qilin plugin --profile web add @qilin-agent/agent-team-profile
 
 #### 模型会看到什么
 
-Team 策略与 schema 由 [`@qilin-agent/tool-agent-team`](../tool-agent-team/README.zh.md) 所有。本 bundle 只改变 composition：Team-scoped `list_agents` 与 `send_message` 会替代已禁用的全局 continuable-child control，Team 工具配置为 `interrupt: false`。`spawn_teammate` 是直接委派工具。Workflow 的 `agent()` 调用创建 fresh 一次性子代理；其提示词必须包含任务所需的上下文。
+Team 策略与 schema 由 [`@qilin-agent/tool-agent-team`](../tool-agent-team/README.zh.md) 所有。本 bundle 只改变 composition：Team 工具是会话 team/mode 开启时安装的增量作用域，并配置为 `interrupt: false`。`spawn_teammate` 是直接委派工具。Workflow 的 `agent()` 调用创建 fresh 一次性子代理；其提示词必须包含任务所需的上下文。
 
 #### Token 影响
 

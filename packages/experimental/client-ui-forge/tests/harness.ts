@@ -12,7 +12,8 @@ import type { Agent, PreStepDecision } from '@qilin-agent/agent'
 import { createInboxStub } from '@qilin-agent/agent-loop-testkit'
 import ForgeService, { changeRequestKey } from '@qilin-agent/experimental-forge'
 import type {
-  ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ForgeActionFailure, ForgeCommitList, ForgeFailure, ForgeProvider,
+  ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ChangeRequestStateChange, ForgeActionFailure, ForgeCommitList, ForgeFailure,
+  ForgeProvider,
   ForgeReadiness, ForgeRepository, MergeRequest,
 } from '@qilin-agent/experimental-forge'
 import ForgeSessionService from '@qilin-agent/experimental-forge-session'
@@ -143,7 +144,7 @@ export async function repository(parent: string, name = 'repo'): Promise<string>
  * @param cwd - the Session's directory.
  * @returns the Session.
  */
-export function plainSession(cwd: string): Session {
+export async function plainSession(cwd: string): Promise<Session> {
   const id = brandString<SessionId>('forge-git')
   return SessionRecord.create(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false, cwd })
 }
@@ -351,6 +352,11 @@ export class FakeProvider implements ForgeProvider {
 
   markReady(ref: ChangeRequestRef): Promise<ForgeActionFailure | undefined> {
     this.actions.push(`ready ${ref.number}`)
+    return Promise.resolve(this.actionResult)
+  }
+
+  changeState(ref: ChangeRequestRef, change: ChangeRequestStateChange): Promise<ForgeActionFailure | undefined> {
+    this.actions.push(`state ${ref.number} ${change}`)
     return Promise.resolve(this.actionResult)
   }
 

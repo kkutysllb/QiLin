@@ -27,7 +27,7 @@ function graph(nodes: readonly TrajectoryGraphNode[], edges: readonly Trajectory
     edges,
     bands: [],
     timeline: [],
-    stats: { nodes: nodes.length, edges: edges.length, turns: 0, tools: 0, running: 0, errors: 0, tokens: {} },
+    stats: { nodes: nodes.length, edges: edges.length, turns: 0, tools: 0, running: 0, errors: 0, models: 0, tokens: {} },
     live: false,
   }
 }
@@ -87,7 +87,7 @@ describe('layoutTrajectoryGraph turn bands', () => {
         { turn: null, from: 2, to: 3 },
       ],
       timeline: [],
-      stats: { nodes: 3, edges: 0, turns: 1, tools: 0, running: 0, errors: 0, tokens: {} },
+      stats: { nodes: 3, edges: 0, turns: 1, tools: 0, running: 0, errors: 0, models: 0, tokens: {} },
       live: false,
     }
     const placed = layoutTrajectoryGraph(withBands)
