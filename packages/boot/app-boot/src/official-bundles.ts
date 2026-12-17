@@ -2,7 +2,7 @@
 
 import type { PluginLocalizedMeta } from '@qilin-agent/package-manifest'
 
-export { ON_DEMAND_BUNDLES, RENAMED_BUNDLES, RETIRED_BUNDLES, SUPERSEDED_BUNDLES } from './official-bundle-packages.ts'
+export { CONNECTOR_BUNDLES, ON_DEMAND_BUNDLES, RENAMED_BUNDLES, RETIRED_BUNDLES, SUPERSEDED_BUNDLES } from './official-bundle-packages.ts'
 
 /** Offline discovery metadata; installation state and the requested version belong to the running host. */
 export interface OfficialBundleCatalogEntry {
@@ -12,4 +12,4 @@ export interface OfficialBundleCatalogEntry {
   readonly meta: Required<Pick<PluginLocalizedMeta, 'title' | 'description' | 'icon'>>
 }
 
-export { OFFICIAL_ON_DEMAND_CATALOG } from './official-bundles.generated.ts'
+export { OFFICIAL_CONNECTOR_CATALOG, OFFICIAL_ON_DEMAND_CATALOG } from './official-bundles.generated.ts'

@@ -117,11 +117,6 @@
     - id: plugin-inventory
       name: '@qilin-agent/host-plugin-inventory'
 
-    # MCP server settings over the user patch layer: lists and rewrites the
-    # mcp-client entries the settings page manages.
-    - id: mcp-servers
-      name: '@qilin-agent/mcp-servers'
-
     # Local browser accounts: the account file under the harness home, the
     # /api/auth endpoints, and the account-session gate over the application
     # entry and every /api request. Sign-in is required by default; a deployment
@@ -281,6 +276,10 @@
     - id: ui-layout
       name: '@qilin-agent/client-ui-layout'
 
+    # Page media queries and the device class behind useMediaQuery and useMobile.
+    - id: ui-responsive
+      name: '@qilin-agent/client-ui-responsive'
+
     - id: ui-usage
       name: '@qilin-agent/client-ui-usage'
 
@@ -336,10 +335,6 @@
 
     - id: ui-settings-models
       name: '@qilin-agent/client-ui-settings-models'
-
-    # The MCP servers page: patch-layer CRUD over the mcpServers Remote.
-    - id: ui-settings-mcp
-      name: '@qilin-agent/client-ui-settings-mcp'
 
     # The skills page: the current Session's catalog over the skills Remote.
     - id: ui-settings-skills
@@ -620,3 +615,61 @@
 
     - id: ui-schedule
       name: '@qilin-agent/client-ui-schedule'
+# ── Computer Use: profile switch, runtime group, previews and animations ────
+# Mirrors upstream web-app/cua.patch.yml: ui-cua owns the profile switches and
+# the runtime group mounts providers/app-cast/frame-forwarding/animations only
+# after cuaEnabled (enabled, default on) becomes available.
+- insert:
+    - id: ui-cua
+      name: '@qilin-agent/cua'
+      disabled: !!js "process.platform !== 'darwin' && process.platform !== 'win32'"
+    - id: cua-runtime
+      name: '@qilin-agent/cua/runtime-group'
+      group: true
+      config:
+        - id: cua-provider-registry
+          name: '@qilin-agent/computer-use'
+          inject: [cuaEnabled]
+        - id: cua-macos
+          name: '@qilin-agent/cua-macos'
+          inject: [cuaEnabled]
+          disabled: !!js process.platform !== 'darwin'
+          config:
+            agentPreset: coding
+            # The Client shows this deadline as a countdown and can hold it.
+            approvalTimeoutMs: 30000
+        - id: cua-windows
+          name: '@qilin-agent/cua-windows'
+          inject: [cuaEnabled]
+          disabled: !!js process.platform !== 'win32'
+          config:
+            agentPreset: coding
+            # The Client shows this deadline as a countdown and can hold it.
+            approvalTimeoutMs: 30000
+        - id: frame-forwarding
+          name: '@qilin-agent/frame-forwarding'
+          inject: [cuaEnabled]
+        - id: app-cast
+          name: '@qilin-agent/app-cast'
+          inject: [cuaEnabled]
+        - id: cua-animations
+          name: '@qilin-agent/cua-animations'
+          inject: [cuaEnabled]
+
+# ── shared texture, MCP server fleet and session panel ─────────────────────
+# Shared-texture bridges desktop-provided window textures (used by app-cast);
+# mcp-manager/mcp-account own the MCP server fleet and connector accounts after
+# the old mcp-servers settings service was removed; ui-connector-account adds
+# account cards to the Plugins page and ui-session-panel owns session activity.
+- insert:
+    - id: shared-texture
+      name: '@qilin-agent/shared-texture'
+    - id: mcp-manager
+      name: '@qilin-agent/mcp-manager'
+      inject: [credentials]
+    - id: mcp-account
+      name: '@qilin-agent/mcp-account'
+    - id: ui-connector-account
+      name: '@qilin-agent/client-ui-connector-account'
+    - id: ui-session-panel
+      name: '@qilin-agent/client-ui-session-panel'

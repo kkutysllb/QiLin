@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
 import { pnpmInvocation } from '../../../scripts/pnpm-invocation.ts'
+import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import {
   desktopBuildRecordFilename,
   resolveDesktopAutoUpdateConfig,
@@ -477,7 +478,33 @@ export async function packageTarget(
     })
   }
   await execute(['run', 'build:official'], buildEnv, REPOSITORY_ROOT)
+  if (target.platform === 'darwin' || target.platform === 'win32') await execute(['run', 'build:native', '--arch', target.arch], buildEnv)
   await execute(['run', 'release:pack', '--family', 'qilin', '--out', buildPaths.packedQilin, ...packArguments], buildEnv, REPOSITORY_ROOT)
+  const executePreparation = async (args: readonly string[], env: NodeJS.ProcessEnv, cwd?: string): Promise<void> => {
+    await execute(args, env, cwd)
+  }
+  if (target.platform === 'win32') {
+    const clearHelperOutput = (output: string, executable: string): void => {
+      try {
+        rmSync(output, { recursive: true, force: true })
+      } catch (cause) {
+        throw new Error(`desktop package: cannot clear ${output}; stop any running ${executable} and retry`, { cause })
+      }
+    }
+    await packagingStep(run?.directory, 'windows:cua-helper', async () => {
+      const provider = 'packages/computer-use/cua-windows'
+      clearHelperOutput(join(REPOSITORY_ROOT, provider, 'native/bin', `win-${target.arch}`), 'dsh-cua-windows.exe')
+      const script = `build:native:${target.arch}`
+      await executePreparation(['--dir', provider, 'run', script], buildEnv, REPOSITORY_ROOT)
+    })
+    await packagingStep(run?.directory, 'windows:app-cast-helper', async () => {
+      const provider = 'packages/computer-use/app-cast'
+      // The package ships every Windows helper under this directory, so a helper left for another CPU goes too.
+      clearHelperOutput(join(REPOSITORY_ROOT, provider, 'native/bin'), 'dsh-app-cast-helper.exe')
+      await executePreparation(['--dir', provider, 'run', 'build:native', '--arch', target.arch],
+        nativeBuildEnvironment(target.arch, buildEnv), REPOSITORY_ROOT)
+    })
+  }
   await execute([
     '--dir',
     'apps/desktop-host',

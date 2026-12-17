@@ -43,6 +43,8 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
 | [`telemetry/`](telemetry/README.zh.md) | 共享 Cordis OTel 上报通道 |
 | [`coding-runtime/`](coding-runtime/README.zh.md) | coding 执行能力族：Service Definition + 沙箱 Node 提供方 + coding mode Consumer |
 | [`computer-use/`](computer-use/README.zh.md) | 按名称独占注册桌面提供方 |
+| [`connector/`](connector/README.zh.md) | 通过既有能力连接第三方服务的插件 |
+| [`shared-texture/`](shared-texture/README.zh.md) | 共享 GPU 纹理与面向 Desktop 的原生帧转发 |
 | [`browser-use/`](browser-use/README.zh.md) | 按名称独占注册浏览器提供方 |
 | [`sandbox/`](sandbox/README.zh.md) | 进程限制 seam；bwrap、Landlock、Seatbelt 后端 |
 | [`deliverables/`](deliverables/README.zh.md) | 轮次交付物：显式文件交付与记录的工作区改动 |

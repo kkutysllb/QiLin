@@ -1,6 +1,7 @@
 /** Launch the Desktop profile through the Web application and report its URL to Electron. */
 
-import { delimiter, join } from 'node:path'
+import { delimiter, isAbsolute, join } from 'node:path'
+import { parseArgs } from 'node:util'
 import { inspect } from 'node:util'
 import { loadLayeredEnv, loadProfileDirectory, reportSkippedBundles } from '@qilin-agent/app-boot'
 import { resolveQilinDesktopHome, resolveQilinHome } from '@qilin-agent/home-paths'
@@ -9,6 +10,7 @@ import type {} from '@qilin-agent/client-connection'
 import type {} from '@qilin-agent/host-webserver'
 
 import * as desktopOffice from './office.ts'
+import * as sharedTexture from './shared-texture.ts'
 import { installOfficeEngineResolution } from './office-engine.ts'
 import { installDesktopUpdateTaskControl } from './update-tasks.ts'
 import { installDesktopQuitInspection } from './quit-inspection.ts'
@@ -17,6 +19,13 @@ async function main(): Promise<void> {
   const runtimeDir = process.argv[2] as string
   installOfficeEngineResolution(runtimeDir)
   const projectDir = process.argv[3] as string
+  const { values } = parseArgs({
+    args: process.argv.slice(5),
+    allowPositionals: true,
+    options: { 'frame-receiver-path': { type: 'string' } },
+  })
+  const receiverPath = values['frame-receiver-path']
+  if (receiverPath !== undefined && !isAbsolute(receiverPath)) throw new Error('--frame-receiver-path must be absolute')
   const installAnchor = join(runtimeDir, 'node_modules', '@qilin-agent', 'cli', 'package.json')
   const profile = loadProfileDirectory('qilin', projectDir, installAnchor)
   reportSkippedBundles('qilin', profile)
@@ -101,6 +110,8 @@ async function main(): Promise<void> {
     source: process.argv[4] ?? join(runtimeDir, '..', 'runtime', 'primary-runtime'),
     root: join(resolveQilinHome(), 'qilin-runtimes', 'qilin-primary-runtime'),
   })
+  if (receiverPath !== undefined) ctx.provide('desktopFrameReceiver', { path: receiverPath })
+  await ctx.plugin(sharedTexture)
   // The listener may bind after the tree settles; the service owns that readiness signal.
   await ctx.webServer.whenListened()
   const url = ctx.connection.authenticatedUrl(`${ctx.webServer.protocol}//127.0.0.1:${String(ctx.webServer.port)}`)

@@ -179,6 +179,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     subscribe: listener => ctx.slots.subscribe(hole, listener),
   })
   const browserFlowSource = flowSource('sidebar.workspaces.directoryFlow')
+  // The header renders its action list, and makes room for it, only while the list holds an entry.
+  const headerActionCount: HostObservable<number> = {
+    getSnapshot: () => ctx.slots.entries('sidebar.workspaces.header.action').length,
+    subscribe: listener => ctx.slots.subscribe('sidebar.workspaces.header.action', listener),
+  }
   const hostInfo: HostObservable<RemoteHostFacts> = {
     getSnapshot: () => ctx.remote.$host,
     subscribe: listener => ctx.on('connection/reset', listener),
@@ -274,6 +279,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     settleWorkspaceAction: () => { workspaceActionRequest.set(null) },
     hooks: {
       directoryFlow: browserFlowSource, hostInfo, workspaceShortcuts: shortcutControls.state,
+      headerActionCount,
       shortcuts: ctx.shortcuts.catalog,
       sessionRenameRequest, workspaceActionRequest,
     },
@@ -331,6 +337,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       name: 'sidebar.workspaces',
       children: {
         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+        'sidebar.workspaces.header.action': { kind: 'list', scope: 'root' },
         'sidebar.session.row.leading': { kind: 'list', scope: 'root' },
         'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
         'sidebar.session.row.hover': { kind: 'list', scope: 'root' },

@@ -1,4 +1,4 @@
-/** Shared settlement deadline for cleanup and authorization budgets. */
+/** Shared settlement deadline for the startup and probe budgets. */
 
 import { McpLocalError } from './diagnostic.ts'
 

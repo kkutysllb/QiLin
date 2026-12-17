@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/client-ui-connectors/README.md
+/:
+  en: 6e91685182534ebe
+  zh: 50f677af5ecce8f0
+/qilin-agent-experimental-client-ui-connectors:
+  en: 1684677eb5d83f04
+  zh: a882e7c2ba01ad86
+/qilin-agent-experimental-client-ui-connectors/summary:
+  en: b7eb9aa010e3a2a9
+  zh: c9a80c86bea2fa30
+/qilin-agent-experimental-client-ui-connectors/table-of-contents:
+  en: 76368b6b1da79c80
+  zh: ddafa933c150c4d1
+/qilin-agent-experimental-client-ui-connectors/use-this-package:
+  en: dd3fb8275dab04f8
+  zh: b47726f81a8134d7
+/qilin-agent-experimental-client-ui-connectors/understand-the-implementation:
+  en: 546d7066cbb1c5a2
+  zh: 20b29609e9fdb2a0
+/qilin-agent-experimental-client-ui-connectors/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-experimental-client-ui-connectors/model-experience/custom-mcp-server-tools:
+  en: 9c247b32a4b995f9
+  zh: 03b69a7068af5783
+/qilin-agent-experimental-client-ui-connectors/model-experience/custom-mcp-server-tools/what-the-model-sees:
+  en: 0e7c83a14e13cf84
+  zh: f680a92a4beb32d5
+/qilin-agent-experimental-client-ui-connectors/model-experience/custom-mcp-server-tools/token-effect:
+  en: 10fd406765c01d82
+  zh: 705060388a388ba8
+/qilin-agent-experimental-client-ui-connectors/model-experience/custom-mcp-server-tools/kv-cache-effect:
+  en: 32194291e0ae7275
+  zh: a1fee65f7a668070
+/qilin-agent-experimental-client-ui-connectors/known-limitations-and-deferred-work:
+  en: 7f83ba4aac845298
+  zh: 1e42396d2e922fce
+/qilin-agent-experimental-client-ui-connectors/known-limitations-and-deferred-work/dev-note:
+  en: 5889554d87b6d897
+  zh: d51d0602a47d0d27

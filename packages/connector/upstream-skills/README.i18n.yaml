@@ -1,0 +1,55 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/connector/upstream-skills/README.md
+/:
+  en: 471d0d727339546a
+  zh: 45c9e419594c291e
+/qilin-agent-upstream-skills:
+  en: c4cba9f40c642f8c
+  zh: f59ec6f68d11c7d0
+/qilin-agent-upstream-skills/summary:
+  en: c4827a39c972fe70
+  zh: f8a619db816531a9
+/qilin-agent-upstream-skills/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5b6bd00fce5371c3
+/qilin-agent-upstream-skills/use-this-package:
+  en: 4fb803d56a5f4160
+  zh: a0746a984d3cb313
+/qilin-agent-upstream-skills/use-this-package/when-to-choose-it:
+  en: 864a01de5a4ba7aa
+  zh: 06db4091df86a934
+/qilin-agent-upstream-skills/use-this-package/minimal-configuration:
+  en: f2354707ad24c37e
+  zh: 8d24c9fda7607de9
+/qilin-agent-upstream-skills/use-this-package/register-an-entry-skill:
+  en: a35e7c0252a37b6c
+  zh: ba317e05ad459d98
+/qilin-agent-upstream-skills/use-this-package/kept-files-and-verification:
+  en: 0633b5470e6b4e6c
+  zh: 419916b5b305aa7d
+/qilin-agent-upstream-skills/use-this-package/replaced-pins:
+  en: 3d3c9a312949163e
+  zh: 10cae6b0b9cde45a
+/qilin-agent-upstream-skills/use-this-package/pinning-a-commit:
+  en: ea5587081cc3b471
+  zh: e0993a154ae79dc1
+/qilin-agent-upstream-skills/understand-the-implementation:
+  en: 537457cf313ad305
+  zh: 758f4b2ad9dd219c
+/qilin-agent-upstream-skills/further-exploration:
+  en: c10ae8b99df783c6
+  zh: 9abad6ca6d8b2bd1
+/qilin-agent-upstream-skills/model-experience:
+  en: 330d735bd7263f89
+  zh: 26096e961db1acc5
+/qilin-agent-upstream-skills/model-experience/kv-cache-effect:
+  en: 2a09699bc1130758
+  zh: 972fc624936c8c2f
+/qilin-agent-upstream-skills/known-limitations-and-deferred-work:
+  en: 3ecdc84cfb5b0aab
+  zh: d47167f058f0830f
+/qilin-agent-upstream-skills/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

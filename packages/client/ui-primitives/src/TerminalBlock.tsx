@@ -72,6 +72,18 @@ export interface TerminalBlockProps {
   background?: boolean | undefined
   /** Height cap in output lines before the middle collapses (default {@link DEFAULT_TERMINAL_MAX_LINES}); Infinity disables the cap. */
   maxLines?: number | undefined
+  /**
+   * Copy-control payload override; the control copies the raw output when
+   * absent. Supplying it also keeps the control rendered before any output
+   * exists — a command is copyable before it prints.
+   */
+  copyText?: string | undefined
+  /**
+   * Draw the run-state dot and its assistive label in the card gutter
+   * (default true). Hosts whose surrounding row already carries the same
+   * state omit both and reclaim the gutter via `--dsl-terminal-gutter`.
+   */
+  runStateDot?: boolean | undefined
   /** Extra class merged onto the wrapper (callers position; this component draws). */
   className?: string | undefined
   /** Localized display copy supplied by the owning render site. */
@@ -168,6 +180,8 @@ export function TerminalBlock({
   running = false,
   background = false,
   maxLines = DEFAULT_TERMINAL_MAX_LINES,
+  copyText,
+  runStateDot = true,
   className,
   labels,
 }: TerminalBlockProps) {
@@ -190,7 +204,7 @@ export function TerminalBlock({
   const [expanded, setExpanded] = useState(false)
   // The raw output, never the rendered tree: the prompt line and the status pill
   // are chrome the user did not run.
-  const { copied, onCopy } = useClipboardCopy(text)
+  const { copied, onCopy } = useClipboardCopy(copyText ?? text)
 
   const onToggle = useCallback(() => { setExpanded(value => !value) }, [])
 
@@ -198,7 +212,7 @@ export function TerminalBlock({
   // so the card keeps its command and drops the execution presentation.
   const status = background ? undefined : statusText(exitCode, signal, copy)
   const state = runState(running, exitCode, signal, copy)
-  const showState = !background || running
+  const showState = runStateDot && (!background || running)
   // A multi-line command gets one prompt row per line, so a two-command shell
   // snippet reads as the two commands it is instead of collapsing into one
   // ellipsized row. A trailing newline is a terminator, not an empty command.
@@ -248,7 +262,7 @@ export function TerminalBlock({
           ))}
         </div>
         {status !== undefined && <Pill className={css.status}>{status}</Pill>}
-        {!background && !running && !empty && (
+        {(copyText !== undefined || (!background && !running && !empty)) && (
           <button type="button" className={css.copyButton} onClick={onCopy}>
             {copied ? copy.copied : copy.copy}
           </button>

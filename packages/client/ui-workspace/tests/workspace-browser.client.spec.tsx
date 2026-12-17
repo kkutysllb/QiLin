@@ -11,7 +11,7 @@ import type { SessionStatus, SessionStatusSnapshot } from '@qilin-agent/client-u
 import type { SessionId } from '@qilin-agent/session/types'
 import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
-import type { DirectoryFlowOwnerProps, WorkspaceBrowserProps } from '../src/client/contract/slots.ts'
+import type { DirectoryFlowOwnerProps, WorkspaceBrowserProps, WorkspaceHeaderActionOwnerProps } from '../src/client/contract/slots.ts'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { WorkspaceShortcutState } from '../src/client/shortcuts.ts'
 import { createWorkspaceViewStore, FLAT_SESSION_ORDER_KEY } from '../src/client/stores.ts'
@@ -130,6 +130,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     insertWorkspaceBefore: vi.fn(async () => {}),
     createWorkspace: vi.fn(async () => workspace('created', [])),
     useDirectoryFlow: bindSnapshotSelector({ getSnapshot: () => true, subscribe: () => () => {} }),
+    useHeaderActionCount: select => select(0),
     useHostInfo: selector => selector({ home: undefined, isLoopback: true }),
     useWorkspaceShortcuts: bindSnapshotSelector(shortcutStore),
     useShortcuts: bindSnapshotSelector({ getSnapshot: () => noShortcuts, subscribe: () => () => {} }),
@@ -2154,5 +2155,162 @@ describe('Workspace tree grouping', () => {
     fireEvent.dragEnd(alpha)
     expect(b.props.insertWorkspaceBefore).toHaveBeenCalledOnce()
     expect(b.props.insertWorkspaceBefore).toHaveBeenCalledWith(wid('alpha'), wid('gamma'))
+  })
+})
+
+describe('Sidebar header actions', () => {
+  const header = (): HTMLElement => document.querySelector<HTMLElement>('[class*="sectionHeader"]')!
+  const cluster = (): HTMLElement => screen.getByRole('button', { name: '视图选项' }).closest<HTMLElement>('[class*="headerActions"]')!
+  const tags = (): string[] => [...header().children].map(child => child.tagName.toLowerCase())
+  const buttons = (): string[] => [...header().querySelectorAll('button')].map(button => button.getAttribute('aria-label') ?? button.textContent ?? '')
+  /** The header's markup without the ids React generates for each mount. */
+  const markup = (): string => header().outerHTML.replace(/:r[0-9a-z:]+:/gu, ':r:')
+
+  /**
+   * The slots as a composition with one header action renders them: the action is a button that adds a fixed
+   * directory, and the directory flow shows a way to pick and a way to fail while it is open.
+   */
+  function withAction() {
+    const owners: WorkspaceHeaderActionOwnerProps[] = []
+    const outcomes: boolean[] = []
+    const rendered: string[] = []
+    const renderSlot = ((name: string, owner: object) => {
+      rendered.push(name)
+      if (name === 'sidebar.workspaces.header.action') {
+        const action = owner as WorkspaceHeaderActionOwnerProps
+        owners.push(action)
+        return (
+          <button
+            type="button"
+            aria-label="Add from elsewhere"
+            disabled={action.busy}
+            onClick={() => { void action.addWorkspace('/elsewhere/project').then((added) => { outcomes.push(added) }) }}
+          />
+        )
+      }
+      const flow = owner as DirectoryFlowOwnerProps
+      if (name !== 'sidebar.workspaces.directoryFlow' || !flow.open) return null
+      return (
+        <div data-testid="directory-flow">
+          <button onClick={() => { flow.onPicked('/projects/picked') }}>Pick directory</button>
+          <button onClick={() => { flow.onError('the chooser is missing') }}>Fail flow</button>
+        </div>
+      )
+    }) as WorkspaceBrowserProps['renderSlot']
+    return { owners, outcomes, rendered, renderSlot, action: () => screen.getByRole<HTMLButtonElement>('button', { name: 'Add from elsewhere' }) }
+  }
+  const counted = (count: number): WorkspaceBrowserProps['useHeaderActionCount'] => select => select(count)
+
+  it('leaves the header as it is while no action is registered: the list is not rendered and nothing makes room for it', () => {
+    const slots = withAction()
+    mount({ renderSlot: slots.renderSlot })
+    expect(slots.rendered).not.toContain('sidebar.workspaces.header.action')
+    // The label, the search seat, and the cluster of the two buttons the header always had.
+    expect(tags()).toEqual(['span', 'div', 'div', 'span'])
+    expect(buttons()).toEqual(['搜索会话', '视图选项', '添加工作区'])
+    expect(cluster().childElementCount).toBe(2)
+    expect(header().querySelector('[style*="workspace-header-action-count"]')).toBeNull()
+    // An entry that registers adds one element to the header; when it unregisters, the header is as it was.
+    const before = markup()
+    cleanup()
+    const b = mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(1) })
+    expect(tags()).toEqual(['span', 'div', 'div', 'div', 'span'])
+    rerender(b, { useHeaderActionCount: counted(0) })
+    expect(markup()).toBe(before)
+  })
+
+  it('renders the actions immediately after the add button, and makes room for each in the cluster', () => {
+    const slots = withAction()
+    mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(2) })
+    // The actions follow the add button in the layout and in the focus order.
+    expect(buttons()).toEqual(['搜索会话', '视图选项', '添加工作区', 'Add from elsewhere'])
+    // They have a cluster of their own, the element after the one that ends with the add button, which is told
+    // how many buttons it holds.
+    const list = slots.action().parentElement!
+    expect(list.previousElementSibling).toBe(cluster())
+    expect(cluster().lastElementChild).toBe(screen.getByRole('button', { name: '添加工作区' }))
+    expect(list.style.getPropertyValue('--workspace-header-action-count')).toBe('2')
+    expect(slots.owners.at(-1)).toMatchObject({ busy: false })
+  })
+
+  it('adds a workspace for the directory an action obtained, as for a picked one', async () => {
+    const created = workspace('elsewhere', [], 'Elsewhere')
+    const slots = withAction()
+    const b = mount({
+      renderSlot: slots.renderSlot, useHeaderActionCount: counted(1),
+      createWorkspace: vi.fn(async () => created),
+    })
+    fireEvent.click(slots.action())
+    expect(b.props.createWorkspace).toHaveBeenCalledWith({ path: '/elsewhere/project' })
+    await waitFor(() => { expect(slots.outcomes).toEqual([true]) })
+    // The Workspace opens with a new Session, as after a picked directory.
+    expect(b.props.startSession).toHaveBeenCalledWith(created.workspaceId)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('refuses a request while the directory flow is open, and leaves the flow open', async () => {
+    const slots = withAction()
+    const b = mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(1) })
+    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    expect(screen.getByTestId('directory-flow')).toBeTruthy()
+    let outcome!: Promise<boolean>
+    act(() => { outcome = slots.owners.at(-1)!.addWorkspace('/elsewhere/project') })
+    await expect(outcome).resolves.toBe(false)
+    expect(b.props.createWorkspace).not.toHaveBeenCalled()
+    expect(b.props.startSession).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // The flow is still open, and its own pick is adopted.
+    fireEvent.click(within(screen.getByTestId('directory-flow')).getByRole('button', { name: 'Pick directory' }))
+    await waitFor(() => { expect(b.props.startSession).toHaveBeenCalledWith(wid('created')) })
+    expect(b.props.createWorkspace).toHaveBeenCalledWith({ path: '/projects/picked' })
+  })
+
+  it('shows an action failure in the folder-error dialog without the retry, which only the directory flow can serve', async () => {
+    const slots = withAction()
+    const b = mount({
+      renderSlot: slots.renderSlot, useHeaderActionCount: counted(1),
+      createWorkspace: vi.fn(async () => { throw new Error('the directory is gone') }),
+    })
+    fireEvent.click(slots.action())
+    await waitFor(() => { expect(slots.outcomes).toEqual([false]) })
+    const dialog = screen.getByRole('dialog', { name: '无法打开文件夹' })
+    expect(within(dialog).getByRole('alert').textContent).toBe('the directory is gone')
+    expect(within(dialog).queryByRole('button', { name: '重新选择' })).toBeNull()
+    expect(b.props.startSession).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // A failure of the directory flow still offers the retry.
+    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fail flow' }))
+    expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('the chooser is missing')
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: '重新选择' })).toBeTruthy()
+  })
+
+  it('keeps an action where the page has no directory flow, so the header offers it alone', async () => {
+    const slots = withAction()
+    const b = mount({
+      renderSlot: slots.renderSlot, useHeaderActionCount: counted(1),
+      useDirectoryFlow: bindSnapshotSelector({ getSnapshot: () => false, subscribe: () => () => {} }),
+    })
+    expect(buttons()).toEqual(['搜索会话', '视图选项', 'Add from elsewhere'])
+    fireEvent.click(slots.action())
+    await waitFor(() => { expect(slots.outcomes).toEqual([true]) })
+    expect(b.props.startSession).toHaveBeenCalledWith(wid('created'))
+  })
+
+  it('adds nothing for an action that answers after the region is gone', async () => {
+    const slots = withAction()
+    const b = mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(1) })
+    const { addWorkspace } = slots.owners.at(-1)!
+    b.view.unmount()
+    await expect(addWorkspace('/elsewhere/project')).resolves.toBe(false)
+    expect(b.props.createWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('renders no action in the collapsed rail, whose header carries no wide chrome', () => {
+    const slots = withAction()
+    mount({ renderSlot: slots.renderSlot, wide: false, useHeaderActionCount: counted(1) })
+    expect(slots.rendered).not.toContain('sidebar.workspaces.header.action')
   })
 })

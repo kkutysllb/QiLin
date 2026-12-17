@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/computer-use/cua/README.md
+/:
+  en: aa3d316ef17feae7
+  zh: 5a30d743ce257d5b
+/qilin-agent-cua:
+  en: 43c74f3cb1fa40ae
+  zh: bf59f9b79815dadc
+/qilin-agent-cua/summary:
+  en: 0eac5e1db072c40e
+  zh: 7bd7e6b84524a73c
+/qilin-agent-cua/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 1db86285abf6c499
+/qilin-agent-cua/use-this-package:
+  en: 7663126b45049c98
+  zh: 2c8442cd2342e86d
+/qilin-agent-cua/understand-the-implementation:
+  en: effcee57d8854c32
+  zh: d02c6b76e7249051
+/qilin-agent-cua/further-exploration:
+  en: 95d407cfcc9db938
+  zh: b47f6f590d135f24
+/qilin-agent-cua/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-cua/model-experience/authorized-application-operations:
+  en: 0faf1e4d409d61aa
+  zh: 1866dd0b702f2a26
+/qilin-agent-cua/model-experience/authorized-application-operations/what-the-model-sees:
+  en: cc2d356bc389ef1c
+  zh: eaaebb3523fef475
+/qilin-agent-cua/model-experience/authorized-application-operations/token-effect:
+  en: 88463f0304c207bd
+  zh: 6d3ae2f1b8e45747
+/qilin-agent-cua/model-experience/authorized-application-operations/kv-cache-effect:
+  en: 2d5df52dafa1d940
+  zh: 06e815759b9150c3
+/qilin-agent-cua/known-limitations-and-deferred-work:
+  en: 494b2c600f5d1c3b
+  zh: 5fa69284d8195362
+/qilin-agent-cua/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

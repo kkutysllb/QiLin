@@ -212,7 +212,7 @@ export function ModelReasoningEfforts({ model, levels, position, disabled, t, on
                   aria-label={`${level} ${t('modelReasoningValue')}`}
                   aria-invalid={!acceptedValue(level, wire)}
                   // Off only turns reasoning off; a value stored in settings.yaml is shown and kept.
-                  disabled={disabled || level === 'off'}
+                  disabled={disabled}
                   onChange={(event) => { editValue(entries, index, level, event.target.value) }}
                   onBlur={() => { leaveValue(entries, index, level, wire) }}
                 />

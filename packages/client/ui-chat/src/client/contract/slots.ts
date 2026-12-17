@@ -333,7 +333,7 @@ export type ChatFlowSlotProps =
 /** Full Chat view props. */
 export type ChatViewSlotProps =
   PropsRuntime<'conversation.view'>
-  & PropsRenderSlots<'conversation.chat.flow'>
+  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.aside'>
   & PropsStore<ChatStore>
   & InjectFace<ChatViewInjected>
   & PropsLocale<'chat'>
@@ -362,6 +362,8 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 
   interface SlotMap {
+    /** One Session-level occupant beside the transcript; every Chat View renders it in a zero-height layer at the top of the frame. */
+    'conversation.chat.aside': { kind: 'single'; scope: 'session' }
     /** Ordered Chat rows and local echoes with viewport-bound visibility hooks. */
     'conversation.chat.flow': {
       kind: 'single'

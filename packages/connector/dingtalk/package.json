@@ -1,0 +1,73 @@
+{
+  "name": "@qilin-agent/dingtalk",
+  "description": "DingTalk plugin: the official dws CLI with its skills, and sign-in from the Plugins page",
+  "version": "3.1.13-rc.1",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkutysllb/QiLin.git",
+    "directory": "packages/connector/dingtalk"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "skills",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@qilin-agent/home-paths": "workspace:*",
+    "@qilin-agent/skill-filesystem": "workspace:*",
+    "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-values": "workspace:*",
+    "@qilin-agent/schemastery": "workspace:~",
+    "fflate": "^0.8.3",
+    "tar": "^7.5.22",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/cli-account": "workspace:*",
+    "@qilin-agent/skill": "workspace:*"
+  },
+  "devDependencies": {
+    "@qilin-agent/app-boot": "workspace:*",
+    "@qilin-agent/cli-account": "workspace:*",
+    "@qilin-agent/client-ui-connector-account": "workspace:*",
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/session-projection": "workspace:*",
+    "@qilin-agent/skill": "workspace:*",
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/system-prompt": "workspace:*"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "qilin": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

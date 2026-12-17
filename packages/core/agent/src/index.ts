@@ -11,9 +11,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { isPromise } from 'node:util/types'
 import { scopeTarget } from '@qilin-agent/scope'
 import type { Scoped } from '@qilin-agent/scope'
-import type { SessionEvent, SessionId, SessionLogOffset } from '@qilin-agent/session'
+import type { Session, SessionEvent, SessionId, SessionLogOffset } from '@qilin-agent/session'
 import { installTurnArchiveAdmission } from './archive-admission.ts'
-import type { Agent } from './types.ts'
+import type { Agent, TurnBoundaryProjection } from './types.ts'
+import type {} from '@qilin-agent/session-projection'
 import type { AgentOptions, SessionStartSource } from './runtime-types.ts'
 
 export * from './runtime-types.ts'
@@ -281,6 +282,17 @@ export class AgentRegistry extends Service {
     // Archive admission: the Workspace registry asks what still runs for a
     // Session before hiding it; a running turn answers here, for every Agent.
     installTurnArchiveAdmission(ctx, sessionId => this.get(sessionId))
+  }
+
+  /**
+   * Read the turn and step positions recorded in a Session.
+   * @param session - Session whose committed events are read.
+   * @returns the current turn and step positions; do not mutate the returned value.
+   */
+  turnBoundaryOf(session: Session): TurnBoundaryProjection {
+    return this.ctx.get('sessionProjections')?.stateOf(session, 'turnBoundary') ?? {
+      openTurnStartSeq: null, lastStepStartSeq: null, lastStepBoundary: null, lastTurn: 0,
+    }
   }
 
   /**

@@ -284,6 +284,13 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   const fileIntake = createComposerFileIntake()
   const composerBlocks = new ComposerBlockRegistry()
 
+  // One source for every occurrence: the workspace control renders the mark list only while it holds an entry, so
+  // a composition without one keeps the control's markup.
+  const workspaceMark = {
+    getSnapshot: () => slots.entries('conversation.hero.workspace.mark').length > 0,
+    subscribe: (listener: () => void) => slots.subscribe('conversation.hero.workspace.mark', listener),
+  }
+
   ctx.inject(['commandUi'], (scope) => {
     const commands = scope.get('commandUi') as FileCommandRegistry
     scope.effect(() => commands.register({
@@ -333,6 +340,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.input.dock': { kind: 'list', scope: 'session' },
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
+      'conversation.hero.workspace.mark': { kind: 'list', scope: 'session', inline: true },
       'conversation.hero.agentPreset': { kind: 'single', scope: 'session-maybe' },
       'conversation.hero.options': { kind: 'list', scope: 'session' },
     },
@@ -343,6 +351,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
       hooks: {
         composerBlock: sessionId === undefined ? ABSENT_BLOCK : composerBlocks.storeFor(sessionId),
+        workspaceMark,
         contentWidth: layoutPolicy.contentWidth,
       },
       setContentWidth: (px) => { layoutPolicy.setContentWidth(px) },

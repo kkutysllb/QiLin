@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-responsive/README.md
+/:
+  en: b0ce6e2102b60c4c
+  zh: 6185c53c2bcbaf41
+/qilin-agent-client-ui-responsive:
+  en: af7b2b71a136ac5e
+  zh: 19f76c76b4d5c64e
+/qilin-agent-client-ui-responsive/summary:
+  en: aadf9145813d3041
+  zh: 5eeb425fba06f5bb
+/qilin-agent-client-ui-responsive/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 43ad67236ccda19a
+/qilin-agent-client-ui-responsive/use-this-package:
+  en: 62cb3ac719bbcdd6
+  zh: 8b8b9e038d68442a
+/qilin-agent-client-ui-responsive/use-this-package/choose-a-prop-or-css:
+  en: b52e40afae9e2c28
+  zh: 933196167b539488
+/qilin-agent-client-ui-responsive/use-this-package/compose-and-test:
+  en: d5f12f0dca2e8236
+  zh: 34016c85aec3d40d
+/qilin-agent-client-ui-responsive/understand-the-implementation:
+  en: a906d13d903250c9
+  zh: 47d672c2ca35df42
+/qilin-agent-client-ui-responsive/further-exploration:
+  en: d6f8aedcb33098b1
+  zh: 5ed0ec82ca3af357
+/qilin-agent-client-ui-responsive/model-experience:
+  en: ed2a7cc4da8d4d8b
+  zh: 670687cec00ab833
+/qilin-agent-client-ui-responsive/model-experience/kv-cache-effect:
+  en: 29582eae0450927d
+  zh: ef7b79203d823c13
+/qilin-agent-client-ui-responsive/known-limitations-and-deferred-work:
+  en: 35ad84073a4d3249
+  zh: d08e872c5f9f4d10
+/qilin-agent-client-ui-responsive/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This package adds one Agent Teams action to the Web conversation header: a squad chip stating the agent formation and opening the Team tab. The tab draws the formation graph above the roster and shared task board, reads the Lead Session's `agentTeam` projection, and edits tasks through the Host's `agentTeams` write bridge — create, edit, complete, reopen, delete, and reassign travel as wire actions. Navigation stays on the stable addressed-subagent path. Choose it through the experimental Agent Teams Web profile. The projection does not extend the stable API Proxy, store Team state, or register model-facing input.
+This package puts a Team tag in the Web Session header that opens and closes the Team tab in the right Sidebar, and reports the Team's shared tasks in the Session panel, where a task row opens the same page. The tab draws the formation graph above the roster and shared task board, reads the Lead Session's `agentTeam` projection, and edits tasks through the Host's `agentTeams` write bridge — create, edit, complete, reopen, delete, and reassign travel as wire actions. Navigation stays on the stable addressed-subagent path. Choose it through the experimental Agent Teams Web profile. The projection does not extend the stable API Proxy, store Team state, or register model-facing input.
 
 ## Table of Contents
 
@@ -27,9 +27,13 @@ This package adds one Agent Teams action to the Web conversation header: a squad
 
 This package ships the Agent Teams Client plugin. No shipped bundle mounts it today; a custom Web profile can mount the `/client` export after the stable Web bundle and the Host-side Agent Teams profile. The root Host export is inert, and the package has no user configuration fields.
 
+### Open the page
+
+The Session header carries a `团队智能体` tag ahead of the Session panel toggle. A press opens the Team page in the right Sidebar, or closes its tab while that page is open; the tag is filled with the brand colour while the page is open and shows a hairline outline otherwise. The header keeps no Agent Teams on/off switch: the layer is switched from the Plugins page like the other experimental bundles.
+
 ### Read the formation
 
-The squad chip sits after the subagent-count chip. It states the Team size and the formation size — the Lead plus every delegated descendant the page can see — and opens this Team page for the conversation in the right sidebar. Opening performs no projection request beyond the page's own reads; the toolbar refresh re-reads the viewed conversation's projections.
+The `shared-tasks` activity sits in the Session panel after the subagents section and before background jobs. It lists every non-deleted task of the Lead Session's shared board — pending (blocked or ready), in progress, or completed — with its owner in the hover card and its description in the expanded row; a board failure is reported as one attention row. A teammate's panel reads its Lead's board. Each row's end control opens this Team page for the conversation in the right sidebar. Opening performs no projection request beyond the page's own reads; the toolbar refresh re-reads the viewed conversation's projections.
 
 The page opens with the formation graph. Every agent of the conversation's family takes one card: an ordinal avatar, the durable label, its activity, the model its Session selected and creation mode, cumulative tokens, active-turn time, started step count, and whole-percent context occupancy coloured by pressure. Under those facts a stacked bar splits the used share into the meter's system, tool, and message composition with the free window behind it, and the legend above the canvas names the four segments plus the running edge. The Lead card carries the Lead mark, the conversation on screen carries the Current mark, and a running card shows the ongoing loader. Edges run from a parent card down to its children in the child's branch colour, and a running child's edge animates.
 
@@ -67,17 +71,18 @@ While one write is in flight the page locks its controls and shows a busy notice
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Client export registers its locale dictionaries, the conversation-header squad chip, and the right-sidebar Team tab through Kylin effects; it mounts the `agentTeams` Remote namespace for its write bridge. Disposing the plugin fiber removes the registrations and withdraws the namespace.
+The Client export registers its locale dictionaries, the Session panel's `shared-tasks` activity with its row control, and the right-sidebar Team tab through Kylin effects; it mounts the `agentTeams` Remote namespace for its write bridge. Disposing the plugin fiber removes the registrations and withdraws the namespace.
 
-The squad chip and the graph read the standing `useSessions` and `useSessionStatus` seats only. `squad-model.ts` resolves the family root by walking `parentId`, collects descendants in the parent's durable `subagentCatalog` order and appends rows the catalog does not know yet, then takes each agent's label, mode, running activity, ordinal, tokens, timing, occupancy, composition, and model from the projection values. `squadBarSegments` splits one card's occupancy into the reported composition plus the free remainder, and `layoutSquad` computes the tidy tree: leaves take slots on one row per depth level and each parent centers over its children, while a leaf count above the row capacity packs level bands instead. The chip opens the tab with `ctx.sidebarRight.openTabIn(sessionId, 'agent-team')`, so no page of its own is created. `SquadFormation` measures its stage, draws the edges as one SVG behind absolutely positioned cards, and reports the hovered owner name; `TeamBody` holds that name and passes it back down, which is how a board row and its card light each other.
+The graph reads the standing `useSessions` and `useSessionStatus` seats only. `squad-model.ts` resolves the family root by walking `parentId`, collects descendants in the parent's durable `subagentCatalog` order and appends rows the catalog does not know yet, then takes each agent's label, mode, running activity, ordinal, tokens, timing, occupancy, composition, and model from the projection values. `squadBarSegments` splits one card's occupancy into the reported composition plus the free remainder, and `layoutSquad` computes the tidy tree: leaves take slots on one row per depth level and each parent centers over its children, while a leaf count above the row capacity packs level bands instead. `TeamBoard.tsx` projects the board into panel rows (`teamActivities`) and supplies the expanded task content and the row control; the control opens the tab with `ctx.sidebarRight.openTabIn(sessionId, 'agent-team')`, so no page of its own is created. `SquadFormation` measures its stage, draws the edges as one SVG behind absolutely positioned cards, and reports the hovered owner name; `TeamBody` holds that name and passes it back down, which is how a board row and its card light each other.
 
 
 | File | Role |
 |---|---|
 | [`src/client/mount.ts`](src/client/mount.ts) | Locale, tab, navigation, slot, and Remote-namespace registrations |
-| [`src/client/SquadChip.tsx`](src/client/SquadChip.tsx) | Header chip stating the Team and formation sizes and opening the Team tab |
+| [`src/client/TeamPanelChip.tsx`](src/client/TeamPanelChip.tsx) | Session header tag that opens or closes the Team tab |
+| [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | Shared-tasks activity projection, expanded task content, and the row control opening the Team tab |
 | [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | Formation graph: agent cards, branch edges, hover neighbourhood, and card navigation |
-| [`src/client/squad-model.ts`](src/client/squad-model.ts) | Pure family, count, layout, and formatting arithmetic for the chip and graph |
+| [`src/client/squad-model.ts`](src/client/squad-model.ts) | Pure family, count, layout, and formatting arithmetic for the graph |
 | [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | Right-sidebar Team page: roster, board, forms, notices, and busy state |
 | [`src/client/team-writes.ts`](src/client/team-writes.ts) | Write face over the `agentTeams` namespace with conflict and refusal handling |
 | [`src/client/team-page-store.ts`](src/client/team-page-store.ts) | Page busy and notice state |

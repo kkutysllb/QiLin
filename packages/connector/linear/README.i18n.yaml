@@ -1,0 +1,73 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/connector/linear/README.md
+/:
+  en: 939da448d3c75854
+  zh: 18d990b86d0a14fe
+/qilin-agent-linear:
+  en: 0f4b4b70ff47dde9
+  zh: 685560a5004a9c5d
+/qilin-agent-linear/summary:
+  en: cb04f942d8918cdc
+  zh: 5406bff9a71de313
+/qilin-agent-linear/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-linear/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/qilin-agent-linear/use-this-package/install-into-a-profile:
+  en: dc2f0fdec4d88b08
+  zh: 5d955b55cf3176a0
+/qilin-agent-linear/use-this-package/authorize-and-sign-out:
+  en: db2d1889c7f98983
+  zh: ef04be4590bde231
+/qilin-agent-linear/use-this-package/turn-off-and-uninstall:
+  en: 87fb9786428e176e
+  zh: cebe924410694422
+/qilin-agent-linear/use-this-package/configure:
+  en: c18078f92981a40d
+  zh: 310eff4f6e615fca
+/qilin-agent-linear/understand-the-implementation:
+  en: 239cc7258a8d58dd
+  zh: 0325a0ae6baf2249
+/qilin-agent-linear/further-exploration:
+  en: db2b7c628a939ce0
+  zh: 6609d650308d1dcf
+/qilin-agent-linear/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-linear/model-experience/naming-and-connection-guidance:
+  en: 01b6ec6d681e457b
+  zh: 7fe0d1c9d1037bd4
+/qilin-agent-linear/model-experience/naming-and-connection-guidance/what-the-model-sees:
+  en: 49e8c3a79ec569f7
+  zh: 9db165a86fa1ade2
+/qilin-agent-linear/model-experience/naming-and-connection-guidance/what-the-model-sees/guidance-text:
+  en: 8f57292f6821da96
+  zh: b2d3bc7e5c9cbc05
+/qilin-agent-linear/model-experience/naming-and-connection-guidance/token-effect:
+  en: 871fd5b39ce9299a
+  zh: f73294aa75132999
+/qilin-agent-linear/model-experience/naming-and-connection-guidance/kv-cache-effect:
+  en: 9c7a599f4647412c
+  zh: 673c0dff65e62cd8
+/qilin-agent-linear/model-experience/linear-server-tools-and-instructions:
+  en: b7d3a70c835efa15
+  zh: cfea216bf67f9d43
+/qilin-agent-linear/model-experience/linear-server-tools-and-instructions/what-the-model-sees:
+  en: 2c3ec3e501041668
+  zh: ee207cc89822a81e
+/qilin-agent-linear/model-experience/linear-server-tools-and-instructions/token-effect:
+  en: 41f53d39234c3a4d
+  zh: 7a4a07e9ada87622
+/qilin-agent-linear/model-experience/linear-server-tools-and-instructions/kv-cache-effect:
+  en: 31888ebf73583041
+  zh: 36f2dccae9a4e4c8
+/qilin-agent-linear/known-limitations-and-deferred-work:
+  en: a743c3bd328a39cc
+  zh: d897eb426678f207
+/qilin-agent-linear/known-limitations-and-deferred-work/dev-note:
+  en: 34edaa192d4de759
+  zh: 276357d32049ebcf

@@ -27,7 +27,7 @@
  */
 
 import { Context, Service } from '@qilin-agent/kylin'
-import type { CredentialKey } from '@qilin-agent/credentials'
+import type { CredentialKey, CredentialRecord } from '@qilin-agent/credentials'
 import { HarnessError } from '@qilin-agent/llm'
 
 import type {
@@ -105,6 +105,12 @@ export interface AuthorizationSession {
    * @throws when the human declines, or the prompt's own signal withdraws it.
    */
   prompt(prompt: AuthorizationPrompt): Promise<string>
+  /**
+   * Commit a record while rejecting cancelled attempts. Once admitted, cancellation waits for completion.
+   * @param record - credential owned by this flow.
+   * @returns after the credential store commits the record.
+   */
+  commit(record: CredentialRecord): Promise<void>
 }
 
 /**
@@ -173,6 +179,8 @@ export interface AuthorizationRequest {
 /** One attempt in flight, with the handle that withdraws it. */
 interface InFlight {
   readonly controller: AbortController
+  /** Set once the flow began committing; cancellation must no longer abort it. */
+  committing: boolean
 }
 
 /**
@@ -211,7 +219,7 @@ export class AuthorizationService extends Service {
         // A flow leaving mid-attempt takes its attempt with it: the runner
         // belongs to a plugin that is going away, so letting it keep prompting
         // would outlive the fiber that can answer for it.
-        this.running.get(flow.key)?.controller.abort()
+        this.cancel(flow.key)
       }
     }.bind(this), 'authorization.registerFlow()')
     return () => void dispose()
@@ -252,7 +260,8 @@ export class AuthorizationService extends Service {
    * @param key - the credential record whose attempt should stop.
    */
   cancel(key: CredentialKey): void {
-    this.running.get(key)?.controller.abort()
+    const running = this.running.get(key)
+    if (running !== undefined && !running.committing) running.controller.abort()
   }
 
   /**
@@ -294,9 +303,12 @@ export class AuthorizationService extends Service {
     // not exist hears about it whether or not it also gave up.
     if (request.signal?.aborted === true) return { status: 'cancelled' }
     const controller = new AbortController()
-    const withdraw = (): void => { controller.abort(request.signal?.reason) }
+    const withdraw = (): void => {
+      const running = this.running.get(key)
+      if (running !== undefined && !running.committing) controller.abort(request.signal?.reason)
+    }
     request.signal?.addEventListener('abort', withdraw, { once: true })
-    this.running.set(key, { controller })
+    this.running.set(key, { controller, committing: false })
     let settlement: AuthorizationSettlement = 'failed'
     try {
       const outcome = await this.attempt(flow, method, controller.signal, request.interaction)
@@ -401,6 +413,15 @@ export class AuthorizationService extends Service {
           if (error instanceof AuthorizationDeclinedError) observed.declined = true
           throw error
         }),
+        commit: async (record) => {
+          signal.throwIfAborted()
+          const attempt = this.running.get(flow.key)
+          if (attempt === undefined || attempt.controller.signal !== signal) {
+            throw new AuthorizationError('authorization attempt is no longer active', 'CANCELLED')
+          }
+          attempt.committing = true
+          await this.ctx.credentials.modifyRecord(flow.key, () => Promise.resolve(record))
+        },
       })
       try {
         if (await Promise.race([running.then(() => 'ran' as const), withdrawn]) === 'withdrawn') {

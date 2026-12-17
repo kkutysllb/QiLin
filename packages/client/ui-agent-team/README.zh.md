@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包向 Web 会话页头添加一个 Agent Teams action：陈述 agent 编队并打开 Team 标签页的队伍标签。标签页在 roster 与共享任务板上方绘制编队图，从共享 Session store 读取 Lead Session 的 `agentTeam` 投影，并通过 Host 上的 `agentTeams` 写入桥编辑任务：创建、编辑、完成、重新打开、删除与改派以 wire action 发出。普通 child history 导航继续使用稳定的 addressed-subagent 路径。通过实验性 Agent Teams Web profile 选择本包。这个 projection 不扩展稳定 API Proxy、不存储 Team 状态，也不注册面向模型的输入。
+本包在 Web 会话标题栏放一个团队标签，点击打开或关闭右侧边栏的 Team 标签页；并在会话面板中上报 Team 的共享任务，任务行打开同一页面。标签页在 roster 与共享任务板上方绘制编队图，从共享 Session store 读取 Lead Session 的 `agentTeam` 投影，并通过 Host 上的 `agentTeams` 写入桥编辑任务：创建、编辑、完成、重新打开、删除与改派以 wire action 发出。普通 child history 导航继续使用稳定的 addressed-subagent 路径。通过实验性 Agent Teams Web profile 选择本包。这个 projection 不扩展稳定 API Proxy、不存储 Team 状态，也不注册面向模型的输入。
 
 ## 目录
 
@@ -27,9 +27,13 @@ kind: "package-reference"
 
 本包提供 Agent Teams 的 Client plugin。当前没有任何已交付 bundle 挂载它；自定义 Web profile 可在稳定 Web bundle 与 Host-side Agent Teams profile 之后挂载 `/client` export。root Host export 不执行行为，本包也没有用户配置字段。
 
+### 打开页面
+
+会话标题栏在会话面板开关之前放一个「团队智能体」标签。按下即在右侧边栏打开 Team 页，页面已打开时再按下关闭其标签页；页面打开期间标签以品牌色填充，否则为细线描边。标题栏不再提供 Agent Teams 的启停开关：该层与其他实验性组合包一样从插件页切换。
+
 ### 读编队
 
-队伍标签位于子代理数量标签之后。它陈述 Team 规模与编队规模——Lead 加上页面能看到的每个被委派后代——并为当前会话在右侧边栏打开本 Team 页。打开标签页本身不发起投影请求，除页面自身的读取；工具栏刷新会重读当前查看会话的投影。
+`shared-tasks` 活动位于会话面板的子代理分栏之后、后台任务分栏之前。它列出 Lead Session 共享任务板上每个未删除的任务——待处理（被阻塞或可开始）、进行中或已完成——悬停卡片显示负责人，展开行显示描述；任务板失效时上报为一条需处理的行。队友的面板读取其 Lead 的任务板。每行末尾的控件为当前会话在右侧边栏打开本 Team 页。打开标签页本身不发起投影请求，除页面自身的读取；工具栏刷新会重读当前查看会话的投影。
 
 页面以编队图开场。会话家族的每个 agent 各占一张卡片：序号头像、持久标签、活动状态、该 Session 选定的模型与创建模式、累计 token、活跃轮次耗时、已开始的步数，以及按压力着色的上下文占用百分比。这些事实之下是一条堆叠条，把已用部分拆成计量器给出的系统提示词、工具与消息构成，后面留出空闲窗口；画布上方的图例为四段与运行中连线命名。Lead 卡片带主 Agent 标记，当前所在会话带“当前”标记，运行中的卡片显示 ongoing loader。连线从父卡片落到子卡片，取子节点所属分支的颜色，运行中的子节点连线带动画。
 
@@ -67,17 +71,18 @@ Roster 行展示持久名称与阶段。provisioning 和 running 成员使用共
 <details>
 <summary>实现细节——点击展开</summary>
 
-Client export 通过 Cordis effect 注册 locale dictionary、会话页头的队伍标签与右侧边栏的 Team 标签页；它为写入桥挂载 `agentTeams` Remote namespace。Dispose plugin fiber 会移除这些 registration 并撤回该 namespace。
+Client export 通过 Cordis effect 注册 locale dictionary、会话面板的 `shared-tasks` 活动及其行控件与右侧边栏的 Team 标签页；它为写入桥挂载 `agentTeams` Remote namespace。Dispose plugin fiber 会移除这些 registration 并撤回该 namespace。
 
-队伍标签与编队图只读取常驻的 `useSessions` 与 `useSessionStatus` 座位。`squad-model.ts` 沿 `parentId` 解析家族根，按父节点持久 `subagentCatalog` 顺序收敛后代，并追加 catalog 尚未记录的行，然后从投影值取每个 agent 的标签、模式、运行活动、序号、token、耗时、占用、构成与模型。`squadBarSegments` 把单张卡片的占用拆成上报的构成与空闲余量，`layoutSquad` 计算整齐树：叶节点按深度层各占一槽，父节点居中于其子节点之上；叶节点超过一行容量时改为按层分带。标签用 `ctx.sidebarRight.openTabIn(sessionId, 'agent-team')` 打开标签页，因此不创建自己的页面。`SquadFormation` 测量其 stage，把连线作为 SVG 绘制在绝对定位卡片之后，并上报悬停的负责人名称；`TeamBody` 持有该名称并向下回传，任务行与其卡片因此互相点亮。
+编队图只读取常驻的 `useSessions` 与 `useSessionStatus` 座位。`squad-model.ts` 沿 `parentId` 解析家族根，按父节点持久 `subagentCatalog` 顺序收敛后代，并追加 catalog 尚未记录的行，然后从投影值取每个 agent 的标签、模式、运行活动、序号、token、耗时、占用、构成与模型。`squadBarSegments` 把单张卡片的占用拆成上报的构成与空闲余量，`layoutSquad` 计算整齐树：叶节点按深度层各占一槽，父节点居中于其子节点之上；叶节点超过一行容量时改为按层分带。`TeamBoard.tsx` 把任务板投影为面板行（`teamActivities`），并提供展开的任务内容与行控件；控件用 `ctx.sidebarRight.openTabIn(sessionId, 'agent-team')` 打开标签页，因此不创建自己的页面。`SquadFormation` 测量其 stage，把连线作为 SVG 绘制在绝对定位卡片之后，并上报悬停的负责人名称；`TeamBody` 持有该名称并向下回传，任务行与其卡片因此互相点亮。
 
 
 | 文件 | 职责 |
 |---|---|
 | [`src/client/mount.ts`](src/client/mount.ts) | locale、标签页、导航、slot 与 Remote namespace registration |
-| [`src/client/SquadChip.tsx`](src/client/SquadChip.tsx) | 陈述 Team 与编队规模并打开 Team 标签页的页头标签 |
+| [`src/client/TeamPanelChip.tsx`](src/client/TeamPanelChip.tsx) | 打开或关闭 Team 标签页的会话标题栏标签 |
+| [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | 共享任务活动投影、展开的任务内容与打开 Team 标签页的行控件 |
 | [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | 编队图：agent 卡片、分支连线、悬停邻域与卡片导航 |
-| [`src/client/squad-model.ts`](src/client/squad-model.ts) | 标签与图形共用的纯家族、计数、布局与格式化算术 |
+| [`src/client/squad-model.ts`](src/client/squad-model.ts) | 图形使用的纯家族、计数、布局与格式化算术 |
 | [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | 右侧边栏 Team 页：roster、任务板、表单、提示与 busy 状态 |
 | [`src/client/team-writes.ts`](src/client/team-writes.ts) | `agentTeams` namespace 之上的写入 face，处理冲突与拒绝 |
 | [`src/client/team-page-store.ts`](src/client/team-page-store.ts) | 页面 busy 与提示状态 |

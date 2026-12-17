@@ -128,6 +128,13 @@ export abstract class CodingRuntime extends Service {
   get programFormat(): CodingProgramFormat { return 'function-body' }
 
   /**
+   * Whether programs from one state owner retain variables and processes across
+   * calls. Presentation uses it to pick one-time initialization guidance over
+   * per-call import instructions.
+   */
+  get retainsState(): boolean { return false }
+
+  /**
    * Release an owner's retained environment and await its execution resources.
    * Stateless providers have no retained resources to release.
    * @param owner - The exact object supplied as the request's state owner.

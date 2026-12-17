@@ -1740,6 +1740,21 @@ describe('skipped bundle reporting', () => {
   })
 })
 
+describe('retired Computer Use profile rows', () => {
+  it('rewrites a saved ui-cua row package name to the shipped package', () => {
+    const anchor = stageInstallation({ base: { patch: '[]\n' } })
+    const home = tmp()
+    const dir = resolveProfileDir('qilin', home)
+    mkdirSync(dir, { recursive: true })
+    writeProfileManifest(dir, { name: 'qilin-profile-qilin', qilin: { profile: { bundles: ['base'] } } })
+    const patchPath = join(dir, PROFILE_PATCH_FILENAME)
+    writeFileSync(patchPath, '- id: ui-cua\n  name: "@qilin-agent/ui-cua"\n  config:\n    enabled: true\n')
+    const profile = loadProfileDirectory('t', dir, anchor)
+    expect(readFileSync(patchPath, 'utf8')).toContain('name: "@qilin-agent/cua"')
+    expect(profile.patches[0]).toMatchObject({ id: 'ui-cua', name: '@qilin-agent/cua' })
+  })
+})
+
 describe('bundle patch helpers', () => {
   it('reads a single path and a list, and resolves them against the package directory', () => {
     expect(bundlePatchFiles({ qilin: { bundle: { patch: 'a.yml' } } })).toEqual(['a.yml'])

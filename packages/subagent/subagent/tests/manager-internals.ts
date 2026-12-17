@@ -1,5 +1,6 @@
 /** Package-private manager state used to place deterministic lifecycle races. */
 
+import type { Agent } from '@qilin-agent/agent'
 import type { Context } from '@qilin-agent/kylin'
 import type { SessionId } from '@qilin-agent/session'
 import type SubagentManager from '../src/manager.ts'
@@ -24,4 +25,19 @@ export function managerState(ctx: Context) {
 /** Remove only the map entry, leaving its Agent live for collision coverage. */
 export function dropActivation(ctx: Context, childId: SessionId): void {
   managerState(ctx).resident.delete(childId)
+}
+
+/**
+ * Register an idle fixture Activation for a child Agent without starting a model turn.
+ * @param ctx - context owning the subagent manager.
+ * @param child - child Agent to register.
+ * @param root - root of the child's subagent tree.
+ */
+export function bindSubagentActivation(ctx: Context, child: Agent, root: Agent, _ancestors?: readonly SessionId[]): void {
+  const resident = managerState(ctx).resident as unknown as Map<SessionId, { parent: Agent }>
+  const activation = { kind: 'local', childId: child.id, parent: root, handle: { agent: child, dispose: async () => {} } }
+  resident.set(child.id, activation as never)
+  child.ctx.effect(() => () => {
+    if (resident.get(child.id) === activation as never) resident.delete(child.id)
+  }, 'fixture: managed Activation')
 }

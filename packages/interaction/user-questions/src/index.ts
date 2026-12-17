@@ -7,8 +7,11 @@
  * @module @qilin-agent/user-questions
  */
 
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
 import { Context } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/agent'
+import { brandString } from '@qilin-agent/brand'
 import { createUserMessage, HarnessError, type MessageId, type ToolCallId, type UserMessage } from '@qilin-agent/llm'
 import type { Session } from '@qilin-agent/session'
 import { scopeTarget } from '@qilin-agent/scope'
@@ -17,6 +20,7 @@ import type { Agent } from '@qilin-agent/agent'
 import type {} from '@qilin-agent/session-projection'
 import z from '@qilin-agent/schemastery'
 import { userQuestionProjectionDefinition } from './projection.ts'
+import { QuestionDeadline } from './question-deadline.ts'
 import { TimedQuestionWait } from './timed-wait.ts'
 
 declare module '@qilin-agent/kylin' {
@@ -26,18 +30,25 @@ declare module '@qilin-agent/kylin' {
 }
 
 import type {
-  AskUserQuestionAnswer, AskUserQuestionRequestEvent, PendingUserQuestion,
+  AskUserQuestionAnswer, AskUserQuestionRequestEvent, PendingUserQuestion, QuestionTimeoutEvent, QuestionTimeoutId,
 } from './types.ts'
 
 export type {
   AskUserQuestionAnswer, AskUserQuestionAnswerItem, AskUserQuestionIntent, AskUserQuestionItem,
-  AskUserQuestionOption, PendingUserQuestion, SettledUserQuestion, UserQuestionProjectionView,
-  UserQuestionState,
+  AskUserQuestionOption, PendingUserQuestion, QuestionTimeoutEvent, QuestionTimeoutId,
+  SettledUserQuestion, UserQuestionProjectionView, UserQuestionState,
 } from './types.ts'
 export { isTimedAskUserQuestionSchema, TIMED_WAIT_PARAMETER } from './projection.ts'
 
 /** Request for a human answer. */
-export interface AskUserQuestionRequest extends AskUserQuestionRequestEvent {}
+export type AskUserQuestionRequest = Omit<AskUserQuestionRequestEvent, 'wait' | 'timeout'> & ({
+  wait?: NonNullable<AskUserQuestionRequestEvent['wait']>
+  timeoutMs?: never
+} | {
+  wait?: never
+  /** Positive Host timeout in milliseconds. Without a timeout, the request waits indefinitely. */
+  timeoutMs: number
+})
 
 /** Timed ask result returned when the foreground answer window closes. */
 export type TimedUserQuestionResult = AskUserQuestionAnswer | { pending: true; callId: ToolCallId }
@@ -47,6 +58,12 @@ export class UserQuestionError extends HarnessError {
   constructor(message: string, code: string, options?: ErrorOptions) {
     super(message, code, options)
     this.name = 'UserQuestionError'
+  }
+}
+
+function validateTimeout(timeoutMs: number): void {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
+    throw new UserQuestionError('timeout must fit a positive platform timer', 'BAD_TIMEOUT')
   }
 }
 
@@ -78,6 +95,7 @@ type QueuedReply = { messageId: MessageId; claimedTurn?: number }
 /** `ctx.userQuestions`: validation plus the scoped answerer waterfall. */
 export class UserQuestionService extends TypertRemoteService {
   static Config = z.object({})
+  private readonly deadlines = new Map<QuestionTimeoutId, { agent: Agent | undefined; deadline: QuestionDeadline }>()
   private readonly waits = new Map<Agent, Map<ToolCallId, TimedQuestionWait>>()
   private readonly queuedReplies = new WeakMap<Session, Map<ToolCallId, QueuedReply>>()
 
@@ -91,6 +109,8 @@ export class UserQuestionService extends TypertRemoteService {
         for (const wait of calls.values()) wait.close(abortedQuestion())
       }
       this.waits.clear()
+      for (const { deadline } of this.deadlines.values()) deadline.close(abortedQuestion())
+      this.deadlines.clear()
     }, 'userQuestions: foreground waits')
     ctx.on('agent/inbox/claimed', ({ agent, message, turn }) => {
       const source = message.source
@@ -220,6 +240,33 @@ export class UserQuestionService extends TypertRemoteService {
   }
 
   /**
+   * Observe a blocking timeout without suspending it.
+   * @param agent - Live root agent owning the request.
+   * @param id - Timeout handle from the forwarded question.
+   * @param signal - Client stream cancellation.
+   * @returns Remaining duration and any subsequent hold, or no frames for an inactive request.
+   */
+  @Remote({ mode: 'stream' })
+  async *watchTimeout(agent: Agent, id: QuestionTimeoutId, signal: AbortSignal): AsyncIterable<QuestionTimeoutEvent> {
+    this.assertLiveRoot(agent)
+    const entry = this.deadlines.get(id)
+    if (entry?.agent === agent) yield* entry.deadline.watch(signal)
+  }
+
+  /**
+   * Permanently disable a blocking timeout while keeping the question answerable.
+   * @param agent - Live root agent owning the request.
+   * @param id - Timeout handle from the forwarded question.
+   * @returns Whether the deadline belongs to this agent and the question is still open.
+   */
+  @Remote
+  holdTimeout(agent: Agent, id: QuestionTimeoutId): boolean {
+    this.assertLiveRoot(agent)
+    const entry = this.deadlines.get(id)
+    return entry?.agent === agent && entry.deadline.hold()
+  }
+
+  /**
    * Foreground wait whose first settlement the Client decides: the Client
    * rejects with `ASK_TIMED_OUT` when its countdown ends, and this method maps
    * that code to the pending result.
@@ -232,13 +279,11 @@ export class UserQuestionService extends TypertRemoteService {
    *   or oversized wait.
    */
   async askTimed(
-    request: AskUserQuestionRequest & { agent: Agent },
+    request: Omit<AskUserQuestionRequest, 'wait' | 'timeoutMs'> & { agent: Agent; timeoutMs?: never },
     callId: ToolCallId,
     timeoutMs: number,
   ): Promise<TimedUserQuestionResult> {
-    if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
-      throw new UserQuestionError('timeout must fit a positive platform timer', 'BAD_TIMEOUT')
-    }
+    validateTimeout(timeoutMs)
     this.assertLiveRoot(request.agent)
     const calls = this.waits.get(request.agent) ?? new Map<ToolCallId, TimedQuestionWait>()
     if (calls.has(callId)) throw new UserQuestionError('the question call already has a foreground wait', 'DUPLICATE_WAIT')
@@ -277,12 +322,16 @@ export class UserQuestionService extends TypertRemoteService {
    * block forever, while a lineage-bearing session resumed as a new runtime
    * root may ask normally.
    *
-   * @param request Questions, owner agent, and abort signal.
+   * @param request Questions, owner agent, abort signal, and optional blocking timeout in milliseconds.
    * @returns The answer chosen or typed by the human.
    * @throws {UserQuestionError} code `ASK_ABORTED` when the supplied signal
-   *   is already or becomes aborted, `CALLER_NOT_LIVE` when a supplied agent
-   *   is not the registry's exact live instance, or `DELEGATED_CALLER` when
-   *   that live agent is owned by another agent.
+   *   is already or becomes aborted, `ASK_TIMED_OUT` when an unheld deadline expires,
+   *   `BAD_TIMEOUT` for an invalid platform timer duration, `CALLER_NOT_LIVE` when a supplied agent
+   *   is not the registry's exact live instance, `DELEGATED_CALLER` when
+   *   that live agent has subagent origin, or `PROVIDER_ERROR`, keeping the
+   *   original message, when an answerer fails with a value that is not a
+   *   `HarnessError`; a coded `HarnessError` from an answerer keeps its `name`
+   *   and `code`.
    */
   async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer> {
     if (request.signal?.aborted) {
@@ -293,28 +342,80 @@ export class UserQuestionService extends TypertRemoteService {
     }
     const agent = request.agent
     if (agent !== undefined) this.assertLiveRoot(agent)
-    // A presentation intent asserts two things the types cannot: that the
-    // named approve label is one of this question's own options, and that a
-    // plan-review carries the plan it is a review of. A UI honouring the
-    // intent answers with that label, and shows that detail as the plan, so
-    // either gap would put a choice the asker never offered — or an approval of
-    // something invisible — in front of the user. Caught at the asker, where
-    // the mistake is, rather than in each UI.
+    // A presentation intent asserts the action labels and required detail the
+    // types cannot, and approval questions are blocking single-question asks.
     for (const question of request.questions) {
       const intent = question.intent
       if (intent === undefined) continue
-      if (!(question.options ?? []).some(option => option.label === intent.approve)) {
-        throw new UserQuestionError(
-          `question ${question.id} declares intent ${intent.kind} whose approve label `
-          + `${JSON.stringify(intent.approve)} names none of its options`,
-          'BAD_INTENT')
+      let labels: string[]
+      if (intent.kind === 'approval') {
+        labels = [intent.approve, intent.reject]
+        if (intent.remember !== undefined) labels.push(intent.remember.approve, intent.remember.reject)
+      } else {
+        labels = [intent.approve]
+      }
+      const options = question.options ?? []
+      const unoffered = labels.find(label => !options.some(option => option.label === label))
+      if (unoffered !== undefined) {
+        if (intent.kind === 'plan-review') {
+          throw new UserQuestionError(
+            `question ${question.id} declares intent ${intent.kind} whose approve label `
+            + `${JSON.stringify(intent.approve)} names none of its options`,
+            'BAD_INTENT')
+        }
+        throw new UserQuestionError(`question ${question.id} declares intent ${intent.kind} whose action label `
+          + `${JSON.stringify(unoffered)} names none of its options`, 'BAD_INTENT')
       }
       if (question.detail === undefined) {
-        throw new UserQuestionError(
-          `question ${question.id} declares intent ${intent.kind} without the detail it reviews`,
-          'BAD_INTENT')
+        const detail = intent.kind === 'approval' ? 'scope detail it requires' : 'detail it reviews'
+        throw new UserQuestionError(`question ${question.id} declares intent ${intent.kind} without the ${detail}`, 'BAD_INTENT')
+      }
+      if (intent.kind === 'approval') {
+        if (request.questions.length !== 1) {
+          throw new UserQuestionError(`approval presentation requires one question; received ${request.questions.length}`, 'BAD_INTENT')
+        }
+        if (question.multiSelect === true) {
+          throw new UserQuestionError(`approval question ${question.id} does not support multiSelect`, 'BAD_INTENT')
+        }
+        if (request.wait !== undefined) {
+          throw new UserQuestionError(`approval question ${question.id} requires a blocking request without wait`, 'BAD_INTENT')
+        }
+        if (new Set(labels).size !== labels.length) {
+          throw new UserQuestionError(`approval question ${question.id} requires distinct action labels; received ${JSON.stringify(labels)}`, 'BAD_INTENT')
+        }
+        if (options.length !== labels.length) {
+          throw new UserQuestionError(`approval question ${question.id} requires ${labels.length} options matching its actions; received ${options.length}`, 'BAD_INTENT')
+        }
       }
     }
+    if (request.timeoutMs === undefined) return this.dispatch(request)
+
+    const { timeoutMs, ...question } = request
+    validateTimeout(timeoutMs)
+    const id = brandString<QuestionTimeoutId>(randomUUID())
+    const expired = new UserQuestionError('user question timed out before the user answered', 'ASK_TIMED_OUT')
+    const deadline = new QuestionDeadline(timeoutMs, expired)
+    const signal = question.signal === undefined ? deadline.signal : AbortSignal.any([question.signal, deadline.signal])
+    this.deadlines.set(id, { agent, deadline })
+    try {
+      // A provider may ignore cancellation or resolve from its abort listener.
+      const cancelled = once(signal, 'abort').then(() => { throw signal.reason })
+      const answer = await Promise.race([cancelled, this.dispatch({ ...question, signal, timeout: { id } })])
+      deadline.checkExpiry()
+      signal.throwIfAborted()
+      return answer
+    } catch (error) {
+      if (signal.reason === expired) throw expired
+      if (signal.aborted) throw abortedQuestion(error)
+      throw error
+    } finally {
+      this.deadlines.delete(id)
+      deadline.close(abortedQuestion())
+    }
+  }
+
+  private async dispatch(request: AskUserQuestionRequestEvent): Promise<AskUserQuestionAnswer> {
+    const agent = request.agent
     const noAnswerer = () => Promise.reject(new UserQuestionError(
       'no user-questions answerer accepted the request',
       'NO_PROVIDER',

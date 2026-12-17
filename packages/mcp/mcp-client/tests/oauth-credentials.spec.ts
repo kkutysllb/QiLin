@@ -1,249 +1,184 @@
-/**
- * Durable OAuth grant records through the credential store: compatibility
- * checks, passive refresh serialization, expired and rejected grants, and
- * the transport's bearer binding.
- */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { credentialKey } from '@qilin-agent/credentials'
-import type { CredentialKey, CredentialRecord } from '@qilin-agent/credentials'
-import { McpOAuthCredentials, oauthFetch, oauthRecord, safeOAuthError } from '../src/oauth-credentials.ts'
-import type { McpOAuthGrant } from '../src/oauth-credentials.ts'
+/** Durable OAuth validation and refresh through the real SDK and credential store. */
+import { randomUUID } from 'node:crypto'
+import { Context } from '@qilin-agent/kylin'
+import { credentialRef, parseCredentialKey, type CredentialRecord } from '@qilin-agent/credentials'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { McpOAuthCredentials, oauthFetch, oauthRecord } from '../src/oauth-credentials.ts'
+import { probeServer } from '../src/probe.ts'
+import { authorize, oauthWorld, phase } from './oauth-fixture.ts'
 
-// refreshAuthorization is mocked: the refresh path's wire behavior belongs to
-// the SDK; this suite owns the store serialization around it.
-const { mockRefresh } = vi.hoisted(() => ({ mockRefresh: vi.fn() }))
-
-vi.mock('@modelcontextprotocol/client', async importOriginal => ({
-  ...await importOriginal<typeof import('@modelcontextprotocol/client')>(),
-  refreshAuthorization: mockRefresh,
-}))
-
-// ---- Fixtures ----
-
-const SERVER_URL = 'https://mcp.example.invalid/mcp'
-const ISSUER = 'https://auth.example.invalid'
-const CLIENT_RECORD_KEY = credentialKey('mcp-client', 'srv-client')
-const ENTRY_KEY = credentialKey('mcp-client', 'srv')
-const CONFIG = { credentialKey: 'mcp-client/srv', requestTimeoutMs: 1_000, authorizationTimeoutMs: 60_000, closeTimeoutMs: 1_000 }
-
-function grantFixture(overrides: Partial<McpOAuthGrant> = {}): McpOAuthGrant {
-  return {
-    version: 1, type: 'mcp-oauth-grant', id: '01234567-89ab-4cde-9f01-23456789abcd',
-    serverUrl: SERVER_URL, issuer: ISSUER, clientKey: CLIENT_RECORD_KEY, clientId: 'registered-client',
-    tokens: { access_token: 'access-1', token_type: 'Bearer', refresh_token: 'refresh-1' },
-    ...overrides,
-  } as McpOAuthGrant
+async function credentials() {
+  const world = await oauthWorld()
+  await authorize(world.owner())
+  const store = new McpOAuthCredentials(world.ctx, world.config.oauth)
+  const signal = new AbortController().signal
+  const grant = await store.read(world.config.url, signal)
+  const replace = (record: CredentialRecord) => world.ctx.credentials.modifyRecord(store.key, async () => record)
+  return { ...world, store, signal, grant, replace }
 }
 
-function clientRecord(clientId = 'registered-client'): CredentialRecord {
-  return oauthRecord({ version: 1, type: 'mcp-oauth-client', issuer: ISSUER, information: { client_id: clientId } })
-}
+it('requires the configured credential provider', async () => {
+  const world = await oauthWorld()
+  expect(() => new McpOAuthCredentials(new Context(), world.config.oauth)).toThrow('credentials provider')
+})
 
-/** In-memory credential-store stand-in with the same serialized contract as the provider seam. */
-function fakeStore(initial?: CredentialRecord) {
-  const records = new Map<CredentialKey, CredentialRecord>()
-  if (initial !== undefined) records.set(ENTRY_KEY, initial)
-  const store = {
-    readRecord: async (key: CredentialKey) => records.get(key),
-    deleteRecord: async (key: CredentialKey) => { records.delete(key) },
-    modifyRecord: async (key: CredentialKey, mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>) => {
-      const next = await mutate(records.get(key))
-      if (next !== undefined) records.set(key, next)
-      return records.get(key)
-    },
+it('refuses credential keys owned by other plugins', async () => {
+  const world = await oauthWorld()
+  const key = parseCredentialKey('deepseek-account-platform/default')
+  const record = { kind: 'grant', payload: { version: 1, token: 'platform-token', issuer: 'https://platform.deepseek.com' } } satisfies CredentialRecord
+  await world.ctx.credentials.modifyRecord(key, async () => record)
+  expect(() => new McpOAuthCredentials(world.ctx, { ...world.config.oauth, credentialKey: key })).toThrow('mcp-client')
+  expect(await world.ctx.credentials.readRecord(key)).toEqual(record)
+})
+
+it('rejects incompatible durable grants and changed endpoint, client, or scope without sending requests', async () => {
+  const world = await credentials()
+  const { store, signal, grant, replace, config } = world
+  const records: CredentialRecord[] = [
+    { kind: 'api-key', key: 'private' }, { kind: 'grant', payload: {} },
+    oauthRecord({ ...grant, clientKey: 'invalid-key' }),
+    oauthRecord({ ...grant, serverUrl: world.origin + '/another' }),
+    oauthRecord({ ...grant, configuredClientId: 'different' }),
+    oauthRecord({ ...grant, configuredScope: 'different' }),
+  ]
+  const count = world.requests.length
+  for (const record of records) {
+    await replace(record)
+    await expect(store.read(config.url, signal)).rejects.toThrow('binding')
   }
-  return { store, records }
-}
-
-let world: ReturnType<typeof fakeStore>
-let store: McpOAuthCredentials
-
-beforeEach(() => {
-  mockRefresh.mockReset()
-  world = fakeStore(oauthRecord(grantFixture()))
-  store = new McpOAuthCredentials(CONFIG, world.store)
+  expect(world.requests).toHaveLength(count)
 })
 
-async function replaceGrant(payload: unknown): Promise<void> {
-  await world.store.modifyRecord(ENTRY_KEY, async () => ({ kind: 'grant', payload }))
-}
-
-describe('grant compatibility', () => {
-  it('fails loud at construction when the credential address is not owned by mcp-client', () => {
-    expect(() => new McpOAuthCredentials({ credentialKey: 'other-owner/srv' }, world.store)).toThrow()
-  })
-
-  it('rejects a missing or foreign record as authorization-required', async () => {
-    await world.store.deleteRecord(ENTRY_KEY)
-    await expect(store.read(SERVER_URL, new AbortController().signal)).rejects.toMatchObject({ reason: 'missing' })
-
-    await world.store.modifyRecord(ENTRY_KEY, async () => ({ kind: 'api-key', key: 'private' }))
-    await expect(store.read(SERVER_URL, new AbortController().signal)).rejects.toMatchObject({ reason: 'binding' })
-  })
-
-  it.each([
-    ['changed endpoint', grantFixture({ serverUrl: 'https://other.example.invalid/mcp' })],
-    ['changed configured client', grantFixture({ configuredClientId: 'different' })],
-    ['changed configured scope', grantFixture({ configuredScope: 'different' })],
-    ['malformed client key', grantFixture({ clientKey: 'not-a-key' })],
-  ])('rejects a %s without sending requests', async (_name, payload) => {
-    const send = vi.fn()
-    await replaceGrant(payload)
-    await expect(store.read(SERVER_URL, new AbortController().signal)).rejects.toMatchObject({ reason: 'binding' })
-    expect(send).not.toHaveBeenCalled()
-  })
+it('refuses to read or overwrite incompatible client records, but can update compatible registrations', async () => {
+  const { store, ctx, grant, signal } = await credentials()
+  const key = parseCredentialKey(grant.clientKey)
+  for (const record of [{ kind: 'api-key', key: 'private' }, { kind: 'grant', payload: {} }] satisfies CredentialRecord[]) {
+    await ctx.credentials.modifyRecord(key, async () => record)
+    await expect(store.client(key, grant.issuer)).rejects.toThrow('binding')
+    await expect(store.saveClient(key, grant.issuer, { client_id: 'replacement' }, signal)).rejects.toThrow('incompatible')
+  }
+  await ctx.credentials.deleteRecord(key)
+  await store.saveClient(key, grant.issuer, { client_id: 'replacement' }, signal)
+  await expect(store.client(key, 'https://other.invalid')).rejects.toThrow('binding')
+  await store.saveClient(key, grant.issuer, { client_id: 'updated' }, signal)
+  expect(await store.client(key, grant.issuer)).toMatchObject({ client_id: 'updated' })
+  await expect(store.saveClient(key, grant.issuer, { client_id: 'cancelled' }, AbortSignal.abort())).rejects.toThrow()
+  expect(await store.client(key, grant.issuer)).toMatchObject({ client_id: 'updated' })
 })
 
-describe('passive refresh', () => {
-  it('returns the live token without a refresh while the grant has not expired', async () => {
-    await world.store.modifyRecord(CLIENT_RECORD_KEY, async () => clientRecord())
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    const transport = store.transport(grant, new AbortController().signal, vi.fn())
-    await expect(transport.authProvider.token()).resolves.toBe('access-1')
-    expect(mockRefresh).not.toHaveBeenCalled()
-  })
+it.each(['no-refresh-token', 'missing-client', 'different-client'] as const)('requires explicit authorization when refresh cannot use its registration (%s)', async (reason) => {
+  const { store, signal, grant, replace, ctx, tokens } = await credentials()
+  if (reason === 'no-refresh-token') {
+    const { refresh_token: _refresh, ...tokens } = grant.tokens
+    await replace(oauthRecord({ ...grant, expiresAt: 0, tokens }))
+  } else {
+    await replace(oauthRecord({ ...grant, expiresAt: 0 }))
+    const key = parseCredentialKey(grant.clientKey)
+    if (reason === 'missing-client') await ctx.credentials.deleteRecord(key)
+    else await store.saveClient(key, grant.issuer, { client_id: 'different' }, signal)
+  }
+  await expect(store.transport(grant, signal, fetch).authProvider.token()).rejects.toThrow(reason === 'no-refresh-token' ? 'expired' : 'binding')
+  expect(tokens()).toBe(1)
+})
 
-  it('refreshes an expired grant through its registration, keeping the refresh token and scope', async () => {
-    await world.store.modifyRecord(CLIENT_RECORD_KEY, async () => clientRecord())
-    // The stored grant is expired; the refresh response below omits the
-    // refresh token and scope, which the rotation must preserve.
-    await replaceGrant(grantFixture({ expiresAt: 0, tokens: { ...grantFixture().tokens, scope: 'tools' } }))
-    // The SDK echoes the previous refresh token when the response omits it.
-    mockRefresh.mockResolvedValue({ access_token: 'renewed', token_type: 'Bearer', refresh_token: 'refresh-1' })
+it('preserves refresh token and scope when refresh omits them, and removes stale expiry', async () => {
+  const { store, signal, grant, replace, behavior, config } = await credentials()
+  const { metadata: _metadata, resource: _resource, ...minimal } = grant
+  await replace(oauthRecord({ ...minimal, expiresAt: 0 }))
+  behavior.token = async ({ response }) => {
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ access_token: 'renewed', token_type: 'Bearer' }))
+  }
+  const transport = store.transport(grant, signal, fetch)
+  expect(await transport.authProvider.token()).toBe('renewed')
+  expect(await store.read(config.url, signal)).toMatchObject({ id: grant.id, tokens: { refresh_token: grant.tokens.refresh_token, scope: 'tools' } })
+  expect(await store.read(config.url, signal)).not.toHaveProperty('expiresAt')
+  expect(await transport.authProvider.token()).toBe('renewed')
+})
 
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    const transport = store.transport(grant, new AbortController().signal, vi.fn())
-    await expect(transport.authProvider.token()).resolves.toBe('renewed')
-
-    const saved = await store.read(SERVER_URL, new AbortController().signal)
-    expect(saved).toMatchObject({
-      id: grant.id,
-      tokens: { access_token: 'renewed', refresh_token: 'refresh-1', scope: 'tools' },
-    })
-    expect(saved).not.toHaveProperty('expiresAt')
-    // The refreshed grant no longer counts as expired.
-    await expect(transport.authProvider.token()).resolves.toBe('renewed')
-    expect(mockRefresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps a concurrent rotation: a grant replaced under the write lock is not refreshed again', async () => {
-    await world.store.modifyRecord(CLIENT_RECORD_KEY, async () => clientRecord())
-    await replaceGrant(grantFixture({ expiresAt: 0 }))
-    // Another process rotated the grant before this refresh's read.
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    await replaceGrant(grantFixture({ id: '76543210-fedc-4321-8765-432109876543', expiresAt: Date.now() + 3_600_000 }))
-    await expect(store.transport(grant, new AbortController().signal, vi.fn()).authProvider.token())
-      .rejects.toMatchObject({ name: 'McpAuthorizationRequired', reason: 'binding' })
-    expect(mockRefresh).not.toHaveBeenCalled()
-  })
-
-  it('requires reauthorization when an expired grant has no refresh token', async () => {
-    const { refresh_token: _refresh, ...tokens } = grantFixture().tokens
-    await replaceGrant(grantFixture({ expiresAt: 0, tokens }))
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    await expect(store.transport(grant, new AbortController().signal, vi.fn()).authProvider.token())
-      .rejects.toMatchObject({ name: 'McpAuthorizationRequired', reason: 'expired' })
-    expect(mockRefresh).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['missing client registration', undefined, 'registered-client'],
-    ['replaced client registration', 'different', 'registered-client'],
-  ] as const)('requires reauthorization when refresh cannot use its %s', async (_name, clientId, expectedId) => {
-    await replaceGrant(grantFixture({ expiresAt: 0 }))
-    if (clientId !== undefined) {
-      await world.store.modifyRecord(CLIENT_RECORD_KEY, async () => clientRecord(clientId))
+it('persists a received refresh rotation before reporting cancellation', async () => {
+  const { store, signal, grant, replace, behavior, config, tokens } = await credentials()
+  await replace(oauthRecord({ ...grant, expiresAt: 0 }))
+  behavior.token = async ({ form, response }) => {
+    expect(form.get('refresh_token')).toBe(grant.tokens.refresh_token)
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
+      access_token: 'rotated-access', refresh_token: 'rotated-refresh', token_type: 'Bearer', expires_in: 3600,
+    }))
+  }
+  const lifetime = new AbortController()
+  const send = globalThis.fetch
+  const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const response = await send(url, init)
+    if ((url instanceof URL ? url.href : url) === grant.issuer + '/token') {
+      const json = response.json.bind(response)
+      response.json = async () => {
+        const result: unknown = await json()
+        lifetime.abort()
+        return result
+      }
     }
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    expect(grant.clientId).toBe(expectedId)
-    await expect(store.transport(grant, new AbortController().signal, vi.fn()).authProvider.token())
-      .rejects.toMatchObject({ name: 'McpAuthorizationRequired', reason: 'binding' })
-    expect(mockRefresh).not.toHaveBeenCalled()
+    return response
   })
+  onTestFinished(() => { spy.mockRestore() })
+  await expect(store.transport(grant, lifetime.signal, send).authProvider.token()).rejects.toThrow()
+  const saved = await store.read(config.url, signal)
+  expect(saved).toMatchObject({ id: grant.id, tokens: { access_token: 'rotated-access', refresh_token: 'rotated-refresh' } })
+  expect(await store.transport(saved, signal, send).authProvider.token()).toBe('rotated-access')
+  expect(tokens()).toBe(2)
 })
 
-describe('transport requests', () => {
-  it('refuses requests without a bearer binding and unsafe URLs before sending', async () => {
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    const send = vi.fn()
-    const transport = store.transport(grant, new AbortController().signal, send)
-    await expect(transport.fetch(SERVER_URL, {})).rejects.toThrow('no bearer token')
-    await expect(transport.fetch('http://example.invalid/mcp', { headers: { authorization: 'Bearer private' } }))
-      .rejects.toThrow('requires HTTPS')
-    expect(send).not.toHaveBeenCalled()
-  })
-
-  it('accepts HTTPS and loopback URLs and forwards them to the send fetch', async () => {
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'))
-    const transport = store.transport(grant, new AbortController().signal, send)
-    for (const url of ['https://example.invalid/mcp', 'http://localhost/mcp', 'http://[::1]/mcp']) {
-      await transport.fetch(url, { headers: { authorization: 'Bearer private' } })
-    }
-    expect(send).toHaveBeenCalledTimes(3)
-  })
-
-  it('reports a stale grant identity as a binding change', async () => {
-    const grant = await store.read(SERVER_URL, new AbortController().signal)
-    await replaceGrant(grantFixture({ id: '76543210-fedc-4321-8765-432109876543' }))
+it.each(['http://example.invalid/mcp', 'http://192.0.2.1/mcp', 'http://localhost.example.invalid/mcp', 'ftp://localhost/mcp'])(
+  'refuses OAuth requests and resource credentials over an insecure URL: %s', async (url) => {
+    const { store, signal, grant } = await credentials()
     const send = vi.fn<typeof fetch>()
-    await expect(store.transport(grant, new AbortController().signal, send)
-      .fetch(SERVER_URL, { headers: { authorization: 'Bearer access-1' } })).rejects.toMatchObject({ reason: 'binding' })
+    await expect(oauthFetch(signal, 10_000)(url)).rejects.toThrow('requires HTTPS')
+    await expect(store.transport(grant, signal, send).fetch(url, { headers: { authorization: 'Bearer private' } })).rejects.toThrow('requires HTTPS')
     expect(send).not.toHaveBeenCalled()
-  })
+  },
+)
+
+it.each(['https://example.invalid/mcp', 'http://localhost/mcp', 'http://[::1]/mcp'])(
+  'accepts HTTPS and loopback resource URLs: %s', async (url) => {
+    const { store, signal, grant } = await credentials()
+    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response())
+    await store.transport(grant, signal, send).fetch(url, { headers: { authorization: 'Bearer private' } })
+    expect(send).toHaveBeenCalledOnce()
+  },
+)
+
+it.each([false, true])('rejects insecure authorization and probe endpoints before sending (template: %s)', async (template) => {
+  const world = await credentials()
+  const url = 'http://example.invalid/mcp'
+  await world.ctx.credentials.set(credentialRef('MCP_ENDPOINT'), url)
+  await world.replace(oauthRecord({ ...world.grant, serverUrl: url }))
+  const config = { ...world.config, expandTemplates: true, url: template ? '${credential:MCP_ENDPOINT}' : url }
+  const send = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected insecure request'))
+  onTestFinished(() => { send.mockRestore() })
+  const owner = world.owner(config)
+  await owner.start()
+  expect(await phase(() => owner.current(), 'failed')).toMatchObject({ lastError: 'MCP OAuth requires HTTPS except for loopback HTTP' })
+  const result = await probeServer(world.ctx, config)
+  expect(result).toMatchObject({ ok: false, closeConfirmed: true })
+  expect(send).not.toHaveBeenCalled()
 })
 
-describe('client registrations', () => {
-  it('round-trips a registration and rejects an incompatible stored payload', async () => {
-    expect(await store.client(CLIENT_RECORD_KEY, ISSUER)).toBeUndefined()
-    await store.saveClient(CLIENT_RECORD_KEY, ISSUER, { client_id: 'dynamic-1' }, new AbortController().signal)
-    expect(await store.client(CLIENT_RECORD_KEY, ISSUER)).toMatchObject({ client_id: 'dynamic-1' })
-    await expect(store.client(CLIENT_RECORD_KEY, 'https://other.invalid')).rejects.toMatchObject({ reason: 'binding' })
-
-    await world.store.modifyRecord(CLIENT_RECORD_KEY, async () => ({ kind: 'api-key', key: 'private' }))
-    await expect(store.client(CLIENT_RECORD_KEY, ISSUER)).rejects.toMatchObject({ reason: 'binding' })
-    await expect(store.saveClient(CLIENT_RECORD_KEY, ISSUER, { client_id: 'replacement' }, new AbortController().signal)).rejects.toThrow('incompatible')
-  })
-
-  it('deletes a rejected dynamic registration but keeps a configured client identity', async () => {
-    const key = credentialKey('mcp-client', 'srv-client-1')
-    await store.saveClient(key, ISSUER, { client_id: 'dynamic' }, new AbortController().signal)
-    await store.invalidateClient(key)
-    expect(await world.store.readRecord(key)).toBeUndefined()
-
-    const configured = new McpOAuthCredentials({ ...CONFIG, clientId: 'static' }, world.store)
-    await configured.saveClient(key, ISSUER, { client_id: 'dynamic' }, new AbortController().signal)
-    await configured.invalidateClient(key)
-    expect(await world.store.readRecord(key)).toBeDefined()
-  })
+it('rejects a 401 from an older grant and requests without a bearer binding', async () => {
+  const { store, signal, grant, config, replace, behavior, tokens } = await credentials()
+  const transport = store.transport(grant, signal, fetch)
+  const context = { serverUrl: new URL(config.url), fetchFn: fetch }
+  await expect(transport.fetch(config.url)).rejects.toThrow('no bearer token')
+  await expect(transport.authProvider.onUnauthorized({ ...context, response: new Response(null, { status: 401 }) })).rejects.toThrow('no credential binding')
+  behavior.rejection = { status: 401 }
+  const response = await transport.fetch(config.url, { headers: { authorization: 'Bearer ' + grant.tokens.access_token } })
+  await response.arrayBuffer()
+  await replace(oauthRecord({ ...grant, id: randomUUID() }))
+  await expect(transport.authProvider.onUnauthorized({ ...context, response })).rejects.toThrow('binding')
+  await expect(transport.fetch(config.url, { headers: { authorization: 'Bearer old' } })).rejects.toThrow('binding')
+  expect(tokens()).toBe(1)
 })
 
-describe('commit and URL safety', () => {
-  it('commits a fresh grant as the entry record', async () => {
-    const fresh = grantFixture({ id: '9fedcba9-8765-4321-aedc-ba9876543210', tokens: { access_token: 'new', token_type: 'Bearer', refresh_token: 'new-refresh' } })
-    await store.commitGrant(fresh)
-    expect(await store.read(SERVER_URL, new AbortController().signal)).toMatchObject({ id: fresh.id, tokens: { access_token: 'new' } })
-  })
-
-  it.each(['http://example.invalid/mcp', 'http://192.0.2.1/mcp', 'ftp://localhost/mcp'])('refuses an insecure endpoint: %s', async (url) => {
-    const send = vi.fn<typeof fetch>()
-    await expect(oauthFetch(new AbortController().signal, 1_000)(url)).rejects.toThrow('requires HTTPS')
-    expect(send).not.toHaveBeenCalled()
-  })
-
-  it('accepts HTTPS and loopback endpoints through the plain OAuth fetch', async () => {
-    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response('ok'))
-    const original = globalThis.fetch
-    globalThis.fetch = send as typeof fetch
-    await expect(oauthFetch(new AbortController().signal, 1_000)('https://example.invalid/mcp')).resolves.toBeInstanceOf(Response)
-    await expect(oauthFetch(new AbortController().signal, 1_000)('http://localhost/mcp')).resolves.toBeInstanceOf(Response)
-    globalThis.fetch = original
-    expect(send).toHaveBeenCalledTimes(2)
-  })
-
-  it('wraps a foreign failure as a safe OAuth failure', () => {
-    const safe = safeOAuthError(new TypeError('fetch failed'))
-    expect(safe.code).toBe('MCP_OAUTH_FAILED')
-    expect(safe.message).not.toContain('fetch failed')
-  })
+it('honors request cancellation before sending an OAuth request', async () => {
+  const world = await oauthWorld()
+  await expect(oauthFetch(new AbortController().signal, 10_000)(world.origin + '/token', { signal: AbortSignal.abort() })).rejects.toThrow()
+  await expect(oauthFetch(AbortSignal.abort(), 10_000)(world.origin + '/token')).rejects.toThrow()
+  expect(world.requests).toHaveLength(0)
 })

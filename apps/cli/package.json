@@ -121,7 +121,11 @@
     "@qilin-agent/workflow-coding": "workspace:*",
     "commander": "^15.0.0",
     "js-yaml": "^4.3.2",
-    "node-addon-require-builtin": "^0.1.9"
+    "node-addon-require-builtin": "^0.1.9",
+    "@qilin-agent/experimental-client-ui-connectors": "workspace:*",
+    "@qilin-agent/cua-mcp": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*",
+    "@qilin-agent/cua-macos": "workspace:*"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "1.4.0",

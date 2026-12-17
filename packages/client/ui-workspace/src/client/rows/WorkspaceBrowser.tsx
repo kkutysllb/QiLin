@@ -10,7 +10,7 @@ import type {} from '@qilin-agent/client-ui-session-status/client'
  * between; the flow and its error dialog live in WorkspacePicker (same package
  * — direct composition, no slot between them).
  */
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
   AnimatedRows, Button, IconCloseFillRegular, IconPersonalizationOutlineRegular,
@@ -29,7 +29,7 @@ import {
 } from '../tree.ts'
 import { ProjectRowItem, type RowMenus, SearchResultItem, SessionNodeItem } from './Rows.tsx'
 import { FLAT_SESSION_ORDER_KEY, type SessionGroupBy } from '../stores.ts'
-import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
+import { WorkspacePickFlow, type WorkspacePickFlowHandle } from '../WorkspacePicker.tsx'
 import css from './WorkspaceBrowser.module.css'
 
 /**
@@ -998,6 +998,7 @@ export function WorkspaceBrowser({
   closeRenameRequest,
   setDirectoryBusy,
   useDirectoryFlow,
+  useHeaderActionCount,
   useHostInfo,
   useWorkspaceShortcuts,
   useShortcuts,
@@ -1020,6 +1021,9 @@ export function WorkspaceBrowser({
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
+  // Registered header actions. The rail's header is the add button alone, so only the wide header counts them.
+  const headerActionCount = useHeaderActionCount(count => count)
+  const headerActions = wide ? headerActionCount : 0
   const groupBy = useStore(s => s.groupBy)
   const orderBy = useStore(s => s.orderBy)
   const groupExpansion = useStore(s => s.groupExpansion)
@@ -1141,6 +1145,10 @@ export function WorkspaceBrowser({
   // a request that arrives on the rail expands the column first and opens the
   // menu once that button has mounted (addOnExpand).
   const [wsPickerOpen, setWsPickerOpen] = useState(false)
+  const pickFlow = useRef<WorkspacePickFlowHandle>(null)
+  // The flow below adopts a header action's directory as it adopts one of its own picks. An action that answers
+  // after this region is gone finds no flow and adds nothing.
+  const addWorkspace = useCallback(async (path: string): Promise<boolean> => await pickFlow.current?.adopt(path) ?? false, [])
   const [addOnExpand, setAddOnExpand] = useState(false)
   const wsPlusRef = useRef<HTMLButtonElement>(null)
   const composingRef = useRef(false)
@@ -1528,6 +1536,16 @@ export function WorkspaceBrowser({
             )}
           </div>
         )}
+        {/* Actions other packages register, in a cluster of their own that exists only while one is registered. It
+            animates its width with the cluster before it, so it is told how many buttons it holds. */}
+        {headerActions > 0 && (
+          <div
+            className={clsx(css.headerActions, css.headerActionList, searchExpanded && css.headerActionsHidden)}
+            style={{ '--workspace-header-action-count': headerActions } as CSSProperties}
+          >
+            {renderSlot('sidebar.workspaces.header.action', { busy: shortcutState.directoryBusy, addWorkspace })}
+          </div>
+        )}
         {/* Add flow + its error dialog (same package — direct composition). */}
         <WorkspacePickFlow
           t={t}
@@ -1538,6 +1556,7 @@ export function WorkspaceBrowser({
           useDirectoryFlow={useDirectoryFlow}
           renderDirectoryFlow={owner => renderSlot('sidebar.workspaces.directoryFlow', owner)}
           addOnly
+          ref={pickFlow}
           side="right"
           onPick={(workspaceId) => {
             setWsPickerOpen(false)

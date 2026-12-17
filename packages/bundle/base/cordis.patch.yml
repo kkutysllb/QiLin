@@ -231,6 +231,11 @@
     - id: subprocess
       name: '@qilin-agent/subprocess-local'
 
+    # CLI app plugins register their vendor CLI and account with this Service,
+    # which adds nothing to a composition until one registers.
+    - id: cli-account
+      name: '@qilin-agent/cli-account'
+
     # Every shipped CLI mode starts with the same file-effect boundary.
     # The environment remains an explicit deployment override; otherwise fresh
     # sessions pin workspace-write + ask through the permission service below.
@@ -319,6 +324,11 @@
 
     - id: tool-skill
       name: '@qilin-agent/tool-skill'
+
+    # CLI app plugins register their entry skill and its pinned upstream files
+    # with this Service, which downloads nothing until one registers.
+    - id: upstream-skills
+      name: '@qilin-agent/upstream-skills'
 
     - id: commands
       name: '@qilin-agent/commands'

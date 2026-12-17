@@ -11,6 +11,7 @@ import type { Agent } from '@qilin-agent/agent'
 import { truncateWithoutSplittingSurrogatePair } from '@qilin-agent/output-retention'
 import { createScope, type Scope } from '@qilin-agent/scope'
 import { defineTool, type ToolDefinition } from '@qilin-agent/tools'
+import type { McpToolRegistrar } from './status.ts'
 import { publicToolName } from './tools.ts'
 
 /** Raw name of the loader tool inside the server's `mcp__<serverName>__` namespace. */
@@ -23,17 +24,6 @@ interface AgentLoads {
   readonly names: Set<string>
   /** Live registrations by raw name; empty while no generation is published. */
   readonly registered: Map<string, () => void>
-}
-
-/** Registers tool definitions on behalf of the loader and loaded tools. */
-export interface McpToolRegistrar {
-  /**
-   * Register one definition through a context's tool registry.
-   * @param ctx - context whose `ctx.tools` receives the registration.
-   * @param definition - tool definition to register.
-   * @returns the disposer that unregisters the definition.
-   */
-  register(ctx: Context, definition: ToolDefinition): () => void
 }
 
 /**
@@ -54,7 +44,7 @@ export class McpToolLoader {
    * @param ctx - the server plugin's context; it owns the loader and the agents' scopes.
    * @param serverName - the server's tool namespace.
    * @param descriptionMaxLength - maximum characters of each tool's catalog summary.
-   * @param registrar - registers the loader tool and loaded tools.
+   * @param registrar - registers the loader tool and loaded tools for the instance's status handle.
    */
   constructor(
     private readonly ctx: Context,
@@ -66,6 +56,7 @@ export class McpToolLoader {
     this.tool = defineTool({
       name: this.name,
       description: `Add tools from MCP server ${serverName} to your tool list. The system prompt lists them under "On-demand tools from MCP server ${serverName}".`,
+      guidance: { section: `mcp:${serverName}:tools`, order: 'MCP_SERVERS', text: () => this.catalog() },
       parameters: {
         tools: { type: 'array', required: true, items: { type: 'string' }, description: 'Tool names exactly as that list shows them.' },
       },
@@ -73,6 +64,7 @@ export class McpToolLoader {
         schema: { type: 'string' },
         render: (_args, value) => [{ type: 'text', text: value }],
       },
+      // The executor turns a synchronous validation failure into a rejected call.
       execute: (args, exec) => new Promise((resolve) => { resolve(this.load(args.tools, exec.agent)) }),
     })
     ctx.on('agent/disposed', ({ agent }) => {
@@ -155,9 +147,8 @@ export class McpToolLoader {
     const loaded: string[] = []
     const present: string[] = []
     for (const name of new Set(requested)) {
-      // Every requested name is offered; the guard keeps the typed lookup total.
-      const definition = this.offered.get(name)
-      if (definition === undefined) throw new Error(`MCP server ${this.serverName} does not offer "${name}"`)
+      // oxlint-disable-next-line typescript/no-non-null-assertion -- every requested name is offered
+      const definition = this.offered.get(name)!
       if (loads.registered.has(name)) {
         present.push(definition.name)
         continue

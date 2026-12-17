@@ -9,10 +9,14 @@ import type { ContextMenuTriggerProps, MenuPoint, ContextMenuTarget } from './ty
  * @returns Ordinary trigger-prop factory; no React subscription or context is created.
  */
 export function createContextMenuBindings<Target extends object = ContextMenuTarget>(
-  open: (target: Target, point: MenuPoint) => void, active: () => boolean,
-): { getTriggerProps: (target: Target | (() => Target) | undefined, handlers?: ContextMenuTriggerProps) => ContextMenuTriggerProps } {
+  open: (target: Target, point: MenuPoint, owner?: string) => void, active: () => boolean,
+): {
+  getTriggerProps: (
+    target: Target | (() => Target) | undefined, handlers?: ContextMenuTriggerProps, opener?: string,
+  ) => ContextMenuTriggerProps
+} {
   return {
-    getTriggerProps(target, handlers = {}) {
+    getTriggerProps(target, handlers = {}, opener) {
       if (target === undefined) return handlers
       const show = (event: SyntheticEvent<HTMLElement>, x: number, y: number): void => {
         if (event.defaultPrevented || !active()) return
@@ -20,7 +24,7 @@ export function createContextMenuBindings<Target extends object = ContextMenuTar
         event.preventDefault()
         event.stopPropagation()
         event.currentTarget.focus({ preventScroll: true })
-        open(captured, { x, y })
+        open(captured, { x, y }, opener)
       }
       return {
         ...handlers,

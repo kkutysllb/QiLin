@@ -35,6 +35,7 @@ kind: "package-group"
 | [`auto-review`](auto-review/README.zh.md) | 显式 Web 层，在每个原生或 coding inner 工具调用前使用同一模型审查 | — |
 | [`claude-code-mods`](claude-code-mods/README.zh.md) | 把 Claude Code 模组作为插件运行：其钩子链落在 harness 扩展点上，并在提示框上方绘制横幅 | `ctx.claudeCodeMods` |
 | [`client-ui-claude-code-mods`](client-ui-claude-code-mods/README.zh.md) | 在提示框上方绘制模组树的 Web 横幅，并把按钮点击送回桥接 | — |
+| [`client-ui-connectors`](client-ui-connectors/README.zh.md) | 插件页“连接器”标签：官方连接器与自定义 MCP 服务器 | `connectors` |
 | [`coding-runtime-python`](coding-runtime-python/README.zh.md) | coding 执行 seam 的 CPython 子进程后端 | `ctx.codingRuntime` |
 | [`computer-use-cua-driver-mcp`](computer-use-cua-driver-mcp/README.zh.md) | 通过 MCP 使用已安装的 Cua Driver | `ctx.computerUse` |
 | [`computer-use-cua-driver-native`](computer-use-cua-driver-native/README.zh.md) | 嵌入 Cua Driver 原生 npm 运行时 | `ctx.computerUse` |

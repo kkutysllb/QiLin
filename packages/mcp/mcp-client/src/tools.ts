@@ -1,9 +1,7 @@
 /**
  * Tool bridge: discovers MCP tools, registers them on the harness ToolRuntime
- * under deterministic server-qualified public names, handles re-sync when
- * the server's tool list changes, classifies request failures with stable
- * error codes, and replays a call the server refused for its session on the
- * replacement connection.
+ * under deterministic server-qualified public names, and handles re-sync when
+ * the server's tool list changes.
  *
  * Naming contract (see the mcp-client Agent Note "Naming invariants"): every MCP tool
  * has the stable identity `(serverName, rawName)`; the model-facing public name
@@ -16,39 +14,39 @@
 
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { specTypeSchemas, type Client, type ImageContent } from '@modelcontextprotocol/client'
+import { specTypeSchemas, type Client, type ImageContent, type JsonSchemaType, type Tool } from '@modelcontextprotocol/client'
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 import type { Context } from '@qilin-agent/kylin'
 import { isImageAdmissionError } from '@qilin-agent/attachment'
 import type { AttachmentStore, ImageAttachmentRef, ImageMediaType, SaveImageAttachment } from '@qilin-agent/attachment'
 import type { ContentBlock } from '@qilin-agent/llm'
 import type { ToolDefinition, ToolExecution, ToolExecutionResult } from '@qilin-agent/tools'
-import { assertSupportedJsonSchema, validateJsonSchemaValue } from '@qilin-agent/tools'
+import { assertSupportedJsonSchema } from '@qilin-agent/tools'
 import type { JsonSchemaNode } from '@qilin-agent/tools'
 import type { JsonValue } from '@qilin-agent/util-values'
-import { describeError, mcpRequestError, McpLocalError, McpToolError } from './diagnostic.ts'
+import { describeError, McpLocalError, mcpRequestError, McpToolError } from './diagnostic.ts'
+import type { McpToolRegistrar } from './status.ts'
 import type { McpToolLoader } from './tool-loading.ts'
 
 /** Resolved options relevant to tool bridging. */
 export interface ToolBridgeOptions {
-  /** Whether a registry conflict is contained or rejects this synchronization. */
-  registrationFailure: 'contain' | 'throw'
   serverName: string
   toolCallTimeoutMs: number
-  /** The connection generation's lifetime: an aborted signal fails calls unsent instead of stale. */
-  signal?: AbortSignal
-  /** Supervised connection: lets a call the server refused for its session be sent once more after the reconnect. */
-  recovery?: McpCallRecovery
+  /** Generation cancellation combined with each tool execution's signal. */
+  signal: AbortSignal
+  /**
+   * Remove secret values from tool-call failures before they reach callers;
+   * a failure keeps its `name` and `code`.
+   * @param text - transport or protocol failure text, or MCP `isError` result text.
+   * @returns the text with secret values replaced.
+   */
+  redact?: (text: string) => string
   /** On-demand loading: the generation is published to this loader instead of the tool registry. */
   loader?: McpToolLoader
-}
-
-/** State for one sync generation: the current set of disposers keyed by public name. */
-export type ToolDisposers = Map<string, () => void>
-
-/** Canonical MCP result exposed to coding mode without discarding protocol blocks. */
-export type McpResult<Structured extends JsonValue = JsonValue> = {
-  content: JsonValue[]
-  structuredContent?: Structured
+  /** Registers the generation's tools and records them for the instance's status handle. */
+  registrar: McpToolRegistrar
+  /** Supervised connection: lets a call the server refused for its session be sent once more after the reconnect. */
+  recovery?: McpCallRecovery
 }
 
 /**
@@ -93,6 +91,28 @@ export interface McpCallRecovery {
    * @param sends - one attempt function per raw tool name.
    */
   publish(sends: ReadonlyMap<string, McpToolSend>): void
+}
+
+/**
+ * Registration failed after the prior generation was removed and partial
+ * registrations were rolled back (`MCP_TOOL_REGISTRATION_FAILED`).
+ */
+export class McpToolRegistrationError extends McpLocalError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 'MCP_TOOL_REGISTRATION_FAILED', options)
+  }
+}
+
+/** State for one sync generation: the current set of disposers keyed by public name. */
+export type ToolDisposers = Map<string, () => void>
+
+/**
+ * Canonical MCP result exposed to PTC mode without discarding protocol blocks.
+ * Each image block admitted to durable model context also carries its `attachment` reference.
+ */
+export type McpResult<Structured extends JsonValue = JsonValue> = {
+  content: JsonValue[]
+  structuredContent?: Structured
 }
 
 /**
@@ -149,40 +169,41 @@ export function publicToolName(serverName: string, rawName: string): string {
  *    generation of `ToolDefinition`s under public names. Any failure here
  *    (network error or duplicate raw name) rejects
  *    and leaves the previous generation registered untouched.
- * 2. Swap: dispose the previous generation, register the new one. A registry
+ * 2. Swap: dispose the previous generation, register the new one; an
+ *    on-demand server publishes it to its loader, which registers only the
+ *    loader tool and the tools agents loaded. A registry
  *    conflict here can only mean a foreign registration squats on this
  *    server's `mcp__<serverName>__` namespace — the partial generation is
- *    rolled back (zero tools from this server) and logged. Initial strict
- *    synchronization may propagate the conflict so its parent transaction
- *    rejects; ordinary clients and later re-syncs return an empty map.
- *
- * With a loader, nothing registers directly: the definitions go to
- * `loader.publish`, and the loader tool's withdrawal is the only disposer.
+ *    rolled back (zero tools from this server), logged, and rejected so the
+ *    supervisor closes the failed connection generation.
  *
  * @param client - Connected MCP Client instance used to list and call tools.
  * @param ctx - Cordis context providing the `tools` service for registration.
- * @param opts - Bridge options: server namespace, per-call timeout, generation signal.
+ * @param opts - server namespace, call timeout, generation signal, optional error formatter, and optional on-demand loader.
  * @param previous - Disposer map from the prior sync generation; disposed
  *   during the swap phase (only after the fetch phase succeeded).
+ * @param eligible - Judged again at the commit point, after the listing
+ *   settled: a sync whose generation was abandoned meanwhile (startup budget
+ *   elapsed, connection closed) publishes nothing and leaves `previous`
+ *   untouched.
  * @returns A map of registered public tool names to their unregister
- *   disposers — the exact set of live registrations owned by this server.
+ *   disposers — the exact set of live registrations owned by this server; an
+ *   on-demand server's map holds only its loader's publication.
  */
 export async function syncTools(
   client: Client,
   ctx: Context,
   opts: ToolBridgeOptions,
   previous: ToolDisposers,
+  eligible: () => boolean = () => true,
 ): Promise<ToolDisposers> {
   // Phase 1: fetch and build the next generation without touching the registry.
-  const definitions = new Map<string, ToolDefinition>()
-  const definitionsByRawName = new Map<string, ToolDefinition>()
+  const definitions = new Map<string, { rawName: string; definition: ToolDefinition }>()
   const sends = new Map<string, McpToolSend>()
   const response = client.getServerCapabilities()?.tools === undefined
     ? { tools: [] }
-    : await client.listTools(undefined, {
-      cacheMode: 'refresh',
-      ...opts.signal === undefined ? {} : { signal: opts.signal },
-    })
+    : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })
+  const outputValidators = new AjvJsonSchemaValidator()
   for (const tool of response.tools) {
     const publicName = publicToolName(opts.serverName, tool.name)
     if (definitions.has(publicName)) {
@@ -190,14 +211,21 @@ export async function syncTools(
         `mcp-client(${opts.serverName}): server listed tool "${tool.name}" more than once — invalid tool list`,
       )
     }
-    const outputCheck = compileOutputCheck(tool.outputSchema)
+    if (publicName === opts.loader?.name) {
+      ctx.logger.warn(`mcp-client(${opts.serverName}): server tool "${tool.name}" is not offered because its name is the on-demand loader's`)
+      continue
+    }
+    // The bridge checks structured output itself: the SDK reports its local check as a
+    // ProtocolError indistinguishable from a server's JSON-RPC error.
+    const { outputSchema: _outputSchema, ...callDefinition } = tool
+    const outputCheck = compileOutputCheck(outputValidators, tool)
     const invalidResult = (reason: string): McpToolError => {
       const message = `Tool "${tool.name}" returned an invalid MCP result: ${reason}`
-      return new McpToolError(message, 'MCP_INVALID_RESULT')
+      return new McpToolError(opts.redact === undefined ? message : opts.redact(message), 'MCP_INVALID_RESULT')
     }
     const send: McpToolSend = async (args, execution) => {
       // The generation closed and its tools await re-sync; the SDK would refuse the request unsent.
-      if (opts.signal?.aborted) {
+      if (opts.signal.aborted) {
         throw new McpToolError(`mcp-client(${opts.serverName}): server is disconnected`, 'MCP_SERVER_UNAVAILABLE')
       }
       if (outputCheck !== undefined && 'compileError' in outputCheck) {
@@ -207,25 +235,26 @@ export async function syncTools(
       try {
         result = await client.callTool(
           { name: tool.name, arguments: args },
-          { signal: AbortSignal.any([execution.signal, ...opts.signal ? [opts.signal] : []]),
-            timeout: opts.toolCallTimeoutMs, toolDefinition: tool },
+          { signal: AbortSignal.any([execution.signal, opts.signal]),
+            timeout: opts.toolCallTimeoutMs, toolDefinition: callDefinition },
         )
       } catch (error) {
         // The SDK reports an aborted signal as a request timeout; cancellation
         // and generation closure are reported as their own reasons instead.
         execution.signal.throwIfAborted()
-        opts.signal?.throwIfAborted()
-        throw opts.recovery?.refusal(error) ?? mcpRequestError(error, `tool "${tool.name}"`)
+        opts.signal.throwIfAborted()
+        throw opts.recovery?.refusal(error) ?? mcpRequestError(error, `tool "${tool.name}"`, opts.redact)
       }
       if (result.isError !== true) {
         const failure = outputCheck === undefined ? undefined : outputCheck.check(result.structuredContent)
         if (failure !== undefined) throw invalidResult(failure)
         return result
       }
-      return result
+      if (opts.redact === undefined) return result
+      return { isError: true, content: [{ type: 'text', text: opts.redact(extractText(result.content as JsonValue[], tool.name)) }] }
     }
     sends.set(tool.name, send)
-    definitions.set(publicName, createMcpToolDefinition(ctx, {
+    definitions.set(publicName, { rawName: tool.name, definition: createMcpToolDefinition(ctx, {
       name: publicName,
       rawName: tool.name,
       description: tool.description ?? '',
@@ -240,23 +269,23 @@ export async function syncTools(
           return await sendAgain(tool.name, error, args, execution, opts.toolCallTimeoutMs)
         }
       },
-    }))
-    definitionsByRawName.set(tool.name, definitions.get(publicName) as ToolDefinition)
+    }) })
   }
 
-  // Phase 2: swap generations.
+  // Phase 2: swap generations — but only for a generation still entitled to
+  // publish. The listing above is the slow await an abandonment can overtake;
+  // state is published at its commit point or not at all.
+  if (!eligible()) return previous
   for (const dispose of previous.values()) dispose()
   const disposers: ToolDisposers = new Map()
-  if (opts.loader !== undefined) {
-    // On-demand mode: the loader tool is the only registry entry, keyed under
-    // its own public name so the generation swap disposes exactly it.
-    disposers.set(opts.loader.name, opts.loader.publish(definitionsByRawName))
-    opts.recovery?.publish(sends)
-    return disposers
-  }
   try {
-    for (const [publicName, definition] of definitions) {
-      disposers.set(publicName, ctx.tools.register(definition))
+    if (opts.loader === undefined) {
+      for (const [publicName, { definition }] of definitions) {
+        disposers.set(publicName, opts.registrar.register(ctx, definition))
+      }
+    } else {
+      const offered = new Map([...definitions.values()].map(({ rawName, definition }) => [rawName, definition]))
+      disposers.set(opts.loader.name, opts.loader.publish(offered))
     }
   } catch (error) {
     // A conflict on an `mcp__<serverName>__`-qualified name means a foreign
@@ -264,9 +293,7 @@ export async function syncTools(
     // sees either the full generation or none of it — never a partial set.
     for (const dispose of disposers.values()) dispose()
     ctx.logger.error(`mcp-client(${opts.serverName}): tool registration failed, no tools registered: ${String(error)}`)
-    const registrationError = new McpLocalError(`mcp-client(${opts.serverName}): MCP tool registration failed`, 'MCP_TOOL_REGISTRATION_FAILED', { cause: error })
-    if (opts.registrationFailure === 'throw') throw registrationError
-    return new Map()
+    throw new McpToolRegistrationError('MCP tool registration failed', { cause: error })
   }
   opts.recovery?.publish(sends)
   return disposers
@@ -315,24 +342,29 @@ type OutputCheck = { compileError: string } | {
 }
 
 /**
- * Compile one tool's advertised output schema with the harness validator.
- * @param candidate - the listed tool's wire `outputSchema`.
+ * Compile one tool's advertised output schema with the validator the SDK uses on Node.
+ * @param validators - validator provider shared by one listing.
+ * @param tool - listed tool; a tool without `outputSchema` needs no check.
  * @returns the check, a compile failure, or undefined without an output schema.
  */
-function compileOutputCheck(candidate: unknown): OutputCheck | undefined {
-  if (candidate === undefined) return undefined
-  let schema: JsonSchemaNode
+function compileOutputCheck(validators: AjvJsonSchemaValidator, tool: Tool): OutputCheck | undefined {
+  if (tool.outputSchema === undefined) return undefined
+  let validate: ReturnType<AjvJsonSchemaValidator['getValidator']>
   try {
-    assertSupportedJsonSchema(candidate)
-    schema = candidate
+    // The listed schema is the wire object the SDK passes to the same provider; only its optional `$schema` typing differs.
+    validate = validators.getValidator(tool.outputSchema as JsonSchemaType)
   } catch (error) {
     return { compileError: describeError(error) }
   }
   return {
     check(structured) {
       if (structured === undefined) return 'the tool has an output schema but returned no structured content'
-      const violations = validateJsonSchemaValue(schema, structured)
-      return violations.length === 0 ? undefined : `structured content does not match the output schema: ${violations.join('; ')}`
+      try {
+        const result = validate(structured)
+        return result.valid ? undefined : `structured content does not match the output schema: ${result.errorMessage}`
+      } catch (error) {
+        return `structured content could not be validated: ${describeError(error)}`
+      }
     },
   }
 }
@@ -351,8 +383,6 @@ interface McpContentBlock {
 interface PreparedProjection {
   /** Canonical MCP value returned by execute before registry materialization. */
   value: McpResult
-  /** Synchronous output.render projection expected before finalization. */
-  fallback: ContentBlock[]
   /** Image-enriched or explicit-refusal projection prepared during execute. */
   content: ContentBlock[]
 }
@@ -416,7 +446,6 @@ export function createMcpToolDefinition(
       projections.delete(exec)
       if (result.isError) return undefined
       if (!isDeepStrictEqual(result.value, projection.value)) return undefined
-      if (!isDeepStrictEqual(result.content, projection.fallback)) return undefined
       return projection.content
     },
   }
@@ -428,14 +457,14 @@ function createOutput(rawName: string, structuredSchema: JsonSchemaNode | undefi
     schema: {
       type: 'object',
       properties: {
-        content: { type: 'array', items: {} },
+        content: { type: 'array', items: {}, description: 'MCP content blocks in order. An image block is an Image when the program can read it; otherwise it is the raw MCP block.' },
         structuredContent: structuredSchema ?? {},
       },
       required: structuredSchema === undefined ? ['content'] : ['content', 'structuredContent'],
       additionalProperties: false,
     },
     render(_args: unknown, value: JsonValue) {
-      const result = value as unknown as McpResult
+      const result = value as McpResult
       return [{ type: 'text', text: extractText(result.content, rawName) }]
     },
   }
@@ -464,7 +493,9 @@ function createExecutor(
     if (parsed.issues !== undefined) {
       throw new McpToolError(`Tool "${rawName}" returned an invalid MCP result: ${parsed.issues.map(issue => issue.message).join('; ')}`, 'MCP_INVALID_RESULT')
     }
-    const result = parsed.value
+    // Narrowing through the validator's union can collapse to `never` when the
+    // ambient zod copy differs from the one this SDK build resolved.
+    const result = parsed.value as { content: unknown[]; isError?: boolean; structuredContent?: unknown }
 
     const content = result.content as unknown as JsonValue[]
     const text = extractText(content, rawName)
@@ -480,12 +511,17 @@ function createExecutor(
         ? { structuredContent: result.structuredContent as JsonValue }
         : {},
     }
-    if (containsImage(content)) {
-      const fallback: ContentBlock[] = [{ type: 'text', text: extractText(content, rawName) }]
-      const projected = await prepareImageProjection(ctx, exec, content, rawName)
-      projections.set(exec, { value, fallback, content: projected })
+    if (!containsImage(content)) return value
+    const { content: projected, attachments } = await prepareImageProjection(ctx, exec, content, rawName)
+    const admitted: McpResult = attachments === undefined ? value : {
+      ...value,
+      content: content.map((block, index) => {
+        const ref = attachments.get(index)
+        return ref === undefined || !isRecord(block) ? block : { ...block, attachment: { ...ref } }
+      }),
     }
-    return value
+    projections.set(exec, { value: admitted, content: projected })
+    return admitted
   }
 }
 
@@ -558,13 +594,14 @@ function imageDiagnostic(block: McpContentBlock, reason: string): string {
  * Decode, preflight, and durably save one MCP result's ordered image batch.
  * Any refusal projects every image as text while retaining the canonical raw
  * value for programmatic callers.
+ * @returns the projected content and, after admission, each image's reference by content index.
  */
 async function prepareImageProjection(
   ctx: Context,
   exec: ToolExecution,
   content: JsonValue[],
   toolName: string,
-): Promise<ContentBlock[]> {
+): Promise<{ content: ContentBlock[]; attachments?: ReadonlyMap<number, ImageAttachmentRef> }> {
   const decoded: SaveImageAttachment[] = []
   const validationErrors = new Map<number, string>()
   const imageIndexes: number[] = []
@@ -579,13 +616,13 @@ async function prepareImageProjection(
     }
   }
   if (validationErrors.size > 0) {
-    return projectContent(content, toolName, (block, index) => ({
+    return { content: projectContent(content, toolName, (block, index) => ({
       type: 'text',
       text: imageDiagnostic(
         block,
         validationErrors.get(index) ?? 'another image in the same result was invalid',
       ),
-    }))
+    })) }
   }
 
   let attachments: AttachmentStore
@@ -594,24 +631,27 @@ async function prepareImageProjection(
   } catch (error: unknown) {
     // resolveImageAdmission contains provider failures and throws Error only.
     const reason = (error as Error).message
-    return projectContent(content, toolName, block => ({ type: 'text', text: imageDiagnostic(block, reason) }))
+    return { content: projectContent(content, toolName, block => ({ type: 'text', text: imageDiagnostic(block, reason) })) }
   }
 
   try {
     const refs = await attachments.saveImages(decoded)
     const byIndex = new Map(imageIndexes.map((index, offset) => [index, refs[offset] as ImageAttachmentRef] as const))
-    return projectContent(content, toolName, (_block, index) => ({
-      type: 'image',
-      attachment: byIndex.get(index) as ImageAttachmentRef,
-    }))
+    return {
+      content: projectContent(content, toolName, (_block, index) => ({
+        type: 'image',
+        attachment: byIndex.get(index) as ImageAttachmentRef,
+      })),
+      attachments: byIndex,
+    }
   } catch (error: unknown) {
     const reason = isImageAdmissionError(error)
       ? `image admission rejected the result: ${error.message}`
       : 'durable image storage rejected the result'
-    return projectContent(content, toolName, block => ({
+    return { content: projectContent(content, toolName, block => ({
       type: 'text',
       text: imageDiagnostic(block, reason),
-    }))
+    })) }
   }
 }
 

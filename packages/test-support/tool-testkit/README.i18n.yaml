@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/test-support/tool-testkit/README.md
+/:
+  en: bc862221379109aa
+  zh: 29486a4cde34b381
+/qilin-agent-tool-testkit:
+  en: 2f1664e044e80ddf
+  zh: 02e606ef1c9aa9e2
+/qilin-agent-tool-testkit/summary:
+  en: 36a296389a56ac64
+  zh: f1aecbfb8f0ce528
+/qilin-agent-tool-testkit/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 1db86285abf6c499
+/qilin-agent-tool-testkit/use-this-package:
+  en: b9d7ca5f33f9040a
+  zh: 92795f090d8106c8
+/qilin-agent-tool-testkit/understand-the-implementation:
+  en: 236c624cc2445cd1
+  zh: 60d9dbafe03332b9
+/qilin-agent-tool-testkit/further-exploration:
+  en: 10798e11b2191a47
+  zh: f7d48b33506f21c5
+/qilin-agent-tool-testkit/model-experience:
+  en: 478835c82631e8c3
+  zh: cb4f938bcaa046be
+/qilin-agent-tool-testkit/model-experience/kv-cache-effect:
+  en: be3fa044c8f27bf0
+  zh: 35fdb79b58ba91f6
+/qilin-agent-tool-testkit/known-limitations-and-deferred-work:
+  en: c21236a743177477
+  zh: 8cc8678c2133a8be
+/qilin-agent-tool-testkit/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

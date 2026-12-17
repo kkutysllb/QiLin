@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/shared-texture/shared-texture/README.md
+/:
+  en: 462a8ef5fbdd56a8
+  zh: 3b617d3ee0d7254d
+/qilin-agent-shared-texture:
+  en: b4321b4a4fbe0426
+  zh: e6f65f57abbac2c0
+/qilin-agent-shared-texture/summary:
+  en: 8df2c635f9b63dd4
+  zh: b5b59a2f4e262427
+/qilin-agent-shared-texture/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 05f2326e2b256b2e
+/qilin-agent-shared-texture/use-this-package:
+  en: bbff250eba0f1b89
+  zh: b20a47f82d8ab6e0
+/qilin-agent-shared-texture/use-this-package/host-service-qilin-agent-shared-texture:
+  en: 78c8054d3a2a6f89
+  zh: 5d166425f92084e8
+/qilin-agent-shared-texture/use-this-package/client-plugin-qilin-agent-shared-texture-client:
+  en: 352a1561a47a42ec
+  zh: afb883d7efb92276
+/qilin-agent-shared-texture/use-this-package/renderer-types-qilin-agent-shared-texture-types:
+  en: 6481bf7730befd38
+  zh: 98bc9f897622baae
+/qilin-agent-shared-texture/use-this-package/configuration:
+  en: 784feb641dbe2ba0
+  zh: 39187b7407e613cc
+/qilin-agent-shared-texture/understand-the-implementation:
+  en: 8c988c895f4e0128
+  zh: dccd7bb2ef08da03
+/qilin-agent-shared-texture/further-exploration:
+  en: 430ec9ee1459a5f5
+  zh: f7fd5b950d9dd368
+/qilin-agent-shared-texture/model-experience:
+  en: 61c88ed6c1573710
+  zh: 35c5689ce560cf49
+/qilin-agent-shared-texture/model-experience/kv-cache-effect:
+  en: 4ddf239cb383bcdf
+  zh: 617803c558367430
+/qilin-agent-shared-texture/known-limitations-and-deferred-work:
+  en: 7e178d1df955e3a8
+  zh: 337375b2a85fdf0d
+/qilin-agent-shared-texture/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

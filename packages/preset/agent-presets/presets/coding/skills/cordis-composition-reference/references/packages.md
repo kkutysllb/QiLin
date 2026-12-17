@@ -58,6 +58,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/client-config` | no | Types of browser-synced plugin configuration |
 | `@qilin-agent/client-connection` | yes | Authenticated RPC transport and generation lifecycle |
 | `@qilin-agent/client-file-upload` | no | Agent-scoped browser file upload, streaming intake, and staged receipt service |
 | `@qilin-agent/client-hmr` | yes | Web client graph synchronization and rebuilt-bundle reload transport |
@@ -74,6 +75,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-brand` | no | QiLin brand occupants for the Web client's sidebar and conversation-hero brand slots: the 麒麟 seal mark |
 | `@qilin-agent/client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
 | `@qilin-agent/client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
+| `@qilin-agent/client-ui-connector-account` | no | Connector account surfaces: the Host registry CLI app plugins and MCP connectors register their accounts with, and the Plugins page section, title tag, activation prompt, and notices it serves over one Remote |
 | `@qilin-agent/client-ui-context-menu` | no | Typed, plugin-extensible context menus with captured targets and shared Web presentation |
 | `@qilin-agent/client-ui-conversation` | no | Target-neutral Conversation assembly, shell, composer, queue, and view navigation |
 | `@qilin-agent/client-ui-deliverables` | no | Changed-files card with per-file comparison tabs, delivery cards, and clickable final-response file references for Web |
@@ -83,7 +85,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-file-actions` | no | Original-file saving and image clipboard actions for Web and Desktop |
 | `@qilin-agent/client-ui-goal` | no | Session goal surface: GoalBar docked above the composer, read from the goal session projection |
 | `@qilin-agent/client-ui-input-trigger` | no | Input trigger pipeline: '/' and '@' detection, candidate menu, pick routing to registered sources |
-| `@qilin-agent/client-ui-jobs` | no | Session-header background-job list with on-demand streaming record panels |
+| `@qilin-agent/client-ui-jobs` | no | Session panel background-job list with on-demand streaming record panels |
 | `@qilin-agent/client-ui-layout` | no | Shell plugin: three-column AppFrame with drag handles, ctx.layout viewing-state service (navigation + panels) |
 | `@qilin-agent/client-ui-message-feedback` | no | The Web feedback surface: per-message Like/Dislike in the assistant-message action strip and the feedback dialog behind both ratings and /feedback, backed by the messageFeedback and sessionFeedback Host Remotes |
 | `@qilin-agent/client-ui-model-selection` | no | Model selection over the shared model catalog, Session projection, and session.selectModel |
@@ -94,12 +96,13 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-plugin-market` | no | Discover tab of the qilin web Plugins page: browse configured plugin market indexes and install their bundles |
 | `@qilin-agent/client-ui-reference` | no | Unified Web @file and @session reference source |
 | `@qilin-agent/client-ui-renderer` | no | Browser UI renderer: React slot bindings, ctx.uiRenderer, and the assembled application root |
+| `@qilin-agent/client-ui-responsive` | no | Window media-query answers and mobile-device detection for every Web Client Slot component |
 | `@qilin-agent/client-ui-schedule` | no | Host task management page and Session reminder catalog |
 | `@qilin-agent/client-ui-session` | no | Session Controller adapter for React and session-scoped slots |
+| `@qilin-agent/client-ui-session-panel` | no | Floating Session panel opened from the Session header, composed of sections that plugins register |
 | `@qilin-agent/client-ui-session-status` | no | Client Session status table over Host reading records: running state, the effective pending interaction, and read or unread reminders shared by clients of one Host |
 | `@qilin-agent/client-ui-settings` | no | Settings domain base plugin: the settings-namespace scope service and the canonical settings slot-type contract |
 | `@qilin-agent/client-ui-settings-general` | no | Settings shell plugin: the General section, shell trigger/header chrome content, and settings dictionaries |
-| `@qilin-agent/client-ui-settings-mcp` | no | MCP servers page in Web Settings: patch-layer CRUD over the mcpServers Remote |
 | `@qilin-agent/client-ui-settings-models` | yes | Models settings and shared product-onboarding dialogs over existing settings and credential joins |
 | `@qilin-agent/client-ui-settings-plugins` | no | Plugins settings section with feature-owned tabs and configurable host-plane plugin cards |
 | `@qilin-agent/client-ui-settings-skills` | no | Skills page in Web Settings: the current Session's skill catalog grouped by discovery source |
@@ -145,7 +148,27 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/app-cast` | yes | Agent application casting through Desktop shared textures |
 | `@qilin-agent/computer-use` | no | Exclusive named computer-use provider registration |
+| `@qilin-agent/cua` | yes | Shared Computer Use application objects, authorization, and logged tool execution |
+| `@qilin-agent/cua-animations` | yes | Border and pointer animations on the windows that Computer Use operates |
+| `@qilin-agent/cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
+| `@qilin-agent/cua-mcp` | yes | Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses |
+| `@qilin-agent/cua-windows` | yes | Windows C# computer use through shared application and window objects |
+
+## connector
+
+| Package | Config | Description |
+|---|---|---|
+| `@qilin-agent/cli-account` | yes | Host Service of CLI app plugins: each plugin registers its third-party CLI and account, and the Service gives the model the CLI's absolute path, runs one account operation at a time, and shows the account on the Plugins page |
+| `@qilin-agent/dingtalk` | yes | DingTalk plugin: the official dws CLI with its skills, and sign-in from the Plugins page |
+| `@qilin-agent/feishu` | yes | Feishu plugin: the official lark-cli with its embedded skills, and account connection from the Plugins page |
+| `@qilin-agent/linear` | yes | Linear plugin: Linear's hosted MCP server, authorized through the shared MCP manager |
+| `@qilin-agent/notion` | yes | Notion plugin: Notion's hosted MCP server, authorized through the shared MCP manager |
+| `@qilin-agent/tencent-docs` | yes | Tencent Docs plugin: Tencent Docs' hosted MCP server, authorized through the shared MCP manager |
+| `@qilin-agent/tencent-meeting` | yes | Tencent Meeting plugin: the official tmeet with its skill, and account connection from the Plugins page |
+| `@qilin-agent/upstream-skills` | yes | Host Service of CLI app plugins: each plugin registers its entry skill and a pinned directory of the vendor's GitHub repository, and the Service downloads that directory into the DSH cache and lists the entry skill over it |
+| `@qilin-agent/wecom` | yes | WeCom plugin: the official wecom-cli with its skills, and authorization from the Plugins page |
 
 ## context
 
@@ -153,6 +176,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 |---|---|---|
 | `@qilin-agent/agent-instructions` | yes | Workspace context loader for AGENTS.md/CLAUDE.md instruction files |
 | `@qilin-agent/file-reference-local` | yes | Local-filesystem ctx.fileReferences provider with bounded fuzzy indexes |
+| `@qilin-agent/progress-updates` | no | Prompt the agent to report progress at natural checkpoints. |
 | `@qilin-agent/session-reference` | yes | Cross-session snapshot references and durable untrusted model context (ctx.sessionReferenceResolver) |
 | `@qilin-agent/time-context` | yes | Durable per-step context with the current time and elapsed time |
 | `@qilin-agent/tmux-context` | yes | Opt-in durable per-step context with this agent's tmux pane and window location |
@@ -167,6 +191,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/agent-tool-presentation` | yes | Agent-plane presentation selector: composes one agent's tools as coding mode, native, or both |
 | `@qilin-agent/session` | no | Event-sourced session store for the QiLin |
 | `@qilin-agent/system-prompt` | yes | System prompt assembly registry for the QiLin |
+| `@qilin-agent/tool-registry-native` | no | Native tool registry compatibility plugin; QiLin exposes every scoped tool natively without a separate root registry. |
 | `@qilin-agent/tools` | yes | Tool registry and execution pipeline for the QiLin |
 
 ## credentials
@@ -203,13 +228,13 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-browser-use-stagehand-native` | yes | Experimental Stagehand browser tools with separately configured native models |
 | `@qilin-agent/experimental-claude-code-mods` | yes | Experimental bridge: load Claude Code mods (hooks modules) and run their hook chains on QiLin extension points |
 | `@qilin-agent/experimental-client-ui-claude-code-mods` | no | Web band above the prompt for Claude Code mods: draws each session's mod tree and sends button presses back to the bridge |
+| `@qilin-agent/experimental-client-ui-connectors` | no | Plugins page tab that lists, installs, and opens the official connectors and manages custom MCP servers |
 | `@qilin-agent/experimental-client-ui-cot-translation` | yes | Optional machine translation of expanded reasoning, preserving original Session text |
 | `@qilin-agent/experimental-client-ui-forge` | yes | Sidebar panel for a Session's change requests, with a worktree option for new Sessions and its Host Remote |
 | `@qilin-agent/experimental-client-ui-voice-input` | no | Record speech and insert editable text into the conversation draft |
 | `@qilin-agent/experimental-coding-runtime-python` | yes | CPython subprocess implementation of the QiLin coding-mode execution seam |
 | `@qilin-agent/experimental-computer-use-cua-driver-mcp` | yes | Experimental computer use through an installed Cua Driver MCP executable |
 | `@qilin-agent/experimental-computer-use-cua-driver-native` | no | Experimental computer-use provider embedding the Cua Driver native npm SDK |
-| `@qilin-agent/experimental-cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
 | `@qilin-agent/experimental-deepseek-chat-import` | yes | Import DeepSeek chat exports as stored Sessions in a chosen Workspace |
 | `@qilin-agent/experimental-forge` | yes | Provider-neutral change request registry with shared status polling |
 | `@qilin-agent/experimental-forge-github` | yes | GitHub provider for the experimental forge registry, read through the GitHub CLI on the host |
@@ -333,9 +358,10 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/mcp-account` | no | MCP connector accounts on the Plugins page: each connector's OAuth server in the connector account registry, authorized through the MCP manager |
 | `@qilin-agent/mcp-client` | yes | MCP client bridge: connects to MCP servers and registers their tools on ctx.tools |
+| `@qilin-agent/mcp-manager` | yes | MCP server manager: a settings-driven fleet of mcp-client instances with runtime status, restart, and probe |
 | `@qilin-agent/mcp-resources` | no | Scoped MCP resource discovery and reading through shared model tools |
-| `@qilin-agent/mcp-servers` | no | MCP server settings repository: CRUD over the mcp-client entries of the user patch layer |
 
 ## plan
 
@@ -402,6 +428,13 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 |---|---|---|
 | `@qilin-agent/config-editor` | no | Persist plugin configuration through profile patches and Loader reconciliation |
 | `@qilin-agent/settings` | no | Config-schema projection and form edits over Cordis profile patches (ctx.settings) |
+
+## shared-texture
+
+| Package | Config | Description |
+|---|---|---|
+| `@qilin-agent/frame-forwarding` | yes | Native frame forwarding: transferable channels whose producer processes present frames through Desktop shared textures |
+| `@qilin-agent/shared-texture` | no | Host and Client shared-texture Cordis services (ctx.sharedTexture) and renderer bridge types |
 
 ## shell
 

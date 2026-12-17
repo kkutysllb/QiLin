@@ -1,0 +1,137 @@
+{
+  "name": "@qilin-agent/experimental-client-ui-connectors",
+  "description": "Plugins page tab that lists, installs, and opens the official connectors and manages custom MCP servers",
+  "version": "3.1.13-rc.1",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkutysllb/QiLin.git",
+    "directory": "packages/experimental/client-ui-connectors"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./assets/*": "./lib/assets/*"
+  },
+  "qilin": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@qilin-agent/api-remotes",
+        "@qilin-agent/client-locale",
+        "@qilin-agent/client-ui-plugin-manager",
+        "@qilin-agent/client-ui-settings",
+        "@qilin-agent/client-ui-connector-account"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/credentials": "workspace:*",
+    "@qilin-agent/mcp-manager": "workspace:*",
+    "@qilin-agent/mcp-account": "workspace:*",
+    "@qilin-agent/config-editor": "workspace:*",
+    "@qilin-agent/plugin-manager": "workspace:*",
+    "@qilin-agent/app-boot": "workspace:*"
+  },
+  "dependencies": {
+    "@qilin-agent/atomic-write": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/home-paths": "workspace:*",
+    "@qilin-agent/schemastery": "workspace:~",
+    "@qilin-agent/util-values": "workspace:*",
+    "smol-toml": "^1.7.1",
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3",
+    "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/mcp-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/api-remotes": "workspace:*",
+    "@qilin-agent/client-locale": "workspace:*",
+    "@qilin-agent/client-store": "workspace:*",
+    "@qilin-agent/client-test-runtime": "workspace:*",
+    "@qilin-agent/client-ui-plugin-manager": "workspace:*",
+    "@qilin-agent/client-ui-primitives": "workspace:*",
+    "@qilin-agent/client-ui-renderer": "workspace:*",
+    "@qilin-agent/client-ui-settings": "workspace:*",
+    "@qilin-agent/client-ui-slots": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "~18.3.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@qilin-agent/client-ui-connector-account": "workspace:*",
+    "@qilin-agent/app-boot": "workspace:*",
+    "@qilin-agent/api-gateway": "workspace:*",
+    "@qilin-agent/launch-environment": "workspace:*",
+    "@qilin-agent/package-manifest": "workspace:*",
+    "@qilin-agent/plugin-manager": "workspace:*",
+    "@qilin-agent/credentials": "workspace:*",
+    "@qilin-agent/config-editor": "workspace:*",
+    "@qilin-agent/mcp-manager": "workspace:*",
+    "@qilin-agent/mcp-account": "workspace:*",
+    "@qilin-agent/mcp-client": "workspace:*",
+    "@qilin-agent/home-paths": "workspace:*",
+    "@qilin-agent/atomic-write": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/util-values": "workspace:*"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/assets",
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ]
+}

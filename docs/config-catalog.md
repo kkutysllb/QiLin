@@ -468,6 +468,46 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/api-workspace-git -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/app-cast -->
+<a id="qilin-agentapp-cast"></a>
+
+## `@qilin-agent/app-cast`
+
+- `inject`: `subprocess` · `agents` · `sessionProjections`
+- `refs`: `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/computer-use/app-cast/src/config.ts:7`](../packages/computer-use/app-cast/src/config.ts)
+
+```ts config-catalog
+/** Deployment-specific capture limits, independent of model screenshot dimensions. */
+export interface Config extends AppCastClientConfig {
+  /** Maximum captured frames per second while visible. */
+  frameRate: number
+  /** Delay before applying changed capture dimensions; visibility changes apply immediately. */
+  resizeSettleMs: number
+  /** Maximum recent windows displayed in a Session. */
+  maxWindowsPerSession: number
+  /** Smallest width and height, in points, that a window needs to open a preview of its own. */
+  minWindowSize: number
+  /** Time a preview remains visible after its last operation finishes, in milliseconds. */
+  idleTimeoutMs: number
+  /** Time visible previews remain open after their Session's turn ends, in milliseconds. */
+  turnEndTimeoutMs: number
+  /** Deadline for helper readiness, commands and graceful shutdown. */
+  helperTimeoutMs: number
+  /** Maximum duration of one macOS accessibility message during document lookup. */
+  axTimeoutMs: number
+  /** Deadline for connecting a producer to its frame-forwarding receiver. */
+  connectTimeoutMs: number
+}
+
+/** Subscription timing published to the Desktop client. */
+export interface AppCastClientConfig {
+  /** Delay before reopening an interrupted preview subscription. */
+  reconnectDelayMs: Volatile<number>
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/app-cast -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/attachment-local -->
 <a id="qilin-agentattachment-local"></a>
 
@@ -553,6 +593,23 @@ export interface Config {
 export type Config = LocalConfig
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/bash-sandbox -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cli-account -->
+<a id="qilin-agentcli-account"></a>
+
+## `@qilin-agent/cli-account`
+
+- `inject`: `subprocess` · `systemPrompt`
+- `source`: [`packages/connector/cli-account/src/index.ts:33`](../packages/connector/cli-account/src/index.ts)
+
+```ts config-catalog
+/** Settings that apply to every registered CLI. */
+export interface Config {
+  /** Deadline in milliseconds for a command that does not wait for the user, including executable lookup. */
+  commandTimeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cli-account -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/client-connection -->
 <a id="qilin-agentclient-connection"></a>
@@ -889,6 +946,179 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/credentials-local -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cua -->
+<a id="qilin-agentcua"></a>
+
+## `@qilin-agent/cua`
+
+- `refs`: `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/computer-use/cua/src/index.ts:625`](../packages/computer-use/cua/src/index.ts)
+
+```ts config-catalog
+/** Settings owned by the ui-cua profile entry. */
+export interface Config {
+  /** Load the native provider and window previews for this profile. */
+  enabled: Volatile<boolean>
+  /** Hide and reject explicit requests for the system mouse or keyboard. */
+  blockSystemInput: Volatile<boolean>
+  /** Stop the window previews that other plugins display for CUA operations. */
+  blockPreview: Volatile<boolean>
+  /** Switch the border and pointer animations that other plugins display for CUA operations to static reduced motion. */
+  blockAnimations: Volatile<boolean>
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cua -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cua-animations -->
+<a id="qilin-agentcua-animations"></a>
+
+## `@qilin-agent/cua-animations`
+
+- `inject`: `subprocess`
+- `source`: [`packages/computer-use/cua-animations/src/index.ts:25`](../packages/computer-use/cua-animations/src/index.ts)
+
+```ts config-catalog
+/** Animation limits. */
+export interface Config {
+  /**
+   * Longest time in milliseconds that one pointer animation holds back the input of its operation, and the time an
+   * animator has to exit after the plugin stops it.
+   */
+  timeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cua-animations -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cua-macos -->
+<a id="qilin-agentcua-macos"></a>
+
+## `@qilin-agent/cua-macos`
+
+- `inject`: `computerUse` · `tools` · `systemPrompt` · `subprocess` · `agents`
+- `refs`: [`CuaConfig`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/computer-use/cua-macos/src/index.ts:46`](../packages/computer-use/cua-macos/src/index.ts)
+
+```ts config-catalog
+/** Native preparation, source-build signing, operation bounds, and profile-local application grants. */
+export interface Config extends CuaConfig {
+  /** Window watch lifetime in milliseconds after each use. The literal "off" disables watches for this connection. */
+  recentActivityWindowMs: number | 'off'
+  /** Desktop input checked before dispatching each foreground action. */
+  inputGap: {
+    /** Before showing an application or window. */
+    show: InputGap
+    /** Before bringing an application to the foreground. */
+    activate: InputGap
+    /** Before dispatching system keyboard or pointer input. */
+    useSystemInput: InputGap
+  }
+  /** Interval in milliseconds between permission and position checks while the native guide is open. */
+  permissionPollIntervalMs: number
+  /**
+   * Source-build signing: `ad-hoc` (default) binds grants to the code hash;
+   * an object selects an existing certificate in an explicitly configured keychain.
+   * Installed packages and `helperPath` keep their own signature.
+   */
+  sourceSigning: SourceSigning
+}
+
+interface InputGap {
+  /** Required idle time and recheck interval, in milliseconds. */
+  quietForMs: number
+  /** Maximum time to wait before dispatch, in milliseconds. */
+  maxWaitMs: number
+  /** Input events that restart the idle interval. */
+  events: 'keyboard' | 'all'
+}
+
+/** Signature selected for source builds; certificates are created and unlocked by the developer. */
+export type SourceSigning = 'ad-hoc' | {
+  /** Existing codesign certificate name or SHA-1 fingerprint, without a leading dash or whitespace. */
+  identity: string
+  /** Absolute keychain path. */
+  keychain: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cua-macos -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cua-mcp -->
+<a id="qilin-agentcua-mcp"></a>
+
+## `@qilin-agent/cua-mcp`
+
+- `inject`: `cmdlineArgs` · `appReady` · `appExit` · `profileContext` · `agents` · `tools` · `systemPrompt` · `attachments`
+- `source`: [`packages/computer-use/cua-mcp/src/index.ts:25`](../packages/computer-use/cua-mcp/src/index.ts)
+
+```ts config-catalog
+/** Connection policy configurable from the profile patch. */
+export interface Config {
+  /**
+   * Who grants application and pointer consent for the connection's Agent: `allow` grants every request for
+   * this session without a human; `elicit` forwards each request to the MCP client as a form elicitation.
+   */
+  consent: ConsentMode
+  /**
+   * Absolute directory the connection's Agent works in: its programs start there, and it is their
+   * `workspace-write` root. Startup creates it when missing; a relative path or a directory that cannot be
+   * created is reported on stderr and ends the process with exit code 1.
+   */
+  workspace: string
+}
+
+/** Who decides application and pointer consent for the connection's Agent. */
+export type ConsentMode = 'allow' | 'elicit'
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cua-mcp -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/cua-windows -->
+<a id="qilin-agentcua-windows"></a>
+
+## `@qilin-agent/cua-windows`
+
+- `inject`: `computerUse` · `tools` · `systemPrompt` · `subprocess` · `agents`
+- `refs`: [`CuaConfig`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/computer-use/cua-windows/src/index.ts:35`](../packages/computer-use/cua-windows/src/index.ts)
+
+```ts config-catalog
+/** Windows native waiting policy, alongside shared CUA resource limits. */
+export interface Config extends CuaConfig {
+  /** Per-action quiet interval, wait budget and input events checked before desktop dispatch. */
+  inputGap: ReturnType<typeof InputGapConfig>
+  /** Window watch duration after a successful read or dispatch, in milliseconds. 'off' retains pre-dispatch input protection. */
+  recentActivityWindowMs: number | 'off'
+  /** Windows PowerShell executable used to query WSL interoperation and the Windows architecture. */
+  windowsPowerShellPath: string
+  /** Milliseconds between application-readiness and clipboard-release observations. */
+  pollIntervalMs: number
+  /** Maximum distinct UIA notifications per diff read. The Windows helper defaults to 50. */
+  maxDiffNotifications?: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/cua-windows -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/dingtalk -->
+<a id="qilin-agentdingtalk"></a>
+
+## `@qilin-agent/dingtalk`
+
+- `inject`: `cliAccounts` · `skills`
+- `source`: [`packages/connector/dingtalk/src/index.ts:34`](../packages/connector/dingtalk/src/index.ts)
+
+```ts config-catalog
+/** Where dws and its skills come from, and how long one download may take. */
+export interface Config {
+  /** Absolute directory holding the `dws` executable; when set, dws is not downloaded. */
+  binDir?: string
+  /** Directory holding the upstream skills laid out as `multi/` in the release's `dws-skills.zip`; when set, they are not downloaded. */
+  skillsDir?: string
+  /** Release download prefixes tried in order for what `binDir` and `skillsDir` do not provide; each serves `v<version>/<asset name>`. */
+  releaseUrls: string[]
+  /** How long one prefix may take to deliver an asset before the next one is tried. */
+  releaseTimeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/dingtalk -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-api-speech-to-text -->
 <a id="qilin-agentexperimental-api-speech-to-text"></a>
 
@@ -1196,21 +1426,6 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/experimental-computer-use-cua-driver-mcp -->
-
-<!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-cua-macos -->
-<a id="qilin-agentexperimental-cua-macos"></a>
-
-## `@qilin-agent/experimental-cua-macos`
-
-- `inject`: `computerUse` · `tools` · `systemPrompt` · `subprocess` · `agents`
-- `refs`: [`CuaConfig`](../packages/experimental/cua/src/index.ts)
-- `source`: [`packages/experimental/cua-macos/src/index.ts:16`](../packages/experimental/cua-macos/src/index.ts)
-
-```ts config-catalog
-/** Native preparation, operation bounds, and profile-local application grants. */
-export type Config = CuaConfig
-```
-<!-- END GENERATED config-catalog:@qilin-agent/experimental-cua-macos -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-deepseek-chat-import -->
 <a id="qilin-agentexperimental-deepseek-chat-import"></a>
@@ -1647,6 +1862,26 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/experimental-worktree -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/feishu -->
+<a id="qilin-agentfeishu"></a>
+
+## `@qilin-agent/feishu`
+
+- `inject`: `cliAccounts` · `skills` · `subprocess`
+- `source`: [`packages/connector/feishu/src/index.ts:33`](../packages/connector/feishu/src/index.ts)
+
+```ts config-catalog
+/** Where lark-cli is. */
+export interface Config {
+  /**
+   * Absolute directory holding the `lark-cli` executable, which the plugin then never downloads. Defaults to the
+   * installed `@larksuite/cli` package.
+   */
+  binDir?: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/feishu -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/file-reference-local -->
 <a id="qilin-agentfile-reference-local"></a>
 
@@ -1667,6 +1902,43 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/file-reference-local -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/frame-forwarding -->
+<a id="qilin-agentframe-forwarding"></a>
+
+## `@qilin-agent/frame-forwarding`
+
+- `source`: [`packages/shared-texture/frame-forwarding/src/config.ts:13`](../packages/shared-texture/frame-forwarding/src/config.ts)
+
+```ts config-catalog
+/** Receiver limits passed to the Host service. */
+export interface Config {
+  /** Maximum surfaces per channel. Video needs one displayed surface, one in flight and one for the producer to render into. */
+  maxFrames: number
+  /**
+   * Native surface allocation budget that every channel of the Desktop window shares, including idle pooled surfaces:
+   * `auto` is half of physical memory and at least 256 MiB. The budget never exceeds physical memory; a larger byte
+   * count is reduced to it with a Host warning when the first channel opens. A producer whose allocation does not fit
+   * waits until other channels return surfaces.
+   */
+  maxBytes: 'auto' | number
+  /**
+   * Deadline for adapter detection, native frame delivery including each Desktop shared-texture exchange, producer
+   * handshakes, and producer acknowledgements, in milliseconds. A frame's presentation through Desktop waits at most
+   * 30000 of them, Desktop's limit.
+   */
+  requestTimeoutMs: number
+  /** Maximum control requests per producer connection awaiting acknowledgement. */
+  maxPendingRequests: number
+  /**
+   * Channel events retained for a renderer that has not read them yet. A newer state of a channel replaces its queued
+   * one; beyond the limit the unread events become one snapshot of every channel's state, including unread closures of
+   * channels already torn down, and unread frame errors are dropped.
+   */
+  maxQueuedEvents: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/frame-forwarding -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/fs-local -->
 <a id="qilin-agentfs-local"></a>
@@ -1882,7 +2154,7 @@ export interface Config {
 
 ## `@qilin-agent/host-webserver`
 
-- `source`: [`packages/host/webserver/src/index.ts:76`](../packages/host/webserver/src/index.ts)
+- `source`: [`packages/host/webserver/src/index.ts:84`](../packages/host/webserver/src/index.ts)
 
 ```ts config-catalog
 /** Web server listen, TLS, and response-compression config. */
@@ -1987,6 +2259,25 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/kylin-host-runner -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/linear -->
+<a id="qilin-agentlinear"></a>
+
+## `@qilin-agent/linear`
+
+- `inject`: `mcpManager` · `systemPrompt`
+- `source`: [`packages/connector/linear/src/index.ts:29`](../packages/connector/linear/src/index.ts)
+
+```ts config-catalog
+/** Linear MCP endpoint and tool loading for the managed server entry. */
+export interface Config {
+  /** Streamable HTTP MCP endpoint; defaults to Linear's hosted server. */
+  url: string
+  /** `on-demand` (default) keeps Linear's tools hidden from each agent until it loads them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'on-demand'
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/linear -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/llm-deepseek-api-key -->
 <a id="qilin-agentllm-deepseek-api-key"></a>
@@ -2468,7 +2759,7 @@ export interface LspLocalServerConfig {
 ## `@qilin-agent/mcp-client`
 
 - `inject`: `tools`
-- `source`: [`packages/mcp/mcp-client/src/index.ts:139`](../packages/mcp/mcp-client/src/index.ts)
+- `source`: [`packages/mcp/mcp-client/src/index.ts:136`](../packages/mcp/mcp-client/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for one stdio or Streamable HTTP MCP server. */
@@ -2481,7 +2772,7 @@ export interface StdioConfig {
   /**
    * Stable local namespace for this server's model-facing tool names
    * (`mcp__<serverName>__<rawName>`). Must match `[A-Za-z0-9_-]{1,32}` and be
-   * unique across live mcp-client instances.
+   * unique among live mcp-client instances in the same registration scope.
    */
   serverName: string
   /** Executable used to start the server. */
@@ -2494,26 +2785,34 @@ export interface StdioConfig {
   cwd: string
   /** Timeout per tool call or resource request in milliseconds. */
   toolCallTimeoutMs: number
+  /** Optional budget for one connection attempt plus its initial tool sync, in milliseconds. */
+  startupTimeoutMs?: number
+  /** Budget for transport closure and local cleanup, in milliseconds (default 5000). */
+  closeTimeoutMs: number
+  /** Resolve `${credential:…}` in transport strings at runtime and redact resolved values from diagnostics (default false). */
+  expandTemplates: boolean
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
   /** Maximum UTF-8 bytes of attributed server instructions (default 32768). */
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** Tool delivery: `eager` registers every tool, `on-demand` lists them in the prompt behind a loader tool. */
-  toolLoading?: 'eager' | 'on-demand'
-  /** Maximum characters of one on-demand catalog entry's summary (default 160). */
-  catalogDescriptionMaxLength?: number
+  /** `on-demand` lists the server's tools for agents to load instead of registering them (default `eager`). */
+  toolLoading: 'eager' | 'on-demand'
+  /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
+  catalogDescriptionMaxLength: number
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
 export interface StreamableHttpConfig {
+  /** Optional per-entry OAuth identity; passive connections never start browser authorization. */
+  oauth?: McpOAuthConfig
   /** Selects Streamable HTTP transport. */
   transport: 'streamable-http'
   /**
    * Stable local namespace for this server's model-facing tool names
    * (`mcp__<serverName>__<rawName>`). Must match `[A-Za-z0-9_-]{1,32}` and be
-   * unique across live mcp-client instances.
+   * unique among live mcp-client instances in the same registration scope.
    */
   serverName: string
   /** MCP endpoint URL. */
@@ -2522,23 +2821,22 @@ export interface StreamableHttpConfig {
   headers: Record<string, string>
   /** Timeout per tool call or resource request in milliseconds. */
   toolCallTimeoutMs: number
+  /** Optional budget for one connection attempt plus its initial tool sync, in milliseconds. */
+  startupTimeoutMs?: number
+  /** Budget for transport closure and local cleanup, in milliseconds (default 5000). */
+  closeTimeoutMs: number
+  /** Resolve `${credential:…}` in transport strings at runtime and redact resolved values from diagnostics (default false). */
+  expandTemplates: boolean
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
   /** Maximum UTF-8 bytes of attributed server instructions (default 32768). */
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /**
-   * OAuth authorization for this server; presence authenticates every connection
-   * through the credential store and requires `@qilin-agent/credentials` to be mounted.
-   */
-  oauth?: McpOAuthConfigInput
-  /** Deadline for OAuth authorization cleanup and settlement (default 5000). */
-  closeTimeoutMs?: number
-  /** Tool delivery: `eager` registers every tool, `on-demand` lists them in the prompt behind a loader tool. */
-  toolLoading?: 'eager' | 'on-demand'
-  /** Maximum characters of one on-demand catalog entry's summary (default 160). */
-  catalogDescriptionMaxLength?: number
+  /** `on-demand` lists the server's tools for agents to load instead of registering them (default `eager`). */
+  toolLoading: 'eager' | 'on-demand'
+  /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
+  catalogDescriptionMaxLength: number
 }
 
 /** Automatic reconnect policy for one MCP server connection. */
@@ -2553,26 +2851,76 @@ export interface ReconnectConfig {
   maxAttempts?: number
 }
 
-/** Input before authorization budgets receive their defaults. */
-export type McpOAuthConfigInput = Pick<McpOAuthConfig, 'credentialKey'> & Partial<Omit<McpOAuthConfig, 'credentialKey'>>
-
 /** One server's credential identity and authorization budgets. */
 export interface McpOAuthConfig {
-  /** Stable `mcp-client/<id>` credential-record address, unique per configured server entry. */
+  /** Stable `mcp-client/<id>` credential-record address, unique per managed entry. */
   credentialKey: string
   /** Pre-registered public client; omission enables explicit dynamic registration. */
-  clientId?: string | undefined
+  clientId?: string
   /** Requested scope; omission uses the server's challenge. */
-  scope?: string | undefined
+  scope?: string
   /** Deadline for each authorization-server request, in milliseconds (default 10000). */
   requestTimeoutMs: number
   /** Deadline through the browser callback and token exchange, in milliseconds (default 600000). */
   authorizationTimeoutMs: number
-  /** Deadline for cleanup of one authorization attempt, in milliseconds (default 5000). */
-  closeTimeoutMs: number
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/mcp-client -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/mcp-manager -->
+<a id="qilin-agentmcp-manager"></a>
+
+## `@qilin-agent/mcp-manager`
+
+- `inject`: `tools`
+- `refs`: [`McpOAuthConfigInput`](../packages/mcp/mcp-client/src/index.ts) · [`ReconnectConfig`](../packages/mcp/mcp-client/src/index.ts) · `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/mcp/mcp-manager/src/index.ts:44`](../packages/mcp/mcp-manager/src/index.ts)
+
+```ts config-catalog
+/** Manager configuration with live server entries. */
+export interface Config {
+  /** Managed servers keyed by `serverName`. */
+  servers: Volatile<Record<string, McpManagedServerEntry>>
+}
+
+/**
+ * One managed server entry. Deliberately flat rather than a per-transport
+ * union: the manager's write-time validation owns the per-transport field
+ * rules, and its refusals name the offending field where a union's shape error
+ * would not.
+ */
+export interface McpManagedServerEntry {
+  /** Optional OAuth configuration; each entry owns a distinct stable credential key, and the MCP client host resolves the rest. */
+  oauth?: McpOAuthConfigInput
+  /** Which transport the instance uses. */
+  transport: 'stdio' | 'streamable-http'
+  /** stdio: executable used to start the server; `''` while unset. */
+  command: string
+  /** stdio: arguments passed without shell interpolation. */
+  args: string[]
+  /** stdio: extra child environment; values may use `${credential:…}` templates. */
+  env: Record<string, string>
+  /** stdio: working directory for the child process. */
+  cwd: string
+  /** streamable-http: MCP endpoint URL; `''` while unset. */
+  url: string
+  /** streamable-http: extra request headers; values may use templates. */
+  headers: Record<string, string>
+  /** Durable intent: whether the entry asks for a running instance. */
+  enabled: boolean
+  /** Per-tool-call timeout override in milliseconds; omission uses the mcp-client default. */
+  toolCallTimeoutMs?: number
+  /** Per-attempt startup budget in milliseconds; the manager schema defaults to 30000. */
+  startupTimeoutMs: number
+  /** Cleanup budget override in milliseconds; omission uses the mcp-client default. */
+  closeTimeoutMs?: number
+  /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
+  reconnect?: ReconnectConfig
+  /** `on-demand` keeps the server's tools out of every tool list until an agent loads them; default `eager`. */
+  toolLoading: 'eager' | 'on-demand'
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/mcp-manager -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/message-feedback -->
 <a id="qilin-agentmessage-feedback"></a>
@@ -2590,6 +2938,25 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/message-feedback -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/notion -->
+<a id="qilin-agentnotion"></a>
+
+## `@qilin-agent/notion`
+
+- `inject`: `mcpManager` · `systemPrompt`
+- `source`: [`packages/connector/notion/src/index.ts:29`](../packages/connector/notion/src/index.ts)
+
+```ts config-catalog
+/** Notion MCP endpoint and tool loading for the managed server entry. */
+export interface Config {
+  /** Streamable HTTP MCP endpoint; defaults to Notion's hosted server. */
+  url: string
+  /** `on-demand` (default) keeps Notion's tools hidden from each agent until it loads them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'on-demand'
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/notion -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/office-to-pdf -->
 <a id="qilin-agentoffice-to-pdf"></a>
@@ -3815,7 +4182,7 @@ export interface Config {
 
 ## `@qilin-agent/system-prompt`
 
-- `source`: [`packages/core/system-prompt/src/index.ts:258`](../packages/core/system-prompt/src/index.ts)
+- `source`: [`packages/core/system-prompt/src/index.ts:260`](../packages/core/system-prompt/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: the deployment-authored fragment of the system prompt (see {@link Config.personaPrefix} for its contract). */
@@ -3843,6 +4210,44 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/system-prompt -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/tencent-docs -->
+<a id="qilin-agenttencent-docs"></a>
+
+## `@qilin-agent/tencent-docs`
+
+- `inject`: `mcpManager` · `systemPrompt`
+- `source`: [`packages/connector/tencent-docs/src/index.ts:30`](../packages/connector/tencent-docs/src/index.ts)
+
+```ts config-catalog
+/** Tencent Docs MCP endpoint and tool loading for the managed server entry. */
+export interface Config {
+  /** Streamable HTTP MCP endpoint; defaults to Tencent Docs' hosted server. */
+  url: string
+  /** `on-demand` (default) keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'on-demand'
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/tencent-docs -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/tencent-meeting -->
+<a id="qilin-agenttencent-meeting"></a>
+
+## `@qilin-agent/tencent-meeting`
+
+- `inject`: `cliAccounts` · `upstreamSkills`
+- `source`: [`packages/connector/tencent-meeting/src/index.ts:28`](../packages/connector/tencent-meeting/src/index.ts)
+
+```ts config-catalog
+/** Where tmeet and the upstream guide are. */
+export interface Config {
+  /** Absolute directory holding the `tmeet` executable; defaults to the installed `@tencentcloud/tmeet` executable for this platform. */
+  binDir?: string
+  /** Absolute directory holding the upstream guide at its repository paths; when set, nothing is downloaded. */
+  skillsDir?: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/tencent-meeting -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/terminal-bash -->
 <a id="qilin-agentterminal-bash"></a>
@@ -4503,7 +4908,7 @@ export interface Config {
 ## `@qilin-agent/tools`
 
 - `inject`: `systemPrompt`
-- `source`: [`packages/core/tools/src/index.ts:672`](../packages/core/tools/src/index.ts)
+- `source`: [`packages/core/tools/src/index.ts:697`](../packages/core/tools/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: how the registered tools are presented to the model. */
@@ -4558,6 +4963,25 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/typert-loader -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/upstream-skills -->
+<a id="qilin-agentupstream-skills"></a>
+
+## `@qilin-agent/upstream-skills`
+
+- `inject`: `skills`
+- `source`: [`packages/connector/upstream-skills/src/index.ts:35`](../packages/connector/upstream-skills/src/index.ts)
+
+```ts config-catalog
+/** Where every registered plugin's upstream files are downloaded from. */
+export interface Config {
+  /** Archive download prefixes tried in order; each serves `<owner>/<repository>/tar.gz/<commit>`. */
+  skillsUrls: string[]
+  /** How long one prefix may take to deliver the whole archive before the next one is tried. */
+  skillsTimeoutMs: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/upstream-skills -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/user-approval -->
 <a id="qilin-agentuser-approval"></a>
@@ -4791,6 +5215,25 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/web-search-perplexity -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/wecom -->
+<a id="qilin-agentwecom"></a>
+
+## `@qilin-agent/wecom`
+
+- `inject`: `cliAccounts` · `upstreamSkills`
+- `source`: [`packages/connector/wecom/src/index.ts:28`](../packages/connector/wecom/src/index.ts)
+
+```ts config-catalog
+/** Where wecom-cli and the upstream guides are. */
+export interface Config {
+  /** Absolute directory holding the `wecom-cli` executable; defaults to the installed platform package of `@wecom/cli`. */
+  binDir?: string
+  /** Absolute directory holding the upstream guides at their repository paths; when set, nothing is downloaded. */
+  skillsDir?: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/wecom -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/workflow-coding -->
 <a id="qilin-agentworkflow-coding"></a>
 
@@ -4875,6 +5318,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/api-workspace-controller` | `typert` · `workspaceRegistry` | [`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts) |
 | `@qilin-agent/authorization` | `credentials` | [`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts) |
 | `@qilin-agent/browser-use` | — | [`packages/browser-use/browser-use/src/index.ts`](../packages/browser-use/browser-use/src/index.ts) |
+| `@qilin-agent/client-config` | — | [`packages/client/config/src/index.ts`](../packages/client/config/src/index.ts) |
 | `@qilin-agent/client-file-upload` | `agents` · `attachments` · `commands` · `connection` | [`packages/client/file-upload/src/index.ts`](../packages/client/file-upload/src/index.ts) |
 | `@qilin-agent/client-locale` | — | [`packages/client/locale/src/index.ts`](../packages/client/locale/src/index.ts) |
 | `@qilin-agent/client-modules` | `loader` | [`packages/client/modules/src/index.ts`](../packages/client/modules/src/index.ts) |
@@ -4888,6 +5332,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/client-ui-brand` | — | [`packages/client/ui-brand/src/index.ts`](../packages/client/ui-brand/src/index.ts) |
 | `@qilin-agent/client-ui-chat` | — | [`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts) |
 | `@qilin-agent/client-ui-commands` | — | [`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts) |
+| `@qilin-agent/client-ui-connector-account` | — | [`packages/client/ui-connector-account/src/index.ts`](../packages/client/ui-connector-account/src/index.ts) |
 | `@qilin-agent/client-ui-context-menu` | — | [`packages/client/ui-context-menu/src/index.ts`](../packages/client/ui-context-menu/src/index.ts) |
 | `@qilin-agent/client-ui-conversation` | — | [`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts) |
 | `@qilin-agent/client-ui-deliverables` | `connection` · `sessionQuery` · `sessionController` · `workspaceFiles` · `fs` · `sandboxPolicy` · `workspaceChanges` | [`packages/client/ui-deliverables/src/index.ts`](../packages/client/ui-deliverables/src/index.ts) |
@@ -4908,12 +5353,13 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/client-ui-plugin-market` | — | [`packages/client/ui-plugin-market/src/index.ts`](../packages/client/ui-plugin-market/src/index.ts) |
 | `@qilin-agent/client-ui-reference` | — | [`packages/client/ui-reference/src/index.ts`](../packages/client/ui-reference/src/index.ts) |
 | `@qilin-agent/client-ui-renderer` | — | [`packages/client/ui-renderer/src/index.ts`](../packages/client/ui-renderer/src/index.ts) |
+| `@qilin-agent/client-ui-responsive` | — | [`packages/client/ui-responsive/src/index.ts`](../packages/client/ui-responsive/src/index.ts) |
 | `@qilin-agent/client-ui-schedule` | — | [`packages/client/ui-schedule/src/index.ts`](../packages/client/ui-schedule/src/index.ts) |
 | `@qilin-agent/client-ui-session` | — | [`packages/client/ui-session/src/index.ts`](../packages/client/ui-session/src/index.ts) |
+| `@qilin-agent/client-ui-session-panel` | — | [`packages/client/ui-session-panel/src/index.ts`](../packages/client/ui-session-panel/src/index.ts) |
 | `@qilin-agent/client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@qilin-agent/client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@qilin-agent/client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
-| `@qilin-agent/client-ui-settings-mcp` | — | [`packages/client/ui-settings-mcp/src/index.ts`](../packages/client/ui-settings-mcp/src/index.ts) |
 | `@qilin-agent/client-ui-settings-plugins` | — | [`packages/client/ui-settings-plugins/src/index.ts`](../packages/client/ui-settings-plugins/src/index.ts) |
 | `@qilin-agent/client-ui-settings-skills` | — | [`packages/client/ui-settings-skills/src/index.ts`](../packages/client/ui-settings-skills/src/index.ts) |
 | `@qilin-agent/client-ui-settings-subagent` | — | [`packages/client/ui-settings-subagent/src/index.ts`](../packages/client/ui-settings-subagent/src/index.ts) |
@@ -4947,6 +5393,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
 | `@qilin-agent/experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
+| `@qilin-agent/experimental-client-ui-connectors` | — | [`packages/experimental/client-ui-connectors/src/index.ts`](../packages/experimental/client-ui-connectors/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-voice-input` | — | [`packages/experimental/client-ui-voice-input/src/index.ts`](../packages/experimental/client-ui-voice-input/src/index.ts) |
 | `@qilin-agent/experimental-computer-use-cua-driver-native` | `computerUse` · `tools` · `systemPrompt` | [`packages/experimental/computer-use-cua-driver-native/src/index.ts`](../packages/experimental/computer-use-cua-driver-native/src/index.ts) |
 | `@qilin-agent/experimental-skill-badge` | `skills` | [`packages/experimental/skill-badge/src/index.ts`](../packages/experimental/skill-badge/src/index.ts) |
@@ -4961,9 +5408,10 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/kylin-client-runner` | — | [`packages/extensions/kylin-client-runner/src/index.ts`](../packages/extensions/kylin-client-runner/src/index.ts) |
 | `@qilin-agent/llm` | — | [`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts) |
 | `@qilin-agent/lsp` | — | [`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts) |
+| `@qilin-agent/mcp-account` | `mcpManager` · `connectorAccounts` | [`packages/mcp/mcp-account/src/index.ts`](../packages/mcp/mcp-account/src/index.ts) |
 | `@qilin-agent/mcp-resources` | `tools` | [`packages/mcp/mcp-resources/src/index.ts`](../packages/mcp/mcp-resources/src/index.ts) |
-| `@qilin-agent/mcp-servers` | — | [`packages/mcp/mcp-servers/src/index.ts`](../packages/mcp/mcp-servers/src/index.ts) |
 | `@qilin-agent/otel` | — | [`packages/telemetry/otel/src/index.ts`](../packages/telemetry/otel/src/index.ts) |
+| `@qilin-agent/progress-updates` | `systemPrompt` | [`packages/context/progress-updates/src/index.ts`](../packages/context/progress-updates/src/index.ts) |
 | `@qilin-agent/sandbox-ssh` | `ssh` | [`packages/ssh/sandbox-ssh/src/index.ts`](../packages/ssh/sandbox-ssh/src/index.ts) |
 | `@qilin-agent/session` | — | [`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts) |
 | `@qilin-agent/session-checkpoint-policy` | `llm` · `sessionPersistence` · `sessions` · `tools` | [`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts) |
@@ -4971,12 +5419,14 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/session-stats` | `sessionProjections` | [`packages/session/session-stats/src/index.ts`](../packages/session/session-stats/src/index.ts) |
 | `@qilin-agent/session-turn-outline` | `sessionProjections` | [`packages/session/session-turn-outline/src/index.ts`](../packages/session/session-turn-outline/src/index.ts) |
 | `@qilin-agent/settings` | `configEditor` · `profileContext` | [`packages/settings/settings/src/index.ts`](../packages/settings/settings/src/index.ts) |
+| `@qilin-agent/shared-texture` | — | [`packages/shared-texture/shared-texture/src/index.ts`](../packages/shared-texture/shared-texture/src/index.ts) |
 | `@qilin-agent/storage` | — | [`packages/storage/storage/src/index.ts`](../packages/storage/storage/src/index.ts) |
 | `@qilin-agent/subprocess-local` | — | [`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts) |
 | `@qilin-agent/subprocess-ssh` | `ssh` | [`packages/ssh/subprocess-ssh/src/index.ts`](../packages/ssh/subprocess-ssh/src/index.ts) |
 | `@qilin-agent/terminal` | — | [`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts) |
 | `@qilin-agent/tool-call-timeout-policy` | `tools` | [`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts) |
 | `@qilin-agent/tool-kylin` | `tools` · `systemPrompt` · `cordisInspect` | [`packages/extensions/tool-kylin/src/index.ts`](../packages/extensions/tool-kylin/src/index.ts) |
+| `@qilin-agent/tool-registry-native` | `tools` | [`packages/core/tool-registry-native/src/index.ts`](../packages/core/tool-registry-native/src/index.ts) |
 | `@qilin-agent/tool-schedule` | `tools` · `systemPrompt` | [`packages/schedule/tool-schedule/src/index.ts`](../packages/schedule/tool-schedule/src/index.ts) |
 | `@qilin-agent/tool-working-directory` | `tools` · `workingDirectory` | [`packages/session/tool-working-directory/src/index.ts`](../packages/session/tool-working-directory/src/index.ts) |
 | `@qilin-agent/usage-local` | `sessionQuery` · `connection` | [`packages/session/usage-local/src/index.ts`](../packages/session/usage-local/src/index.ts) |
@@ -5039,7 +5489,6 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@qilin-agent/experimental-badge-skill-bundle` | — | [`packages/experimental/badge-skill-bundle/src/index.ts`](../packages/experimental/badge-skill-bundle/src/index.ts) |
 | `@qilin-agent/experimental-browser-use-runtime` | — | [`packages/experimental/browser-use-runtime/src/index.ts`](../packages/experimental/browser-use-runtime/src/index.ts) |
 | `@qilin-agent/experimental-cot-translation-bundle` | — | [`packages/experimental/cot-translation-bundle/src/index.ts`](../packages/experimental/cot-translation-bundle/src/index.ts) |
-| `@qilin-agent/experimental-cua` | — | [`packages/experimental/cua/src/index.ts`](../packages/experimental/cua/src/index.ts) |
 | `@qilin-agent/experimental-forge-bundle` | — | [`packages/experimental/forge-bundle/src/index.ts`](../packages/experimental/forge-bundle/src/index.ts) |
 | `@qilin-agent/experimental-hook-protocol` | — | [`packages/experimental/hook-protocol/src/index.ts`](../packages/experimental/hook-protocol/src/index.ts) |
 | `@qilin-agent/experimental-plugin-market-bundle` | — | [`packages/experimental/plugin-market-bundle/src/index.ts`](../packages/experimental/plugin-market-bundle/src/index.ts) |
@@ -5089,6 +5538,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@qilin-agent/skills-bundle` | — | [`packages/bundle/skills-bundle/src/index.ts`](../packages/bundle/skills-bundle/src/index.ts) |
 | `@qilin-agent/ssh-helper-runtime` | — | [`packages/ssh/ssh-helper-runtime/src/index.ts`](../packages/ssh/ssh-helper-runtime/src/index.ts) |
 | `@qilin-agent/timeout` | — | [`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts) |
+| `@qilin-agent/tool-testkit` | — | [`packages/test-support/tool-testkit/src/index.ts`](../packages/test-support/tool-testkit/src/index.ts) |
 | `@qilin-agent/typert-generator` | — | [`packages/typert/generator/src/index.ts`](../packages/typert/generator/src/index.ts) |
 | `@qilin-agent/typert-protocol` | — | [`packages/typert/protocol/src/index.ts`](../packages/typert/protocol/src/index.ts) |
 | `@qilin-agent/typert-registry` | — | [`packages/typert/registry/src/index.ts`](../packages/typert/registry/src/index.ts) |

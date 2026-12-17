@@ -1,15 +1,18 @@
 import { Context, Service } from '@qilin-agent/kylin'
 import type { TypertRemoteContribution } from '@qilin-agent/typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
+import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { TeamTaskId, TeamTaskView as TeamTask } from '@qilin-agent/agent-team/client'
+import type { TeamProjection, TeamTaskId, TeamTaskView as TeamTask } from '@qilin-agent/agent-team/client'
 import type { RemoteResult } from '@qilin-agent/typert-protocol'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { SlotRegistry } from '@qilin-agent/client-ui-renderer/client'
 import { createTeamPageStore } from '../src/client/team-page-store.ts'
 import type { TeamPageInjected } from '../src/client/team-writes.ts'
+import type { SessionPanelActivities } from '@qilin-agent/client-ui-session-panel/client'
 import { mountAgentTeamUi } from '../src/client/mount.ts'
-import { SquadChip, type SquadChipInjected } from '../src/client/SquadChip.tsx'
+import { TeamRowActions, type TeamRowActionsInjected, TeamTaskContent } from '../src/client/TeamBoard.tsx'
+import { TeamPanelChip, type TeamPanelChipInjected } from '../src/client/TeamPanelChip.tsx'
 import { TeamBody } from '../src/client/TeamBody.tsx'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
@@ -34,7 +37,10 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const mounts: unknown[] = []
   const remoteDisposals: unknown[] = []
   let mainSessionId = options.addressed === true ? CHILD : SESSION
+  /** Session projections the shared-tasks activity reads; a test sets the Lead's board. */
+  const projectionsBySession: Record<string, { values: { agentTeam?: TeamProjection } }> = {}
   ctx.provide('sessions', {
+    list: { getSnapshot: () => ({ projectionsBySession }), subscribe: () => () => {} },
     binding: (id: SessionId) => options.addressed === true && id === CHILD
       ? { session: { getSnapshot: () => ({
         subagent: {
@@ -65,7 +71,12 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const sidebarOpenTabIn = vi.fn((sessionId: SessionId, kind: string) => {
     navigation.push(['tab', sessionId, kind])
   })
-  ctx.provide('sidebarRight', { openTabIn: sidebarOpenTabIn } as never)
+  const sidebarCloseIn = vi.fn((sessionId: SessionId, tabId: string) => {
+    navigation.push(['close-tab', sessionId, tabId])
+  })
+  /** Open tabs of every Session the header tag's pressed state reads. */
+  const openTabs = createSnapshotStore<readonly { sessionId: SessionId; tabId: string; kind: string }[]>([])
+  ctx.provide('sidebarRight', { openTabIn: sidebarOpenTabIn, closeIn: sidebarCloseIn, openTabs } as never)
   class Remote extends Service {
     constructor() { super(ctx, 'remote') }
     async $mount(contribution: TypertRemoteContribution) {
@@ -81,15 +92,27 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   ctx.provide('conversation', {})
   ctx.provide('locale', new LocaleRuntime(ctx))
   ctx.provide('sidebarRightTabs', { register: vi.fn(() => () => {}) } as never)
+  const activityRemoved = vi.fn()
+  const registerActivity = vi.fn<SessionPanelActivities['register']>(() => activityRemoved)
+  ctx.provide('sessionPanelActivities', { register: registerActivity } as never)
   await ctx.plugin(SlotRegistry).await()
   const collapseHeader = ctx.slots.register({
     name: 'root',
     children: {
-      'conversation.session.header.actions': { kind: 'list', scope: 'session' },
+      'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
+      'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' },
+      'conversation.session.panel.activity.item.actions': { kind: 'keyed', scope: 'session', inline: true },
       'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
       'sidebar.right.pane.tab.title': { kind: 'keyed', scope: 'session' },
     },
   } as never, () => null)
+  /** The panel slot entries this package registers, found by the component they render. */
+  const entryOf = () => ({
+    content: () => ctx.slots.entries('conversation.session.panel.activity.item.content')
+      .find(candidate => candidate.component === TeamTaskContent),
+    actions: () => ctx.slots.entries('conversation.session.panel.activity.item.actions')
+      .find(candidate => candidate.component === TeamRowActions),
+  })
   if (options.mount === false) {
     return {
       ctx,
@@ -97,20 +120,28 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
       navigation,
       mounts,
       remoteDisposals,
-      squadEntry: () => undefined,
-      squadActions: () => undefined as never,
+      projectionsBySession,
+      activityRemoved,
+      activity: (): SessionPanelActivities['register'] extends (activity: infer A) => unknown ? A : never => {
+        throw new Error('the UI is not mounted in this bench')
+      },
+      rowActions: (): TeamRowActionsInjected => {
+        throw new Error('the UI is not mounted in this bench')
+      },
+      entry: entryOf(),
       collapseHeader,
       select: (sessionId: SessionId) => { mainSessionId = sessionId },
     }
   }
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber
-  const squadEntry = () => ctx.slots.entries('conversation.session.header.actions')
-    .find(candidate => candidate.component === SquadChip)
-  const squadActions = (): SquadChipInjected => {
-    const { openTeam } = squadEntry()!.inject!()
-    if (typeof openTeam !== 'function') throw new Error('Squad chip lacks its injected callback')
-    return { openTeam: openTeam as SquadChipInjected['openTeam'] }
+  await vi.waitFor(() => { expect(registerActivity).toHaveBeenCalledOnce() })
+  const activity = () => registerActivity.mock.calls[0]![0]
+  /** The row control's face, resolved from the registered actions entry. */
+  const rowActions = (): TeamRowActionsInjected => {
+    const face = entryOf().actions()!.inject!() as unknown as TeamRowActionsInjected
+    if (typeof face.openTeam !== 'function') throw new Error('The row control lacks its injected callback')
+    return face
   }
   return {
     ctx,
@@ -118,9 +149,14 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
     navigation,
     mounts,
     remoteDisposals,
-    squadEntry,
-    squadActions,
+    projectionsBySession,
+    activityRemoved,
+    activity,
+    rowActions,
+    entry: entryOf(),
     sidebarOpenTabIn,
+    sidebarCloseIn,
+    openTabs,
     collapseHeader,
     select: (sessionId: SessionId) => { mainSessionId = sessionId },
   }
@@ -153,24 +189,69 @@ describe('ui-team browser plugin', () => {
     expect(b.navigation).toEqual([])
 
     await b.fiber?.dispose()
-    expect(b.squadEntry()).toBeUndefined()
+    expect(b.entry.content()).toBeUndefined()
+    expect(b.entry.actions()).toBeUndefined()
+    expect(b.activityRemoved).toHaveBeenCalledOnce()
     expect(b.remoteDisposals).toHaveLength(1)
     expect(t('empty')).toBe('empty')
   })
 
-  it('registers the squad chip after the subagent count and opens the Team page by kind', async () => {
+  it('registers the shared-tasks activity between subagents and background jobs, and opens the Team page by kind', async () => {
     const b = await bench()
-    expect(b.squadEntry()).toMatchObject({
-      options: { id: 'agent-team-squad', order: 40 },
-      locale: 'agent-team',
-    })
-    b.squadActions().openTeam(SESSION)
+    expect(b.activity()).toMatchObject({ id: 'shared-tasks', order: 250, showOnIsland: false })
+    expect(b.activity().title()).toBe('Shared tasks')
+    expect(b.entry.content()).toMatchObject({ options: { key: 'shared-tasks' }, locale: 'agent-team' })
+    b.rowActions().openTeam(SESSION)
     expect(b.sidebarOpenTabIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'agent-team')
     expect(b.navigation).toEqual([['tab', SESSION, 'agent-team']])
     await b.fiber?.dispose()
   })
 
-  it('registers the tab type, page body, and chip title under the sidebar seats', async () => {
+  it('registers the header tag ahead of the Session panel toggle; a press opens or closes the Team page', async () => {
+    const b = await bench()
+    const entry = b.ctx.slots.entries('conversation.session.header.utilities')
+      .find(candidate => candidate.component === TeamPanelChip)
+    expect(entry).toMatchObject({ options: { id: 'agent-team-panel', order: -20 }, locale: 'agent-team' })
+    const face = entry!.inject!() as unknown as TeamPanelChipInjected
+    face.openTeam(SESSION)
+    expect(b.sidebarOpenTabIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'agent-team')
+    face.closeTeam(SESSION, 'tab-1' as never)
+    expect(b.sidebarCloseIn).toHaveBeenCalledExactlyOnceWith(SESSION, 'tab-1')
+    // The pressed state reads the same open-tab list the Sidebar publishes.
+    expect(face.hooks.openTabs).toBe(b.openTabs)
+    await b.fiber?.dispose()
+    expect(b.ctx.slots.entries('conversation.session.header.utilities')
+      .find(candidate => candidate.component === TeamPanelChip)).toBeUndefined()
+  })
+
+  it("lists the Lead's shared tasks for a teammate's panel and caches until the board or the locale changes", async () => {
+    const b = await bench({ addressed: true })
+    const team: TeamProjection = {
+      members: [],
+      tasks: [{
+        id: TASK, revision: 1, subject: 'ship it', description: 'the whole thing', status: 'pending',
+        blockedBy: [], writeScopes: [], ownerName: 'worker', ready: false, writeScopeWarnings: [],
+      }],
+    }
+    b.projectionsBySession[SESSION as string] = { values: { agentTeam: team } }
+    const snapshot = b.activity().observe(CHILD)
+    const off = snapshot.subscribe(() => {})
+    const rows = snapshot.getSnapshot()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      id: TASK, status: 'waiting', text: 'ship it', time: null, action: { kind: 'expand' },
+      details: { statusText: 'Blocked by dependencies', description: ['Owner: worker', 'the whole thing'] },
+    })
+    expect(snapshot.getSnapshot()).toBe(rows)
+    off()
+
+    // A projected board with no tasks reports no rows.
+    b.projectionsBySession[SESSION as string] = { values: { agentTeam: { members: [], tasks: [] } } }
+    expect(b.activity().observe(CHILD).getSnapshot()).toEqual([])
+    await b.fiber?.dispose()
+  })
+
+  it('registers the tab type, page body, and page title under the sidebar seats', async () => {
     const b = await bench()
     const tabEntries = b.ctx.slots.entries('sidebar.right.pane.tab')
     expect(tabEntries.find(candidate => candidate.component === TeamBody)).toBeDefined()
@@ -201,17 +282,17 @@ describe('ui-team browser plugin', () => {
     expect(b.navigation).toEqual([])
   })
 
-  it('re-registers after the conversation header slot is collapsed and declared again', async () => {
+  it('re-registers after the panel slot is collapsed and declared again', async () => {
     const b = await bench()
-    expect(b.squadEntry()).toBeDefined()
+    expect(b.entry.content()).toBeDefined()
     b.collapseHeader()
-    expect(b.squadEntry()).toBeUndefined()
+    expect(b.entry.content()).toBeUndefined()
     b.ctx.slots.register({
       name: 'root',
-      children: { 'conversation.session.header.actions': { kind: 'list', scope: 'session' } },
+      children: { 'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' } },
     } as never, () => null)
     await Promise.resolve()
-    expect(b.squadEntry()).toBeDefined()
+    expect(b.entry.content()).toBeDefined()
   })
 
   it('propagates the mount failure without registering the UI', async () => {

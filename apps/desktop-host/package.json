@@ -4,12 +4,18 @@
   "version": "3.1.13-rc.1",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": "./lib/index.js",
+    "./types": {
+      "types": "./lib/types/types.d.ts"
+    }
+  },
   "main": "lib/index.js",
   "files": [
     "lib/*.js",
     "lib/types/*.d.ts"
   ],
-  "dependencies": {
+    "dependencies": {
     "@deepseek-ai/libreoffice-kit": "^0.1.0",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/app-boot": "workspace:*",
@@ -20,6 +26,7 @@
     "@qilin-agent/jobs": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/schedule": "workspace:*",
+    "@qilin-agent/shared-texture": "workspace:*",
     "@qilin-agent/skill-office": "workspace:*",
     "@qilin-agent/tool-workspace-dependencies": "workspace:*",
     "@qilin-agent/workspace": "workspace:*",

@@ -23,7 +23,7 @@ import {
   readProfilePatches, OPTIONAL_BUNDLES, bundlePatchPaths,
   evaluatePluginCompatibility, readProfileCompatibility, readProfileVersionExemptions,
   setProfileVersionExemption, PROFILE_COMPATIBILITY_FILENAME,
-  OFFICIAL_ON_DEMAND_CATALOG, getQilinRuntimeVersion, ResolutionRestartRequired, SUPERSEDED_BUNDLES,
+  OFFICIAL_CONNECTOR_CATALOG, OFFICIAL_ON_DEMAND_CATALOG, getQilinRuntimeVersion, ResolutionRestartRequired, SUPERSEDED_BUNDLES,
   RENAMED_BUNDLES,
 } from '@qilin-agent/app-boot'
 import type {} from '@qilin-agent/hmr'
@@ -38,7 +38,7 @@ import { incompatiblePlugin, ManagementFailure } from './failure.ts'
 import { approveBuilds, recordPendingBuilds } from './build-approval.ts'
 import { checkGithubConnection, type GithubConnectionFailure } from './github-connection.ts'
 import type {
-  BundleDetail, BundleInfo, BundleRowInfo, ChangeResult, InspectOptions, InstallBundleOptions, ListVersionsOptions,
+  BundleDetail, BundleInfo, BundleRowInfo, ChangeResult, InspectOptions, InstallBundleOptions, ListBundlesOptions, ListVersionsOptions,
   ManagementError, PackageResult, PluginChange, PluginEntryId, PluginInfo, PluginInspectProblem, PluginInstallCancellation,
   PluginInstallProgress, PluginInstallRequestId, PluginRegistries, PluginSpecInspection, PluginUpdateResult, PluginUpdateStep,
   PluginVersion, PluginVersionList, Registry, RegistryAttempt, UpdateBundleOptions,
@@ -487,27 +487,30 @@ export class PluginManager extends TypertRemoteService {
 
   /** Read installed, installation-provided, and offline Official catalog bundles, plus selected non-bundle names.
    * A dependency without a bundle patch is listed, as a `not-bundle` problem, only while it is selected.
+   * @param options - `names` limits the listing to those packages; absent, every bundle.
    * @returns Package versions, manifest descriptions, the installable spec of profile dependencies, rows, optional
    * display metadata, activation selections, whether the installation offers the bundle, and removal availability.
    */
   @Remote
-  listBundles(): Promise<BundleInfo[]> {
-    return Promise.resolve(this.readBundles().map(bundle => ({ ...bundle, updatable: typeof updateRefusal(bundle, bundle.name) !== 'string' })))
+  listBundles(options?: ListBundlesOptions): Promise<BundleInfo[]> {
+    return Promise.resolve(this.readBundles(options?.names === undefined ? undefined : new Set(options.names))
+      .map(bundle => ({ ...bundle, updatable: typeof updateRefusal(bundle, bundle.name) !== 'string' })))
   }
 
   /** The bundle inventory before update eligibility, which is derived from each listed bundle. */
-  private readBundles(): Omit<BundleInfo, 'updatable'>[] {
+  private readBundles(only?: ReadonlySet<string>): Omit<BundleInfo, 'updatable'>[] {
     const manifest = readProfileManifest('qilin', this.profile.dir)
     const exemptions = readProfileVersionExemptions(this.profile.dir)
     const selected = bundleSelection(manifest)
     const recorded = manifest.dependencies ?? {}
     const dependencies = Object.keys(recorded)
     const installation = this.installationManifest()
-    const catalog = new Map(OFFICIAL_ON_DEMAND_CATALOG.map(entry => [entry.packageName, entry]))
+    const catalog = new Map([...OFFICIAL_ON_DEMAND_CATALOG, ...OFFICIAL_CONNECTOR_CATALOG].map(entry => [entry.packageName, entry]))
     const names = [...new Set([...selected, ...dependencies, ...Object.keys(installation.dependencies ?? {}), ...catalog.keys()])]
     const bundles: Omit<BundleInfo, 'updatable'>[] = []
     const runtimeVersion = getQilinRuntimeVersion()
     for (const name of names) {
+      if (only !== undefined && !only.has(name)) continue
       const installed = dependencies.includes(name)
       const optional = OPTIONAL_BUNDLES.includes(name)
       const enabled = selected.includes(name)

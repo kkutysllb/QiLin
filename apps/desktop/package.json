@@ -7,6 +7,7 @@
   "main": "lib/main.js",
   "scripts": {
     "build": "tsc -b && pnpm run bundle",
+    "build:native": "tsx native/shared-texture/scripts/build.ts",
     "bundle": "tsdown --config-loader native",
     "cache:windows-signatures": "node scripts/manage-windows-signature-cache.mjs",
     "check:package": "tsx scripts/package-target.ts --check",
@@ -45,6 +46,8 @@
   "dependencies": {
     "@qilin-agent/api-gateway": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/shared-texture": "workspace:*",
+    "@qilin-agent/util-values": "workspace:*",
     "electron-updater": "^6.8.9",
     "semver": "^7.8.5",
     "ws": "^8.21.3"
@@ -76,11 +79,13 @@
     "extract-zip": "^2.0.1",
     "js-yaml": "^4.3.2",
     "koffi": "3.1.1",
+    "node-api-headers": "1.9.0",
     "pnpm": "12.16.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "sharp": "0.35.5",
     "typescript": "^6.0.3",
+    "zod": "^4.4.3",
     "vite": "^6.4.3"
   },
   "peerDependencies": {},

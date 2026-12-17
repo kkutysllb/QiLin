@@ -1,14 +1,13 @@
-/**
- * Connection diagnostics: stable error classes for MCP failures, session
- * rejection apart from ordinary request failures, and cause chains that
- * survive hostile shapes.
- */
+// The connection-diagnostic line: cause chains survive, raw identifiers stay
+// verbatim, and hostile shapes (cycles, empty messages, bare values) cannot
+// break the status text they feed.
 import { describe, expect, it } from 'vitest'
-import { InsufficientScopeError, OAuthError, OAuthErrorCode, ProtocolError, ProtocolErrorCode, SdkError, SdkErrorCode, SdkHttpError, UnauthorizedError } from '@modelcontextprotocol/client'
+import { SdkErrorCode, SdkHttpError } from '@modelcontextprotocol/client'
 import {
-  describeError, eventStreamRefused, McpAuthorizationRequired, McpLocalError, mcpRequestError, McpToolError, oauthFailure, sessionRejected,
-} from '../src/diagnostic.ts'
-import { withDeadline } from '../src/deadline.ts'
+  describeError, eventStreamRefused, McpLocalError, mcpRequestError, redactSecrets, sessionRejected,
+} from '@qilin-agent/mcp-client/src/diagnostic.ts'
+import { withDeadline } from '@qilin-agent/mcp-client/src/deadline.ts'
+import { MissingTemplateValue, resolveTemplateString } from '@qilin-agent/mcp-client/src/templates.ts'
 
 describe('describeError', () => {
   it('keeps a plain error as its own string', () => {
@@ -36,10 +35,19 @@ describe('describeError', () => {
     expect(describeError(outer)).toBe('TypeError: fetch failed, cause: ECONNREFUSED')
   })
 
-  it('stringifies non-error values and nullish throws', () => {
+  it('names an empty codeless cause by its error name', () => {
+    const blank = new Error('')
+    const outer = new Error('outer', { cause: blank })
+    expect(describeError(outer)).toBe('Error: outer, cause: Error')
+  })
+
+  it('stringifies non-error values at both positions', () => {
     expect(describeError('wire literal')).toBe('wire literal')
     const outer = new Error('outer', { cause: 'raw detail' })
     expect(describeError(outer)).toBe('Error: outer, cause: raw detail')
+  })
+
+  it('stringifies a nullish thrown value', () => {
     expect(describeError(undefined)).toBe('undefined')
     expect(describeError(null)).toBe('null')
   })
@@ -52,81 +60,32 @@ describe('describeError', () => {
   })
 })
 
-describe('request failure classification', () => {
-  it('keeps a local failure unchanged', () => {
-    const closed = new McpLocalError('MCP connection closed', 'MCP_CONNECTION_CLOSED')
-    expect(mcpRequestError(closed, 'resources/read')).toBe(closed)
-  })
-
-  it('maps JSON-RPC protocol errors to their wire code', () => {
-    const failure = new ProtocolError(ProtocolErrorCode.MethodNotFound, 'no such method')
-    const classified = mcpRequestError(failure, 'tool "echo"')
-    expect(classified).toMatchObject({
-      name: 'McpToolError', code: 'MCP_REQUEST_FAILED',
-      message: 'MCP tool "echo" failed: JSON-RPC error -32601: no such method',
-    })
-  })
-
-  it.each([
-    [SdkErrorCode.ConnectionClosed, 'MCP_CONNECTION_CLOSED'],
-    [SdkErrorCode.RequestTimeout, 'MCP_TIMEOUT'],
-    [SdkErrorCode.NotConnected, 'MCP_SERVER_UNAVAILABLE'],
-    [SdkErrorCode.InvalidResult, 'MCP_INVALID_RESULT'],
-  ] as const)('maps SDK code %s to %s', (sdkCode, expected) => {
-    const failure = new SdkError(sdkCode, 'SDK failure')
-    expect(mcpRequestError(failure, 'tool "echo"')).toMatchObject({ code: expected })
-  })
-
-  it('keeps unclassified SDK and foreign failures as MCP_REQUEST_FAILED with the cause', () => {
-    const sdk = new SdkError('unclassified' as SdkErrorCode, 'odd answer')
-    const classified = mcpRequestError(sdk, 'tool "echo"')
-    expect(classified).toMatchObject({ code: 'MCP_REQUEST_FAILED', message: expect.stringContaining('odd answer') })
-    expect(classified.cause).toBe(sdk)
-  })
-})
-
-describe('deadline', () => {
+describe('local failure codes', () => {
   it('rejects an elapsed deadline as MCP_TIMEOUT', async () => {
     await expect(withDeadline(new Promise(() => {}), 1, 'MCP operation timed out')).rejects.toMatchObject({
       name: 'McpLocalError', code: 'MCP_TIMEOUT', message: 'MCP operation timed out',
     })
   })
 
-  it('settles with the wrapped value and wraps non-Error rejections', async () => {
-    await expect(withDeadline(Promise.resolve('value'), 5_000, 'timed out')).resolves.toBe('value')
-    await expect(withDeadline(Promise.reject('plain string'), 5_000, 'timed out')).rejects.toBeInstanceOf(Error)
-  })
-})
-
-describe('authorization failure classification', () => {
-  it('keeps an authorization-required failure unchanged', () => {
-    const required = new McpAuthorizationRequired('expired')
-    expect(oauthFailure(required)).toBe(required)
+  it('reports an unconfigured credential as MCP_CREDENTIAL_NOT_FOUND', async () => {
+    const failure = resolveTemplateString('${credential:MISSING}', 'env.TOKEN', async () => undefined)
+    await expect(failure).rejects.toBeInstanceOf(MissingTemplateValue)
+    await expect(failure).rejects.toMatchObject({ name: 'McpLocalError', code: 'MCP_CREDENTIAL_NOT_FOUND' })
   })
 
-  it('reads insufficient scope as a scope reauthorization', () => {
-    expect(oauthFailure(new InsufficientScopeError({ requiredScope: 'tools' })))
-      .toMatchObject({ reason: 'scope' })
+  it('keeps a local failure unchanged when classifying a request failure', () => {
+    const closed = new McpLocalError('MCP connection closed', 'MCP_CONNECTION_CLOSED')
+    expect(mcpRequestError(closed, 'resources/read', () => 'replaced')).toBe(closed)
   })
 
-  it('reads a rejected token or an authentication HTTP answer as rejected', () => {
-    expect(oauthFailure(new UnauthorizedError('401'))).toMatchObject({ reason: 'rejected' })
-    expect(oauthFailure(new SdkHttpError(SdkErrorCode.ClientHttpAuthentication, '401', { status: 401 })))
-      .toMatchObject({ reason: 'rejected' })
-  })
-
-  it('reads reauthorization OAuth error codes as rejected and leaves others unclassified', () => {
-    expect(oauthFailure(new OAuthError(OAuthErrorCode.InvalidGrant, 'grant expired')))
-      .toMatchObject({ reason: 'rejected' })
-    expect(oauthFailure(new OAuthError(OAuthErrorCode.InvalidClient, 'client rejected')))
-      .toMatchObject({ reason: 'rejected' })
-    expect(oauthFailure(new OAuthError(OAuthErrorCode.ServerError, 'server broke')))
-      .toBeUndefined()
-  })
-
-  it('classifies tool failures as tool errors', () => {
-    const failure = new McpToolError('server broke', 'MCP_SERVER_UNAVAILABLE')
-    expect(failure.code).toBe('MCP_SERVER_UNAVAILABLE')
+  it('keeps the original failure as cause only when no redaction applies', () => {
+    const failure = new Error('rejected secret-value')
+    expect(mcpRequestError(failure, 'resources/read')).toMatchObject({
+      message: 'MCP resources/read failed: Error: rejected secret-value', cause: failure,
+    })
+    const redacted = mcpRequestError(failure, 'resources/read', text => text.replace('secret-value', '[redacted]'))
+    expect(redacted.message).toBe('MCP resources/read failed: Error: rejected [redacted]')
+    expect(redacted.cause).toBeUndefined()
   })
 })
 
@@ -158,5 +117,15 @@ describe('session rejection', () => {
     expect(eventStreamRefused(post(404, 'Session not found'))).toBe(false)
     expect(sessionRejected(new TypeError('fetch failed'))).toBe(false)
     expect(eventStreamRefused(new TypeError('fetch failed'))).toBe(false)
+  })
+})
+
+describe('redactSecrets', () => {
+  it('replaces every occurrence, longest secret first', () => {
+    expect(redactSecrets('token token-long token', ['token', 'token-long'])).toBe('[redacted] [redacted] [redacted]')
+  })
+
+  it('returns the text unchanged without secrets', () => {
+    expect(redactSecrets('plain', [])).toBe('plain')
   })
 })

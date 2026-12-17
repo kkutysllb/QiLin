@@ -28,6 +28,8 @@ kind: "package-group"
 |---|---|
 | [`mcp-client/`](mcp-client/README.zh.md) | 连接一台 MCP 服务器，暴露其工具与指令，并提供其资源操作 |
 | [`mcp-resources/`](mcp-resources/README.zh.md) | 通过显式选择服务器的共享工具发现和读取资源 |
+| [`mcp-manager/`](mcp-manager/README.zh.md) | 统一管理共享的 MCP 服务器集群、状态与恢复（经 Remote） |
+| [`mcp-account/`](mcp-account/README.zh.md) | MCP 服务器的连接器账号 OAuth 注册 |
 
 -----
 

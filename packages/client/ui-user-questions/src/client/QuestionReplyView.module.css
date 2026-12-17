@@ -6,7 +6,7 @@
 }
 
 .bubbleWidth {
-  max-width: min(calc(var(--qilin-chat-content-width, 748px) * 0.702), 82%);
+  max-width: min(calc(var(--dsh-chat-content-width, 748px) * 0.702), 82%);
   min-width: 0;
 }
 
@@ -27,11 +27,11 @@
 .question {
   display: grid;
   gap: 3px;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .header {
-  font-size: var(--qilin-content-font-size-secondary, 13px);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
 }
 
 .answer {
@@ -44,7 +44,7 @@
   gap: 8px;
   height: 28px;
   padding-right: 4px;
-  color: var(--qilin-alias-label-tertiary);
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .time {
@@ -62,7 +62,7 @@
   height: 28px;
   padding: 6px;
   border: none;
-  border-radius: var(--qilin-radius-sm);
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -73,7 +73,9 @@
   height: 15px;
 }
 
-.action:hover {
-  background: var(--qilin-alias-interactive-bg-hover);
-  color: var(--qilin-alias-label-secondary);
+@media (hover: hover) {
+  .action:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-secondary);
+  }
 }

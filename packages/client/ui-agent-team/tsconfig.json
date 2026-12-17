@@ -55,6 +55,9 @@
     },
     {
       "path": "../ui-session-status/tsconfig.client.json"
+    },
+    {
+      "path": "../ui-session-panel"
     }
   ]
 }

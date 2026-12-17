@@ -13,7 +13,7 @@ import { HarnessError } from '@qilin-agent/llm'
 import type { Agent } from '@qilin-agent/agent'
 import type { UserMessage } from '@qilin-agent/session'
 import { assertNever, deepFreeze, snapshotJsonValue, type JsonValue } from '@qilin-agent/util-values'
-import type { PromptSection, ToolProviderResult } from '@qilin-agent/system-prompt'
+import type { PromptSection, PromptSectionOrderName, ToolProviderResult } from '@qilin-agent/system-prompt'
 import type { CodingProgramFormat, CodingRuntime } from '@qilin-agent/coding-runtime'
 import type {} from '@qilin-agent/sandbox-policy'
 // Type-only: makes `ctx.get('approval')` resolve to the ApprovalService
@@ -250,6 +250,16 @@ export interface ToolDefinition extends ToolSchema {
    * @returns replacement content, or `undefined` to preserve it.
    */
   finalizeContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined
+  /**
+   * Shared system-prompt section rendered while at least one tool carrying it is
+   * registered; see `DefineToolOptions.guidance`. Never model-visible through
+   * `schemas()` — only through the contributed system-prompt section.
+   */
+  guidance?: {
+    readonly section?: string
+    readonly order: PromptSectionOrderName
+    readonly text: () => string
+  }
   /**
    * Cooperative tool-call timeout budget in milliseconds. Omit for no deadline.
    * Enforced by `@qilin-agent/tool-call-timeout-policy` (a `tools/execute` wrapper); it
@@ -520,6 +530,21 @@ export class ToolNotFoundError extends HarnessError {
       'UNKNOWN_TOOL',
     )
     this.name = 'ToolNotFoundError'
+  }
+}
+
+/**
+ * Thrown by a tool body when its composition or call lacks context the tool
+ * requires, such as a calling Agent, an injected service, or an open turn.
+ */
+export class ToolContextUnavailableError extends HarnessError {
+  /**
+   * @param message - names the tool and the missing context.
+   * @param options - standard cause chaining.
+   */
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 'TOOL_CONTEXT_UNAVAILABLE', options)
+    this.name = 'ToolContextUnavailableError'
   }
 }
 
@@ -1104,11 +1129,58 @@ export class ToolRuntime extends Service {
     if (name === RUN_CODE_NAME) {
       throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the coding mode presentation transport and cannot be registered or shadowed`)
     }
-    return this.layers.effect(
+    const disposer = this.layers.effect(
       this.ctx,
       layer => layer.tools.insert(name, definition),
       { label: 'tools.register()' },
     )
+    const guidance = this.attachGuidance(definition)
+    return guidance === undefined ? disposer : () => {
+      guidance()
+      disposer()
+    }
+  }
+
+  /** Registered tools with guidance by section name; their registrations render the shared section. */
+  private readonly guidanceTools = new Map<string, ToolDefinition[]>()
+  /** Live system-prompt section disposers, one per active shared guidance section. */
+  private readonly guidanceDisposers = new Map<string, () => void>()
+
+  /**
+   * Attach one tool's guidance to its shared system-prompt section, registering
+   * the section with the first tool of that section and retiring it with the last.
+   * @param definition - the registering tool carrying optional guidance.
+   * @returns the disposer removing the tool from its shared section, or `undefined` without guidance.
+   */
+  private attachGuidance(definition: ToolDefinition): (() => void) | undefined {
+    const guidance = definition.guidance
+    if (guidance === undefined) return undefined
+    const systemPrompt = this.ctx.get('systemPrompt')
+    if (systemPrompt === undefined) {
+      throw new Error(`tool "${definition.name}" declares guidance but no systemPrompt service is mounted`)
+    }
+    const section = guidance.section ?? `tool:${definition.name}`
+    const tools = this.guidanceTools.get(section) ?? []
+    tools.push(definition)
+    this.guidanceTools.set(section, tools)
+    if (!this.guidanceDisposers.has(section)) {
+      this.guidanceDisposers.set(section, systemPrompt.section({
+        name: section,
+        order: systemPrompt.getSectionOrder(guidance.order),
+        text: () => (this.guidanceTools.get(section) ?? []).map(tool => tool.guidance?.text() ?? '').join('\n'),
+      }))
+    }
+    return () => {
+      const current = this.guidanceTools.get(section)
+      if (current === undefined) return
+      const at = current.indexOf(definition)
+      if (at !== -1) current.splice(at, 1)
+      if (current.length === 0) {
+        this.guidanceTools.delete(section)
+        this.guidanceDisposers.get(section)?.()
+        this.guidanceDisposers.delete(section)
+      }
+    }
   }
 
   /**
@@ -1253,6 +1325,15 @@ export class ToolRuntime extends Service {
    */
   get(name: string, scope?: ScopeKey): ToolDefinition | undefined {
     return this.view(scope).visible.get(name)
+  }
+
+  /**
+   * List every tool definition visible in one scope.
+   * @param scope - the viewing scope (the agent); omitted = the global view.
+   * @returns visible tool definitions in registry order.
+   */
+  getAll(scope?: ScopeKey): ToolDefinition[] {
+    return [...this.view(scope).visible.values()]
   }
 
   /**

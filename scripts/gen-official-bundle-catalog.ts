@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import type { LocalizedText } from '../packages/util/package-manifest/src/types.ts'
 import { bundlePatchOf } from '../packages/util/dsh-compat/src/manifest.ts'
-import { ON_DEMAND_BUNDLES } from '../packages/boot/app-boot/src/official-bundle-packages.ts'
+import { CONNECTOR_BUNDLES, ON_DEMAND_BUNDLES } from '../packages/boot/app-boot/src/official-bundle-packages.ts'
 import type { OfficialBundleCatalogEntry } from '../packages/boot/app-boot/src/official-bundles.ts'
 import { readPluginMeta, resolvePluginResource } from '../packages/boot/app-boot/src/package-meta.ts'
 
@@ -76,16 +76,8 @@ export function generateOfficialBundleCatalog(root: string, names: readonly stri
   })
 }
 
-/**
- * Render a source-plane catalog with no package imports or pinned runtime version.
- * @param entries - Validated metadata in catalog order.
- * @returns Deterministic TypeScript source for app-boot's generated module.
- */
-export function renderOfficialBundleCatalog(entries: readonly OfficialBundleCatalogEntry[]): string {
-  return '/** Generated offline Official bundle metadata. Run pnpm gen-official-bundle-catalog; do not edit. */\n\n'
-    + "import type { OfficialBundleCatalogEntry } from './official-bundles.ts'\n\n"
-    + '/** Official on-demand entries, independent of installed packages and registry availability. */\n'
-    + `export const OFFICIAL_ON_DEMAND_CATALOG: readonly OfficialBundleCatalogEntry[] = ${entries.length === 0 ? '[]' : '[\n'}`
+function catalogBody(entries: readonly OfficialBundleCatalogEntry[]): string {
+  return (entries.length === 0 ? '[]' : '[\n')
     + entries.map(entry => '  {\n'
       + `    packageName: ${quote(entry.packageName)},\n`
       + '    meta: {\n'
@@ -94,6 +86,18 @@ export function renderOfficialBundleCatalog(entries: readonly OfficialBundleCata
       + `      icon: ${quote(entry.meta.icon)},\n`
       + '    },\n  },\n').join('')
     + (entries.length === 0 ? '\n' : ']\n')
+}
+
+/**
+ * Render a source-plane catalog with no package imports or pinned runtime version.
+ * @param entries - Validated metadata in catalog order.
+ * @param constantName - Exported catalog constant name.
+ * @returns Deterministic TypeScript source for app-boot's generated module.
+ */
+export function renderOfficialBundleCatalog(entries: readonly OfficialBundleCatalogEntry[], constantName = 'OFFICIAL_ON_DEMAND_CATALOG'): string {
+  return '/** Generated offline Official bundle metadata. Run pnpm gen-official-bundle-catalog; do not edit. */\n\n'
+    + "import type { OfficialBundleCatalogEntry } from './official-bundles.ts'\n\n"
+    + `export const ${constantName}: readonly OfficialBundleCatalogEntry[] = ${catalogBody(entries)}`
 }
 
 const printer = ts.createPrinter()
@@ -114,7 +118,15 @@ function localized(value: LocalizedText): string {
  * @param check - Reject drift without changing the generated file.
  */
 export function syncOfficialBundleCatalog(root: string, check: boolean): void {
-  const source = renderOfficialBundleCatalog(generateOfficialBundleCatalog(root))
+  const onDemand = renderOfficialBundleCatalog(generateOfficialBundleCatalog(root))
+  const connectors = renderOfficialBundleCatalog(generateOfficialBundleCatalog(root, CONNECTOR_BUNDLES), 'OFFICIAL_CONNECTOR_CATALOG')
+  const sharedHeader = '/** Generated offline Official bundle metadata. Run pnpm gen-official-bundle-catalog; do not edit. */\n\n'
+    + "import type { OfficialBundleCatalogEntry } from './official-bundles.ts'\n\n"
+  const source = sharedHeader
+    + '/** Official on-demand entries, independent of installed packages and registry availability. */\n'
+    + onDemand.slice(onDemand.indexOf('export const'))
+    + '\n/** Official connector entries in CONNECTOR_BUNDLES order, independent of installed packages and registry availability. */\n'
+    + connectors.slice(connectors.indexOf('export const'))
   const path = resolve(root, OUTPUT)
   let current: string | undefined
   try { current = readFileSync(path, 'utf8') }

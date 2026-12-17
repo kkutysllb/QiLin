@@ -8,6 +8,7 @@ import { PLATFORM_IPC } from './platform-ipc.ts'
 import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
 import { syncNativeTheme } from './preload-theme.ts'
 import { syncWindowsAppearance } from './preload-windows.ts'
+import { createSharedTextureClientExport } from './shared-texture/preload.ts'
 
 function createProductApi(): QilinDesktopProductApi {
   return {
@@ -18,6 +19,7 @@ function createProductApi(): QilinDesktopProductApi {
         Promise<{ bytes: Uint8Array; mediaType: string }>,
     },
     deviceInfo: () => ipcRenderer.invoke(DESKTOP_IPC.deviceInfo) as Promise<string>,
+    textures: createSharedTextureClientExport(ipcRenderer),
     keyboard: {
       closeWindow: revision => ipcRenderer.invoke(DESKTOP_IPC.shortcutsCloseWindow, revision) as Promise<void>,
       subscribe: (listener) => {

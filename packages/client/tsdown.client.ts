@@ -13,7 +13,7 @@
 import { readFile, stat, utimes } from 'node:fs/promises'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire, isBuiltin } from 'node:module'
-import { basename, dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Rolldown, type TsdownPlugin, type UserConfig } from 'tsdown'
 import { transform } from 'lightningcss'
@@ -605,7 +605,7 @@ function clientConfig(id: string, entry: string, clientBanner?: (fileName: strin
         const exportEntries = Object.entries(cssExports ?? {})
           .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         for (const [local, exp] of exportEntries) classMap[local] = exp.name
-        return styleInjectionModule(id, fileId, code.toString(), classMap)
+        return styleInjectionModule(id, fileId, inlineCssAssets(code.toString(), fileId), classMap)
       },
     }, {
       name: 'qilin-css-text-inline',
@@ -621,7 +621,7 @@ function clientConfig(id: string, entry: string, clientBanner?: (fileName: strin
         this.addWatchFile(fileId)
         const source = await readFile(fileId)
         const { code } = transform({ filename: fileId, code: source, minify: true })
-        return `export default ${JSON.stringify(code.toString())};`
+        return `export default ${JSON.stringify(inlineCssAssets(code.toString(), fileId))};`
       },
     }, {
       name: 'qilin-css-global-inline',
@@ -636,7 +636,7 @@ function clientConfig(id: string, entry: string, clientBanner?: (fileName: strin
         this.addWatchFile(fileId)
         const source = await readFile(fileId)
         const { code } = transform({ filename: fileId, code: source, minify: true })
-        return styleInjectionModule(id, fileId, code.toString())
+        return styleInjectionModule(id, fileId, inlineCssAssets(code.toString(), fileId))
       },
     }],
     outputOptions: {
@@ -748,6 +748,23 @@ function tscSourceMapPlugin() {
       return { code: code.replace(SOURCEMAP_COMMENT, ''), map }
     },
   }
+}
+
+
+const CSS_INLINE_MEDIA_TYPES = new Map([
+  ['.svg', 'image/svg+xml'], ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'],
+  ['.gif', 'image/gif'], ['.webp', 'image/webp'], ['.woff', 'font/woff'], ['.woff2', 'font/woff2'],
+  ['.ttf', 'font/ttf'], ['.otf', 'font/otf'],
+])
+
+/** Inline stylesheet-relative assets as data URLs because the injected style has no package URL. */
+function inlineCssAssets(css: string, fileId: string): string {
+  return css.replace(/url\(\s*(['"]?)(\.[^'")\s]*)\1\s*\)/g, (match, quote: string, url: string) => {
+    const file = resolvePath(dirname(fileId), url)
+    const media = CSS_INLINE_MEDIA_TYPES.get(extname(file).toLowerCase())
+    if (media === undefined || !existsSync(file)) return match
+    return `url(${quote}data:${media};base64,${readFileSync(file).toString('base64')}${quote})`
+  })
 }
 
 /** Path segment separating a package's tsc output from the sources it was emitted from. */

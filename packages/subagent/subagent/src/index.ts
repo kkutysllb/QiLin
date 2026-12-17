@@ -388,6 +388,25 @@ export class SubagentRuntime extends TypertRemoteService {
   }
 
   /**
+   * Resolve the live subagent tree root from runtime ownership, independent of creator residency.
+   * @param caller - exact live Agent selecting the subagent tree.
+   * @returns the live subagent tree root.
+   * @throws when the caller has no active runtime owner.
+   */
+  rootOf(caller: Agent): Agent {
+    if (this.ctx.get('agents')?.get(caller.id) !== caller) {
+      throw new SubagentError('subagent tree access requires the exact live caller', 'UNAUTHORIZED')
+    }
+    if (this.manager === undefined) {
+      if (caller.session.header.origin === 'subagent') {
+        throw new SubagentError('agent has no active runtime owner', 'UNAUTHORIZED')
+      }
+      return caller
+    }
+    return this.manager.rootOf(caller)
+  }
+
+  /**
    * Flush the settlement notices a closing host still owes one exact live parent.
    *
    * One bounded pass joins resident descendant settlement and, when notices are

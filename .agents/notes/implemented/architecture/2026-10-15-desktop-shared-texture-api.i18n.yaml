@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for 2026-10-15-desktop-shared-texture-api.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-15-desktop-shared-texture-api.md
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package:
+  en: 3e3d1bcc134c64de
+  zh: d8fdbbe466461799
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/problem:
+  en: 4adf47d0d97b0e23
+  zh: 12dedda00f579336
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/decision:
+  en: e47a80f05a8a2501
+  zh: 79aff35ac453fdb8
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/decision/desktop-shared-textures:
+  en: bc2b9ba5019b30af
+  zh: 70a2811a041b8d66
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/decision/trust-model:
+  en: 89be62cab5b88323
+  zh: 95d8fa53059dbac0
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/decision/the-frame-forwarding-package:
+  en: 759a2d7ae7a3c2b9
+  zh: 7c17456f1b56af0f
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/decision/frame-path:
+  en: 7ba66e63258cc160
+  zh: 87373d062c2dde60
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/alternatives-considered:
+  en: 01177baff6978c5a
+  zh: 167f3da241d9d05a
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/verification:
+  en: bcaabcafea33fe26
+  zh: 4bcc68390a138c7c
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/consequences:
+  en: 98d75977459c230f
+  zh: 03c4fbf75cffd95e
+/agent-note-generic-desktop-shared-texture-api-with-a-shared-frame-forwarding-package/consequences/native-producer-sdk:
+  en: 9eabfbc1a83598d4
+  zh: d43c9db0b40942c8

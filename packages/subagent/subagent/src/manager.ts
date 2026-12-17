@@ -287,6 +287,30 @@ export class SubagentManager {
   }
 
   /**
+   * Resolve the live subagent tree root from runtime ownership, independent of creator residency.
+   * @param caller - exact live Agent selecting the subagent tree.
+   * @returns the live subagent tree root.
+   * @throws when the caller has no active runtime owner.
+   */
+  rootOf(caller: Agent): Agent {
+    if (this.ctx.get('agents')?.get(caller.id) !== caller) {
+      throw new SubagentError('subagent tree access requires the exact live caller', 'UNAUTHORIZED')
+    }
+    let activation = this.resident.get(caller.id)
+    if (activation === undefined) {
+      if (caller.session.header.origin === 'subagent') {
+        throw new SubagentError('agent has no active runtime owner', 'UNAUTHORIZED')
+      }
+      return caller
+    }
+    while (true) {
+      const parentActivation = this.resident.get(activation.parent.id)
+      if (parentActivation === undefined) return activation.parent
+      activation = parentActivation
+    }
+  }
+
+  /**
    * Interrupt one live continuable child's current turn under the supplied authority.
    * @param targetSessionId - the durable child session id to interrupt.
    * @param authority - the human parent address or exact live ancestor Agent.

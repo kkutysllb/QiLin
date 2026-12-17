@@ -1,0 +1,88 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/connector/dingtalk/README.md
+/:
+  en: 01bcdf13f44a048e
+  zh: 3e03f91a092e6300
+/qilin-agent-dingtalk:
+  en: 78b5d15d66965b75
+  zh: 8d65653b74d3bf25
+/qilin-agent-dingtalk/summary:
+  en: c1b6934f6fae5bfd
+  zh: 333bc156a786a364
+/qilin-agent-dingtalk/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-dingtalk/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/qilin-agent-dingtalk/use-this-package/install-into-a-profile:
+  en: f76f6ca6d99fde1c
+  zh: 499c5912e75c82a6
+/qilin-agent-dingtalk/use-this-package/what-you-get:
+  en: 6ae1c6cfc0b6cd5d
+  zh: 21ccf1e0f9312a4f
+/qilin-agent-dingtalk/use-this-package/account-operations:
+  en: 2ca4067fb40c0c6f
+  zh: 03f9f956f8b66ba7
+/qilin-agent-dingtalk/use-this-package/configure:
+  en: e0c1dfc72df7569f
+  zh: 73ffb799f41c083c
+/qilin-agent-dingtalk/understand-the-implementation:
+  en: 1293754027bd11eb
+  zh: b4b895f45e87a75d
+/qilin-agent-dingtalk/further-exploration:
+  en: 5e66fe96346479e2
+  zh: a56883645c9de8a8
+/qilin-agent-dingtalk/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-dingtalk/model-experience/skill-catalog-entries:
+  en: 7265024b55daf9ef
+  zh: e99e8d5639c268d9
+/qilin-agent-dingtalk/model-experience/skill-catalog-entries/what-the-model-sees:
+  en: 54a4339eb76f9ed6
+  zh: 5abdee68c500f37b
+/qilin-agent-dingtalk/model-experience/skill-catalog-entries/token-effect:
+  en: 7448b8025cac4857
+  zh: dddee8822f9354fd
+/qilin-agent-dingtalk/model-experience/skill-catalog-entries/kv-cache-effect:
+  en: c755079b7e47e8a7
+  zh: d76f6f3e2679f9f3
+/qilin-agent-dingtalk/model-experience/loaded-skill-body:
+  en: 8955ac196848e69f
+  zh: 698bcd0773a8f094
+/qilin-agent-dingtalk/model-experience/loaded-skill-body/what-the-model-sees:
+  en: 3f62d18cd0261590
+  zh: 4c7f74f3781c4a60
+/qilin-agent-dingtalk/model-experience/loaded-skill-body/token-effect:
+  en: f34b2cc1b1d56086
+  zh: c9d5f94dcc390f45
+/qilin-agent-dingtalk/model-experience/loaded-skill-body/kv-cache-effect:
+  en: 1f6b842a95e14ce4
+  zh: d32b51405eabddc4
+/qilin-agent-dingtalk/model-experience/cli-path:
+  en: b5fed52af6c0d771
+  zh: 25b7aa5297583030
+/qilin-agent-dingtalk/model-experience/cli-path/what-the-model-sees:
+  en: 2957a2d3e210a0f0
+  zh: 09a831029e42c7bf
+/qilin-agent-dingtalk/model-experience/cli-path/what-the-model-sees/runtime-context-entry:
+  en: c91314832f78f460
+  zh: aac156ea0b5b816a
+/qilin-agent-dingtalk/model-experience/cli-path/what-the-model-sees/runtime-context-entry-on-windows:
+  en: 54f899bbaf7ed198
+  zh: 31256473a192427b
+/qilin-agent-dingtalk/model-experience/cli-path/token-effect:
+  en: 9f6cf4e3a33996fe
+  zh: fb5f8830b63783d2
+/qilin-agent-dingtalk/model-experience/cli-path/kv-cache-effect:
+  en: 2cd0ec39868022b9
+  zh: 21eaed1a363a3416
+/qilin-agent-dingtalk/known-limitations-and-deferred-work:
+  en: 5528db6fbee35a3d
+  zh: 5f8fddbaddbccc76
+/qilin-agent-dingtalk/known-limitations-and-deferred-work/dev-note:
+  en: 7267122aef746a1c
+  zh: a5f28e38bd85d44f

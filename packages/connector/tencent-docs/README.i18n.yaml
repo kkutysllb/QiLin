@@ -1,0 +1,73 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/connector/tencent-docs/README.md
+/:
+  en: f2aa025c1a83f5d1
+  zh: cd338274e8c0369d
+/qilin-agent-tencent-docs:
+  en: bdca9429aac4eef9
+  zh: 172ad2db70b8755b
+/qilin-agent-tencent-docs/summary:
+  en: 154bf722a003d357
+  zh: 5ce45a058bd865ab
+/qilin-agent-tencent-docs/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-tencent-docs/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/qilin-agent-tencent-docs/use-this-package/install-into-a-profile:
+  en: d688402162ee9c52
+  zh: 6a4a17f470cc7de0
+/qilin-agent-tencent-docs/use-this-package/authorize-and-sign-out:
+  en: dee76a638b638228
+  zh: 065ec0d390aa8c9f
+/qilin-agent-tencent-docs/use-this-package/turn-off-and-uninstall:
+  en: f1c6c0b3eca42386
+  zh: 43f292e84e3d700c
+/qilin-agent-tencent-docs/use-this-package/configure:
+  en: af7cfbbaa97a0cd2
+  zh: c0c8af82a538c47a
+/qilin-agent-tencent-docs/understand-the-implementation:
+  en: 969aa56b8e26b7bb
+  zh: 8fa5424359712dc3
+/qilin-agent-tencent-docs/further-exploration:
+  en: db2b7c628a939ce0
+  zh: 6609d650308d1dcf
+/qilin-agent-tencent-docs/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-tencent-docs/model-experience/naming-and-connection-guidance:
+  en: 01b6ec6d681e457b
+  zh: 7fe0d1c9d1037bd4
+/qilin-agent-tencent-docs/model-experience/naming-and-connection-guidance/what-the-model-sees:
+  en: 88651686be8bfac8
+  zh: 565d22517eb75caa
+/qilin-agent-tencent-docs/model-experience/naming-and-connection-guidance/what-the-model-sees/guidance-text:
+  en: 8f57292f6821da96
+  zh: b2d3bc7e5c9cbc05
+/qilin-agent-tencent-docs/model-experience/naming-and-connection-guidance/token-effect:
+  en: 84d7d1b6d163d9c7
+  zh: 67702d3c0af1e71b
+/qilin-agent-tencent-docs/model-experience/naming-and-connection-guidance/kv-cache-effect:
+  en: 9c7a599f4647412c
+  zh: 673c0dff65e62cd8
+/qilin-agent-tencent-docs/model-experience/tencent-docs-server-tools-and-instructions:
+  en: 9b36d4220cb15c69
+  zh: c4a42cf41e188a96
+/qilin-agent-tencent-docs/model-experience/tencent-docs-server-tools-and-instructions/what-the-model-sees:
+  en: e517529f0043ea01
+  zh: 1dbbeb6838eab618
+/qilin-agent-tencent-docs/model-experience/tencent-docs-server-tools-and-instructions/token-effect:
+  en: 9c96043dd97c2e19
+  zh: dfea6b01c9ba674f
+/qilin-agent-tencent-docs/model-experience/tencent-docs-server-tools-and-instructions/kv-cache-effect:
+  en: 5cdf1955d94ab77a
+  zh: 109b4efab841f790
+/qilin-agent-tencent-docs/known-limitations-and-deferred-work:
+  en: dc5a12a2aa982ecd
+  zh: d17bdd6b6e94b411
+/qilin-agent-tencent-docs/known-limitations-and-deferred-work/dev-note:
+  en: 4fa2f13da1b0f858
+  zh: c66d6c8e3bd8bc34

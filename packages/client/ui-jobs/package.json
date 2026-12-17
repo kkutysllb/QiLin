@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/client-ui-jobs",
-  "description": "Session-header background-job list with on-demand streaming record panels",
+  "description": "Session panel background-job list with on-demand streaming record panels",
   "version": "3.1.13-rc.1",
   "type": "module",
   "main": "lib/index.js",
@@ -23,7 +23,8 @@
         "@qilin-agent/api-job-controller",
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-conversation",
-        "@qilin-agent/client-ui-primitives"
+        "@qilin-agent/client-ui-primitives",
+        "@qilin-agent/client-ui-session-panel"
       ],
       "platform": "web"
     }
@@ -49,7 +50,9 @@
   },
   "devDependencies": {
     "@qilin-agent/api-job-controller": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
+    "@qilin-agent/client-store": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",

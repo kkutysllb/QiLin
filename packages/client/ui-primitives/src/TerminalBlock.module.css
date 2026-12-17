@@ -112,13 +112,14 @@
 
 /* `pre`, not `nowrap`: the prompt row renders the command verbatim, and
    `nowrap` collapses the repeated spaces, tabs, and alignment of an indented
-   continuation. Both hold the single row and the ellipsis. */
+  continuation. Both hold the single row and the ellipsis. */
 .command {
   min-width: 0;
   color: var(--qilin-alias-label-primary);
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: pre;
+  /* A host opts into wrapping long commands by rebinding the variable. */
+  white-space: var(--dsl-terminal-command-whitespace, pre);
 }
 
 /* Capped to the prompt's line height (Pill's own 24px height would exceed a
@@ -176,10 +177,13 @@
   margin: 6px;
 }
 
-/* No wrapping, no word-break: alignment is the payload of terminal output. */
+/* Default `pre`, no word-break: alignment is the payload of terminal output.
+   Hosts opt into wrapping long lines by rebinding the variable to
+   `pre-wrap`, where `overflow-wrap` then breaks an unbroken token. */
 .line {
   min-height: var(--dsl-terminal-line-height);
-  white-space: pre;
+  white-space: var(--dsl-terminal-line-whitespace, pre);
+  overflow-wrap: anywhere;
 }
 
 .expand {

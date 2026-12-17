@@ -65,6 +65,12 @@
     "@qilin-agent/subprocess-local": "workspace:*",
     "@qilin-agent/experimental-auto-review": "workspace:*",
     "@qilin-agent/experimental-speech-to-text": "workspace:*",
-    "@qilin-agent/experimental-voice-input-bundle": "workspace:*"
+    "@qilin-agent/experimental-voice-input-bundle": "workspace:*",
+    "@qilin-agent/experimental-client-ui-connectors": "workspace:*",
+    "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/client-ui-connector-account": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
+    "@qilin-agent/mcp-manager": "workspace:*",
+    "@qilin-agent/mcp-account": "workspace:*"
   }
 }

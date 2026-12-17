@@ -101,9 +101,25 @@ export function assemblyImportProblems(mounts: AssemblyMounts): string[] {
 /** Package names mounted by a Client source outside the shared assembly. */
 export function selfMountedPackages(files: readonly { path: string; source: string }[]): Set<string> {
   const out = new Set<string>()
+  const packages = new Map<string, { mount: boolean; imports: Set<string> }>()
   for (const file of files) {
-    if (file.path === ASSEMBLY_SOURCE || !file.source.includes(MOUNT_CALL)) continue
-    for (const match of file.source.matchAll(/from\s+'(@[^']+)\/remote'/g)) out.add(match[1] as string)
+    if (file.path === ASSEMBLY_SOURCE) continue
+    const mount = file.source.includes(MOUNT_CALL)
+    if (mount) {
+      for (const match of file.source.matchAll(/from\s+'(@[^']+)\/remote'/g)) out.add(match[1] as string)
+    }
+    const directory = /^packages\/[^/]+\/[^/]+\//.exec(file.path)?.[0]
+    if (directory === undefined) continue
+    const entry = packages.get(directory) ?? { mount: false, imports: new Set<string>() }
+    entry.mount ||= mount
+    for (const match of file.source.matchAll(/^import\s+(?!type\b)[A-Za-z_$][\w$]*\s+from\s+'(@[^']+)\/remote'/gm)) {
+      entry.imports.add(match[1] as string)
+    }
+    packages.set(directory, entry)
+  }
+  for (const entry of packages.values()) {
+    if (!entry.mount) continue
+    for (const name of entry.imports) out.add(name)
   }
   return out
 }

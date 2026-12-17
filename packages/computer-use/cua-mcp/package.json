@@ -1,0 +1,95 @@
+{
+  "name": "@qilin-agent/cua-mcp",
+  "description": "Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses",
+  "version": "3.1.13-rc.1",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/computer-use/cua-mcp"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/attachment": "workspace:*",
+    "@qilin-agent/app-boot": "workspace:*"
+  },
+  "dependencies": {
+    "@qilin-agent/agent": "workspace:*",
+    "@qilin-agent/agent-loop": "workspace:*",
+    "@qilin-agent/agent-presets": "workspace:*",
+    "@qilin-agent/attachment-local": "workspace:*",
+    "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/cmdline": "workspace:*",
+    "@qilin-agent/computer-use": "workspace:*",
+    "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/fs-sandbox": "workspace:*",
+    "@qilin-agent/llm": "workspace:*",
+    "@qilin-agent/sandbox-local": "workspace:*",
+    "@qilin-agent/sandbox-policy": "workspace:*",
+    "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/session-persistence-jsonl": "workspace:*",
+    "@qilin-agent/session-projection": "workspace:*",
+    "@qilin-agent/storage": "workspace:*",
+    "@qilin-agent/storage-domain": "workspace:*",
+    "@qilin-agent/storage-json": "workspace:*",
+    "@qilin-agent/subprocess-local": "workspace:*",
+    "@qilin-agent/system-prompt": "workspace:*",
+    "@qilin-agent/tool-registry-native": "workspace:*",
+    "@qilin-agent/tools": "workspace:*",
+    "@qilin-agent/user-approval": "workspace:*",
+    "@qilin-agent/user-questions": "workspace:*",
+    "@qilin-agent/working-directory": "workspace:*",
+    "@qilin-agent/schemastery": "workspace:~",
+    "@modelcontextprotocol/server": "2.2.0",
+    "commander": "^15.0.0",
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*"
+  },
+  "devDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/kylin-plugin-include": "workspace:~",
+    "@qilin-agent/kylin-plugin-loader": "workspace:~",
+    "@qilin-agent/app-boot": "workspace:*",
+    "@qilin-agent/attachment": "workspace:*",
+    "@qilin-agent/fs-local": "workspace:*",
+    "@qilin-agent/coding-runtime-node": "workspace:*",
+    "@modelcontextprotocol/client": "2.2.0"
+  },
+  "qilin": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

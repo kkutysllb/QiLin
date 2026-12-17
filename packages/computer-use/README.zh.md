@@ -27,6 +27,12 @@ kind: "package-group"
 | 包 | 职责 | ctx 键 |
 |---|---|---|
 | [`computer-use`](computer-use/README.zh.md) | 按名称独占注册提供方 | `ctx.computerUse` |
+| [`cua`](cua/README.zh.md) | 经授权的计算机操作、授权同意与持久程序运行时 | `cuaAccess`、`cuaPrograms` |
+| [`cua-macos`](cua-macos/README.zh.md) | macOS 计算机操作原生提供方 | — |
+| [`cua-windows`](cua-windows/README.zh.md) | Windows 与 WSL 计算机操作原生提供方 | — |
+| [`cua-mcp`](cua-mcp/README.zh.md) | 以 MCP stdio 服务器形态提供的计算机操作 | — |
+| [`app-cast`](app-cast/README.zh.md) | 计算机操作的会话级浮动窗口预览 | `appCast` |
+| [`cua-animations`](cua-animations/README.zh.md) | 计算机操作的客户端边框与指针动画 | — |
 
 <a id="related-documentation"></a>
 ## 相关文档

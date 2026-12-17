@@ -42,7 +42,9 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`terminal/`](terminal/README.md) | Persistent PTY capability family: owner-scoped sessions, local implementation, model-facing tools |
 | [`telemetry/`](telemetry/README.md) | Shared Cordis OTel reporting channels |
 | [`coding-runtime/`](coding-runtime/README.md) | coding-mode execution capability family: Service Definition + sandboxed Node provider + coding mode Consumer |
-| [`computer-use/`](computer-use/README.md) | Exclusive named desktop-provider registration |
+| [`computer-use/`](computer-use/README.md) | Overview of the computer-use provider registration and upstream-aligned, upstream-aligned Computer Use packages |
+| [`connector/`](connector/README.md) | Plugins connecting third-party services through existing capabilities |
+| [`shared-texture/`](shared-texture/README.md) | Shared GPU textures and native frame forwarding to Desktop |
 | [`browser-use/`](browser-use/README.md) | Exclusive named browser-provider registration |
 | [`sandbox/`](sandbox/README.md) | Process-confinement seam; bwrap/Landlock/Seatbelt backends |
 | [`deliverables/`](deliverables/README.md) | Turn deliverables: explicit file delivery and recorded workspace changes |

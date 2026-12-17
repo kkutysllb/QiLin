@@ -2,6 +2,7 @@
 
 import type { DesktopKeyboardApi, DesktopShortcutsApi } from '@qilin-agent/client-shortcuts/protocol'
 import type { DesktopFileActions } from '@qilin-agent/client-ui-file-actions/types'
+import type { SharedTextureClientExport } from '@qilin-agent/shared-texture/types'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /** IPC channel names kept private to the desktop application bundle. */
@@ -33,6 +34,9 @@ export const DESKTOP_IPC = {
   windowFullscreen: 'qilin-desktop:window-fullscreen',
   windowsAppearance: 'qilin-desktop:windows-appearance',
   windowsMenu: 'qilin-desktop:windows-menu',
+  sharedTexture: 'qilin-desktop:shared-texture',
+  sharedTextureImported: 'qilin-desktop:shared-texture-imported',
+  sharedTextureReleased: 'qilin-desktop:shared-texture-released',
 } as const
 
 /** Desktop release update state rendered by desktop-owned UI. */
@@ -81,6 +85,11 @@ export interface QilinDesktopProductApi {
    * @returns `name=value` fields separated by `; `, with no hostname, user name, or serial number.
    */
   deviceInfo(): Promise<string>
+  /**
+   * Textures the Desktop Host presents in this window; see {@link SharedTextureClientExport}. Desktop-internal: frame
+   * forwarding consumes it for the document's whole life, so plugins use frame forwarding instead.
+   */
+  readonly textures: SharedTextureClientExport
   readonly updates: {
     status(): Promise<DesktopUpdatePresentation>
     open(): Promise<void>

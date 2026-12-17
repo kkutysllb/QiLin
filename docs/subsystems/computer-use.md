@@ -4,7 +4,7 @@ English | [中文](computer-use.zh.md)
 
 Computer use lets a model observe and operate the local desktop through a configured provider. The shared QILIN capability is called **computer use**; **Cua Driver** names the upstream implementation.
 
-The [`macOS CUA provider`](../../packages/experimental/cua-macos/README.md) uses the [shared CUA objects and executor](../../packages/experimental/cua/README.md), which enforce application consent through User Questions and profile configuration.
+The [`macOS CUA provider`](../../packages/computer-use/cua-macos/README.md) uses the [shared CUA objects and executor](../../packages/computer-use/cua/README.md), which enforce application consent through User Questions and profile configuration.
 
 ## Choose a provider
 

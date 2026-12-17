@@ -113,7 +113,7 @@
 | `internal/plugin` | - | `computer-use-cua-driver-native`, `loader`, [`lsp-stdio`](../packages/lsp/lsp-stdio), [`mcp-client`](../packages/mcp/mcp-client), `modules` |
 | `internal/service` | - | `client-ui-forge`, `gateway` |
 | `internal/status` | - | [`agent`](../packages/core/agent), `translator`, [`web`](../packages/web/web) |
-| `loader/volatile-update` | - | `cua`, `forge-github`, [`llm-deepseek`](../packages/llm/llm-deepseek), [`llm-deepseek-api-key`](../packages/llm/llm-deepseek-api-key), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`plugin-market`](../packages/boot/plugin-market), `speech-to-text` |
+| `loader/volatile-update` | - | [`cua`](../packages/computer-use/cua), `forge-github`, [`llm-deepseek`](../packages/llm/llm-deepseek), [`llm-deepseek-api-key`](../packages/llm/llm-deepseek-api-key), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`plugin-market`](../packages/boot/plugin-market), `speech-to-text`, [`ui-cua`](../packages/computer-use/ui-cua) |
 | `locale/change` | `locale` (`emit`) | `ui-input-trigger` |
 | `slash/input-begin-command` | - | `ui-conversation` |
 | `slash/input-consume-token` | - | `ui-conversation` |

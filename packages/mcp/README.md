@@ -28,6 +28,8 @@ The client owns each configured connection — including credential-store-backed
 |---|---|
 | [`mcp-client/`](mcp-client/README.md) | Connect one MCP server, expose its tools and instructions, and provide its resource operations |
 | [`mcp-resources/`](mcp-resources/README.md) | Discover and read resources through shared tools with explicit server selection |
+| [`mcp-manager/`](mcp-manager/README.md) | Own the shared MCP server fleet, status, and recovery over Remote |
+| [`mcp-account/`](mcp-account/README.md) | Connector account OAuth registrations for MCP servers |
 
 -----
 

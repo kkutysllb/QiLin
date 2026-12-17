@@ -1,4 +1,5 @@
 import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
+import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
 import { X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -77,6 +78,15 @@ export function createElectronBuilderConfig(
   let windowsCode = []
   const unpack = ['**/*.{node,dylib,dll,so,exe}', '**/*.so.*', '**/spawn-helper', '**/@vscode/ripgrep-*/bin/rg',
     `**/node_modules/@deepseek-ai/libreoffice-kit-${resolvedPlatform}-${resolvedArch}/**/*`]
+  // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
+  unpack.push('**/node_modules/@qilin-agent/cua-macos/native/bin/**/*')
+  // Windows starts the Computer Use helper from its publish directory, where the executable reads the
+  // configuration files beside it from disk. ASAR entries are invisible to that process.
+  unpack.push('**/node_modules/@qilin-agent/cua-windows/native/bin/**/*')
+  // The animator reads the files its build leaves beside it from disk: the border shader on macOS, and its
+  // configuration file on Windows.
+  unpack.push('**/node_modules/@qilin-agent/cua-animations/native/bin/**/*')
+  const receiverBase = `lib/native/${resolvedPlatform}-${resolvedArch}/frame-forwarding`
   const windowsSigner = packagesWindows && !unsigned
     ? createWindowsTokenSigner({
         certificateFile: env.QILIN_DESKTOP_WINDOWS_CER_FILE,
@@ -142,6 +152,9 @@ export function createElectronBuilderConfig(
       'lib/preload-platform-account.cjs',
       'lib/preload-update-dialog.cjs',
       'lib/preload-welcome.cjs',
+      ...sharedTextureAddonNames(resolvedPlatform).map(name => `lib/native/${resolvedPlatform}-${resolvedArch}/${name}.node`),
+      ...(sharedTextureAddonNames(resolvedPlatform).includes('frame-forwarding') ? [`${receiverBase}.json`, `${receiverBase}.LICENSE`] : []),
+      'native/shared-texture/win-delay-load.LICENSE',
       'renderer/**/*',
       'package.json',
       '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
@@ -190,6 +203,7 @@ export function createElectronBuilderConfig(
       writeUpdateInfo: false,
     },
     beforePack: async context => {
+      await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
       const office = await officePackageDirectories(buildPaths.qilin, { platform: resolvedPlatform, arch: resolvedArch })
       const patterns = office.map(directory => `**/${relative(buildPaths.qilin, directory).split(sep).join('/')}/**/*`)
       const existing = context.packager.config.asarUnpack ?? []

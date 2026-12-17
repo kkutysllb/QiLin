@@ -33,6 +33,9 @@
     prefix: >-
       You are a coding agent powered by the {{model}} model.
 
+- id: progress-updates
+  name: '@qilin-agent/progress-updates'
+
 - id: agent-instructions
   name: '@qilin-agent/agent-instructions'
   config:

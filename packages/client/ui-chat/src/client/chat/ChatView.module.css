@@ -270,3 +270,32 @@
 .toBottom:hover {
   background: var(--qilin-alias-button-floating-hover);
 }
+
+/* The aside layer: zero height at the frame's top, sticky in a shared
+   scrollport so its occupant stays put while the transcript scrolls. It
+   publishes the end gutter for the occupant's inline sizes. */
+.asideSlot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 9;
+  height: 0;
+  margin-inline-end: calc(-1 * var(--dsh-chat-end-inset, 0px));
+  pointer-events: none;
+  container-type: inline-size;
+  --dsh-composer-height: var(--qilin-composer-height, 152px);
+  --dsh-conversation-viewport-height: var(--qilin-conversation-viewport-height, 100dvh);
+  --dsh-chat-aside-gutter: calc(
+    var(--dsh-chat-end-inset, 0px)
+    + max(0px, (100% - var(--dsh-chat-end-inset, 0px) - var(--qilin-chat-content-width, 100%)) / 2)
+  );
+}
+
+.asideSlot:has([data-session-panel-moving]) {
+  transition: margin-inline-end 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.asideSlot:is(:global([data-conversation-scroll]) *) {
+  position: sticky;
+}

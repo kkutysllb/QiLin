@@ -105,7 +105,6 @@
     "@qilin-agent/client-ui-session-status": "workspace:*",
     "@qilin-agent/client-ui-settings": "workspace:*",
     "@qilin-agent/client-ui-settings-general": "workspace:*",
-    "@qilin-agent/client-ui-settings-mcp": "workspace:*",
     "@qilin-agent/client-ui-settings-models": "workspace:*",
     "@qilin-agent/client-ui-settings-plugins": "workspace:*",
     "@qilin-agent/client-ui-settings-skills": "workspace:*",

@@ -91,6 +91,7 @@ export class NodePtcRuntime extends CodingRuntime {
 
   override get programFormat(): CodingProgramFormat { return this.format }
   override get executionInstructions(): string { return this.instructions }
+  override get retainsState(): boolean { return this.config.executionMode !== 'per-call' }
   private readonly config: ResolvedConfig
   private readonly live = new Set<LiveRun>()
   private disposed = false

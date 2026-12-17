@@ -7,10 +7,8 @@
 /**
  * Built-in profile layers and bundles with no page of their own. Their Host
  * availability and activation stay intact; the Plugins page leaves them out.
- * An enabled layer would strand the session if switched from a card list.
- * Agent Teams is switched from the Session header instead, leading its utilities,
- * and the automation tasks layer is always on and has no switch at all, so the
- * page keeps no control for either.
+ * The automation tasks layer is always on and has no switch at all, so the page
+ * keeps no control for it.
  */
 export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/base',
@@ -19,10 +17,21 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/sdk-app',
   '@qilin-agent/acp-app',
   '@qilin-agent/sdk-minimal',
-  '@qilin-agent/agent-team-profile',
   // Retired below, but kept out of the page: an installed profile still lists it
   // in dependencies, so it would otherwise surface as an unrecognized plugin.
   '@qilin-agent/experimental-schedule-bundle',
+  '@qilin-agent/cua-mcp',
+])
+
+/**
+ * Shipped profile layers the Plugins page lists with a switch, as it lists the
+ * optional bundles. The browser templates select each one by default, so none
+ * is an optional bundle (`OPTIONAL_BUNDLES`), yet a person switches it off and
+ * on again from its card. The Session header's Team tag opens the Team page and
+ * does not select the layer.
+ */
+export const SWITCHED_LAYERS: ReadonlySet<string> = new Set([
+  '@qilin-agent/agent-team-profile',
 ])
 
 /**
@@ -36,6 +45,7 @@ export const EXTENSION_BUNDLES: readonly string[] = [
   '@qilin-agent/skills-bundle',
   '@qilin-agent/experimental-voice-input-bundle',
   '@qilin-agent/experimental-auto-review',
+  '@qilin-agent/experimental-client-ui-connectors',
 ]
 
 /**
@@ -60,6 +70,7 @@ export const MORE_BUNDLES: readonly string[] = [
  * group, so promotion is one deletion here rather than a rename of the packages.
  */
 export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
+  '@qilin-agent/agent-team-profile',
   '@qilin-agent/experimental-auto-review',
   '@qilin-agent/experimental-badge-skill-bundle',
   '@qilin-agent/experimental-cot-translation-bundle',
@@ -72,6 +83,7 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/experimental-tool-worktree',
   '@qilin-agent/experimental-voice-input-bundle',
   '@qilin-agent/experimental-deepseek-chat-import',
+  '@qilin-agent/experimental-client-ui-connectors',
 ])
 
 /**
@@ -115,3 +127,19 @@ export const SUPERSEDED_BUNDLES: Readonly<Record<string, readonly string[]>> = {
  * every consumer then offers nothing and shows no on-demand affordance.
  */
 export const ON_DEMAND_BUNDLES: readonly string[] = []
+
+/**
+ * Official connector bundles: public QiLin release members published at the
+ * QiLin version and installed separately. The installation does not ship them;
+ * the Connectors tab lists them from this order, and
+ * `OFFICIAL_CONNECTOR_CATALOG` embeds their package-owned metadata.
+ */
+export const CONNECTOR_BUNDLES: readonly string[] = [
+  '@qilin-agent/feishu',
+  '@qilin-agent/wecom',
+  '@qilin-agent/dingtalk',
+  '@qilin-agent/tencent-meeting',
+  '@qilin-agent/notion',
+  '@qilin-agent/tencent-docs',
+  '@qilin-agent/linear',
+]

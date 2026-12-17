@@ -39,6 +39,7 @@ import type {
   SnapshotSelectorHook, StoredFactory, StoreInstanceLike,
 } from '@qilin-agent/client-ui-slots'
 import { registerDomSnapshotSerializer } from './snapshot.ts'
+import { StaticUiResponsive } from './responsive.ts'
 import { TestRemote } from './remote.ts'
 import { TestSessions } from './sessions.ts'
 import { TestWorkspaces } from './workspaces.ts'
@@ -46,6 +47,8 @@ import type { Stabilizer } from './fixtures.ts'
 
 export type { UseSession } from '@qilin-agent/client-ui-session/client'
 export { domSnapshotSerializer, registerDomSnapshotSerializer } from './snapshot.ts'
+export { responsiveHooks, StaticUiResponsive } from './responsive.ts'
+export type { ResponsiveHookOptions, ResponsiveStandardProps } from './responsive.ts'
 export { FixtureSession, TestSessions } from './sessions.ts'
 export { stubConfigForm } from './config-form.ts'
 export type { StubConfigForm } from './config-form.ts'
@@ -255,6 +258,8 @@ export class SlotTestRuntime {
   private readonly views: RenderResult[] = []
   private readonly handles: FeatureHandle[] = []
   private disposed = false
+  /** Disposer of the mounted responsive stand-in; set by {@link SlotTestRuntime.create}. */
+  private releaseResponsive: (() => Promise<void>) | undefined
   /** Auto-frame state ({@link SlotTestRuntime.declare} / {@link SlotTestRuntime.renderSlot}). */
   private readonly ownerCell = new OwnerPropsCell()
   private readonly autoDeclared = new Set<string>()
@@ -320,6 +325,9 @@ export class SlotTestRuntime {
     const fiber = ctx.plugin(SlotRegistry)
     await fiber.await()
     const runtime = new SlotTestRuntime(ctx, ctx.get('slots') as SlotRegistry, options)
+    const responsive = ctx.plugin(StaticUiResponsive)
+    await responsive.await()
+    runtime.releaseResponsive = () => runtime.stabilizer(() => responsive.dispose())
     await ctx.plugin({ inject: [...uiSessionInject], apply: applyUiSession }).await()
     // Most surfaces ask the access service; a spec of a refused path provides its own before mount.
     if (ctx.get('remoteAccess') === undefined) await ctx.plugin(StaticRemoteAccess).await()
@@ -504,6 +512,16 @@ export class SlotTestRuntime {
    * Idempotent.
    * @returns completion of the teardown.
    */
+  /**
+   * Unload the responsive stand-in service and its root props before mounting the production ui-responsive
+   * service; plugins that inject `uiResponsive` unload with it. Releasing again does nothing.
+   */
+  async releaseResponsiveSource(): Promise<void> {
+    const release = this.releaseResponsive
+    this.releaseResponsive = undefined
+    await release?.()
+  }
+
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true
@@ -514,6 +532,7 @@ export class SlotTestRuntime {
     this.disposeWorkspaceSource()
     this.disposePanelInfoSource()
     this.disposeSessionStatusSource()
+    await this.releaseResponsiveSource()
     await this.sessions.disposeScopes()
     await this.stabilizer(() => this.ctx.fiber.dispose())
     localStorage.clear()

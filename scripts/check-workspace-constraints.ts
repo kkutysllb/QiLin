@@ -178,8 +178,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@qilin-agent/coding-runtime-node': ['lib/process.js', 'lib/persistent-process.js'],
   // Multi-entry builds: each tsdown entry is a public subpath without an
   // exports row, so the manifest lists them explicitly.
-  '@qilin-agent/experimental-cua': ['lib/api.js', 'lib/bridge.js', 'lib/native-client.js', 'lib/protocol.js'],
-  '@qilin-agent/experimental-cua-macos': ['native/bin', 'native/Package.swift', 'native/Sources', 'native/tests/swift', 'native/tests/test_swift.py', 'native/LICENSE.cua-driver', 'native/upstream.json', 'native/README.md', 'native/README.zh.md', 'native/protocol.schema.json'],
+  '@qilin-agent/cua': ['lib/api.js', 'lib/bridge.js', 'lib/native-client.js', 'lib/protocol.js'],
+  '@qilin-agent/cua-macos': ['native/bin', 'native/Package.swift', 'native/Sources', 'native/tests/swift', 'native/tests/test_swift.py', 'native/LICENSE.cua-driver', 'native/upstream.json', 'native/README.md', 'native/README.zh.md', 'native/protocol.schema.json'],
   // The shipped preset compositions travel inside the roster package.
   '@qilin-agent/agent-presets': ['presets'],
   // The Web Host mounts the default-off settings owner independently of each

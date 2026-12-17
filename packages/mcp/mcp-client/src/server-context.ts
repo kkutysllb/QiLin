@@ -1,6 +1,5 @@
 /**
- * Publish connection-owned MCP resources, literal server instructions, and the
- * on-demand tool catalog.
+ * Publish connection-owned MCP resources and literal server instructions.
  *
  * @module @qilin-agent/mcp-client
  */
@@ -24,22 +23,24 @@ export interface ServerContext {
  * Contribute server context to the services enabled by this composition.
  * @param ctx - server plugin's registration scope and effect owner.
  * @param server - configured server identity.
- * @param connection - live resource operations, successful instruction snapshot, and optional on-demand catalog.
+ * @param connection - live resource operations and successful instruction snapshot.
  */
-export function registerServerContext(ctx: Context, server: string, connection: ServerContext & { catalog?(): string }): void {
+export function registerServerContext(ctx: Context, server: string, connection: ServerContext): void {
   ctx.inject(['mcpResources'], (inner) => {
     inner.mcpResources.register(server, connection.resources)
   })
   ctx.inject(['systemPrompt'], (inner) => {
+    // A connection without instructions yields empty text, so the replacement notice also has to read correctly alone.
+    // QiLin system prompts have no retirement machinery: a superseded server's stale instructions stay mounted until it unmounts.
+    // const superseded = `The earlier instructions supplied by MCP server ${JSON.stringify(server)} no longer apply.`
     inner.systemPrompt.section({
       name: `mcp:${server}`,
       order: inner.systemPrompt.getSectionOrder('MCP_SERVERS'),
       interpolate: false,
-      text: () => {
-        const instructions = connection.instructions()
-        const catalog = connection.catalog?.() ?? ''
-        return [instructions, catalog].filter(part => part !== '').join('\n\n')
-      },
+      text: () => connection.instructions(),
+      // QiLin system prompts have no retirement machinery: a superseded server's stale instructions stay mounted until it unmounts.
+      // replacement: superseded,
+      // retirement: superseded,
     })
   })
 }

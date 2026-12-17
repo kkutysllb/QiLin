@@ -39,6 +39,9 @@
       "path": "../../packages/client/connection/tsconfig.host.json"
     },
     {
+      "path": "../../packages/shared-texture/shared-texture/tsconfig.host.json"
+    },
+    {
       "path": "../../packages/host/webserver"
     }
   ]

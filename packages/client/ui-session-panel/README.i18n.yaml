@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-session-panel/README.md
+/:
+  en: 9cfd79fbc4ba3dcb
+  zh: e5e498e99e2bebd2
+/qilin-agent-client-ui-session-panel:
+  en: 81fc61c5b381d069
+  zh: 25cc5bec3f02b108
+/qilin-agent-client-ui-session-panel/summary:
+  en: 87e7c3f84e1a28f0
+  zh: 9d3de2573b36b627
+/qilin-agent-client-ui-session-panel/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-client-ui-session-panel/use-this-package:
+  en: c9ee8b1523ca8b47
+  zh: d1985b046e4e4894
+/qilin-agent-client-ui-session-panel/use-this-package/docking-and-the-overlay:
+  en: cb4b3c117e955d1a
+  zh: 24ad80fd3afab9a0
+/qilin-agent-client-ui-session-panel/use-this-package/section-order:
+  en: 6822fc95a7385709
+  zh: ade512b43cccf7cd
+/qilin-agent-client-ui-session-panel/use-this-package/contribute-a-section:
+  en: 2e7450bc41ec9f7f
+  zh: 258d798e47be7326
+/qilin-agent-client-ui-session-panel/use-this-package/session-activities-and-the-session-island:
+  en: afe5d8c67342a752
+  zh: 29e85d3efcefc00c
+/qilin-agent-client-ui-session-panel/understand-the-implementation:
+  en: 33e45cbded524f0a
+  zh: 576492867b27d6ff
+/qilin-agent-client-ui-session-panel/further-exploration:
+  en: 73251a090c469d73
+  zh: 3d944d768ee3f539
+/qilin-agent-client-ui-session-panel/model-experience:
+  en: 7e8bbe318a76fd54
+  zh: c60e87da2a37642a
+/qilin-agent-client-ui-session-panel/model-experience/kv-cache-effect:
+  en: 47f982e326fe77fd
+  zh: 275b2ef7eec3ab19
+/qilin-agent-client-ui-session-panel/known-limitations-and-deferred-work:
+  en: 10f0bfd677de5d91
+  zh: 06ce985318d900b9
+/qilin-agent-client-ui-session-panel/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: b532016223ceceef

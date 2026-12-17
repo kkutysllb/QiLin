@@ -26,6 +26,10 @@
       "types": "./lib/types/process-entry.d.ts",
       "default": "./lib/process.js"
     },
+    "./configuration": {
+      "types": "./lib/types/configuration.d.ts",
+      "default": "./lib/configuration.js"
+    },
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
@@ -33,7 +37,8 @@
     "lib/index.js",
     "lib/process.js",
     "lib/persistent-process.js",
-    "lib/types/**/*.d.ts"
+    "lib/types/**/*.d.ts",
+    "lib/configuration.js"
   ],
   "license": "MIT",
   "peerDependencies": {

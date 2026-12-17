@@ -7,6 +7,7 @@ import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/cl
 import type {
   MaybeSnapshotSelectorHook, ObservableSnapshot, SnapshotSelectorHook,
 } from '@qilin-agent/client-store'
+import type { FileDragActions } from '@qilin-agent/client-ui-primitives'
 import type {
   FactoryComponentPropsOf, FactoryLocalComponentPropsOf,
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore, SlotMap,
@@ -113,6 +114,9 @@ export interface MessageImagesOwnerProps {
   thumbnail?: boolean
 }
 
+/** Root-scoped image gallery input with explicit reading authority. */
+export interface MessageImagesContentInput extends MessageImagesOwnerProps {}
+
 /** Slot-backed renderer used by Conversation targets without importing an attachment implementation. */
 export type RenderMessageImages = (owner: Omit<MessageImagesOwnerProps, 'loadImage'>) => ReactNode
 
@@ -191,6 +195,18 @@ declare module '@qilin-agent/client-ui-slots' {
     'conversation.composer': { kind: 'chain'; scope: 'session'; owner: ComposerChainProps }
     /** Workspace picker shown by the blank-session Hero. */
     'conversation.hero.workspace': { kind: 'single'; scope: 'root'; owner: EmptyWorkspaceOwnerProps }
+    /**
+     * Marks inside the New Session workspace control, before its folder icon: what a plugin adds to the workspace's
+     * name for this Session, such as the machine its tool calls run on. Rendered only for a Session whose workspace
+     * the control names, and only while a mark is registered. The root element of a mark is a flex item of the
+     * control: it gives way before the workspace title (a large `flex-shrink` and its own `min-width`), and it holds
+     * phrasing content without a control of its own, because the control is one button. The text of the marks comes
+     * first in the control's accessible name. A control that shows a mark gives way before the row's other controls
+     * and may exceed the 360px a control without one is limited to; a control that shows none is laid out as it is
+     * without this list. A mark is not a second control: it holds no focusable or clickable element, and a pointer
+     * over it, a press on it, and the keyboard's focus belong to the control.
+     */
+    'conversation.hero.workspace.mark': { kind: 'list'; scope: 'session'; inline: true }
     /** Brand mark shown before the blank-session headline. */
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
     /** Agent-preset control staged for a New Session. */
@@ -256,6 +272,7 @@ declare module '@qilin-agent/client-ui-slots' {
         'conversation.input.dock': { kind: 'list'; scope: 'session' }
         'conversation.hero.brand.mark': { kind: 'single'; scope: 'root' }
         'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
+        'conversation.hero.workspace.mark': { kind: 'list'; scope: 'session'; inline: true }
         'conversation.hero.agentPreset': { kind: 'single'; scope: 'session-maybe' }
         'conversation.hero.options': { kind: 'list'; scope: 'session' }
       }
@@ -265,6 +282,13 @@ declare module '@qilin-agent/client-ui-slots' {
         views: { scope: 'session' }
         widthControls: { scope: 'root'; props: ConversationWidthControlsInputProps }
       }
+    }
+    /** Official reusable gallery, with explicit authorized loading and optional caller copy. */
+    'conversation.images.content': {
+      scope: 'root'
+      props: MessageImagesContentInput
+      inject: { readonly fileDrag: FileDragActions }
+      locale: 'conversation'
     }
   }
 
@@ -354,6 +378,8 @@ export interface ConversationInjected {
   /** Session-addressed composer block source, or the stable absent source. */
   hooks: {
     composerBlock: ObservableSnapshot<ComposerBlock | undefined>
+    /** True while a mark is registered for the New Session workspace control. */
+    workspaceMark: ObservableSnapshot<boolean>
     /** Live transcript content width (px, or 0 for the adaptive column clamp). */
     contentWidth: ObservableSnapshot<number>
   }

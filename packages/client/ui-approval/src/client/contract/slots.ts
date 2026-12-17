@@ -2,7 +2,7 @@
 import type { ToolCallId } from '@qilin-agent/llm'
 import type { SessionId } from '@qilin-agent/session/types'
 import type {
-  PropsLocale, PropsRenderSlots, PropsRuntime,
+  PropsLocale, PropsRenderFactories, PropsRuntime,
 } from '@qilin-agent/client-ui-slots'
 import type { ApprovalKey } from '../locales.ts'
 
@@ -30,6 +30,16 @@ declare module '@qilin-agent/client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Approval prompt copy. */
     approval: ApprovalKey
+  }
+
+  interface SlotFactoryMap {
+    /** Shared decision card; the caller owns authorization and persistence. */
+    'conversation.approval.card': {
+      scope: 'session'
+      props: ApprovalCardInput
+      locale: 'approval'
+      children: { 'conversation.approval.detail': { kind: 'single'; scope: 'session' } }
+    }
   }
 
   interface SlotMap {
@@ -66,6 +76,9 @@ export interface ApprovalPresentationRequest {
 export type ApprovalDecision = 'allowed-once' | 'rejected'
 
 let nextApprovalKey = 0
+
+/** Domain discriminator literal carried by {@link PendingApproval.kind}. */
+export type ApprovalInteractionKind = 'approval'
 
 /** One answerable Client presentation of a pending Host waterfall. */
 export class PendingApproval {
@@ -118,6 +131,14 @@ export class PendingApproval {
     this.#onAbort = onAbort
     request.signal.addEventListener('abort', onAbort, { once: true })
     if (request.signal.aborted) onAbort()
+  }
+
+  /**
+   * Availability of this pending request after answer or withdrawal.
+   * @returns whether this request can still accept a decision.
+   */
+  get answerable(): boolean {
+    return !this.#settled
   }
 
   /**
@@ -177,7 +198,45 @@ export interface ApprovalInjected {
 /** Full props of the approval composer takeover. */
 export type ApprovalComposerProps =
   PropsRuntime<'conversation.composer'>
-  & PropsRenderSlots<'conversation.approval.detail'>
+  & PropsRenderFactories
   & { matched: PendingApproval }
   & PropsLocale<'approval'>
   & ApprovalInjected
+
+/** Data and decisions accepted by the shared approval card. */
+export interface ApprovalCardInput {
+  /** Identity whose change resets the pending submission. */
+  requestKey: string
+  /** Localized question describing the requested operation. */
+  title: string
+  /** Localized scope or consequence of the decision. */
+  description?: string
+  /** Caller-localized warning label and explanation, with paragraphs separated by blank lines (`\n\n`). */
+  warning?: { label: string; title: string; detail: string }
+  /** Subject metadata for human recognition; the caller admits icon URLs. Never an authorization identity. */
+  subject?: { name: string; icon?: string }
+  /** Optional tool-owned detail rendered through the existing child slot. */
+  callId?: ToolCallId
+  /** Caller-specific scope label; ordinary approvals use Allow once and rememberable approvals use Allow. */
+  allowLabel?: string
+  /** Whether the caller still accepts an answer. */
+  canAnswer: () => boolean
+  /** Grant this request with the caller's stated scope. */
+  onAllow: () => Promise<void>
+  /** Refuse this request. */
+  onReject: () => Promise<void>
+  /** Persistent choices paired with the remember checkbox; absent when the caller cannot save decisions. */
+  remember?: {
+    /** Grant persistently when the remember checkbox is checked. */
+    onAllow: () => Promise<void>
+    /** Refuse persistently when the remember checkbox is checked. */
+    onReject: () => Promise<void>
+  }
+  /** Auto-reject countdown in the Reject button. Pointer motion, focus, and key presses request a hold. */
+  rejectCountdown?: {
+    /** Remaining milliseconds before the Host rejects the request. */
+    readonly remainingMs: number
+    /** Permanently clear the countdown once the user attends to the card. */
+    readonly onClear: () => void
+  }
+}

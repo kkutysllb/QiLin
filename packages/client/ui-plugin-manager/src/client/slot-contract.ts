@@ -99,10 +99,21 @@ export interface PluginTabProps {
    */
   readonly install: (target: PluginTabInstall) => void
   /**
-   * Switch to the Installed tab and open a bundle's page.
+   * Open the page of a bundle the profile holds or offers.
    * @param packageName - npm package name of the bundle.
    */
   readonly openPackage: (packageName: string) => void
+  /** The key of the tab's own page that is open, as the tab passed it to `openPage`; `undefined` on the tab's main content. */
+  readonly page: string | undefined
+  /**
+   * Open a page the tab draws itself: the Plugins page replaces its header and tabs with a crumb that names the tab,
+   * keeps rendering the entry, and passes the key back as `page`. The page closes through the crumb or `closePage`,
+   * when `openPackage` opens a bundle's page, and when the person leaves the Plugins page.
+   * @param page - a key the tab chooses for the page.
+   */
+  readonly openPage: (page: string) => void
+  /** Return to the tab's main content, as the crumb does. */
+  readonly closePage: () => void
 }
 
 /** Add-plugin menu actions, independent of any selected bundle or Session. */
@@ -133,6 +144,11 @@ declare module '@qilin-agent/client-ui-slots' {
      * `plugins.bundle.config` instead.
      */
     'plugins.item': { kind: 'list'; scope: 'root'; owner: PluginConfigViewProps }
+    /**
+     * Optional control shared by an official item's card and its detail header, keyed by the item's registration id.
+     * The entry renders the switch or action itself; the page only reserves the slot position.
+     */
+    'plugins.item.control': { kind: 'keyed'; scope: 'root'; owner: {} }
     /**
      * A bundle's own configuration, keyed by the bundle's package name and
      * rendered on the bundle's page between its description and its rows

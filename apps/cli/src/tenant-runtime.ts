@@ -34,8 +34,8 @@ const require = createRequire(import.meta.url)
  */
 const SOURCE_TSCONFIG_PATH = fileURLToPath(new URL('../../../tsconfig.base.json', import.meta.url))
 
-/** Deadline for one tenant runtime to print its URL. */
-const START_DEADLINE_MS = 120_000
+/** Deadline for one tenant runtime to print its URL; first run may build the Computer Use native helper. */
+const START_DEADLINE_MS = 300_000
 
 /** Node options whose value names a module the child must load. */
 const LOADER_FLAGS = new Set(['--import', '--loader', '--experimental-loader', '-r', '--require'])

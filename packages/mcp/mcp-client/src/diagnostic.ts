@@ -1,20 +1,20 @@
 /**
- * MCP failure classification: local and tool-request failures carry stable
- * machine-routable codes so callers (retry policy, surfaces, the model) act on
- * the class rather than parsing messages.
- *
- * @module
+ * Connection diagnostics retain cause chains. Configurations that resolve
+ * secrets replace every known secret value before text leaves the instance.
  */
 
 import {
   InsufficientScopeError, OAuthError, OAuthErrorCode, ProtocolError, SdkError, SdkErrorCode, SdkHttpError, UnauthorizedError,
 } from '@modelcontextprotocol/client'
-import { HarnessError } from '@qilin-agent/llm'
+import { HarnessError } from '@qilin-agent/util-error'
+import type { McpAuthorizationReason } from './types.ts'
 
 /**
  * Every {@link McpLocalError} code:
  * - `MCP_CONNECTION_CLOSED`: the connection generation closed; outcomes of requests in flight are unknown.
  * - `MCP_TIMEOUT`: a startup, operation, or cleanup budget elapsed.
+ * - `MCP_CREDENTIALS_UNAVAILABLE`: credential templates are configured but no credentials provider is mounted.
+ * - `MCP_CREDENTIAL_NOT_FOUND`: a referenced credential has no configured value.
  * - `MCP_INSTRUCTIONS_TOO_LARGE`: server instructions exceed `maxInstructionBytes`.
  * - `MCP_TOOL_REGISTRATION_FAILED`: a foreign registration occupies the server's tool namespace.
  * - `MCP_AUTHORIZATION_REQUIRED`: the server needs an OAuth authorization that no saved grant satisfies; `reason` names why.
@@ -23,6 +23,8 @@ import { HarnessError } from '@qilin-agent/llm'
 export const MCP_LOCAL_ERROR_CODES = [
   'MCP_CONNECTION_CLOSED',
   'MCP_TIMEOUT',
+  'MCP_CREDENTIALS_UNAVAILABLE',
+  'MCP_CREDENTIAL_NOT_FOUND',
   'MCP_INSTRUCTIONS_TOO_LARGE',
   'MCP_TOOL_REGISTRATION_FAILED',
   'MCP_AUTHORIZATION_REQUIRED',
@@ -31,9 +33,6 @@ export const MCP_LOCAL_ERROR_CODES = [
 
 /** One {@link McpLocalError} code. */
 export type McpLocalErrorCode = typeof MCP_LOCAL_ERROR_CODES[number]
-
-/** Why no saved grant satisfies the server's authorization requirement. */
-export type McpAuthorizationReason = 'missing' | 'expired' | 'rejected' | 'scope' | 'binding'
 
 /**
  * Local failure whose message contains no expanded configuration or upstream
@@ -76,7 +75,8 @@ export type McpToolErrorCode = typeof MCP_TOOL_ERROR_CODES[number]
 
 /**
  * Failure of one MCP tool or resource request; `code` is one of
- * {@link MCP_TOOL_ERROR_CODES}. `message` may contain upstream server text.
+ * {@link MCP_TOOL_ERROR_CODES}. `message` may contain upstream text, redacted
+ * when the instance resolves credential templates.
  */
 export class McpToolError extends HarnessError {
   override readonly code: McpToolErrorCode
@@ -100,11 +100,18 @@ const SDK_ERROR_CODES: Partial<Record<SdkErrorCode, McpToolErrorCode>> = {
  * Classify one failed MCP request. An {@link McpLocalError}, such as the
  * generation's closure reason, keeps its identity; any other failure becomes
  * an {@link McpToolError} whose `message` carries the JSON-RPC or SDK code.
+ * Without `redact` the original failure is the `cause`; with `redact` no
+ * `cause` is attached, because the original text may contain secret values.
  * @param error - the request's rejection.
  * @param operation - names the request, such as `tool "echo"` or `resources/read`.
+ * @param redact - removes secret values from the message when templates are enabled.
  * @returns the classified failure to throw.
  */
-export function mcpRequestError(error: unknown, operation: string): HarnessError {
+export function mcpRequestError(
+  error: unknown,
+  operation: string,
+  redact?: (text: string) => string,
+): HarnessError {
   if (error instanceof McpLocalError) return error
   let code: McpToolErrorCode = 'MCP_REQUEST_FAILED'
   let detail = describeError(error)
@@ -113,13 +120,14 @@ export function mcpRequestError(error: unknown, operation: string): HarnessError
     code = SDK_ERROR_CODES[error.code] ?? code
     detail = `${error.code}: ${error.message}`
   }
-  return new McpToolError(`MCP ${operation} failed: ${detail}`, code, { cause: error })
+  const message = `MCP ${operation} failed: ${detail}`
+  return redact === undefined
+    ? new McpToolError(message, code, { cause: error })
+    : new McpToolError(redact(message), code)
 }
 
 /** Safe authorization failure with no upstream messages or token values (`MCP_AUTHORIZATION_REQUIRED`). */
 export class McpAuthorizationRequired extends McpLocalError {
-  override readonly name = 'McpAuthorizationRequired'
-
   constructor(readonly reason: McpAuthorizationReason) {
     super('MCP OAuth requires authorization: ' + reason, 'MCP_AUTHORIZATION_REQUIRED')
   }
@@ -169,6 +177,22 @@ export function sessionRejected(error: unknown): boolean {
  */
 export function eventStreamRefused(error: unknown): boolean {
   return error instanceof SdkHttpError && error.code === SdkErrorCode.ClientHttpFailedToOpenStream
+}
+
+/** Placeholder written in place of a known secret value. */
+const REDACTED = '[redacted]'
+
+/**
+ * Replace every occurrence of known secret values, longest first so a secret
+ * that contains another is replaced whole.
+ * @param text - diagnostic or upstream text.
+ * @param secrets - non-empty secret values known to the instance.
+ * @returns the text with each occurrence replaced by `[redacted]`.
+ */
+export function redactSecrets(text: string, secrets: Iterable<string>): string {
+  let out = text
+  for (const secret of [...secrets].sort((left, right) => right.length - left.length)) out = out.replaceAll(secret, REDACTED)
+  return out
 }
 
 /** One readable segment of the chain; generic `Error` names are noise and dropped. */

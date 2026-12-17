@@ -26,10 +26,7 @@ import type {} from '@qilin-agent/plugin-manager/types'
 import { IconCordisPluginOutlineMedium, IconCordisPluginOutlineRegular } from '@qilin-agent/client-ui-primitives'
 import { createElement } from 'react'
 import type { PropsRuntime } from '@qilin-agent/client-ui-slots'
-import { isExperimentalBundle } from '@qilin-agent/official-bundles'
-// Type-only: the `conversation.session.header.utilities` seat the Agent Teams
-// switch registers into, declared by the conversation package.
-import type {} from '@qilin-agent/client-ui-conversation/client'
+import { isExperimentalBundle, isSwitchedLayer } from '@qilin-agent/official-bundles'
 // Type-only: the `sidebar.panellist` row that reveals this section.
 import type {} from '@qilin-agent/client-ui-sidebar/client'
 import { PluginManagerPage } from './PluginManagerPage.tsx'
@@ -39,9 +36,6 @@ import { configLedgerSource } from './config-ledger.ts'
 import { tabLedgerSource } from './tab-ledger.ts'
 import { PluginManagerController } from './manager-store.ts'
 import { en, zh, type PluginManagerLocaleKey } from './locales.ts'
-import { AgentTeamSwitch } from './AgentTeamSwitch.tsx'
-import type { AgentTeamSwitchInjected } from './AgentTeamSwitch.tsx'
-import { AgentTeamSwitchController } from './agent-team-switch-store.ts'
 import { createNavigationStore } from './navigation-store.ts'
 import type {} from './slot-contract.ts'
 
@@ -55,6 +49,11 @@ declare module '@qilin-agent/kylin' {
        * @param packageName - npm package name of the bundle.
        */
       openBundle(packageName: string): void
+      /**
+       * Open one built-in settings item by its registration id.
+       * @param id - registration id of the plugins.item entry.
+       */
+      openItem(id: string): void
       /** Open the Plugins main list without opening a dialog or changing the current Session. */
       openList(): void
     }
@@ -132,22 +131,6 @@ export function apply(ctx: ClientContext): void {
       dismissNotice: face.dismissNotice,
     }),
   }, PluginRefreshToast))
-  // The Agent Teams bundle is switched from the Session header rather than the
-  // Plugins page, so its control leads the header's utilities row.
-  const agentTeamSwitch = new AgentTeamSwitchController(ctx)
-  ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-    name: 'conversation.session.header.utilities',
-    id: 'agent-team-switch',
-    // Leading the row, ahead of the export action and the layout toggles.
-    order: -20,
-    locale: NS,
-    inject: (): AgentTeamSwitchInjected => ({
-      hooks: { agentTeamSwitch: agentTeamSwitch.store },
-      load: () => agentTeamSwitch.load(),
-      toggle: (next: boolean) => { void agentTeamSwitch.toggle(next) },
-    }),
-  }, AgentTeamSwitch))
-
   // The section's store and the cross-plugin navigation share one handle, so a
   // request that arrives before the shell mounts still aims the next open.
   const handle = createNavigationStore(), instance = handle.create()
@@ -173,6 +156,7 @@ export function apply(ctx: ClientContext): void {
         'plugins.add.actions': { kind: 'list', scope: 'root' },
         'plugins.tab': { kind: 'list', scope: 'root' },
         'plugins.item': { kind: 'list', scope: 'root' },
+        'plugins.item.control': { kind: 'keyed', scope: 'root' },
         'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },
         'plugins.bundle.config': { kind: 'keyed', scope: 'root' },
         'plugins.row.config': { kind: 'keyed', scope: 'root' },
@@ -190,7 +174,7 @@ export function apply(ctx: ClientContext): void {
   // installs, where its card will land.
   const tabForBundle = (packageName: string): string => {
     const pkg = face.hooks.pluginManager.getSnapshot().packages.find(item => item.name === packageName)
-    if (pkg?.official !== true) return 'thirdparty'
+    if (pkg?.official !== true && !isSwitchedLayer(packageName)) return 'thirdparty'
     return isExperimentalBundle(packageName) ? 'experimental' : 'builtin'
   }
   ctx.effect(() => ctx.reflect.provide('pluginNavigation', {
@@ -203,6 +187,11 @@ export function apply(ctx: ClientContext): void {
       ctx.get('settingsShell')?.open(PANEL_ID)
       instance.actions.setTab(tabForBundle(packageName))
       instance.actions.setView({ kind: 'package', name: packageName })
+    },
+    openItem: (id: string) => {
+      ctx.get('settingsShell')?.open(PANEL_ID)
+      instance.actions.setTab('builtin')
+      instance.actions.setView({ kind: 'item', id })
     },
   }), 'ui-plugin-manager: navigation')
 

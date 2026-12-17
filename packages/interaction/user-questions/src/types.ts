@@ -1,5 +1,6 @@
 /** Client-safe question, answer, and event types. @module @qilin-agent/user-questions/types */
 
+import type { Branded } from '@qilin-agent/brand'
 import type { Scoped } from '@qilin-agent/scope'
 import type { Agent } from '@qilin-agent/agent/types'
 import type { ToolCallId } from '@qilin-agent/llm/brand'
@@ -32,6 +33,23 @@ export type AskUserQuestionIntent = {
   approve: string
   /** Logged tool invocation whose arguments contain the reviewed plan. */
   callId?: ToolCallId
+} | {
+  /** A blocking permission decision with fixed actions and no free-text answer. */
+  kind: 'approval'
+  /** Option label granting the scope described by the caller. */
+  approve: string
+  /** Option label refusing the requested access. */
+  reject: string
+  /** Optional persistent choices paired behind a remember toggle; absent when the caller cannot save decisions. */
+  remember?: { approve: string; reject: string }
+  /** Metadata for human recognition; the caller admits icon sources, which the UI may load as URLs. Never an authorization identity. */
+  subject?: { name: string; icon?: string }
+  /** Localized question and scope copy; fixed cards own reject, allow, and remember wording. Option labels stay answer values. */
+  display?: {
+    question: { en: string; [locale: string]: string }
+    detail?: { en: string; [locale: string]: string }
+    approve?: { en: string; [locale: string]: string }
+  }
 }
 
 /** One question in a user-questions request. */
@@ -125,25 +143,29 @@ declare module '@qilin-agent/session-projection/types' {
   }
 }
 
+/** Host-issued identity of a live blocking question deadline. */
+export type QuestionTimeoutId = Branded<'QuestionTimeoutId'>
+
+/** Initial time left on the Host or confirmation that expiry was permanently disabled. */
+export type QuestionTimeoutEvent = { remainingMs: number } | { held: true }
+
 /** Client-safe payload declared for the user-question answerer waterfall. */
-export interface AskUserQuestionRequestEvent {
+export type AskUserQuestionRequestEvent = {
   /** Questions to display. */
   questions: AskUserQuestionItem[]
   /** Agent identity projected to the corresponding Client Context in transit. */
   agent?: Agent
   /** Cancellation lifetime of the pending request. */
   signal?: AbortSignal
-  /**
-   * Tool call the Client card is keyed by. Timed answerers attach to the
-   * business wait stream before starting their local countdown.
-   */
-  wait?: {
-    /** Tool call the Client card is keyed by. */
-    callId: ToolCallId
-    /** True for a foreground wait that requires a Client claim; absent for indefinite waits. */
-    timed?: boolean
-  }
-}
+} & ({
+  /** Tool-call card identity. A timed Client claims the foreground wait through `attachWait`. */
+  wait?: { callId: ToolCallId; timed?: boolean }
+  timeout?: never
+} | {
+  wait?: never
+  /** Blocking deadline observed through `watchTimeout`. */
+  timeout: { readonly id: QuestionTimeoutId }
+})
 
 declare module '@qilin-agent/kylin' {
   interface Events {

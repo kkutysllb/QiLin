@@ -1,0 +1,61 @@
+/* The Session header's Team tag: a hairline pill in the utilities row's 28px
+   hit line, filled with the brand colour while the Team page is open. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: var(--qilin-radius-pill);
+  background: transparent;
+  color: var(--qilin-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--qilin-alias-border-l3);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-primary);
+  }
+}
+
+/* Open: the same brand fill as the Switch's on track, so the tag reads as a
+   pressed toggle rather than a second primary action. */
+.chip[aria-pressed='true'],
+.chip[aria-pressed='true']:hover {
+  border-color: transparent;
+  background: var(--qilin-alias-brand-primary);
+  color: var(--qilin-alias-label-primary-foreground);
+}
+
+.chip:focus-visible {
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.chip svg {
+  flex: none;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A tight header drops the text first; the tag keeps its glyph and name. */
+@container (max-width: 560px) {
+  .label {
+    display: none;
+  }
+
+  .chip {
+    padding: 3px 8px;
+  }
+}

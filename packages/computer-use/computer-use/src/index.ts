@@ -4,7 +4,7 @@
  */
 
 import { Context, Service } from '@qilin-agent/kylin'
-import type { ComputerUseProviderName } from './brand.ts'
+import type { ComputerUseProviderName } from './types.ts'
 
 declare module '@qilin-agent/kylin' {
   interface Context {

@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/computer-use/cua-mcp/README.md
+/:
+  en: 837f60ce18bd6470
+  zh: cb329560601b38a4
+/qilin-agent-cua-mcp:
+  en: cdd79e9ae5666046
+  zh: 60804baa9130036a
+/qilin-agent-cua-mcp/summary:
+  en: 2c0c088f29b3a666
+  zh: 2031b8780469248c
+/qilin-agent-cua-mcp/table-of-contents:
+  en: dcb583a860af8206
+  zh: 0a0d02b6e7e4e0b6
+/qilin-agent-cua-mcp/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/qilin-agent-cua-mcp/use-this-package/start-the-server:
+  en: 282ac949b03f3387
+  zh: 0d287a20a02aeed9
+/qilin-agent-cua-mcp/use-this-package/connect-a-client:
+  en: 42aaf2f89415b7a1
+  zh: 773c355a43e10014
+/qilin-agent-cua-mcp/use-this-package/what-you-get:
+  en: 28832bb3c0c801ab
+  zh: bc3298f89661af75
+/qilin-agent-cua-mcp/configuration:
+  en: 8bc145ea7489f7f0
+  zh: b862b75a3fb56bb5
+/qilin-agent-cua-mcp/understand-the-implementation:
+  en: 669750a9c57b7406
+  zh: 8197272b5bbb7f87
+/qilin-agent-cua-mcp/further-exploration:
+  en: b9505aafe0e3d3e1
+  zh: ed48aeb0c6b9ecea
+/qilin-agent-cua-mcp/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-cua-mcp/model-experience/external-harness-model:
+  en: 75ba5b40dac5fdbc
+  zh: 690d784248b15542
+/qilin-agent-cua-mcp/model-experience/external-harness-model/what-the-model-sees:
+  en: 490c9eefedc3ae95
+  zh: 3b265dc6002790e4
+/qilin-agent-cua-mcp/model-experience/external-harness-model/token-effect:
+  en: 2df3f8ad77969a40
+  zh: d2970e41f0545c22
+/qilin-agent-cua-mcp/model-experience/external-harness-model/kv-cache-effect:
+  en: 0b0c63281111993b
+  zh: 45716a56b5a5ad12
+/qilin-agent-cua-mcp/known-limitations-and-deferred-work:
+  en: 8a3522072c129d0d
+  zh: ab4cf049b9eb8850
+/qilin-agent-cua-mcp/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

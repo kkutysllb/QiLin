@@ -1,38 +1,36 @@
 /** Explicit browser authorization whose callback, flow, and in-flight work share one owner. */
-
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { Context } from '@qilin-agent/kylin'
+import { brandString } from '@qilin-agent/brand'
 import type { AuthorizationSession } from '@qilin-agent/authorization'
 import type { CredentialKey } from '@qilin-agent/credentials'
-import type { WebServer } from '@qilin-agent/host-webserver'
-import {
-  auth, exchangeAuthorization, extractWWWAuthenticateParams, OAuthError, OAuthErrorCode, validateAuthorizationResponseIssuer,
-} from '@modelcontextprotocol/client'
+import type WebServer from '@qilin-agent/host-webserver'
+import { auth, exchangeAuthorization, extractWWWAuthenticateParams, OAuthError, OAuthErrorCode, validateAuthorizationResponseIssuer } from '@modelcontextprotocol/client'
 import type { OAuthClientProvider, OAuthDiscoveryState, StoredOAuthClientInformation } from '@modelcontextprotocol/client'
+import { McpTemplateBinding } from './credentials.ts'
 import { withDeadline } from './deadline.ts'
 import { McpLocalError } from './diagnostic.ts'
-import { assertOAuthUrl, McpOAuthCredentials, oauthFetch, safeOAuthError } from './oauth-credentials.ts'
+import { assertOAuthUrl, McpOAuthCredentials, oauthFetch, oauthRecord, safeOAuthError } from './oauth-credentials.ts'
 import type { McpOAuthGrant } from './oauth-credentials.ts'
 import type { StreamableHttpConfig } from './index.ts'
 import type { McpOAuthConfig } from './oauth-options.ts'
 import type { McpCloseResult, McpOAuthAttemptId, McpOAuthAttemptView } from './types.ts'
-import { oauthAttemptId } from './types.ts'
 
 const CLEANUP_FAILED = 'MCP OAuth cleanup failed'
 const CLEANUP_UNSETTLED = 'MCP OAuth cleanup did not settle'
 
 const CALLBACK_PAGE = (lines: readonly string[]): string => '<!doctype html><html><head><meta charset="utf-8">'
-  + '<meta name="viewport" content="width=device-width"><title>QiLin</title>'
+  + '<meta name="viewport" content="width=device-width"><title>DSH</title>'
   + '<style>body{font:15px/1.6 system-ui,sans-serif;max-width:32em;margin:20vh auto;padding:0 1em}</style></head><body>'
   + lines.map(line => '<p>' + line + '</p>').join('') + '</body></html>'
 const CALLBACK_PAGES = {
   received: CALLBACK_PAGE([
-    '已收到授权。可以关闭此页，回到 QiLin 查看连接结果。',
-    'Authorization received. You can close this page and check the connection in QiLin.',
+    '已收到授权。可以关闭此页，回到 DSH 查看连接结果。',
+    'Authorization received. You can close this page and check the connection in DSH.',
   ]),
   incomplete: CALLBACK_PAGE([
-    '授权未完成。请回到 QiLin 重试。',
-    'Authorization was not completed. Return to QiLin to try again.',
+    '授权未完成。请回到 DSH 重试。',
+    'Authorization was not completed. Return to DSH to try again.',
   ]),
 }
 
@@ -41,30 +39,24 @@ interface Attempt {
   controller: AbortController
   running: Promise<void>
   done: Promise<void>
-  removeCallback?: () => void
-}
-
-/** The callback origin the browser is sent back to. */
-function originOf(webServer: WebServer): string {
-  const host = webServer.host
-  // A bare IPv6 literal needs brackets in an authority; IPv4 and names do not.
-  const authority = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
-  return `${webServer.protocol}//${authority}:${webServer.port}`
+  removeCallback?: () => Promise<void>
 }
 
 /** Reuses registration, retains the active grant until commit, and drains cancelled attempts before retry. */
 export class McpOAuthAuthorization {
-  private readonly config: StreamableHttpConfig & { oauth: McpOAuthConfig }
+  private readonly credentials: McpOAuthCredentials
+  /** Resolves templates and redacts every resolved or received secret from failure logs for the owner lifetime. */
+  private readonly binding: McpTemplateBinding<StreamableHttpConfig & { oauth: McpOAuthConfig }>
   private attempt: Attempt | undefined
   private closed = false
 
   constructor(
     private readonly ctx: Context,
-    config: StreamableHttpConfig & { oauth: McpOAuthConfig; closeTimeoutMs: number },
-    private readonly credentials: McpOAuthCredentials,
+    private readonly config: StreamableHttpConfig & { oauth: McpOAuthConfig },
     private readonly changed: () => void,
   ) {
-    this.config = config
+    this.credentials = new McpOAuthCredentials(ctx, config.oauth)
+    this.binding = new McpTemplateBinding(ctx, config)
   }
 
   /**
@@ -86,19 +78,19 @@ export class McpOAuthAuthorization {
     const previous = this.attempt
     if (previous !== undefined) {
       if (['starting', 'waiting-browser', 'exchanging', 'committing'].includes(previous.view.phase)) return { ...previous.view }
-      await withDeadline(previous.done, this.config.closeTimeoutMs ?? 5_000, CLEANUP_UNSETTLED)
+      await withDeadline(previous.done, this.config.closeTimeoutMs, CLEANUP_UNSETTLED)
         .catch((error: unknown) => { throw safeOAuthError(error) })
-      // Retirement can occur while previous cleanup is awaited.
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- Retirement can occur while previous cleanup is awaited.
       if (this.closed) throw new McpLocalError('MCP OAuth authorization owner is closed', 'MCP_OAUTH_FAILED')
       if (this.attempt !== undefined && this.attempt !== previous) return { ...this.attempt.view }
     }
     const authorization = this.ctx.get('authorization')
     const webServer = this.ctx.get('webServer')
     if (authorization === undefined || webServer === undefined) {
-      throw new McpLocalError('Starting MCP OAuth requires authorization and webServer services', 'MCP_OAUTH_FAILED')
+      throw new McpLocalError('Starting MCP OAuth requires authorization and WebServer services', 'MCP_OAUTH_FAILED')
     }
     const attempt: Attempt = {
-      view: { id: oauthAttemptId(randomUUID()), phase: 'starting' },
+      view: { id: brandString<McpOAuthAttemptId>(randomUUID()), phase: 'starting' },
       controller: new AbortController(), running: Promise.resolve(), done: Promise.resolve(),
     }
     const unregister = authorization.registerFlow({
@@ -115,7 +107,7 @@ export class McpOAuthAuthorization {
       (error: unknown) => { this.update(attempt, { phase: 'failed', lastError: this.safeFailure(error).message }) },
     ).then(async () => {
       await attempt.running.catch(() => undefined)
-      try { attempt.removeCallback?.() }
+      try { await attempt.removeCallback?.() }
       finally { unregister() }
     }).catch(() => { throw new McpLocalError(CLEANUP_FAILED, 'MCP_OAUTH_FAILED') })
     void attempt.done.catch(() => { this.update(attempt, { phase: 'failed', lastError: CLEANUP_FAILED }) })
@@ -138,7 +130,7 @@ export class McpOAuthAuthorization {
     const attempt = this.attempt
     if (attempt?.view.id !== id) return
     attempt.controller.abort()
-    await withDeadline(attempt.done, this.config.closeTimeoutMs ?? 5_000, CLEANUP_UNSETTLED)
+    await withDeadline(attempt.done, this.config.closeTimeoutMs, CLEANUP_UNSETTLED)
       .catch((error: unknown) => { throw safeOAuthError(error) })
   }
 
@@ -156,7 +148,7 @@ export class McpOAuthAuthorization {
       (): McpCloseResult => ({ closeConfirmed: true }),
       (): McpCloseResult => ({ closeConfirmed: true, cleanupError: CLEANUP_FAILED }),
     )
-    return withDeadline(cleanup, this.config.closeTimeoutMs ?? 5_000, CLEANUP_UNSETTLED)
+    return withDeadline(cleanup, this.config.closeTimeoutMs, CLEANUP_UNSETTLED)
       .catch((): McpCloseResult => ({ closeConfirmed: true, cleanupError: CLEANUP_UNSETTLED }))
   }
 
@@ -172,7 +164,7 @@ export class McpOAuthAuthorization {
    */
   private safeFailure(error: unknown): McpLocalError {
     const safe = safeOAuthError(error)
-    if (safe !== error) this.ctx.logger.warn(`${this.config.serverName}: explicit authorization failed: ${String(error)}`)
+    if (safe !== error) this.ctx.logger.warn(this.binding.diagnostic(error, 'explicit authorization'))
     return safe
   }
 
@@ -194,11 +186,16 @@ export class McpOAuthAuthorization {
     const state = randomBytes(32).toString('base64url')
     const path = '/mcp/oauth/callback/' + createHash('sha256').update(this.credentials.key).digest('hex')
     try {
-      await webServer.whenListened()
-      const redirectUri = originOf(webServer) + path
-      attempt.removeCallback = webServer.register({
-        kind: 'exact', path,
-        handler: (req, res) => {
+      const redirectUri = webServer.getOrigin() + path
+      const redirect = new URL(redirectUri)
+      attempt.removeCallback = this.ctx.effect(() => {
+        // The authorization server's redirect is a cross-site navigation, which route admission refuses,
+        // so the callback answers before route selection and only for the redirect URI's own authority and path.
+        const remove = this.ctx.on('webserver/request', async (req, res, next) => {
+          let received: URL
+          try { received = new URL(req.url ?? '/', `${redirect.protocol}//${req.headers.host ?? ''}`) }
+          catch { await next(); return }
+          if (received.origin !== redirect.origin || received.pathname !== redirect.pathname) { await next(); return }
           const reply = (status: number, page: keyof typeof CALLBACK_PAGES = 'incomplete'): void => {
             res.writeHead(status, {
               'cache-control': 'no-store',
@@ -206,9 +203,6 @@ export class McpOAuthAuthorization {
               'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
             }).end(CALLBACK_PAGES[page])
           }
-          let received: URL
-          try { received = new URL(req.url ?? '/', 'http://mcp-callback.local') }
-          catch { reply(400); return }
           const parameters = received.searchParams
           const receivedState = parameters.get('state') ?? ''
           const validState = Buffer.byteLength(receivedState) === Buffer.byteLength(state)
@@ -221,11 +215,10 @@ export class McpOAuthAuthorization {
           }
           if (signal.aborted || consumed || attempt.view.phase !== 'waiting-browser') { reply(410); return }
           try {
-            const metadata = discovery?.authorizationServerMetadata
             validateAuthorizationResponseIssuer({
               iss: parameters.get('iss') ?? undefined,
-              expectedIssuer: metadata?.issuer,
-              issParameterSupported: metadata?.authorization_response_iss_parameter_supported === true,
+              expectedIssuer: discovery?.authorizationServerMetadata?.issuer,
+              issParameterSupported: discovery?.authorizationServerMetadata?.authorization_response_iss_parameter_supported === true,
             })
           } catch { reply(400); return }
           consumed = true
@@ -239,17 +232,23 @@ export class McpOAuthAuthorization {
           }
           code.resolve({ code: authorizationCode, iss: parameters.get('iss') ?? undefined })
           reply(200, 'received')
-        },
-      })
-      const serverUrl = new URL(this.config.url).href
+        })
+        return async () => {
+          attempt.controller.abort()
+          try { await withDeadline(attempt.running.catch(() => undefined), this.config.closeTimeoutMs, 'MCP OAuth callback cleanup did not settle') }
+          finally { remove() }
+        }
+      }, 'mcp-oauth.callback')
+      const resolved = await this.binding.resolve(signal)
+      const serverUrl = new URL(resolved.url).href
       const fetch = oauthFetch(signal, this.config.oauth.requestTimeoutMs)
-      const challengeResponse = await fetch(serverUrl, { headers: { ...this.config.headers, Accept: 'application/json, text/event-stream' } })
+      const challengeResponse = await fetch(serverUrl, { headers: { ...resolved.headers, Accept: 'application/json, text/event-stream' } })
       const challenge = extractWWWAuthenticateParams(challengeResponse)
       await challengeResponse.body?.cancel()
       const issuerKey = (issuer: string) => this.credentials.clientKey(serverUrl, issuer, redirectUri)
       const provider: OAuthClientProvider = {
         redirectUrl: redirectUri,
-        clientMetadata: { client_name: 'QiLin', redirect_uris: [redirectUri],
+        clientMetadata: { client_name: 'DeepSeek Harness', redirect_uris: [redirectUri],
           grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none',
           ...this.config.oauth.scope === undefined ? {} : { scope: this.config.oauth.scope },
         },
@@ -258,6 +257,7 @@ export class McpOAuthAuthorization {
           if (context === undefined) throw new McpLocalError('MCP OAuth issuer is unavailable', 'MCP_OAUTH_FAILED')
           clientKey = issuerKey(context.issuer)
           information = await this.credentials.client(clientKey, context.issuer)
+          this.binding.remember(information?.client_secret)
           if (information === undefined && this.config.oauth.clientId !== undefined) {
             information = { client_id: this.config.oauth.clientId, issuer: context.issuer }
             await this.credentials.saveClient(clientKey, context.issuer, information, signal)
@@ -266,6 +266,7 @@ export class McpOAuthAuthorization {
         },
         saveClientInformation: async (value, context) => {
           if (context === undefined) throw new McpLocalError('MCP OAuth issuer is unavailable', 'MCP_OAUTH_FAILED')
+          this.binding.remember(value.client_secret)
           await this.credentials.saveClient(issuerKey(context.issuer), context.issuer, value, signal)
           information = value
         },
@@ -274,7 +275,7 @@ export class McpOAuthAuthorization {
         saveDiscoveryState: (value) => { discovery = value },
         discoveryState: () => discovery,
         saveResourceUrl: (value) => { resource = value },
-        saveCodeVerifier: (value) => { verifier = value },
+        saveCodeVerifier: (value) => { verifier = this.binding.remember(value) },
         codeVerifier: () => {
           if (verifier === undefined) throw new McpLocalError('MCP OAuth verifier is unavailable', 'MCP_OAUTH_FAILED')
           return verifier
@@ -291,6 +292,7 @@ export class McpOAuthAuthorization {
         ...scope === undefined ? {} : { scope },
       })
       const callback = await code.promise
+      this.binding.remember(callback.code)
       signal.throwIfAborted()
       this.update(attempt, { phase: 'exchanging' })
       if (discovery === undefined || information === undefined || verifier === undefined) {
@@ -305,6 +307,8 @@ export class McpOAuthAuthorization {
         ...resource === undefined ? {} : { resource },
         fetchFn: fetch,
       })
+      this.binding.remember(tokens.access_token)
+      this.binding.remember(tokens.refresh_token)
       signal.throwIfAborted()
       const grant: McpOAuthGrant = {
         version: 1, type: 'mcp-oauth-grant', id: randomUUID(), serverUrl, issuer,
@@ -315,7 +319,7 @@ export class McpOAuthAuthorization {
       }
       clearTimeout(timeout)
       this.update(attempt, { phase: 'committing' })
-      await this.credentials.commitGrant(grant)
+      await session.commit(oauthRecord(grant))
     } catch (error) {
       if (deadline.signal.aborted) throw new McpLocalError('MCP OAuth authorization timed out', 'MCP_TIMEOUT')
       // A withdrawn attempt settles as cancelled, so its interrupted work is not a failure to log.
@@ -330,5 +334,4 @@ export class McpOAuthAuthorization {
       signal.removeEventListener('abort', abort)
     }
   }
-
 }

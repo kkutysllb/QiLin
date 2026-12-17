@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/computer-use/cua-animations/README.md
+/:
+  en: 6ebc12c6abd55d20
+  zh: 373178478ecb91e7
+/qilin-agent-cua-animations:
+  en: e94978ab7cacf699
+  zh: 959682c755847070
+/qilin-agent-cua-animations/summary:
+  en: bf8eef2d49fe801e
+  zh: 0cbc9bfb777901d9
+/qilin-agent-cua-animations/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 1db86285abf6c499
+/qilin-agent-cua-animations/use-this-package:
+  en: dde41a23bd633374
+  zh: 43715ca86bed62ad
+/qilin-agent-cua-animations/use-this-package/what-appears:
+  en: 0b3eb01927ac5c4e
+  zh: 5df27454f54a22a7
+/qilin-agent-cua-animations/use-this-package/configuration:
+  en: 0d9aa670d309568b
+  zh: 48d29c6272453349
+/qilin-agent-cua-animations/use-this-package/failures:
+  en: 0cd3888b906b1c6e
+  zh: eb255a5135540a77
+/qilin-agent-cua-animations/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/qilin-agent-cua-animations/understand-the-implementation/design-concept:
+  en: f5a848c8199fadc7
+  zh: 11857f72316c0596
+/qilin-agent-cua-animations/understand-the-implementation/window-tracking-and-expiry:
+  en: e139671aeeb5036a
+  zh: 96a20e0c1b45c0a0
+/qilin-agent-cua-animations/understand-the-implementation/animator-protocol:
+  en: ff625c7fe1406acc
+  zh: 459868ca42188eef
+/qilin-agent-cua-animations/understand-the-implementation/source-map:
+  en: 19005b446bcfa138
+  zh: 66250850d24a364d
+/qilin-agent-cua-animations/further-exploration:
+  en: 608b1046222fbc75
+  zh: d3fdb48b6509c521
+/qilin-agent-cua-animations/model-experience:
+  en: 05df9e7ee1d59fd0
+  zh: c6769b1a49e3f1f2
+/qilin-agent-cua-animations/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 97d3eb3e79199354
+/qilin-agent-cua-animations/known-limitations-and-deferred-work:
+  en: 1dc2f47695589da9
+  zh: b9745060970a2810
+/qilin-agent-cua-animations/known-limitations-and-deferred-work/dev-note:
+  en: 33ef06b0a9a7aba5
+  zh: 34ae035f7202197d

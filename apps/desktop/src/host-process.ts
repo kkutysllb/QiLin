@@ -1,6 +1,6 @@
 /** Electron Node-mode child lifecycle for the shared Web application. */
 
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, type ChildProcess, type Serializable } from 'node:child_process'
 import { join } from 'node:path'
 import { desktopNodeEnvironment } from './node-environment.ts'
 
@@ -8,6 +8,27 @@ interface ReadyEvent {
   readonly type: 'ready'
   readonly url: string
   readonly injections?: readonly unknown[] | undefined
+}
+
+/** The parts of a spawned Host process a {@link DesktopHostChannel} uses; a `ChildProcess` satisfies it. */
+export interface DesktopHostChild {
+  readonly pid?: number | undefined
+  readonly connected: boolean
+  send(message: Serializable, callback?: (error: Error | null) => void): boolean
+  kill(signal?: NodeJS.Signals): boolean
+}
+
+/**
+ * An additional message exchange over one Host process's IPC channel, owned by a Main feature.
+ * `attach` runs once per spawned Host before any message arrives.
+ */
+export interface DesktopHostChannel {
+  /**
+   * @param child - The spawned Host process; the channel sends on it only while it is connected.
+   * @param host - `fail` reports an unexpected Host failure; `stopping` is true once Main requested teardown.
+   * @returns Receiver offered every Host message first; true claims the message, false leaves it to the shell events.
+   */
+  attach(child: DesktopHostChild, host: { fail(error: Error): void; stopping(): boolean }): (message: unknown) => boolean
 }
 
 interface FatalEvent {
@@ -158,6 +179,8 @@ export class DesktopHostProcess {
    * @param primaryRuntime - Optional bundled dependency payload; when supplied, missing sibling
    *   `office-skills` resources fail Host startup.
    * @param packageManager - Bundled pnpm entry and Node launcher directory, scoped to package operations.
+    * @param native - Shared-texture wiring: the receiver addon path passed to the Host, and feature channels
+    *   attached before the spawned Host sends its first message.
    */
   constructor(
     private readonly node: string,
@@ -168,6 +191,7 @@ export class DesktopHostProcess {
     private readonly onFailure?: (error: Error) => void,
     private readonly primaryRuntime?: string,
     private readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string },
+    private readonly native: { readonly frameReceiverPath?: string; readonly channels?: readonly DesktopHostChannel[] } = {},
   ) {}
 
   /**
@@ -177,6 +201,7 @@ export class DesktopHostProcess {
   async start(): Promise<DesktopHostReady> {
     if (this.child !== undefined) return this.readyPromise
     const entry = join(this.runtimeDir, 'node_modules', '@qilin-agent', 'desktop-host', 'lib', 'index.js')
+    const { frameReceiverPath, channels = [] } = this.native
     const child = spawn(this.node, [
       '--expose-internals',
       ...(this.inspectPort === undefined ? [] : [`--inspect=127.0.0.1:${String(this.inspectPort)}`]),
@@ -185,6 +210,7 @@ export class DesktopHostProcess {
       this.projectDir,
       this.primaryRuntime ?? join(this.runtimeDir, '..', 'runtime', 'primary-runtime'),
       ...this.packageManager === undefined ? [] : [this.packageManager.pnpm, this.packageManager.nodeBin],
+      ...(frameReceiverPath === undefined ? [] : ['--frame-receiver-path', frameReceiverPath]),
     ], {
       cwd: this.projectDir,
       env: desktopNodeEnvironment(this.node, undefined, this.environment),
@@ -194,7 +220,12 @@ export class DesktopHostProcess {
     child.stderr?.setEncoding('utf8')
     child.stderr?.on('data', (chunk: string) => { this.stderr = (this.stderr + chunk).slice(-MAX_HOST_DIAGNOSTIC_CHARS) })
     child.stdout?.pipe(process.stdout)
+    const receivers = channels.map(channel => channel.attach(child, {
+      fail: (error) => { this.fail(error) },
+      stopping: () => this.stopping,
+    }))
     child.on('message', (message: unknown) => {
+      if (receivers.some(receive => receive(message))) return
       if (!isDesktopHostEvent(message)) {
         this.fail(new Error('qilin desktop host sent an invalid IPC event'))
         child.kill('SIGTERM')

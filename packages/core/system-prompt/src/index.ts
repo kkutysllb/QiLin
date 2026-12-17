@@ -131,6 +131,7 @@ export interface PromptAssembly {
 const SECTION_ORDERS = {
   HARNESS_IDENTITY: -1000,
   DEPLOYMENT_PERSONA_PREFIX: 0,
+  BEHAVIOR_PROGRESS_UPDATES: 100,
   PLAN_POLICY: 500,
   TEAM_POLICY: 600,
   coding_ONLY: 800,
@@ -176,6 +177,7 @@ const CONTEXT_ORDERS = {
   APPROVAL_POLICY: 115,
   SUBAGENT_DELEGATION: 120,
   TEAM_IDENTITY: 125,
+  PLUGIN_CLIS: 220,
 } as const
 
 /** Name of a centrally allocated runtime-context position. */

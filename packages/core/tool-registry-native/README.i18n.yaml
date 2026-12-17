@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/core/tool-registry-native/README.md
+/:
+  en: 5aaf527a509b09a1
+  zh: c90d8f5b5868a58b
+/qilin-agent-tool-registry-native:
+  en: 4eb6650a1b551b18
+  zh: 2cbe53b481ecd8ff
+/qilin-agent-tool-registry-native/summary:
+  en: 2d4d7291f2a6c50e
+  zh: e8c8b3145714d221
+/qilin-agent-tool-registry-native/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: ae27144d3128b24b
+/qilin-agent-tool-registry-native/use-this-package:
+  en: 3ac1e3924a3179a3
+  zh: b105a0b89e73575f
+/qilin-agent-tool-registry-native/model-experience:
+  en: 1b777a755d53a4f7
+  zh: 08ade7203096ef9e
+/qilin-agent-tool-registry-native/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 97d3eb3e79199354
+/qilin-agent-tool-registry-native/known-limitations-and-deferred-work:
+  en: ef17a06aa6872018
+  zh: a27b93005f55b296
+/qilin-agent-tool-registry-native/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 913d41989bf4cdca

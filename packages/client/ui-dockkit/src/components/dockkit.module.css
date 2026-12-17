@@ -159,6 +159,15 @@
   z-index: 60;
 }
 
+/* Above embedded pages, including those in a floating tab, and below menus. */
+.gestureShield {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: auto;
+  touch-action: none;
+}
+
 .tabHost {
   min-width: 0;
   min-height: 0;

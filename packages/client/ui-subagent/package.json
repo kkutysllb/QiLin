@@ -38,6 +38,7 @@
         "@qilin-agent/client-ui-chat",
         "@qilin-agent/client-ui-conversation",
         "@qilin-agent/client-ui-primitives",
+        "@qilin-agent/client-ui-session-panel",
         "@qilin-agent/client-ui-sidebar-right",
         "@qilin-agent/client-ui-input-trigger",
         "@qilin-agent/client-ui-workspace"
@@ -65,6 +66,7 @@
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-session-status": "workspace:*",
     "@qilin-agent/client-ui-sidebar-right": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",

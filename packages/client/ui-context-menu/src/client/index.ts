@@ -11,12 +11,15 @@ import { MenuRegistry } from './registry.ts'
 import { createMenuStore } from './store.ts'
 import { dictionaries } from './locales.ts'
 import { MenuOverlay } from './View.tsx'
+import { ContextMenuButton } from './Button.tsx'
+import type { ContextMenuButtonInjected } from './Button.tsx'
+import type { ContextMenuButtonProps } from './types.ts'
 import type { ContextMenus, MenuResolution, ContextMenuTarget, ContextMenuIcon, MenuPoint, UseContextMenu } from './types.ts'
 import { createContextMenuBindings } from './trigger.ts'
 
 export type { ContextMenus, ContextMenuTarget, ContextMenuTargetMap, MenuPoint, MenuAction, MenuActionView, MenuContribution, MenuResolution } from './types.ts'
 export type { ContextMenuBindings, ContextMenuTriggerProps, UseContextMenu } from './types.ts'
-export type { ContextMenuIcon } from './types.ts'
+export type { ContextMenuIcon, ContextMenuButtonProps } from './types.ts'
 export { createMenuStore } from './store.ts'
 
 declare module '@qilin-agent/kylin' {
@@ -26,6 +29,10 @@ declare module '@qilin-agent/client-ui-slots' {
   interface GlobalStandardProps {
     /** Menu bindings for explicit objects, available in every Slot scope. */
     useContextMenu: UseContextMenu
+  }
+  interface SlotFactoryMap {
+    /** Ellipsis button hidden only while its target kind has no registered contributions. */
+    'contextMenu.button': { scope: 'root'; props: ContextMenuButtonProps; inject: ContextMenuButtonInjected }
   }
   interface SlotMap {
     /** Business-owned glyph or image selected by the action's icon key. */
@@ -51,6 +58,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   const instance = handle.create()
   const store: typeof handle = { ...handle, create: () => instance }
   const targetSource = createSnapshotStore<ContextMenuTarget | null>(null)
+  const opener = createSnapshotStore<string | null>(null)
   let sequence = 0
   let active: { resolution: MenuResolution; unsubscribe: () => void; target: ContextMenuTarget; point: MenuPoint } | undefined
   let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -75,7 +83,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   const cancelOpening = (): void => {
     clearTimeout(openingTimer); finishOpening?.(); finishOpening = undefined
     active?.unsubscribe(); active?.resolution.dispose(); active = undefined
-    targetSource.set(null)
+    targetSource.set(null); opener.set(null)
   }
   const dismiss = (replacing: boolean): void => {
     cancelOpening()
@@ -85,39 +93,59 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     closeTimer = setTimeout(() => { instance.actions.close() }, replacing ? MENU_TRANSITION_MS.replace : MENU_TRANSITION_MS.dismiss)
   }
   const close = (): void => { dismiss(false) }
+  const show = (target: ContextMenuTarget, point: MenuPoint): void => {
+    const focused = document.activeElement
+    if (!(focused instanceof Element) || focused.closest('[data-context-menu]') === null) {
+      returnFocus = focused instanceof HTMLElement ? focused : null
+    }
+    dismiss(true)
+    const resolution = registry.resolve(target)
+    targetSource.set(target)
+    let displayed = false
+    const publish = (): void => { if (displayed) instance.actions.items(resolution.source.getSnapshot()) }
+    const occurrence = { resolution, unsubscribe: resolution.source.subscribe(publish), target, point }
+    active = occurrence
+    const delay = new Promise<void>((resolve) => {
+      finishOpening = resolve; openingTimer = setTimeout(resolve, MENU_TRANSITION_MS.prepare)
+    })
+    void Promise.all([resolution.ready, delay]).then(() => {
+      if (active !== occurrence) return
+      clearTimeout(closeTimer)
+      instance.actions.open(target, point)
+      displayed = true
+      publish()
+    })
+  }
+  const gesture = (target: ContextMenuTarget, point: MenuPoint, owner?: string): void => {
+    const previous = active
+    if (previous !== undefined
+      && Math.hypot(previous.point.x - point.x, previous.point.y - point.y) <= 4
+      && menuTargetKey(previous.target) === menuTargetKey(target)) { close(); return }
+    show(target, point)
+    if (owner !== undefined) opener.set(owner)
+  }
   const contextMenus: ContextMenus = {
-    active: targetSource,
+    active: targetSource, opener, registeredKinds: registry.registeredKinds,
     register: input => registry.register(input), resolve: target => registry.resolve(target), notify, close,
-    open: (target, point) => {
-      const previous = active
-      if (previous !== undefined
-        && Math.hypot(previous.point.x - point.x, previous.point.y - point.y) <= 4
-        && menuTargetKey(previous.target) === menuTargetKey(target)) { close(); return }
-      const focused = document.activeElement
-      if (!(focused instanceof Element) || focused.closest('[data-context-menu]') === null) {
-        returnFocus = focused instanceof HTMLElement ? focused : null
-      }
-      dismiss(true)
-      const resolution = registry.resolve(target)
-      targetSource.set(target)
-      let displayed = false
-      const publish = (): void => { if (displayed) instance.actions.items(resolution.source.getSnapshot()) }
-      const occurrence = { resolution, unsubscribe: resolution.source.subscribe(publish), target, point }
-      active = occurrence
-      const delay = new Promise<void>((resolve) => {
-        finishOpening = resolve; openingTimer = setTimeout(resolve, MENU_TRANSITION_MS.prepare)
-      })
-      void Promise.all([resolution.ready, delay]).then(() => {
-        if (active !== occurrence) return
-        clearTimeout(closeTimer)
-        instance.actions.open(target, point)
-        displayed = true
-        publish()
-      })
+    open: (target, point, options) => {
+      if (options === undefined) { gesture(target, point); return }
+      show(target, point)
+      opener.set(options.opener)
     },
   }
   ctx.provide('contextMenus', contextMenus)
-  const bindings = createContextMenuBindings((target, point) => { contextMenus.open(target, point) }, () => !disposed)
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'contextMenu.button', scope: 'root',
+    inject: () => ({
+      hooks: { opener, registeredKinds: registry.registeredKinds },
+      toggle: (button: string, target: ContextMenuTarget, point: MenuPoint) => {
+        if (disposed) return
+        if (opener.getSnapshot() === button) { close(); return }
+        contextMenus.open(target, point, { opener: button })
+      },
+    }),
+  }, ContextMenuButton), 'context menu: button')
+  const bindings = createContextMenuBindings(gesture, () => !disposed)
   ctx.slots.provideRoot({ props: { useContextMenu: () => bindings } })
   ctx.effect(() => {
     const outside = (event: PointerEvent): void => {
@@ -149,7 +177,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     inject: () => ({ hooks: { catalog: ctx.shortcuts.catalog }, close, returnFocus: () => returnFocus, select: (id: string) => {
       const selected = active?.resolution
       active?.unsubscribe(); active = undefined
-      targetSource.set(null); dismiss(false)
+      targetSource.set(null); opener.set(null); dismiss(false)
       selected?.select(id); selected?.dispose() } }),
   }, MenuOverlay))
 }

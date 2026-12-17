@@ -280,8 +280,8 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'computer-use',
     title: 'Computer-use provider registration',
     mode: 'seam',
-    implementations: ['experimental-computer-use-cua-driver-mcp', 'experimental-computer-use-cua-driver-native', 'experimental-cua-macos'],
-    consumers: ['experimental-computer-use-cua-driver-mcp', 'experimental-computer-use-cua-driver-native', 'experimental-cua-macos'],
+    implementations: ['experimental-computer-use-cua-driver-mcp', 'experimental-computer-use-cua-driver-native', 'cua-macos'],
+    consumers: ['experimental-computer-use-cua-driver-mcp', 'experimental-computer-use-cua-driver-native', 'cua-macos'],
     note: 'One provider-owned name per service instance. Each provider also owns its model tools; the service has no common action API, runtime selection, or Session workflow lock. The macOS provider builds on the shared CUA object API.',
   },
   {

@@ -8,6 +8,7 @@ import type { Branded } from '@qilin-agent/brand'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@qilin-agent/attachment'
 import type { LocalizedText } from '@qilin-agent/package-manifest'
 import type { MessageId, ToolCallId, ProviderRequestId, ReasoningEffortId } from './brand.ts'
+export type { ToolCallId } from './brand.ts'
 import type { Message, UserMessage } from './message.ts'
 
 declare module '@qilin-agent/kylin' {

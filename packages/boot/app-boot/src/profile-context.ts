@@ -1,6 +1,6 @@
 /** Launcher-owned profile locations and composition inputs. */
 import { join } from 'node:path'
-import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'
+import { composeEntries, loadProfileDirectory, migrateLegacyCuaProfilePatch, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'
 import { loadOptionalPatches } from './index.ts'
 import type { PatchOptions } from '@qilin-agent/kylin-plugin-include'
 
@@ -82,6 +82,7 @@ export function readProfilePatches(binName: string, context: ProfileContext, ini
   const profile = initialProfile ?? loadProfileDirectory(binName, context.dir, context.installAnchor, {
     userLayer: false, tolerateSkippedBundles: true,
   })
+  migrateLegacyCuaProfilePatch(binName, context.patchPath)
   const patches = structuredClone([
     ...readBundlePatches(binName, context, profile),
     ...(initialProfile?.patches ?? loadOptionalPatches(binName, context.patchPath) ?? []),

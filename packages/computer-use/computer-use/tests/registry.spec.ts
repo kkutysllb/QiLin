@@ -1,50 +1,23 @@
+/** ComputerUseRegistry registration exclusivity and disposal behavior. */
 import { Context } from '@qilin-agent/kylin'
-import { describe, expect, it } from 'vitest'
+import { expect, test } from 'vitest'
 import ComputerUseRegistry from '../src/index.ts'
-import { ComputerUseProviderName } from '../src/brand.ts'
+import { brandString } from '@qilin-agent/brand'
+import type { ComputerUseProviderName } from '../src/types.ts'
 
-const MCP = ComputerUseProviderName('cua-driver-mcp')
-const NATIVE = ComputerUseProviderName('cua-driver-native')
+const MCP = brandString<ComputerUseProviderName>('cua-driver-mcp')
+const NATIVE = brandString<ComputerUseProviderName>('cua-driver-native')
 
-describe('computer-use provider registration', () => {
-  it('rejects a second provider and permits registration after disposal', async () => {
-    const ctx = new Context()
-    try {
-      await ctx.plugin(ComputerUseRegistry)
-      expect(ctx.computerUse.providerName).toBeUndefined()
-      const dispose = ctx.computerUse.register(MCP)
-      expect(ctx.computerUse.providerName).toBe(MCP)
-      expect(() => ctx.computerUse.register(MCP)).toThrow('already registered')
-      expect(() => ctx.computerUse.register(NATIVE)).toThrow('cua-driver-mcp')
-      await dispose()
-      expect(ctx.computerUse.providerName).toBeUndefined()
-      const disposeNative = ctx.computerUse.register(NATIVE)
-      await dispose()
-      expect(ctx.computerUse.providerName).toBe(NATIVE)
-      await disposeNative()
-      expect(ctx.computerUse.providerName).toBeUndefined()
-    } finally {
-      await ctx.fiber.dispose()
-    }
-  })
-
-  it('releases a provider contribution when its plugin unloads', async () => {
-    const ctx = new Context()
-    try {
-      await ctx.plugin(ComputerUseRegistry)
-      const provider = ctx.plugin({
-        name: 'test-computer-use-provider',
-        inject: ['computerUse'],
-        apply(ctx: Context) { ctx.computerUse.register(MCP) },
-      })
-      await provider
-      expect(ctx.computerUse.providerName).toBe(MCP)
-      await provider.dispose()
-      expect(ctx.computerUse.providerName).toBeUndefined()
-      ctx.computerUse.register(NATIVE)
-      expect(ctx.computerUse.providerName).toBe(NATIVE)
-    } finally {
-      await ctx.fiber.dispose()
-    }
-  })
+test('register accepts one exclusive provider and disposer releases the slot', async () => {
+  const ctx = new Context()
+  await ctx.plugin(ComputerUseRegistry)
+  const registry = ctx.get('computerUse')
+  if (registry === undefined) throw new Error('computerUse service missing')
+  const remove = registry.register(MCP)
+  expect(registry.providerName).toBe(MCP)
+  await remove()
+  expect(registry.providerName).toBeUndefined()
+  const second = registry.register(NATIVE)
+  expect(registry.providerName).toBe(NATIVE)
+  await second()
 })

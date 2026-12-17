@@ -190,6 +190,12 @@ importers:
       '@qilin-agent/computer-use':
         specifier: workspace:*
         version: link:packages/computer-use/computer-use
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:packages/computer-use/cua
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:packages/computer-use/cua-macos
       '@qilin-agent/experimental-browser-use-chrome-devtools-mcp':
         specifier: workspace:*
         version: link:packages/experimental/browser-use-chrome-devtools-mcp
@@ -214,12 +220,6 @@ importers:
       '@qilin-agent/experimental-computer-use-cua-driver-native':
         specifier: workspace:*
         version: link:packages/experimental/computer-use-cua-driver-native
-      '@qilin-agent/experimental-cua':
-        specifier: workspace:*
-        version: link:packages/experimental/cua
-      '@qilin-agent/experimental-cua-macos':
-        specifier: workspace:*
-        version: link:packages/experimental/cua-macos
       '@qilin-agent/experimental-tool-session-query':
         specifier: workspace:*
         version: link:packages/experimental/tool-session-query
@@ -418,12 +418,24 @@ importers:
       '@qilin-agent/compaction-tool-result-pruner':
         specifier: workspace:*
         version: link:../../packages/compaction/compaction-tool-result-pruner
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../../packages/computer-use/cua-macos
+      '@qilin-agent/cua-mcp':
+        specifier: workspace:*
+        version: link:../../packages/computer-use/cua-mcp
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../../packages/computer-use/cua-windows
       '@qilin-agent/experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review
       '@qilin-agent/experimental-badge-skill-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/badge-skill-bundle
+      '@qilin-agent/experimental-client-ui-connectors':
+        specifier: workspace:*
+        version: link:../../packages/experimental/client-ui-connectors
       '@qilin-agent/experimental-cot-translation-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/cot-translation-bundle
@@ -800,6 +812,12 @@ importers:
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../vendor/cordis
+      '@qilin-agent/shared-texture':
+        specifier: workspace:*
+        version: link:../../packages/shared-texture/shared-texture
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../packages/util/values
       electron-updater:
         specifier: ^6.8.9
         version: 6.8.9(supports-color@9.4.0)
@@ -888,6 +906,9 @@ importers:
       koffi:
         specifier: 3.1.1
         version: 3.1.1
+      node-api-headers:
+        specifier: 1.9.0
+        version: 1.9.0
       pnpm:
         specifier: 12.16.1
         version: 12.16.1
@@ -906,6 +927,9 @@ importers:
       vite:
         specifier: ^6.4.3
         version: 6.4.3(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.22.4)(yaml@2.9.0)
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
 
   apps/desktop-host:
     dependencies:
@@ -939,6 +963,9 @@ importers:
       '@qilin-agent/schedule':
         specifier: workspace:*
         version: link:../../packages/schedule/schedule
+      '@qilin-agent/shared-texture':
+        specifier: workspace:*
+        version: link:../../packages/shared-texture/shared-texture
       '@qilin-agent/skill-office':
         specifier: workspace:*
         version: link:../../packages/skill/skill-office
@@ -973,12 +1000,18 @@ importers:
       '@qilin-agent/client-test-runtime':
         specifier: workspace:*
         version: link:../../packages/test-support/client-runtime
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../packages/client/ui-connector-account
       '@qilin-agent/client-ui-dockkit':
         specifier: workspace:*
         version: link:../../packages/client/ui-dockkit
       '@qilin-agent/client-ui-primitives':
         specifier: workspace:*
         version: link:../../packages/client/ui-primitives
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../../packages/client/ui-session-panel
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../../packages/client/ui-slots
@@ -988,9 +1021,15 @@ importers:
       '@qilin-agent/cmdline':
         specifier: workspace:*
         version: link:../../packages/boot/cmdline
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../../packages/computer-use/cua
       '@qilin-agent/experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review
+      '@qilin-agent/experimental-client-ui-connectors':
+        specifier: workspace:*
+        version: link:../../packages/experimental/client-ui-connectors
       '@qilin-agent/experimental-speech-to-text':
         specifier: workspace:*
         version: link:../../packages/experimental/speech-to-text
@@ -1009,6 +1048,12 @@ importers:
       '@qilin-agent/launch-environment':
         specifier: workspace:*
         version: link:../../packages/util/launch-environment
+      '@qilin-agent/mcp-account':
+        specifier: workspace:*
+        version: link:../../packages/mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../packages/mcp/mcp-manager
       '@qilin-agent/pwsh-local':
         specifier: workspace:*
         version: link:../../packages/shell/pwsh-local
@@ -1439,6 +1484,9 @@ importers:
       '@qilin-agent/client-file-upload':
         specifier: workspace:*
         version: link:../../client/file-upload
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
       '@qilin-agent/client-ui-plugin-manager':
         specifier: workspace:*
         version: link:../../client/ui-plugin-manager
@@ -1472,9 +1520,9 @@ importers:
       '@qilin-agent/llm':
         specifier: workspace:*
         version: link:../../llm/llm
-      '@qilin-agent/mcp-servers':
+      '@qilin-agent/mcp-manager':
         specifier: workspace:*
-        version: link:../../mcp/mcp-servers
+        version: link:../../mcp/mcp-manager
       '@qilin-agent/message-feedback':
         specifier: workspace:*
         version: link:../../feedback/message-feedback
@@ -2271,6 +2319,9 @@ importers:
       '@qilin-agent/bash-sandbox':
         specifier: workspace:*
         version: link:../../shell/bash-sandbox
+      '@qilin-agent/cli-account':
+        specifier: workspace:*
+        version: link:../../connector/cli-account
       '@qilin-agent/coding-runtime-node':
         specifier: workspace:*
         version: link:../../coding-runtime/coding-runtime-node
@@ -2511,6 +2562,9 @@ importers:
       '@qilin-agent/typert-registry':
         specifier: workspace:*
         version: link:../../typert/registry
+      '@qilin-agent/upstream-skills':
+        specifier: workspace:*
+        version: link:../../connector/upstream-skills
       '@qilin-agent/usage-report':
         specifier: workspace:*
         version: link:../../session/usage-report
@@ -2784,6 +2838,9 @@ importers:
       '@qilin-agent/app-boot':
         specifier: workspace:*
         version: link:../../boot/app-boot
+      '@qilin-agent/app-cast':
+        specifier: workspace:*
+        version: link:../../computer-use/app-cast
       '@qilin-agent/client-connection':
         specifier: workspace:*
         version: link:../../client/connection
@@ -2826,6 +2883,9 @@ importers:
       '@qilin-agent/client-ui-commands':
         specifier: workspace:*
         version: link:../../client/ui-commands
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
       '@qilin-agent/client-ui-context-menu':
         specifier: workspace:*
         version: link:../../client/ui-context-menu
@@ -2886,12 +2946,18 @@ importers:
       '@qilin-agent/client-ui-renderer':
         specifier: workspace:*
         version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-responsive':
+        specifier: workspace:*
+        version: link:../../client/ui-responsive
       '@qilin-agent/client-ui-schedule':
         specifier: workspace:*
         version: link:../../client/ui-schedule
       '@qilin-agent/client-ui-session':
         specifier: workspace:*
         version: link:../../client/ui-session
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../../client/ui-session-panel
       '@qilin-agent/client-ui-session-status':
         specifier: workspace:*
         version: link:../../client/ui-session-status
@@ -2901,9 +2967,6 @@ importers:
       '@qilin-agent/client-ui-settings-general':
         specifier: workspace:*
         version: link:../../client/ui-settings-general
-      '@qilin-agent/client-ui-settings-mcp':
-        specifier: workspace:*
-        version: link:../../client/ui-settings-mcp
       '@qilin-agent/client-ui-settings-models':
         specifier: workspace:*
         version: link:../../client/ui-settings-models
@@ -2970,6 +3033,21 @@ importers:
       '@qilin-agent/cmdline':
         specifier: workspace:*
         version: link:../../boot/cmdline
+      '@qilin-agent/computer-use':
+        specifier: workspace:*
+        version: link:../../computer-use/computer-use
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../../computer-use/cua
+      '@qilin-agent/cua-animations':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-animations
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-windows
       '@qilin-agent/deliverable-file-references':
         specifier: workspace:*
         version: link:../../deliverables/deliverable-file-references
@@ -2979,6 +3057,9 @@ importers:
       '@qilin-agent/file-reference-local':
         specifier: workspace:*
         version: link:../../context/file-reference-local
+      '@qilin-agent/frame-forwarding':
+        specifier: workspace:*
+        version: link:../../shared-texture/frame-forwarding
       '@qilin-agent/host-directory-picker-auto':
         specifier: workspace:*
         version: link:../../host/directory-picker-auto
@@ -3012,15 +3093,21 @@ importers:
       '@qilin-agent/launch-environment':
         specifier: workspace:*
         version: link:../../util/launch-environment
-      '@qilin-agent/mcp-servers':
+      '@qilin-agent/mcp-account':
         specifier: workspace:*
-        version: link:../../mcp/mcp-servers
+        version: link:../../mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
       '@qilin-agent/message-feedback':
         specifier: workspace:*
         version: link:../../feedback/message-feedback
       '@qilin-agent/office-to-pdf':
         specifier: workspace:*
         version: link:../../document/office-to-pdf
+      '@qilin-agent/progress-updates':
+        specifier: workspace:*
+        version: link:../../context/progress-updates
       '@qilin-agent/schedule':
         specifier: workspace:*
         version: link:../../schedule/schedule
@@ -3039,6 +3126,9 @@ importers:
       '@qilin-agent/session-turn-outline':
         specifier: workspace:*
         version: link:../../session/session-turn-outline
+      '@qilin-agent/shared-texture':
+        specifier: workspace:*
+        version: link:../../shared-texture/shared-texture
       '@qilin-agent/subprocess':
         specifier: workspace:*
         version: link:../../subprocess/subprocess
@@ -3071,8 +3161,8 @@ importers:
         version: 11.0.4
     devDependencies:
       '@deepseek-ai/libreoffice-kit':
-        specifier: ^0.1.5
-        version: 0.1.5
+        specifier: 0.2.5
+        version: 0.2.5
       '@qilin-agent/fs':
         specifier: workspace:*
         version: link:../../fs/fs
@@ -3128,6 +3218,18 @@ importers:
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
+
+  packages/client/config:
+    devDependencies:
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../store
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
 
   packages/client/connection:
     dependencies:
@@ -3572,6 +3674,9 @@ importers:
       '@qilin-agent/client-ui-session':
         specifier: workspace:*
         version: link:../ui-session
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../ui-session-panel
       '@qilin-agent/client-ui-session-status':
         specifier: workspace:*
         version: link:../ui-session-status
@@ -3659,9 +3764,15 @@ importers:
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
 
   packages/client/ui-attachment:
     devDependencies:
@@ -3942,6 +4053,70 @@ importers:
       react:
         specifier: ^18.2.0
         version: 18.3.1
+
+  packages/client/ui-connector-account:
+    dependencies:
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/api-gateway':
+        specifier: workspace:*
+        version: link:../../api/gateway
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../store
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-layout':
+        specifier: workspace:*
+        version: link:../ui-layout
+      '@qilin-agent/client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../ui-plugin-manager
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
 
   packages/client/ui-context-menu:
     devDependencies:
@@ -4568,9 +4743,15 @@ importers:
       '@qilin-agent/api-job-controller':
         specifier: workspace:*
         version: link:../../api/job-controller
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
       '@qilin-agent/client-locale':
         specifier: workspace:*
         version: link:../locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../store
       '@qilin-agent/client-test-runtime':
         specifier: workspace:*
         version: link:../../test-support/client-runtime
@@ -5311,6 +5492,27 @@ importers:
         specifier: 1.2.0
         version: 1.2.0(react@18.3.1)
 
+  packages/client/ui-responsive:
+    devDependencies:
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+
   packages/client/ui-schedule:
     devDependencies:
       '@qilin-agent/api-remote-access':
@@ -5439,6 +5641,78 @@ importers:
       react:
         specifier: ^18.2.0
         version: 18.3.1
+
+  packages/client/ui-session-panel:
+    devDependencies:
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/api-session-controller':
+        specifier: workspace:*
+        version: link:../../api/session-controller
+      '@qilin-agent/api-workspace-controller':
+        specifier: workspace:*
+        version: link:../../api/workspace-controller
+      '@qilin-agent/client-connection':
+        specifier: workspace:*
+        version: link:../connection
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../store
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-chat':
+        specifier: workspace:*
+        version: link:../ui-chat
+      '@qilin-agent/client-ui-context-menu':
+        specifier: workspace:*
+        version: link:../ui-context-menu
+      '@qilin-agent/client-ui-conversation':
+        specifier: workspace:*
+        version: link:../ui-conversation
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@qilin-agent/client-ui-responsive':
+        specifier: workspace:*
+        version: link:../ui-responsive
+      '@qilin-agent/client-ui-session':
+        specifier: workspace:*
+        version: link:../ui-session
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/util-workspace-path':
+        specifier: workspace:*
+        version: link:../../util/workspace-path
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      '@qilin-agent/workspace':
+        specifier: workspace:*
+        version: link:../../workspace/workspace
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
 
   packages/client/ui-session-status:
     dependencies:
@@ -5604,60 +5878,6 @@ importers:
       clsx:
         specifier: ^2.0.0
         version: 2.1.1
-      react:
-        specifier: ^18.2.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.2.0
-        version: 18.3.1(react@18.3.1)
-
-  packages/client/ui-settings-mcp:
-    devDependencies:
-      '@qilin-agent/api-remotes':
-        specifier: workspace:*
-        version: link:../../api/remotes
-      '@qilin-agent/client-locale':
-        specifier: workspace:*
-        version: link:../locale
-      '@qilin-agent/client-store':
-        specifier: workspace:*
-        version: link:../store
-      '@qilin-agent/client-test-runtime':
-        specifier: workspace:*
-        version: link:../../test-support/client-runtime
-      '@qilin-agent/client-ui-layout':
-        specifier: workspace:*
-        version: link:../ui-layout
-      '@qilin-agent/client-ui-primitives':
-        specifier: workspace:*
-        version: link:../ui-primitives
-      '@qilin-agent/client-ui-renderer':
-        specifier: workspace:*
-        version: link:../ui-renderer
-      '@qilin-agent/client-ui-settings':
-        specifier: workspace:*
-        version: link:../ui-settings
-      '@qilin-agent/client-ui-sidebar':
-        specifier: workspace:*
-        version: link:../ui-sidebar
-      '@qilin-agent/client-ui-slots':
-        specifier: workspace:*
-        version: link:../ui-slots
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/mcp-servers':
-        specifier: workspace:*
-        version: link:../../mcp/mcp-servers
-      '@qilin-agent/typert-protocol':
-        specifier: workspace:*
-        version: link:../../typert/protocol
-      '@testing-library/react':
-        specifier: ^16.1.0
-        version: 16.3.2(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@types/react':
-        specifier: ~18.3.1
-        version: 18.3.31
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -6800,6 +7020,9 @@ importers:
       '@qilin-agent/client-ui-session':
         specifier: workspace:*
         version: link:../ui-session
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../ui-session-panel
       '@qilin-agent/client-ui-session-status':
         specifier: workspace:*
         version: link:../ui-session-status
@@ -7631,6 +7854,103 @@ importers:
         specifier: workspace:*
         version: link:../../llm/token-meter
 
+  packages/computer-use/app-cast:
+    dependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/libreoffice-kit':
+        specifier: 0.2.5
+        version: 0.2.5
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/client-config':
+        specifier: workspace:*
+        version: link:../../client/config
+      '@qilin-agent/client-connection':
+        specifier: workspace:*
+        version: link:../../client/connection
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@qilin-agent/client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@qilin-agent/client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../../client/ui-plugin-manager
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-sidebar-right':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar-right
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../cua
+      '@qilin-agent/frame-forwarding':
+        specifier: workspace:*
+        version: link:../../shared-texture/frame-forwarding
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/remote-mock':
+        specifier: workspace:*
+        version: link:../../test-support/remote-mock
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/util-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
   packages/computer-use/computer-use:
     devDependencies:
       '@qilin-agent/brand':
@@ -7639,6 +7959,983 @@ importers:
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+
+  packages/computer-use/cua:
+    dependencies:
+      '@qilin-agent/atomic-write':
+        specifier: workspace:*
+        version: link:../../util/atomic-write
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/agent-loop':
+        specifier: workspace:*
+        version: link:../../core/agent-loop
+      '@qilin-agent/agent-loop-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/agent-loop-testkit
+      '@qilin-agent/agent-presets':
+        specifier: workspace:*
+        version: link:../../preset/agent-presets
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@qilin-agent/attachment-local':
+        specifier: workspace:*
+        version: link:../../attachment/attachment-local
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@qilin-agent/client-resources':
+        specifier: workspace:*
+        version: link:../../client/resources
+      '@qilin-agent/client-shortcuts':
+        specifier: workspace:*
+        version: link:../../client/shortcuts
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-approval':
+        specifier: workspace:*
+        version: link:../../client/ui-approval
+      '@qilin-agent/client-ui-conversation':
+        specifier: workspace:*
+        version: link:../../client/ui-conversation
+      '@qilin-agent/client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@qilin-agent/client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../../client/ui-plugin-manager
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../../client/ui-session-panel
+      '@qilin-agent/client-ui-settings':
+        specifier: workspace:*
+        version: link:../../client/ui-settings
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@qilin-agent/client-ui-tool':
+        specifier: workspace:*
+        version: link:../../client/ui-tool
+      '@qilin-agent/client-ui-user-questions':
+        specifier: workspace:*
+        version: link:../../client/ui-user-questions
+      '@qilin-agent/coding-runtime':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime
+      '@qilin-agent/coding-runtime-node':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime-node
+      '@qilin-agent/computer-use':
+        specifier: workspace:*
+        version: link:../computer-use
+      '@qilin-agent/config-editor':
+        specifier: workspace:*
+        version: link:../../settings/config-editor
+      '@qilin-agent/fs-local':
+        specifier: workspace:*
+        version: link:../../fs/fs-local
+      '@qilin-agent/hmr':
+        specifier: workspace:*
+        version: link:../../boot/hmr
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/kylin-plugin-timer':
+        specifier: workspace:~
+        version: link:../../../vendor/timer
+      '@qilin-agent/llm-deepseek':
+        specifier: workspace:*
+        version: link:../../llm/llm-deepseek
+      '@qilin-agent/loader-smoke':
+        specifier: workspace:*
+        version: link:../../test-support/loader-smoke
+      '@qilin-agent/sandbox-local':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-local
+      '@qilin-agent/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@qilin-agent/scope':
+        specifier: workspace:*
+        version: link:../../core/scope
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+      '@qilin-agent/storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
+      '@qilin-agent/storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
+      '@qilin-agent/subagent':
+        specifier: workspace:*
+        version: link:../../subagent/subagent
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@qilin-agent/user-questions':
+        specifier: workspace:*
+        version: link:../../interaction/user-questions
+      '@qilin-agent/util-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@22.20.0)
+
+  packages/computer-use/cua-animations:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/app-cast':
+        specifier: workspace:*
+        version: link:../app-cast
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../cua
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/util-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/computer-use/cua-macos:
+    dependencies:
+      '@qilin-agent/atomic-write':
+        specifier: workspace:*
+        version: link:../../util/atomic-write
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../cua
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/agent-loop':
+        specifier: workspace:*
+        version: link:../../core/agent-loop
+      '@qilin-agent/agent-loop-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/agent-loop-testkit
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@qilin-agent/attachment-local':
+        specifier: workspace:*
+        version: link:../../attachment/attachment-local
+      '@qilin-agent/coding-runtime':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime
+      '@qilin-agent/coding-runtime-node':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime-node
+      '@qilin-agent/computer-use':
+        specifier: workspace:*
+        version: link:../computer-use
+      '@qilin-agent/config-editor':
+        specifier: workspace:*
+        version: link:../../settings/config-editor
+      '@qilin-agent/fs-local':
+        specifier: workspace:*
+        version: link:../../fs/fs-local
+      '@qilin-agent/hmr':
+        specifier: workspace:*
+        version: link:../../boot/hmr
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/kylin-plugin-timer':
+        specifier: workspace:~
+        version: link:../../../vendor/timer
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/llm-deepseek':
+        specifier: workspace:*
+        version: link:../../llm/llm-deepseek
+      '@qilin-agent/sandbox-local':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-local
+      '@qilin-agent/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
+      '@qilin-agent/storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
+      '@qilin-agent/storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+      '@qilin-agent/storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
+      '@qilin-agent/subagent-spawn-in-process':
+        specifier: workspace:*
+        version: link:../../subagent/subagent-spawn-in-process
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-registry-native':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-native
+      '@qilin-agent/tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@qilin-agent/user-questions':
+        specifier: workspace:*
+        version: link:../../interaction/user-questions
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@22.20.0)
+
+  packages/computer-use/cua-mcp:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.2.0
+        version: 2.2.0
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/agent-loop':
+        specifier: workspace:*
+        version: link:../../core/agent-loop
+      '@qilin-agent/agent-presets':
+        specifier: workspace:*
+        version: link:../../preset/agent-presets
+      '@qilin-agent/attachment-local':
+        specifier: workspace:*
+        version: link:../../attachment/attachment-local
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/cmdline':
+        specifier: workspace:*
+        version: link:../../boot/cmdline
+      '@qilin-agent/computer-use':
+        specifier: workspace:*
+        version: link:../computer-use
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../cua
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../cua-windows
+      '@qilin-agent/fs-sandbox':
+        specifier: workspace:*
+        version: link:../../fs/fs-sandbox
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/sandbox-local':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-local
+      '@qilin-agent/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/session-persistence-jsonl':
+        specifier: workspace:*
+        version: link:../../session/session-persistence-jsonl
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
+      '@qilin-agent/storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+      '@qilin-agent/storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
+      '@qilin-agent/subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-registry-native':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-native
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@qilin-agent/user-approval':
+        specifier: workspace:*
+        version: link:../../interaction/user-approval
+      '@qilin-agent/user-questions':
+        specifier: workspace:*
+        version: link:../../interaction/user-questions
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      commander:
+        specifier: ^15.0.0
+        version: 15.0.0
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@qilin-agent/coding-runtime-node':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime-node
+      '@qilin-agent/fs-local':
+        specifier: workspace:*
+        version: link:../../fs/fs-local
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+
+  packages/computer-use/cua-windows:
+    dependencies:
+      '@qilin-agent/atomic-write':
+        specifier: workspace:*
+        version: link:../../util/atomic-write
+      '@qilin-agent/cua':
+        specifier: workspace:*
+        version: link:../cua
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/native-command':
+        specifier: workspace:*
+        version: link:../../util/native-command
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/agent-loop':
+        specifier: workspace:*
+        version: link:../../core/agent-loop
+      '@qilin-agent/agent-loop-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/agent-loop-testkit
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/attachment':
+        specifier: workspace:*
+        version: link:../../attachment/attachment
+      '@qilin-agent/attachment-local':
+        specifier: workspace:*
+        version: link:../../attachment/attachment-local
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/coding-runtime':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime
+      '@qilin-agent/coding-runtime-node':
+        specifier: workspace:*
+        version: link:../../coding-runtime/coding-runtime-node
+      '@qilin-agent/computer-use':
+        specifier: workspace:*
+        version: link:../computer-use
+      '@qilin-agent/config-editor':
+        specifier: workspace:*
+        version: link:../../settings/config-editor
+      '@qilin-agent/fs-local':
+        specifier: workspace:*
+        version: link:../../fs/fs-local
+      '@qilin-agent/hmr':
+        specifier: workspace:*
+        version: link:../../boot/hmr
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/kylin-plugin-timer':
+        specifier: workspace:~
+        version: link:../../../vendor/timer
+      '@qilin-agent/llm-deepseek':
+        specifier: workspace:*
+        version: link:../../llm/llm-deepseek
+      '@qilin-agent/sandbox-local':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-local
+      '@qilin-agent/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@qilin-agent/user-questions':
+        specifier: workspace:*
+        version: link:../../interaction/user-questions
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      sharp:
+        specifier: ^0.35.3
+        version: 0.35.5(@types/node@22.20.5)
+
+  packages/connector/cli-account:
+    dependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/timeout':
+        specifier: workspace:*
+        version: link:../../util/timeout
+    devDependencies:
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+
+  packages/connector/dingtalk:
+    dependencies:
+      '@qilin-agent/home-paths':
+        specifier: workspace:*
+        version: link:../../util/home-paths
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/skill-filesystem':
+        specifier: workspace:*
+        version: link:../../skill/skill-filesystem
+      '@qilin-agent/timeout':
+        specifier: workspace:*
+        version: link:../../util/timeout
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
+      tar:
+        specifier: ^7.5.22
+        version: 7.5.22
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/cli-account':
+        specifier: workspace:*
+        version: link:../cli-account
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+
+  packages/connector/feishu:
+    dependencies:
+      '@larksuite/cli':
+        specifier: 1.0.100
+        version: 1.0.100
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/cli-account':
+        specifier: workspace:*
+        version: link:../cli-account
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+
+  packages/connector/linear:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/mcp-account':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
+      '@qilin-agent/mcp-resources':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-resources
+      '@qilin-agent/scope':
+        specifier: workspace:*
+        version: link:../../core/scope
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+
+  packages/connector/notion:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/mcp-account':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
+      '@qilin-agent/mcp-resources':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-resources
+      '@qilin-agent/scope':
+        specifier: workspace:*
+        version: link:../../core/scope
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+
+  packages/connector/tencent-docs:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@qilin-agent/agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/mcp-account':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
+      '@qilin-agent/mcp-resources':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-resources
+      '@qilin-agent/scope':
+        specifier: workspace:*
+        version: link:../../core/scope
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+
+  packages/connector/tencent-meeting:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      '@tencentcloud/tmeet':
+        specifier: 1.1.3
+        version: 1.1.3
+    devDependencies:
+      '@qilin-agent/cli-account':
+        specifier: workspace:*
+        version: link:../cli-account
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/upstream-skills':
+        specifier: workspace:*
+        version: link:../upstream-skills
+
+  packages/connector/upstream-skills:
+    dependencies:
+      '@qilin-agent/home-paths':
+        specifier: workspace:*
+        version: link:../../util/home-paths
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/timeout':
+        specifier: workspace:*
+        version: link:../../util/timeout
+      tar:
+        specifier: ^7.5.22
+        version: 7.5.22
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+    devDependencies:
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+
+  packages/connector/wecom:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      '@wecom/cli':
+        specifier: 1.3.4
+        version: 1.3.4
+    devDependencies:
+      '@qilin-agent/cli-account':
+        specifier: workspace:*
+        version: link:../cli-account
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/skill':
+        specifier: workspace:*
+        version: link:../../skill/skill
+      '@qilin-agent/subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/upstream-skills':
+        specifier: workspace:*
+        version: link:../upstream-skills
 
   packages/context/agent-instructions:
     dependencies:
@@ -7728,6 +9025,18 @@ importers:
       '@qilin-agent/tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/context/progress-updates:
+    devDependencies:
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
 
   packages/context/session-reference:
     dependencies:
@@ -8078,6 +9387,15 @@ importers:
       '@qilin-agent/scope':
         specifier: workspace:*
         version: link:../scope
+
+  packages/core/tool-registry-native:
+    devDependencies:
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../tools
 
   packages/core/tools:
     dependencies:
@@ -8881,6 +10199,112 @@ importers:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
 
+  packages/experimental/client-ui-connectors:
+    dependencies:
+      '@qilin-agent/atomic-write':
+        specifier: workspace:*
+        version: link:../../util/atomic-write
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/home-paths':
+        specifier: workspace:*
+        version: link:../../util/home-paths
+      '@qilin-agent/mcp-client':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-client
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      smol-toml:
+        specifier: ^1.7.1
+        version: 1.7.1
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@qilin-agent/api-gateway':
+        specifier: workspace:*
+        version: link:../../api/gateway
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../../client/ui-plugin-manager
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-settings':
+        specifier: workspace:*
+        version: link:../../client/ui-settings
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@qilin-agent/config-editor':
+        specifier: workspace:*
+        version: link:../../settings/config-editor
+      '@qilin-agent/credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/launch-environment':
+        specifier: workspace:*
+        version: link:../../util/launch-environment
+      '@qilin-agent/mcp-account':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-account
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
+      '@qilin-agent/plugin-manager':
+        specifier: workspace:*
+        version: link:../../boot/plugin-manager
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
   packages/experimental/client-ui-cot-translation:
     dependencies:
       '@qilin-agent/schemastery':
@@ -9354,218 +10778,6 @@ importers:
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
-
-  packages/experimental/cua:
-    dependencies:
-      '@qilin-agent/atomic-write':
-        specifier: workspace:*
-        version: link:../../util/atomic-write
-      '@qilin-agent/brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@qilin-agent/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-      '@qilin-agent/util-values':
-        specifier: workspace:*
-        version: link:../../util/values
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@qilin-agent/agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@qilin-agent/agent-loop':
-        specifier: workspace:*
-        version: link:../../core/agent-loop
-      '@qilin-agent/agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@qilin-agent/app-boot':
-        specifier: workspace:*
-        version: link:../../boot/app-boot
-      '@qilin-agent/attachment':
-        specifier: workspace:*
-        version: link:../../attachment/attachment
-      '@qilin-agent/attachment-local':
-        specifier: workspace:*
-        version: link:../../attachment/attachment-local
-      '@qilin-agent/coding-runtime':
-        specifier: workspace:*
-        version: link:../../coding-runtime/coding-runtime
-      '@qilin-agent/coding-runtime-node':
-        specifier: workspace:*
-        version: link:../../coding-runtime/coding-runtime-node
-      '@qilin-agent/computer-use':
-        specifier: workspace:*
-        version: link:../../computer-use/computer-use
-      '@qilin-agent/config-editor':
-        specifier: workspace:*
-        version: link:../../settings/config-editor
-      '@qilin-agent/fs-local':
-        specifier: workspace:*
-        version: link:../../fs/fs-local
-      '@qilin-agent/hmr':
-        specifier: workspace:*
-        version: link:../../boot/hmr
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/kylin-plugin-include':
-        specifier: workspace:~
-        version: link:../../../vendor/include
-      '@qilin-agent/kylin-plugin-loader':
-        specifier: workspace:~
-        version: link:../../../vendor/loader
-      '@qilin-agent/kylin-plugin-timer':
-        specifier: workspace:~
-        version: link:../../../vendor/timer
-      '@qilin-agent/llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@qilin-agent/llm-deepseek':
-        specifier: workspace:*
-        version: link:../../llm/llm-deepseek
-      '@qilin-agent/sandbox-local':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-local
-      '@qilin-agent/sandbox-policy':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-policy
-      '@qilin-agent/session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@qilin-agent/session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@qilin-agent/settings':
-        specifier: workspace:*
-        version: link:../../settings/settings
-      '@qilin-agent/subprocess':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess
-      '@qilin-agent/subprocess-local':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess-local
-      '@qilin-agent/system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@qilin-agent/tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@qilin-agent/user-questions':
-        specifier: workspace:*
-        version: link:../../interaction/user-questions
-      '@qilin-agent/working-directory':
-        specifier: workspace:*
-        version: link:../../session/working-directory
-      sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@22.20.0)
-
-  packages/experimental/cua-macos:
-    dependencies:
-      '@qilin-agent/atomic-write':
-        specifier: workspace:*
-        version: link:../../util/atomic-write
-      '@qilin-agent/experimental-cua':
-        specifier: workspace:*
-        version: link:../cua
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@qilin-agent/agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@qilin-agent/agent-loop':
-        specifier: workspace:*
-        version: link:../../core/agent-loop
-      '@qilin-agent/agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@qilin-agent/app-boot':
-        specifier: workspace:*
-        version: link:../../boot/app-boot
-      '@qilin-agent/attachment':
-        specifier: workspace:*
-        version: link:../../attachment/attachment
-      '@qilin-agent/attachment-local':
-        specifier: workspace:*
-        version: link:../../attachment/attachment-local
-      '@qilin-agent/coding-runtime':
-        specifier: workspace:*
-        version: link:../../coding-runtime/coding-runtime
-      '@qilin-agent/coding-runtime-node':
-        specifier: workspace:*
-        version: link:../../coding-runtime/coding-runtime-node
-      '@qilin-agent/computer-use':
-        specifier: workspace:*
-        version: link:../../computer-use/computer-use
-      '@qilin-agent/config-editor':
-        specifier: workspace:*
-        version: link:../../settings/config-editor
-      '@qilin-agent/fs-local':
-        specifier: workspace:*
-        version: link:../../fs/fs-local
-      '@qilin-agent/hmr':
-        specifier: workspace:*
-        version: link:../../boot/hmr
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/kylin-plugin-include':
-        specifier: workspace:~
-        version: link:../../../vendor/include
-      '@qilin-agent/kylin-plugin-loader':
-        specifier: workspace:~
-        version: link:../../../vendor/loader
-      '@qilin-agent/kylin-plugin-timer':
-        specifier: workspace:~
-        version: link:../../../vendor/timer
-      '@qilin-agent/llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@qilin-agent/llm-deepseek':
-        specifier: workspace:*
-        version: link:../../llm/llm-deepseek
-      '@qilin-agent/sandbox-local':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-local
-      '@qilin-agent/sandbox-policy':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-policy
-      '@qilin-agent/session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@qilin-agent/session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@qilin-agent/settings':
-        specifier: workspace:*
-        version: link:../../settings/settings
-      '@qilin-agent/subprocess':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess
-      '@qilin-agent/subprocess-local':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess-local
-      '@qilin-agent/system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@qilin-agent/tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@qilin-agent/user-questions':
-        specifier: workspace:*
-        version: link:../../interaction/user-questions
-      '@qilin-agent/working-directory':
-        specifier: workspace:*
-        version: link:../../session/working-directory
-      sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@22.20.0)
 
   packages/experimental/deepseek-chat-import:
     dependencies:
@@ -12466,6 +13678,31 @@ importers:
         specifier: workspace:*
         version: link:../../core/tools
 
+  packages/mcp/mcp-account:
+    dependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+    devDependencies:
+      '@qilin-agent/client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../client/ui-connector-account
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/mcp-client':
+        specifier: workspace:*
+        version: link:../mcp-client
+      '@qilin-agent/mcp-manager':
+        specifier: workspace:*
+        version: link:../mcp-manager
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
+
   packages/mcp/mcp-client:
     dependencies:
       '@modelcontextprotocol/client':
@@ -12477,9 +13714,15 @@ importers:
       '@qilin-agent/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@qilin-agent/util-error':
+        specifier: workspace:*
+        version: link:../../util/error
       '@qilin-agent/util-values':
         specifier: workspace:*
         version: link:../../util/values
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@modelcontextprotocol/node':
         specifier: 2.0.0
@@ -12544,9 +13787,67 @@ importers:
       '@qilin-agent/tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/mcp/mcp-manager:
+    dependencies:
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/timeout':
+        specifier: workspace:*
+        version: link:../../util/timeout
       zod:
-        specifier: ^4.4.3
-        version: 4.4.3
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.2.0
+        version: 2.2.0
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/config-editor':
+        specifier: workspace:*
+        version: link:../../settings/config-editor
+      '@qilin-agent/credentials':
+        specifier: workspace:*
+        version: link:../../credentials/credentials
+      '@qilin-agent/hmr':
+        specifier: workspace:*
+        version: link:../../boot/hmr
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@qilin-agent/kylin-plugin-timer':
+        specifier: workspace:~
+        version: link:../../../vendor/timer
+      '@qilin-agent/mcp-client':
+        specifier: workspace:*
+        version: link:../mcp-client
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
 
   packages/mcp/mcp-resources:
     dependencies:
@@ -12575,28 +13876,6 @@ importers:
       '@qilin-agent/tools':
         specifier: workspace:*
         version: link:../../core/tools
-
-  packages/mcp/mcp-servers:
-    dependencies:
-      '@qilin-agent/atomic-write':
-        specifier: workspace:*
-        version: link:../../util/atomic-write
-      '@qilin-agent/home-paths':
-        specifier: workspace:*
-        version: link:../../util/home-paths
-      yaml:
-        specifier: ^2.9.0
-        version: 2.9.0
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/typert-protocol':
-        specifier: workspace:*
-        version: link:../../typert/protocol
 
   packages/plan/plan-mode:
     dependencies:
@@ -14007,6 +15286,46 @@ importers:
       '@qilin-agent/session':
         specifier: workspace:*
         version: link:../../core/session
+
+  packages/shared-texture/frame-forwarding:
+    dependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/libreoffice-kit':
+        specifier: 0.2.5
+        version: 0.2.5
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/shared-texture':
+        specifier: workspace:*
+        version: link:../shared-texture
+      node-api-headers:
+        specifier: 1.9.0
+        version: 1.9.0
+
+  packages/shared-texture/shared-texture:
+    devDependencies:
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/shell/bash-local:
     dependencies:
@@ -15866,9 +17185,6 @@ importers:
       '@qilin-agent/client-ui-settings-general':
         specifier: workspace:*
         version: link:../../client/ui-settings-general
-      '@qilin-agent/client-ui-settings-mcp':
-        specifier: workspace:*
-        version: link:../../client/ui-settings-mcp
       '@qilin-agent/client-ui-settings-models':
         specifier: workspace:*
         version: link:../../client/ui-settings-models
@@ -16134,6 +17450,27 @@ importers:
       '@types/js-yaml':
         specifier: ^4.0.9
         version: 4.0.9
+
+  packages/test-support/tool-testkit:
+    devDependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@qilin-agent/system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../../core/tools
 
   packages/todo/tool-todo:
     dependencies:
@@ -17735,6 +19072,14 @@ packages:
   '@chevrotain/types@11.1.2':
     resolution: {integrity: sha512-U+HFai5+zmJCkK86QsaJtoITlboZHBqrVketcO2ROv865xfCMSFpELQoz1GkX5GzME8pTa+3kbKrZHQtI0gdbw==}
 
+  '@clack/core@1.6.0':
+    resolution: {integrity: sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA==}
+    engines: {node: '>= 20.12.0'}
+
+  '@clack/prompts@1.9.0':
+    resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
+    engines: {node: '>= 20.12.0'}
+
   '@codemirror/autocomplete@6.20.3':
     resolution: {integrity: sha512-tlosUqb+3BbxCxZdu4tKeRghPFC+QM7q4X5YhKV2eCmPG+1r2F3f4AaSz5sCrFqUtX4Jh20VFTKecl16MgiV9g==}
 
@@ -17843,6 +19188,12 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
+    resolution: {integrity: sha512-j7ubpGbUrLvQailTkV4c4mwuMweStBsqW//BkIfD65ytW2rLrfRGhzHIO2wcg9Vq4kB+xv2VgQATc+mOVO0DjQ==}
+    engines: {node: '>=22.19.0'}
+    cpu: [arm64]
+    os: [darwin]
+
   '@deepseek-ai/libreoffice-kit-darwin-x64@0.1.0':
     resolution: {integrity: sha512-TI+7wsPAj7lE4q+Mhl+cAJwmJYr7zJi2L1pIGicOZm3NFXrdLfv5Enp8MqU9tUDX2B2rofCPVkohq0g7db6VXQ==}
     engines: {node: '>=22.19.0'}
@@ -17854,6 +19205,26 @@ packages:
     engines: {node: '>=22.19.0'}
     cpu: [x64]
     os: [darwin]
+
+  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4':
+    resolution: {integrity: sha512-MR82Kj/1Pb8C98kDRM8CX+5aHvdo07ocupQV1rWlNA/b7UdO97nEy03wc267dCnLoH2G4lNmw5O6hRzphQ7kzw==}
+    engines: {node: '>=22.19.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4':
+    resolution: {integrity: sha512-EWZOhsJxuM9HP25VGQrdeXBhJqL0o9Bxgimc0dtMxtiE2FeZZmNB0hsN8KYj7XFb2lt37GZpRlxtHCkfnoLmuQ==}
+    engines: {node: '>=22.19.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4':
+    resolution: {integrity: sha512-2OYMgjmWevHh1YcMVAVRkJ2wYfhI0w3raBuUUTWZvNzFcdfTOTVUwzhsaGeUfKh+VRKzvTrsDeBm1yuL0vQGBA==}
+    engines: {node: '>=22.19.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
 
   '@deepseek-ai/libreoffice-kit-wasm@0.1.0':
     resolution: {integrity: sha512-xIZGPIeFAGnU8g7ChtFfW1JeOZ3T7sNaITvXpnGjZkwUhxiv/YqCO7KoWKD4ImVObNI0jiDtusAQKwbtgJiibQ==}
@@ -17877,6 +19248,12 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.4':
+    resolution: {integrity: sha512-VfUkoflQSSHfEXPOYy1+6rYBITBoOXkR7E9wFvT7K1a0TknJhAaJfCmqRD+AeTN6Lz+AhzVZP2hfq7QCF9ZeCA==}
+    engines: {node: '>=22.19.0'}
+    cpu: [arm64]
+    os: [win32]
+
   '@deepseek-ai/libreoffice-kit-win32-x64@0.1.0':
     resolution: {integrity: sha512-+lwdDltKEmvsldWHcFxIDsS7jQ7LNNhTOa7+JSN8E1oQKCPChkUGzovbgwvufNJ1R4aceJW60v2vQ0qp35pvvQ==}
     engines: {node: '>=22.19.0'}
@@ -17889,6 +19266,12 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4':
+    resolution: {integrity: sha512-EbiIjU6pJGO+q2AlVved985IenoPCkIzcM8850nmxarq3BuY8TBAIVUaHlP1cypaQd+mJ3H8gTvANF6Wdptwpg==}
+    engines: {node: '>=22.19.0'}
+    cpu: [x64]
+    os: [win32]
+
   '@deepseek-ai/libreoffice-kit@0.1.0':
     resolution: {integrity: sha512-Q54S/ydM4OKirhwoE8g/FEJtVjViKZvDp/01Y//eXq5f2OgJTRPXxuvDEgYwFXq0xwzwSShag6t3sDOEKcc2eg==}
     engines: {node: '>=22.19.0'}
@@ -17896,6 +19279,11 @@ packages:
 
   '@deepseek-ai/libreoffice-kit@0.1.5':
     resolution: {integrity: sha512-H12xtUsAyl70zFeQ5pk5GGRc3N1+6zn+DVAcqwlguI6EvqopBGP3xkUmePU7g5f6ydYlDZLWedHT9lTSL7zLxA==}
+    engines: {node: '>=22.19.0'}
+    hasBin: true
+
+  '@deepseek-ai/libreoffice-kit@0.2.5':
+    resolution: {integrity: sha512-zxhLXFi6KylpbItwA4wO7KEM4KMRuCAL287miM/rT9Z8Lyf9SuggvOuDY0esgoMESfYjwVa22Ui2pYzEo4ewRg==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -18821,6 +20209,13 @@ packages:
     resolution: {integrity: sha512-KqHPmvj6QILhNyI/To8QSihHsijeVGIYYPBOUnXEpcnH2LuLbargY4Hd6dDeTN3Z90uUUxN+1FWz1UnhVzFOiA==}
     cpu: [x64]
     os: [win32]
+
+  '@larksuite/cli@1.0.100':
+    resolution: {integrity: sha512-QsgCZoTL65zUwul/zkgTbPkaCXOGMJn2dqt7qPOB8TAGYbvMsaQinXwnJQXpW3pJR1qJnAFT8TFIoJjmD6EWXQ==}
+    engines: {node: '>=16'}
+    cpu: [x64, arm64, riscv64]
+    os: [darwin, linux, win32]
+    hasBin: true
 
   '@lexical/clipboard@0.49.0':
     resolution: {integrity: sha512-AVKj21xH1qU7JAFA/v0hCoafa+Yti1I7cHG+JQIgc/EqCtP8ePeJyIfTPNN/tXskoCdq++HewQoiSXRwwlocVg==}
@@ -20073,6 +21468,11 @@ packages:
   '@tanstack/virtual-core@3.17.7':
     resolution: {integrity: sha512-bp+v10y65sp2H7WpWfIMyxTNfl8ZVfxFTLRjPIFRryi6FV/J33z4IS53WO4pTk36KlvJ4iLiQz+oaydDC1xbcA==}
 
+  '@tencentcloud/tmeet@1.1.3':
+    resolution: {integrity: sha512-/Pv+sl1S4tJpZx5xQfck33TuJZX5XwRD+qnBXIBKTPfGBs+cG4qZBNXL91DnYPpsvveO1FGdssYSvKO26HVY3A==}
+    engines: {node: '>=14'}
+    hasBin: true
+
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
     engines: {node: '>=18'}
@@ -20705,6 +22105,41 @@ packages:
 
   '@vueuse/shared@12.8.2':
     resolution: {integrity: sha512-dznP38YzxZoNloI0qpEfpkms8knDtaoQ6Y/sfS0L7Yki4zh40LFHEhur0odJC6xTHG5dxWVPiUWBXn+wCG2s5w==}
+
+  '@wecom/cli-darwin-arm64@1.3.4':
+    resolution: {integrity: sha512-mktTGWYWqwE5exPs/vdiYcwas77G7DPEhAmj1Hl0LqQHUp6tfwplSfJQ/TaESZvmKtoqDglrywtIQeJ0ksFsWA==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@wecom/cli-darwin-x64@1.3.4':
+    resolution: {integrity: sha512-w9TuS95c06uyqbylxNjBCtC3GvR/6Vf6WK1zvsIcif7ivUq6Gu5scssagbD6rBWwhQUJ6o2MQKufpa439mL8bg==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@wecom/cli-linux-arm64@1.3.4':
+    resolution: {integrity: sha512-BUvkJCMiM6aImK1MGjA6TuNslfay9eg/cOrmmvg3RLAlB9xTQUfqdq9YQxFog04wEpnlZSsgNXq6bWQaIvwX9w==}
+    engines: {node: '>=18'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@wecom/cli-linux-x64@1.3.4':
+    resolution: {integrity: sha512-Mguwa8AqwTM5hqKZXBs7lwMJ7AZLCJpu+usuHdQLQV9bzF3gM9e70khKHAQCS7focgMHvT/+mW++S7JvXKdL6Q==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [linux]
+
+  '@wecom/cli-win32-x64@1.3.4':
+    resolution: {integrity: sha512-FomGDkkDVZpKB9GZjAdMvR7491z9DMiaEzYQyDkA+3Yx6I100gJFnIJ31VZr6oMIRrZCT19GzNP+7c4DzuoPbg==}
+    engines: {node: '>=18'}
+    cpu: [x64]
+    os: [win32]
+
+  '@wecom/cli@1.3.4':
+    resolution: {integrity: sha512-vz47EsT/BKkHBONVt94xhZtUWhvMR4uF9Y4TTNUwF7PnLETqyFyrNNHwG3aTLmhMNC/ecqRWUUqvNgP90nreaQ==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -21952,8 +23387,17 @@ packages:
   fast-sha256@1.3.0:
     resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
 
+  fast-string-truncated-width@3.0.3:
+    resolution: {integrity: sha512-0jjjIEL6+0jag3l2XWWizO64/aZVtpiGE3t0Zgqxv0DPuxiMjvB3M24fCyhZUO4KomJQPj3LTSUnDP3GpdwC0g==}
+
+  fast-string-width@3.0.2:
+    resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
+
   fast-uri@3.1.3:
     resolution: {integrity: sha512-i70LwGWUduXqzicKXWshooq+sWL1K3WUU5rKZNG/0i3a1OSoX3HqhH5WbWwTmqWfor4urUakGPiRQcleRZTwOg==}
+
+  fast-wrap-ansi@0.2.4:
+    resolution: {integrity: sha512-JOeD2reFcbgF7Qz7OXH6wZ+BQUGGJYvMBjYl6wGJHhAe2sLahOawXXMYdoV37pGZnjp/RY5d5XFijOgO20CWMw==}
 
   fast-xml-builder@1.2.0:
     resolution: {integrity: sha512-00aAWieqff+ZJhsXA4g1g7M8k+7AYoMUUHF+/zFb5U6Uv/P0Vl4QZo84/IcufzYalLuEj9928bXN9PbbFzMF0Q==}
@@ -23258,6 +24702,9 @@ packages:
     resolution: {integrity: sha512-BCxXCMZDs/VLLh64SwKNw/me7Qx1I7Be4qxWwYVRRm8tJoOB8fL7qg6CmXhSXeUqsKt72t8RaKCX4EN+5nocVg==}
     engines: {node: '>=20'}
 
+  node-api-headers@1.9.0:
+    resolution: {integrity: sha512-2oNILP4jXwRB4ywnYKjVk1YyJ96n2D4EOVJO6S3oYZ5PtbJrw3Yt9TpAuX3nBLMuzn74rnfGQrv13pS9vC+YiA==}
+
   node-api-version@0.2.1:
     resolution: {integrity: sha512-2xP/IGGMmmSQpI1+O/k72jF/ykvZ89JeuKX3TLJAYPDVLUalrshrLHkeVcCCZqG/eEa635cr8IBYzgnDvM2O8Q==}
 
@@ -24085,6 +25532,10 @@ packages:
   simple-update-notifier@2.0.0:
     resolution: {integrity: sha512-a2B9Y0KlNXl9u/vsW6sTIu9vGEpfKu2wRV6l1H3XEas/0gUIzGzBoP/IouTcUQbm9JWZLH3COxyn03TYlFax6w==}
     engines: {node: '>=10'}
+
+  sisteransi@2.0.1:
+    resolution: {integrity: sha512-Xeg0ma58PRiVJnAZKotI4Re8LKcjRIvle3ynYviPguyb7NVYgMqnhCf0zQxxkKj26vxL0ZPsC9cicDyRDeZbwA==}
+    engines: {node: '>=20'}
 
   smol-toml@1.7.1:
     resolution: {integrity: sha512-PPlsspAZ4jbMBu5DMFhfUGDQLu/vrL4SyBROVS37x8ynnVmFIs1VPBz1Co8Xks3TvpIaZXmU85y4DrQ+UyVFoQ==}
@@ -25489,6 +26940,19 @@ snapshots:
 
   '@chevrotain/types@11.1.2': {}
 
+  '@clack/core@1.6.0':
+    dependencies:
+      fast-string-width: 3.0.2
+      fast-wrap-ansi: 0.2.4
+      sisteransi: 2.0.1
+
+  '@clack/prompts@1.9.0':
+    dependencies:
+      '@clack/core': 1.6.0
+      fast-string-width: 3.0.2
+      fast-wrap-ansi: 0.2.4
+      sisteransi: 2.0.1
+
   '@codemirror/autocomplete@6.20.3':
     dependencies:
       '@codemirror/language': 6.12.4
@@ -25665,10 +27129,22 @@ snapshots:
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.1.5':
     optional: true
 
+  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
+    optional: true
+
   '@deepseek-ai/libreoffice-kit-darwin-x64@0.1.0':
     optional: true
 
   '@deepseek-ai/libreoffice-kit-darwin-x64@0.1.5':
+    optional: true
+
+  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4':
+    optional: true
+
+  '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4':
+    optional: true
+
+  '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4':
     optional: true
 
   '@deepseek-ai/libreoffice-kit-wasm@0.1.0':
@@ -25683,10 +27159,16 @@ snapshots:
   '@deepseek-ai/libreoffice-kit-win32-arm64@0.1.5':
     optional: true
 
+  '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.4':
+    optional: true
+
   '@deepseek-ai/libreoffice-kit-win32-x64@0.1.0':
     optional: true
 
   '@deepseek-ai/libreoffice-kit-win32-x64@0.1.5':
+    optional: true
+
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4':
     optional: true
 
   '@deepseek-ai/libreoffice-kit@0.1.0':
@@ -25713,6 +27195,20 @@ snapshots:
       '@deepseek-ai/libreoffice-kit-wasm': 0.1.5
       '@deepseek-ai/libreoffice-kit-win32-arm64': 0.1.5
       '@deepseek-ai/libreoffice-kit-win32-x64': 0.1.5
+
+  '@deepseek-ai/libreoffice-kit@0.2.5':
+    dependencies:
+      fflate: 0.8.2
+      fontkit: 2.0.4
+      saxes: 6.0.0
+    optionalDependencies:
+      '@deepseek-ai/libreoffice-kit-darwin-arm64': 0.2.4
+      '@deepseek-ai/libreoffice-kit-darwin-x64': 0.2.4
+      '@deepseek-ai/libreoffice-kit-linux-arm64-glibc': 0.2.4
+      '@deepseek-ai/libreoffice-kit-linux-x64-glibc': 0.2.4
+      '@deepseek-ai/libreoffice-kit-win32-arm64': 0.2.4
+      '@deepseek-ai/libreoffice-kit-win32-x64': 0.2.4
+      koffi: 3.1.1
 
   '@docsearch/css@3.8.2': {}
 
@@ -26437,6 +27933,10 @@ snapshots:
   '@koromix/koffi-win32-x64@3.1.1':
     optional: true
 
+  '@larksuite/cli@1.0.100':
+    dependencies:
+      '@clack/prompts': 1.9.0
+
   '@lexical/clipboard@0.49.0(typescript@6.0.3)':
     dependencies:
       '@lexical/extension': 0.49.0(typescript@6.0.3)
@@ -26661,11 +28161,11 @@ snapshots:
       eventsource-parser: 3.1.0
       jose: 6.2.3
       pkce-challenge: 5.0.1
-      zod: 4.4.3
+      zod: 4.6.6
 
   '@modelcontextprotocol/core@2.2.0':
     dependencies:
-      zod: 4.4.3
+      zod: 4.6.6
 
   '@modelcontextprotocol/node@2.0.0(@modelcontextprotocol/server@2.2.0)(hono@4.12.29)':
     dependencies:
@@ -26721,7 +28221,7 @@ snapshots:
   '@modelcontextprotocol/server@2.2.0':
     dependencies:
       '@modelcontextprotocol/core': 2.2.0
-      zod: 4.4.3
+      zod: 4.6.6
 
   '@napi-rs/canvas-android-arm64@1.0.8':
     optional: true
@@ -27452,6 +28952,8 @@ snapshots:
 
   '@tanstack/virtual-core@3.17.7': {}
 
+  '@tencentcloud/tmeet@1.1.3': {}
+
   '@testing-library/dom@10.4.2':
     dependencies:
       '@babel/code-frame': 7.29.7
@@ -28146,6 +29648,29 @@ snapshots:
       vue: 3.5.39(typescript@6.0.3)
     transitivePeerDependencies:
       - typescript
+
+  '@wecom/cli-darwin-arm64@1.3.4':
+    optional: true
+
+  '@wecom/cli-darwin-x64@1.3.4':
+    optional: true
+
+  '@wecom/cli-linux-arm64@1.3.4':
+    optional: true
+
+  '@wecom/cli-linux-x64@1.3.4':
+    optional: true
+
+  '@wecom/cli-win32-x64@1.3.4':
+    optional: true
+
+  '@wecom/cli@1.3.4':
+    optionalDependencies:
+      '@wecom/cli-darwin-arm64': 1.3.4
+      '@wecom/cli-darwin-x64': 1.3.4
+      '@wecom/cli-linux-arm64': 1.3.4
+      '@wecom/cli-linux-x64': 1.3.4
+      '@wecom/cli-win32-x64': 1.3.4
 
   '@xmldom/xmldom@0.8.15': {}
 
@@ -29621,7 +31146,17 @@ snapshots:
 
   fast-sha256@1.3.0: {}
 
+  fast-string-truncated-width@3.0.3: {}
+
+  fast-string-width@3.0.2:
+    dependencies:
+      fast-string-truncated-width: 3.0.3
+
   fast-uri@3.1.3: {}
+
+  fast-wrap-ansi@0.2.4:
+    dependencies:
+      fast-string-width: 3.0.2
 
   fast-xml-builder@1.2.0:
     dependencies:
@@ -31141,6 +32676,8 @@ snapshots:
       node-addon-require-builtin-win32-ia32-msvc: 0.1.9
       node-addon-require-builtin-win32-x64-msvc: 0.1.9
 
+  node-api-headers@1.9.0: {}
+
   node-api-version@0.2.1:
     dependencies:
       semver: 7.8.5
@@ -32100,6 +33637,8 @@ snapshots:
   simple-update-notifier@2.0.0:
     dependencies:
       semver: 7.8.5
+
+  sisteransi@2.0.1: {}
 
   smol-toml@1.7.1: {}
 

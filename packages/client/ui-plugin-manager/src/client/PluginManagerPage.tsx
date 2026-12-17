@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { EXTENSION_BUNDLES, HIDDEN_BUNDLES, isExperimentalBundle, MORE_BUNDLES } from '@qilin-agent/official-bundles'
+import { EXTENSION_BUNDLES, HIDDEN_BUNDLES, isExperimentalBundle, isSwitchedLayer, MORE_BUNDLES } from '@qilin-agent/official-bundles'
 import { createPortal } from 'react-dom'
 import type { PluginInstallFailureKind, Registry } from '@qilin-agent/api-remotes/client'
 import {
@@ -49,7 +49,7 @@ export type PluginManagerPageProps =
   PropsRuntime<'settings.section'>
   & PropsLocale<'pluginManager'>
   & PropsRenderSlots<
-    | 'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
+    | 'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
     | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'
   >
@@ -500,7 +500,7 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
   readonly crumbLabel: string
   readonly crumbText: string
   readonly onBack: () => void
-  readonly icon: ReactNode
+  readonly icon?: ReactNode
   readonly actions?: ReactNode
 }): ReactNode {
   return (
@@ -509,10 +509,14 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
         <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
         <span>{crumbText}</span>
       </button>
-      <div className={css.detailHead}>
-        <span className={css.cardIcon} aria-hidden="true">{icon}</span>
-        {actions}
-      </div>
+      {icon === undefined && actions === undefined
+        ? null
+        : (
+          <div className={css.detailHead}>
+            {icon === undefined ? null : <span className={css.cardIcon} aria-hidden="true">{icon}</span>}
+            {actions}
+          </div>
+        )}
     </div>
   )
 }
@@ -608,7 +612,7 @@ function ItemCard({ item, t, onOpen, renderSlot }: {
 }): ReactNode {
   return (
     <li className={`${css.card} ${css.cardLink}`} data-plugin-item={item.id}>
-      <CardHead title={item.label} t={t} onOpen={onOpen} icon={itemArtwork(item.id)} description={renderSlot('plugins.item', { view: 'summary' }, { only: item.id })} />
+      <CardHead title={item.label} t={t} onOpen={onOpen} icon={itemArtwork(item.id)} end={renderSlot('plugins.item.control', {}, { entryKey: item.id })} description={renderSlot('plugins.item', { view: 'summary' }, { only: item.id })} />
     </li>
   )
 }
@@ -651,7 +655,7 @@ function ItemDetail({ item, t, onBack, renderSlot, form }: {
         crumbText={t('crumbRoot')}
         onBack={onBack}
         icon={itemArtwork(item.id)}
-        actions={<div className={css.detailActions}>{renderSlot('plugins.detail.actions', { subject })}</div>}
+        actions={<div className={css.detailActions}>{renderSlot('plugins.item.control', {}, { entryKey: item.id })}{renderSlot('plugins.detail.actions', { subject })}</div>}
       />
       <div className={css.detailMain}>
         <div className={css.titleRow}>
@@ -1643,11 +1647,12 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   // The page manages what the person installed, what the installation ships for them to switch on, and a
   // selected name the Host cannot read; the installation's other bundles are inspected in the Settings
   // Plugins section's Plugin list tab.
-  // Built-in profile layers stay out of this page even when the profile declares them as dependencies.
+  // Built-in profile layers stay out of this page even when the profile declares them as dependencies,
+  // except the switched layers, which sit among the official bundles with their own switch.
   const listed = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
-    && (pkg.installed || pkg.official || pkg.error !== undefined))
-  const mine = listed.filter(pkg => !pkg.official)
-  const official = listed.filter(pkg => pkg.official)
+    && (pkg.installed || pkg.official || isSwitchedLayer(pkg.name) || pkg.error !== undefined))
+  const mine = listed.filter(pkg => !pkg.official && !isSwitchedLayer(pkg.name))
+  const official = listed.filter(pkg => pkg.official || isSwitchedLayer(pkg.name))
   // Both lists read one order over every offered bundle: the main list holds the always-held ones plus the held-back
   // ones the profile enabled, and the More list holds the experimental bundles, so enabling a bundle from the More list
   // pins it to the main list without moving it among its neighbours there.
@@ -1672,7 +1677,9 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const detailFromMore = ownTab === 'experimental' && (view.kind === 'package' || view.kind === 'row')
     && (view.from === 'more' || (MORE_BUNDLES.includes(view.name) && !pinned.has(view.name)))
   const showsMoreList = ownTab === 'experimental' && showsCards && (view.kind === 'more' || detailFromMore)
-  const showsMainList = showsCards && !showsMoreList
+  // A contributed tab's own page shows only on the tab that opened it, under a crumb that names the tab.
+  const tabPage = view.kind === 'tabPage' && view.tab === tab ? view.page : undefined
+  const showsMainList = showsCards && !showsMoreList && tabPage === undefined
   const openPkgInMore = openPkg !== undefined && openPkg.official && detailFromMore
   // A row's configure control opens that row's page; only a registered
   // plugins.row.config entry gives the row one.
@@ -1782,7 +1789,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                     className={css.pageTabList}
                     label={t('tabsLabel')}
                     value={tab}
-                    onChange={(next) => { setTab(next) }}
+                    onChange={(next) => {
+                      setTab(next)
+                      if (view.kind === 'tabPage' && view.tab !== next) setView({ kind: 'list' })
+                    }}
                     items={tabItems as [typeof tabItems[number], ...(typeof tabItems[number])[]]}
                   />
                 </div>
@@ -1792,10 +1802,27 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
           : null}
         {ownTab === undefined
           ? (
-            <div role="tabpanel" id={`${tabsId}-${tab}-panel`} aria-labelledby={`${tabsId}-${tab}`} className={css.tabPanel}>
+            <div
+              className={tabPage === undefined ? css.tabPanel : css.tabPage}
+              {...tabPage === undefined
+                ? { role: 'tabpanel' as const, id: `${tabsId}-${tab}-panel`, 'aria-labelledby': `${tabsId}-${tab}` }
+                : {}}
+            >
+              {tabPage === undefined
+                ? null
+                : (
+                  <DetailTop
+                    crumbLabel={t('backToPackage', { name: tabs.find(item => item.id === tab)?.label ?? tab })}
+                    crumbText={tabs.find(item => item.id === tab)?.label ?? tab}
+                    onBack={() => { setView({ kind: 'list' }) }}
+                  />
+                )}
               {renderSlot('plugins.tab', {
                 install: props.installFrom,
                 openPackage: (name) => { setTab('thirdparty'); setView({ kind: 'package', name }) },
+                page: tabPage,
+                openPage: (page: string) => { setView({ kind: 'tabPage', tab, page }) },
+                closePage: () => { setView({ kind: 'list' }) },
               }, { only: tab })}
             </div>
           )

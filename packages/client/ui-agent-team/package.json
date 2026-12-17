@@ -39,7 +39,8 @@
         "@qilin-agent/client-ui-workspace",
         "@qilin-agent/api-remotes",
         "@qilin-agent/client-ui-sidebar-right",
-        "@qilin-agent/agent-team"
+        "@qilin-agent/agent-team",
+        "@qilin-agent/client-ui-session-panel"
       ],
       "platform": "web"
     }
@@ -63,6 +64,7 @@
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-session-status": "workspace:*",
     "@qilin-agent/client-ui-sidebar-right": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",

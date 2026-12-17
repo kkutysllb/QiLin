@@ -3,38 +3,41 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-jobs/README.md
 /:
-  en: 5c00e054d1e02700
-  zh: 678f43f0276422f8
+  en: ee6ba7faaa030a05
+  zh: c74dcdb3f5d7d0b7
 /qilin-agent-client-ui-jobs:
   en: dd3fc08db8d1c34b
   zh: 89c7e9a5f88ebfc5
 /qilin-agent-client-ui-jobs/summary:
-  en: fac5c2092b57d9df
-  zh: ac05650a6f9dc77a
+  en: 7970f9273a82e426
+  zh: a79b20b1df94a950
 /qilin-agent-client-ui-jobs/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /qilin-agent-client-ui-jobs/use-this-package:
-  en: 32646e32b47172e7
-  zh: 83e8fff6de2e8b05
-/qilin-agent-client-ui-jobs/use-this-package/dismissal-and-limits:
-  en: 63efd5a2b0986bfb
-  zh: ecfc938bdd5c83c6
+  en: b5bab040bc040e1b
+  zh: e82906657fd9da4d
+/qilin-agent-client-ui-jobs/use-this-package/one-row-per-job:
+  en: 9d8d307f3fb178d3
+  zh: f6360a10735e1467
+/qilin-agent-client-ui-jobs/use-this-package/the-expanded-panel:
+  en: 48f8f847348ca849
+  zh: 468e3fe1ca72a65c
 /qilin-agent-client-ui-jobs/understand-the-implementation:
-  en: 39c4e09c14ef354e
-  zh: 8f55f8bbcbad7620
+  en: 3b8d7dd28606aefc
+  zh: 49ae4b0c9eb5d5e5
 /qilin-agent-client-ui-jobs/further-exploration:
-  en: c58e82a3ce217c32
-  zh: d6bd297d31bc3c4e
+  en: 50a2e34bd97f3cf9
+  zh: 7be14ecf4beb3139
 /qilin-agent-client-ui-jobs/model-experience:
-  en: f9ec590439742792
-  zh: 5914634c4b1c0912
+  en: b362511cdaa1e135
+  zh: 5b9bf7b4fc8dce57
 /qilin-agent-client-ui-jobs/model-experience/kv-cache-effect:
   en: 47f982e326fe77fd
-  zh: c2241315dc0c89c9
+  zh: 9f2be5c9af23d759
 /qilin-agent-client-ui-jobs/known-limitations-and-deferred-work:
-  en: 82b0b7f1c1dcde46
-  zh: 03344ce9b638799f
+  en: 4f5c514e7f0e9309
+  zh: 1183306d3adba4db
 /qilin-agent-client-ui-jobs/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
-  zh: 3bb0c20c93f16f98
+  zh: b532016223ceceef

@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/mcp/mcp-account/README.md
+/:
+  en: 70a732877b62b2ce
+  zh: 8b0603f007dcb53e
+/qilin-agent-mcp-account:
+  en: d6c16fd7a8cf0ba4
+  zh: ff8a0e300a03a713
+/qilin-agent-mcp-account/summary:
+  en: 091eed59b886c57a
+  zh: 8f41f9a66dd256ba
+/qilin-agent-mcp-account/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 5b6bd00fce5371c3
+/qilin-agent-mcp-account/use-this-package:
+  en: 80d543df60f42e54
+  zh: 035a7238e0c09264
+/qilin-agent-mcp-account/use-this-package/what-the-section-shows:
+  en: d6cb407d1905c47f
+  zh: de985d387a9373f8
+/qilin-agent-mcp-account/understand-the-implementation:
+  en: 018642ea2f9b80fb
+  zh: 4354a1bbbcc0c39f
+/qilin-agent-mcp-account/further-exploration:
+  en: d7397b1cfbcaf552
+  zh: eeeafddfafc5b69c
+/qilin-agent-mcp-account/model-experience:
+  en: 6a165deca1c0ba7f
+  zh: c39a92c3be7c7d0a
+/qilin-agent-mcp-account/model-experience/kv-cache-effect:
+  en: 6f892e97e5702f38
+  zh: 8313f317ae847a4e
+/qilin-agent-mcp-account/known-limitations-and-deferred-work:
+  en: 317096eba7461d0e
+  zh: f1e0b412fce3cc16
+/qilin-agent-mcp-account/known-limitations-and-deferred-work/dev-note:
+  en: df33b77a86b1d1cb
+  zh: 6936bb9d4704a10b

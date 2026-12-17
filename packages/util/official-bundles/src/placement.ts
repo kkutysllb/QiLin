@@ -1,6 +1,6 @@
 /** Derived answers over the bundle lists, so consumers ask instead of re-testing names. */
 
-import { EXPERIMENTAL_BUNDLES, HIDDEN_BUNDLES, ON_DEMAND_BUNDLES } from './bundles.ts'
+import { EXPERIMENTAL_BUNDLES, HIDDEN_BUNDLES, ON_DEMAND_BUNDLES, SWITCHED_LAYERS } from './bundles.ts'
 
 /**
  * Whether the Plugins page marks a package with the Experimental badge.
@@ -27,4 +27,13 @@ export function isOnDemandBundle(name: string): boolean {
  */
 export function isHiddenBundle(name: string): boolean {
   return HIDDEN_BUNDLES.has(name)
+}
+
+/**
+ * Whether the Plugins page lists a shipped profile layer with a switch of its own.
+ * @param name - exact npm package name.
+ * @returns whether the name is admitted by {@link SWITCHED_LAYERS}.
+ */
+export function isSwitchedLayer(name: string): boolean {
+  return SWITCHED_LAYERS.has(name)
 }

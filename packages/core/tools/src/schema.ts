@@ -2,6 +2,7 @@
 
 import { HarnessError } from '@qilin-agent/llm'
 import type { ContentBlock } from '@qilin-agent/llm'
+import type { PromptSectionOrderName } from '@qilin-agent/system-prompt'
 import type { JsonValue } from '@qilin-agent/util-values'
 import type { ToolDefinition, ToolExecution, ToolExecutionResult, ToolRunContext, ToolResult } from './index.ts'
 import { assertSupportedJsonSchema, isJsonSchemaRecord, isPlainJsonArray, JsonSchemaError, validateJsonSchemaValue } from './json-schema.ts'
@@ -498,6 +499,20 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
   }
   /** Requests deferred loading of the tool definition; see {@link @qilin-agent/llm#ToolSchema.deferLoading}. */
   readonly deferLoading?: true
+  /**
+   * Shared system-prompt section rendered while at least one tool carrying it is
+   * registered. `order` names a system-prompt section order resolved through
+   * `systemPrompt.getSectionOrder`; `section` names the shared section and
+   * defaults to `tool:<name>`. The text provider is evaluated at each assembly.
+   */
+  readonly guidance?: {
+    /** Shared section name; defaults to `tool:<tool name>`. */
+    readonly section?: string
+    /** System-prompt section order name resolved to its numeric order. */
+    readonly order: PromptSectionOrderName
+    /** Pure text provider evaluated at each assembly. */
+    readonly text: () => string
+  }
   /** Optional positive cooperative timeout budget in milliseconds. */
   readonly timeoutMs?: number
   /**
@@ -584,6 +599,7 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
       } : {},
     },
     ...(options.deferLoading === true ? { deferLoading: options.deferLoading } : {}),
+    ...(options.guidance !== undefined ? { guidance: options.guidance } : {}),
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     async execute(args: unknown, exec: ToolRunContext): Promise<JsonValue> {
       const violations = validate(args)

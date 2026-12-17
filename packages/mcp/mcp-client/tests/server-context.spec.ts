@@ -1,8 +1,12 @@
+import SessionProjectionRegistry from '@qilin-agent/session-projection'
+import { executeToolFixture } from '@qilin-agent/tool-testkit'
+import * as NativeToolRegistry from '@qilin-agent/tool-registry-native'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import SystemPrompt, { renderPrompt } from '@qilin-agent/system-prompt'
 import ToolRuntime from '@qilin-agent/tools'
-import { ToolCallId } from '@qilin-agent/llm'
+import { brandString } from '@qilin-agent/brand'
+import type { ToolCallId } from '@qilin-agent/llm/types'
 import McpResources from '@qilin-agent/mcp-resources'
 import { createScope } from '@qilin-agent/scope'
 import { registerServerContext } from '../src/server-context.ts'
@@ -13,8 +17,10 @@ afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.d
 async function setup() {
   const ctx = new Context()
   roots.push(ctx)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(McpResources)
   return ctx
 }
@@ -34,9 +40,9 @@ describe('MCP server context', () => {
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain(instructions)
     await fiber.dispose()
     expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain('MCP server: docs')
-    const result = await ctx.tools.execute({
+    const result = await executeToolFixture(ctx, {
       name: 'list_mcp_resources', arguments: { server: 'docs' },
-      callId: ToolCallId('disposed-resource'), signal: new AbortController().signal,
+      callId: brandString<ToolCallId>('disposed-resource'), signal: new AbortController().signal,
     })
     expect(result.isError).toBe(true)
   })

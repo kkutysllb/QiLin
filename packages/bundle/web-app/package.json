@@ -93,7 +93,6 @@
     "@qilin-agent/client-ui-session-status": "workspace:*",
     "@qilin-agent/client-ui-settings": "workspace:*",
     "@qilin-agent/client-ui-settings-general": "workspace:*",
-    "@qilin-agent/client-ui-settings-mcp": "workspace:*",
     "@qilin-agent/client-ui-settings-models": "workspace:*",
     "@qilin-agent/client-ui-settings-subagent": "workspace:*",
     "@qilin-agent/client-ui-settings-plugins": "workspace:*",
@@ -130,7 +129,6 @@
     "@qilin-agent/kylin-client-runner": "workspace:*",
     "@qilin-agent/kylin-host-runner": "workspace:*",
     "@qilin-agent/launch-environment": "workspace:*",
-    "@qilin-agent/mcp-servers": "workspace:*",
     "@qilin-agent/message-feedback": "workspace:*",
     "@qilin-agent/office-to-pdf": "workspace:*",
     "@qilin-agent/schedule": "workspace:*",
@@ -148,7 +146,21 @@
     "@qilin-agent/workspace": "workspace:*",
     "@qilin-agent/workspace-changes": "workspace:*",
     "commander": "^15.0.0",
-    "open": "^11.0.0"
+    "open": "^11.0.0",
+    "@qilin-agent/computer-use": "workspace:*",
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*",
+    "@qilin-agent/frame-forwarding": "workspace:*",
+    "@qilin-agent/app-cast": "workspace:*",
+    "@qilin-agent/cua-animations": "workspace:*",
+    "@qilin-agent/shared-texture": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
+    "@qilin-agent/client-ui-connector-account": "workspace:*",
+    "@qilin-agent/mcp-manager": "workspace:*",
+    "@qilin-agent/mcp-account": "workspace:*",
+    "@qilin-agent/progress-updates": "workspace:*",
+    "@qilin-agent/client-ui-responsive": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~",
@@ -157,7 +169,7 @@
     "@qilin-agent/system-prompt": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/libreoffice-kit": "^0.1.5",
+    "@deepseek-ai/libreoffice-kit": "0.2.5",
     "@qilin-agent/fs": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",

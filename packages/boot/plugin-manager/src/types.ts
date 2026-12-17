@@ -214,6 +214,15 @@ export interface InspectOptions {
   readonly registry?: Registry
 }
 
+/** What one bundle listing covers. */
+export interface ListBundlesOptions {
+  /**
+   * Package names to list; absent, every bundle. Each listed record equals its record in the full listing, other
+   * bundles' files are not read, and a name the full listing does not list is omitted.
+   */
+  readonly names?: readonly string[]
+}
+
 /** The form one install spec takes, in pnpm's vocabulary. */
 export type InstallSpecKind = 'registry' | 'path' | 'git' | 'tarball'
 

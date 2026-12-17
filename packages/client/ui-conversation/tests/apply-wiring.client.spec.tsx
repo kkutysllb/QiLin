@@ -6,7 +6,9 @@ import {
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@qilin-agent/client-store'
 import type { SessionId } from '@qilin-agent/session/types'
-import { apply, inject, type ViewTab } from '@qilin-agent/client-ui-conversation/client'
+import {
+  apply, inject, type ConversationInjected, type ViewTab,
+} from '@qilin-agent/client-ui-conversation/client'
 
 usePinnedBrowserLanguages('zh-CN')
 
@@ -71,6 +73,41 @@ describe('target-neutral Conversation apply wiring', () => {
     expect(b.runtime.ctx.get('conversation')).toBeDefined()
     expect(b.runtime.ctx.get('uiConversation')).toBeDefined()
     expect(b.runtime.slots.entries('conversation.view')).toHaveLength(0)
+    await b.runtime.dispose()
+  })
+
+  it('declares the workspace control\'s mark list and tells the control whether a mark is registered', async () => {
+    const b = await bench()
+    expect(b.runtime.slots.spec('conversation.hero.workspace.mark')).toEqual({ kind: 'list', scope: 'session', inline: true })
+    const injected = b.runtime.factoryOf('conversation.content').inject as (sessionId: SessionId | undefined) => Record<string, unknown>
+    const source = (sessionId: SessionId | undefined) => (injected(sessionId).hooks as ConversationInjected['hooks']).workspaceMark
+    // One source for every occurrence and Session: the hook the renderer binds is cached by source identity.
+    const marked = source(SID)
+    expect(source(undefined)).toBe(marked)
+    expect(marked.getSnapshot()).toBe(false)
+    const changes = vi.fn()
+    const unsubscribe = marked.subscribe(changes)
+
+    // A plugin's mark, registered from its own fiber as a feature package registers one.
+    const occupant = await b.runtime.mount({
+      inject: ['slots'],
+      apply: (ctx: typeof b.runtime.ctx) => {
+        ctx.slots.inject('conversation.hero.workspace.mark', () => ctx.slots.register({
+          name: 'conversation.hero.workspace.mark', id: 'probe',
+        }, () => null))
+      },
+    })
+    expect(marked.getSnapshot()).toBe(true)
+    expect(changes).toHaveBeenCalled()
+    expect(b.runtime.slots.entries('conversation.hero.workspace.mark').map(entry => entry.options.id)).toEqual(['probe'])
+
+    // Disposing the occupant's fiber withdraws its mark, and the control hears of it.
+    changes.mockClear()
+    await occupant.dispose()
+    expect(b.runtime.slots.entries('conversation.hero.workspace.mark')).toEqual([])
+    expect(marked.getSnapshot()).toBe(false)
+    expect(changes).toHaveBeenCalled()
+    unsubscribe()
     await b.runtime.dispose()
   })
 
@@ -162,6 +199,7 @@ describe('target-neutral Conversation apply wiring', () => {
     expect(b.runtime.slots.entries('main.conversation')).toHaveLength(0)
     expect(b.runtime.slots.spec('main.conversation')).toBeUndefined()
     expect(b.runtime.slots.spec('conversation.view')).toBeUndefined()
+    expect(b.runtime.slots.spec('conversation.hero.workspace.mark')).toBeUndefined()
     await b.runtime.dispose()
   })
 

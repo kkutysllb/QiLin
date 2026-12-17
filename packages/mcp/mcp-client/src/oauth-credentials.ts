@@ -1,20 +1,15 @@
 /** Durable MCP OAuth records and refresh serialized by the credential provider. */
-
 import { createHash } from 'node:crypto'
-import {
-  credentialKey, credentialKeyId, credentialKeyScope, parseCredentialKey,
-} from '@qilin-agent/credentials'
+import type { Context } from '@qilin-agent/kylin'
+import { credentialKey, credentialKeyId, credentialKeyScope, parseCredentialKey } from '@qilin-agent/credentials'
 import type { CredentialKey, CredentialRecord } from '@qilin-agent/credentials'
-import {
-  OAuthClientInformationFullSchema, OAuthClientInformationSchema, OAuthMetadataSchema,
-  OAuthTokensSchema, OpenIdProviderMetadataSchema,
-} from '@modelcontextprotocol/core'
+import { OAuthClientInformationFullSchema, OAuthClientInformationSchema, OAuthMetadataSchema, OAuthTokensSchema, OpenIdProviderMetadataSchema } from '@modelcontextprotocol/core'
 import { refreshAuthorization } from '@modelcontextprotocol/client'
 import type { AuthProvider, FetchLike, StoredOAuthClientInformation } from '@modelcontextprotocol/client'
 import z from 'zod'
 import { McpAuthorizationRequired, McpLocalError, oauthFailure } from './diagnostic.ts'
-import { OAuthConfigSchema } from './oauth-options.ts'
-import type { McpOAuthConfig, McpOAuthConfigInput } from './oauth-options.ts'
+import type { McpOAuthConfig } from './oauth-options.ts'
+import { OAuthSchema } from './oauth-options.ts'
 
 const ClientRecordSchema = z.object({
   version: z.literal(1),
@@ -42,21 +37,19 @@ const GrantSchema = z.object({
 /** Committed tokens bound to one authorization identity and resolved MCP endpoint. */
 export type McpOAuthGrant = z.infer<typeof GrantSchema>
 
-type ClientRecordPayload = z.infer<typeof ClientRecordSchema>
-
 /**
  * Encode an OAuth payload for the credential provider's opaque record storage.
  * @param payload - validated grant or client information.
  * @returns a JSON-compatible credential record, omitting absent optional fields.
  */
-export function oauthRecord(payload: McpOAuthGrant | ClientRecordPayload): CredentialRecord {
-  return { kind: 'grant', payload: JSON.parse(JSON.stringify(payload)) as ClientRecordPayload | McpOAuthGrant }
+export function oauthRecord(payload: McpOAuthGrant | z.infer<typeof ClientRecordSchema>): CredentialRecord {
+  return { kind: 'grant', payload: JSON.parse(JSON.stringify(payload)) }
 }
 
 /**
  * Remove upstream error text while retaining actionable authorization reasons.
  * @param error - caught SDK, transport, or local error.
- * @returns a diagnostic safe to expose in tool results and status text.
+ * @returns a diagnostic safe to expose in status and tool results.
  */
 export function safeOAuthError(error: unknown): McpLocalError {
   return oauthFailure(error) ?? (error instanceof McpLocalError ? error : new McpLocalError('MCP OAuth request failed', 'MCP_OAUTH_FAILED'))
@@ -94,13 +87,16 @@ export function oauthFetch(signal: AbortSignal, timeoutMs: number): FetchLike {
 export class McpOAuthCredentials {
   /** Durable address of the entry's active grant. */
   readonly key: CredentialKey
-  private readonly config: McpOAuthConfig
 
-  constructor(config: McpOAuthConfigInput, private readonly store: CredentialStore) {
-    const parsed = OAuthConfigSchema.safeParse(config)
-    if (!parsed.success) throw new McpLocalError('MCP OAuth configuration is invalid', 'MCP_OAUTH_FAILED')
-    this.config = parsed.data
-    this.key = parseCredentialKey(this.config.credentialKey)
+  constructor(private readonly ctx: Context, private readonly config: McpOAuthConfig) {
+    this.key = parseCredentialKey(OAuthSchema(config).credentialKey)
+    this.store()
+  }
+
+  private store() {
+    const store = this.ctx.get('credentials')
+    if (store === undefined) throw new McpLocalError('MCP OAuth requires a credentials provider', 'MCP_CREDENTIALS_UNAVAILABLE')
+    return store
   }
 
   /**
@@ -122,7 +118,7 @@ export class McpOAuthCredentials {
    * @returns registered information, or undefined when absent.
    */
   async client(key: CredentialKey, issuer: string): Promise<StoredOAuthClientInformation | undefined> {
-    const record = await this.store.readRecord(key)
+    const record = await this.store().readRecord(key)
     if (record === undefined) return undefined
     const parsed = record.kind === 'grant' ? ClientRecordSchema.safeParse(record.payload) : undefined
     if (!parsed?.success || parsed.data.issuer !== issuer) throw new McpAuthorizationRequired('binding')
@@ -137,7 +133,7 @@ export class McpOAuthCredentials {
    * @param signal - attempt lifetime.
    */
   async saveClient(key: CredentialKey, issuer: string, information: StoredOAuthClientInformation, signal: AbortSignal): Promise<void> {
-    await this.store.modifyRecord(key, (current) => {
+    await this.store().modifyRecord(key, (current) => {
       signal.throwIfAborted()
       if (current !== undefined && (current.kind !== 'grant' || !ClientRecordSchema.safeParse(current.payload).success)) {
         throw new McpLocalError('MCP OAuth client record is incompatible', 'MCP_OAUTH_FAILED')
@@ -151,7 +147,7 @@ export class McpOAuthCredentials {
    * @param key - rejected registration key.
    */
   async invalidateClient(key: CredentialKey): Promise<void> {
-    if (this.config.clientId === undefined) await this.store.deleteRecord(key)
+    if (this.config.clientId === undefined) await this.store().deleteRecord(key)
   }
 
   private parse(record: CredentialRecord | undefined, serverUrl: string): McpOAuthGrant {
@@ -174,21 +170,13 @@ export class McpOAuthCredentials {
    * @returns the compatible grant.
    */
   async read(serverUrl: string, signal: AbortSignal): Promise<McpOAuthGrant> {
-    const record = await this.store.readRecord(this.key)
+    const record = await this.store().readRecord(this.key)
     signal.throwIfAborted()
     return this.parse(record, serverUrl)
   }
 
-  /**
-   * Commit a freshly obtained grant as the entry's active record under the write lock.
-   * @param grant - the committed grant from the explicit authorization flow.
-   */
-  async commitGrant(grant: McpOAuthGrant): Promise<void> {
-    await this.store.modifyRecord(this.key, () => Promise.resolve(oauthRecord(grant)))
-  }
-
   private async refresh(bound: McpOAuthGrant, token: string, signal: AbortSignal): Promise<McpOAuthGrant> {
-    const record = await this.store.modifyRecord(this.key, async (record) => {
+    const record = await this.store().modifyRecord(this.key, async (record) => {
       signal.throwIfAborted()
       const current = this.parse(record, bound.serverUrl)
       if (current.id !== bound.id) throw new McpAuthorizationRequired('binding')
@@ -216,7 +204,7 @@ export class McpOAuthCredentials {
    * Bind requests and serialized refresh to one grant identity.
    * @param bound - initial grant.
    * @param signal - connection lifetime.
-   * @param send - transport fetch carrying resolved headers.
+   * @param send - template-bound resource fetch.
    * @returns passive SDK authentication and fetch callbacks.
    */
   transport(bound: McpOAuthGrant, signal: AbortSignal, send: FetchLike): { authProvider: Required<AuthProvider>; fetch: FetchLike } {
@@ -259,14 +247,4 @@ export class McpOAuthCredentials {
       },
     }
   }
-}
-
-/** The subset of the credential seam the OAuth paths use; `ctx.credentials` satisfies it. */
-export interface CredentialStore {
-  readRecord(key: CredentialKey): Promise<CredentialRecord | undefined>
-  modifyRecord(
-    key: CredentialKey,
-    mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>,
-  ): Promise<CredentialRecord | undefined>
-  deleteRecord(key: CredentialKey): Promise<void>
 }

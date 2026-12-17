@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import {
   EXPERIMENTAL_BUNDLES, EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES, ON_DEMAND_BUNDLES, RETIRED_BUNDLES,
   RENAMED_BUNDLES,
-  SUPERSEDED_BUNDLES,
-  isExperimentalBundle, isHiddenBundle, isOnDemandBundle,
+  SUPERSEDED_BUNDLES, SWITCHED_LAYERS,
+  isExperimentalBundle, isHiddenBundle, isOnDemandBundle, isSwitchedLayer,
 } from '../src/index.ts'
 
 describe('Plugins page placement lists', () => {
@@ -23,12 +23,26 @@ describe('Plugins page placement lists', () => {
     }
   })
 
-  it('keeps the always-on layers off the page and the offered bundles on it', () => {
-    // Agent Teams is switched from the Session header; the automation tasks rows
-    // are part of the shipped Web composition, so its package is retired. Both
-    // stay out of the page's lists.
-    expect(isHiddenBundle('@qilin-agent/agent-team-profile')).toBe(true)
+  it('keeps the always-on layers off the page, lists the switched layers on it, and offers the rest', () => {
+    // The automation tasks rows are part of the shipped Web composition, so its
+    // package is retired and stays out of the page's lists.
+    expect(isHiddenBundle('@qilin-agent/experimental-schedule-bundle')).toBe(true)
+    expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/experimental-schedule-bundle')
+    expect(EXTENSION_BUNDLES).toContain('@qilin-agent/experimental-voice-input-bundle')
+    expect(isExperimentalBundle('@qilin-agent/experimental-voice-input-bundle')).toBe(true)
+  })
+
+  it('lists Agent Teams as a switched layer: on the page with a switch, marked Experimental, in neither offered list', () => {
+    // The browser templates select the layer, so it is no optional bundle; the
+    // Session header's tag opens its page instead of selecting it.
+    expect(isSwitchedLayer('@qilin-agent/agent-team-profile')).toBe(true)
+    expect(isHiddenBundle('@qilin-agent/agent-team-profile')).toBe(false)
+    expect(isExperimentalBundle('@qilin-agent/agent-team-profile')).toBe(true)
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/agent-team-profile')
+    expect(MORE_BUNDLES).not.toContain('@qilin-agent/agent-team-profile')
+    for (const name of SWITCHED_LAYERS) expect(HIDDEN_BUNDLES.has(name)).toBe(false)
+    // The rest of the assertion from the previous shape:
+    expect(RETIRED_BUNDLES.has('@qilin-agent/experimental-schedule-bundle')).toBe(true)
     expect(RETIRED_BUNDLES.has('@qilin-agent/experimental-schedule-bundle')).toBe(true)
     expect(isHiddenBundle('@qilin-agent/experimental-schedule-bundle')).toBe(true)
     expect(EXTENSION_BUNDLES).not.toContain('@qilin-agent/experimental-schedule-bundle')

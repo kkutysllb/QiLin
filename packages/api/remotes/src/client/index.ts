@@ -13,9 +13,10 @@ import llmRemote from '@qilin-agent/llm/remote'
 import dynamicRemote from '@qilin-agent/kylin-host-runner/remote'
 import pluginInventoryRemote from '@qilin-agent/host-plugin-inventory/remote'
 import pluginManagerRemote from '@qilin-agent/plugin-manager/remote'
+import mcpManagerRemote from '@qilin-agent/mcp-manager/remote'
 import pluginRegistryProbeRemote from '@qilin-agent/client-ui-plugin-manager/remote'
+import connectorAccountsRemote from '@qilin-agent/client-ui-connector-account/remote'
 import pluginMarketRemote from '@qilin-agent/plugin-market/remote'
-import mcpServersRemote from '@qilin-agent/mcp-servers/remote'
 import messageFeedbackRemote from '@qilin-agent/message-feedback/remote'
 import permissionPresetsRemote from '@qilin-agent/permission-presets/remote'
 import sessionFeedbackRemote from '@qilin-agent/command-feedback/remote'
@@ -44,6 +45,8 @@ export type {
 } from '@qilin-agent/plugin-manager/types'
 export type {} from '@qilin-agent/plugin-manager/remote'
 export type {} from '@qilin-agent/client-ui-plugin-manager/remote'
+export type {} from '@qilin-agent/mcp-manager/remote'
+export type {} from '@qilin-agent/client-ui-connector-account/remote'
 export type {} from '@qilin-agent/plugin-market/remote'
 export type {
   MarketCompatibility, MarketIndexSummary, MarketInstallation, MarketInstallationStatus, MarketListingEntry, MarketListingVersion,
@@ -58,7 +61,6 @@ export type {} from '@qilin-agent/schedule/remote'
 export type {} from '@qilin-agent/office-to-pdf/remote'
 export type {} from '@qilin-agent/llm/remote'
 export type {} from '@qilin-agent/host-plugin-inventory/remote'
-export type {} from '@qilin-agent/mcp-servers/remote'
 export type {} from '@qilin-agent/message-feedback/remote'
 export type {} from '@qilin-agent/permission-presets/remote'
 export type {} from '@qilin-agent/command-feedback/remote'
@@ -193,8 +195,9 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   try {
     for (const contribution of [
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote, scheduleRemote,
-      pluginInventoryRemote, pluginManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
-      mcpServersRemote, messageFeedbackRemote, sessionFeedbackRemote,
+      pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
+      connectorAccountsRemote,
+      messageFeedbackRemote, sessionFeedbackRemote,
       fileUploadsRemote, sessionReferencesRemote,
       permissionPresetsRemote, subagentsRemote, sessionRemote, sessionStatusRemote, jobRemote, workspaceRemote,
       workspaceFilesRemote, workspaceGitRemote, terminalRemote, officeToPdfRemote, userQuestionsRemote,

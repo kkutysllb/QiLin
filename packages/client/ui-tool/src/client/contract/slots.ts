@@ -19,10 +19,9 @@ declare module '@qilin-agent/client-ui-slots' {
      * including tools registered by your package. Register with
      * `key: '<tool name>'`; a typo never renders.
      *
-     * Registering an occupied key replaces its view; unclaimed keys use the
-     * generic row. The owner supplies the call identity and running
-     * or settled node through explicit phase props. Every stage supplies
-     * `name` and a lazy `args` view; preparing arguments may be incomplete.
+     * Registering replaces its view; unclaimed keys use the generic row. Phase
+     * props carry the call identity and running or settled node; stages carry
+     * `name` and a lazy `args` view.
      */
     'tool.call.toolview': {
       kind: 'keyed'

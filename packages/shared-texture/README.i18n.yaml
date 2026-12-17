@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/shared-texture/README.md
+/:
+  en: 9c29c2c77451ac0d
+  zh: 9a01c01ee2323074
+/packages-shared-texture:
+  en: 5012490ef4000d47
+  zh: 585275bd2f7d0767
+/packages-shared-texture/summary:
+  en: 89eaac02e8a91bf9
+  zh: 5110d9793221a520
+/packages-shared-texture/table-of-contents:
+  en: 1eb35b015a6c423f
+  zh: a8a3dceee2c9e943
+/packages-shared-texture/packages:
+  en: efcf8bf5c4a039d5
+  zh: d82fe02868315021
+/packages-shared-texture/related-documentation:
+  en: b1f7b3edf62fa15e
+  zh: 136362f1e463267e
+/packages-shared-texture/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

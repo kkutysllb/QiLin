@@ -1,0 +1,43 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
+  },
+  "include": [
+    "src/*.ts"
+  ],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../computer-use" },
+    { "path": "../../core/tools" },
+    { "path": "../../core/system-prompt" },
+    { "path": "../../core/agent" },
+    { "path": "../../core/scope" },
+    { "path": "../../core/session" },
+    { "path": "../../preset/agent-presets" },
+    { "path": "../../subprocess/subprocess" },
+    { "path": "../../util/values" },
+    { "path": "../../util/brand" },
+    { "path": "../../util/error" },
+    { "path": "../../util/atomic-write" },
+    { "path": "../../coding-runtime/coding-runtime" },
+    { "path": "../../coding-runtime/coding-runtime-node" },
+    { "path": "../../typert/protocol" },
+    { "path": "../../interaction/user-questions" },
+    { "path": "../../../vendor/loader" },
+    { "path": "../../attachment/attachment" },
+    { "path": "../../llm/llm" },
+    { "path": "../../storage/storage-domain" },
+    { "path": "../../settings/config-editor" },
+    { "path": "../../settings/settings" },
+    { "path": "../../skill/skill" },
+    { "path": "../../subagent/subagent" },
+    { "path": "../../boot/app-boot" }
+  ],
+  "exclude": [
+    "src/css-modules.d.ts"
+  ]
+}

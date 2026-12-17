@@ -334,6 +334,9 @@ export const PROFILE_TEMPLATES: Record<string, ProfileTemplate> = {
   'sdk-minimal': {
     bundles: ['@qilin-agent/sdk-minimal'],
   },
+  'cua-mcp': {
+    bundles: ['@qilin-agent/cua-mcp'],
+  },
 }
 
 /** Installation-owned bundle tuples normalized to the shipped template. */
@@ -359,7 +362,8 @@ export const DEFAULT_PROFILE_BUNDLES: readonly string[] = ['@qilin-agent/base']
  * an `icon`, and `./locale/*.json` display metadata, selected by no shipped
  * template, and offered switched off by the plugin manager. Agent Teams is a
  * shipped default layer (the browser templates select it) rather than an
- * optional one, because the Session header switch owns its selection
+ * optional one; the Plugins page lists it with a switch through the
+ * `SWITCHED_LAYERS` set in `@qilin-agent/official-bundles`
  * ([rationale](../../../../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md),
  * [admission](../../../../.agents/notes/implemented/architecture/2026-09-21-experimental-capabilities-as-optional-bundles.md)).
  */
@@ -377,6 +381,7 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
   '@qilin-agent/experimental-terminal-bundle',
   '@qilin-agent/experimental-badge-skill-bundle',
   '@qilin-agent/experimental-cot-translation-bundle',
+  '@qilin-agent/experimental-client-ui-connectors',
 ]
 
 const PROFILE_PATCH_TEMPLATE = `# Your patch layer for this qilin profile, applied after every bundle layer:
@@ -1442,6 +1447,33 @@ export function reconcileProfileBundles(
   writeProfileManifest(profileDir, after)
 }
 
+/** Retired package names a saved profile patch may still carry for the Computer Use client row. */
+const RETIRED_CUA_PROFILE_NAMES = ['@qilin-agent/ui-cua', '@qilin-agent/experimental-ui-cua', '@deepseek-ai/dsh-ui-cua', '@deepseek-ai/dsh-cua']
+
+/**
+ * Rewrite retired Computer Use package names in a saved profile patch. Earlier
+ * releases wrote the client row under a package name later renamed; the row
+ * keeps its id and config while the name points at the shipped package.
+ * @param binName - diagnostic prefix on write failures.
+ * @param patchPath - the profile's cordis.patch.yml.
+ */
+export function migrateLegacyCuaProfilePatch(binName: string, patchPath: string): void {
+  if (!existsSync(patchPath)) return
+  const before = readFileSync(patchPath, 'utf8')
+  let after = before
+  for (const retired of RETIRED_CUA_PROFILE_NAMES) {
+    if (!after.includes(retired)) continue
+    after = after.split(retired).join('@qilin-agent/cua')
+  }
+  if (after === before) return
+  try {
+    writeFileSync(patchPath, after)
+  } catch (error) {
+    throw new Error(`${binName}: failed to migrate retired Computer Use package name in ${patchPath}: ${String(error)}`)
+  }
+  process.stderr.write(`${binName}: warning: migrated retired Computer Use package name in ${patchPath} to @qilin-agent/cua\n`)
+}
+
 /**
  * Load an already initialized profile directory without resolving it through
  * the shared Harness home. This is used by application-owned profiles whose
@@ -1523,6 +1555,7 @@ export function loadProfileDirectory(
     }
   }
   const patchPath = join(dir, PROFILE_PATCH_FILENAME)
+  if (options.userLayer !== false) migrateLegacyCuaProfilePatch(binName, patchPath)
   const patches = options.userLayer !== false && existsSync(patchPath)
     ? loadOverlayPatches(binName, patchPath)
     : []

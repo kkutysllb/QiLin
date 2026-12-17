@@ -37,6 +37,14 @@ declare module '@qilin-agent/kylin' {
      * @mode emit
      */
     'webserver/index-inject'(table: IndexInjection[]): void
+    /**
+     * Handle an HTTP request before named-route and fallback dispatch.
+     * @param request - original incoming HTTP request.
+     * @param response - response owned by the listener or its delegated handler.
+     * @param next - dispatch to the next listener or the matching route.
+     * @mode waterfall
+     */
+    'webserver/request'(request: IncomingMessage, response: ServerResponse, next: () => Promise<void>): Promise<void>
   }
 }
 
@@ -253,6 +261,23 @@ export function normalizeBindAddress(host: string): string {
   const parsed = parseIpLiteral(host)
   if (parsed === undefined) throw notLiteralError(host)
   return parsed.toString()
+}
+
+/**
+ * The URL host form of a bind address. Loopback addresses use their canonical
+ * text, so browsers treat them as local, trustworthy origins: a mapped literal
+ * such as `::ffff:127.0.0.1` reads as `127.0.0.1`, and `::0.0.0.1` reads as
+ * `::1`. A redundant loopback zone is dropped; other addresses keep their text,
+ * and IPv6 text is bracketed.
+ * @param host - concrete IPv4 or IPv6 bind literal.
+ * @returns the URL host, or `undefined` when a non-loopback interface zone id makes the address inexpressible in a URL.
+ */
+export function bindUrlHost(host: string): string | undefined {
+  const zoneAt = host.indexOf('%')
+  const bare = zoneAt === -1 ? host : host.slice(0, zoneAt)
+  if (!isLoopbackHost(bare) && zoneAt !== -1) return undefined
+  const text = isLoopbackHost(bare) ? normalizeBindAddress(bare) : host
+  return isIP(text) === 6 ? `[${text}]` : text
 }
 function createGzipMiddleware(config: ResolvedConfig): NodeMiddleware {
   // `compression` is typed for Express, but its runtime uses only the
@@ -520,6 +545,21 @@ export class WebServer extends Service {
     }
   }
 
+  /**
+   * The root URL local clients use to reach the bound listener: the protocol,
+   * the {@link bindUrlHost} form of the bind address, and the listening port.
+   * @returns the origin, for example `http://127.0.0.1:3080`.
+   * @throws before `listen` binds a port, or when the bind address has no URL form.
+   */
+  getOrigin(): string {
+    const host = bindUrlHost(this.config.host)
+    if (host === undefined) {
+      throw new Error(`webserver: bind address ${JSON.stringify(this.config.host)} carries an interface zone id, which no URL can express`)
+    }
+    if (this.listenedPort === undefined) throw new Error('webserver: origin read before the listener bound a port')
+    return `${this.protocol}//${host}:${String(this.listenedPort)}`
+  }
+
   /** Listen; resolves once the socket is bound (rejection = FAILED fiber). */
   async [Service.init](): Promise<void> {
     const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -545,7 +585,8 @@ export class WebServer extends Service {
     // never a process exit.
     const listener = (req: IncomingMessage, res: ServerResponse): void => {
       const next = (): void => {
-        void handle(req, res).catch((err: unknown) => {
+        const dispatch = async (): Promise<void> => { await this.ctx.waterfall(this, 'webserver/request', req, res, () => handle(req, res)) }
+        void dispatch().catch((err: unknown) => {
           this.ctx.logger.warn(err instanceof Error ? err : new Error(String(err)))
           if (res.headersSent) {
             res.destroy()
