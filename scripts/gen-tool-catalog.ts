@@ -83,6 +83,7 @@ import * as ToolWeb from '@qilin-agent/tool-web'
 import WorkflowEngine from '@qilin-agent/workflow'
 import type { WorkflowRun, WorkflowStartRequest } from '@qilin-agent/workflow'
 import * as ToolRalph from '@qilin-agent/experimental-tool-ralph'
+import * as Timeline from '@qilin-agent/experimental-timeline'
 import * as ToolWorkflow from '@qilin-agent/tool-workflow'
 import * as ToolWorkspaceDependencies from '@qilin-agent/tool-workspace-dependencies'
 import { githubSlug } from './verify-md-links.ts'
@@ -515,6 +516,24 @@ const TOOL_PACKAGES: ToolPackage[] = [
       'A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap.',
   },
   {
+    pkg: '@qilin-agent/experimental-timeline',
+    dir: 'timeline',
+    source: 'packages/experimental/timeline/src/tools.ts',
+    requires: ['ctx.agents', 'ctx.sessions', 'ctx.sessionProjections', 'ctx.tools', 'ctx.llm', 'ctx.systemPrompt'],
+    writes: ['tool/call', 'plugin:timeline/* session records', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(AgentRegistry)
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(LlmRuntime)
+      await ctx.plugin({
+        inject: Timeline.inject,
+        apply: (inner: Context) => Timeline.apply(inner, Timeline.Config({})),
+      })
+    },
+    note:
+      'Timeline is an optional experimental bundle. Its five tools own a Session\u2019s task trees and discussions; a delegated worker reports progress to the agent that owns the plan instead of editing it.',
+  },
+  {
     pkg: '@qilin-agent/tool-skill',
     dir: 'tool-skill',
     source: 'packages/skill/tool-skill/src/index.ts',
@@ -618,6 +637,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       ctx.provide('agentTeams', {
         tryMembership: (candidate: Agent) => candidate === agent ? membership : undefined,
         membership: () => membership,
+        isEnabled: () => true,
       } as unknown as TeamService)
       await ctx.plugin(Object.assign(async (inner: Context) => {
         agent = {
@@ -777,7 +797,11 @@ export type ToolCatalog = CatalogPackage[]
  * `scanRoot` defaults to the repo root; a test may point it at a fixture tree.
  */
 export function assertManifestComplete(packages: ToolPackage[] = TOOL_PACKAGES, scanRoot: string = root): void {
-  const onDisk = globSync('packages/*/tool-*', { cwd: scanRoot }).map(p => basename(p)).sort()
+  // `tool-registry-native` is the inert native-registry compatibility row and
+  // `tool-testkit` is test support; neither package is a Loader tool provider.
+  const onDisk = globSync('packages/*/tool-*', { cwd: scanRoot })
+    .filter(p => p !== 'packages/core/tool-registry-native' && p !== 'packages/test-support/tool-testkit')
+    .map(p => basename(p)).sort()
   const listed = new Set(packages.map(p => p.dir))
   const missing = onDisk.filter(dir => !listed.has(dir))
   if (missing.length > 0) {

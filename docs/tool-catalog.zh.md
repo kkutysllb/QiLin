@@ -40,6 +40,7 @@
 | `@qilin-agent/tool-schedule` | `schedule_create`、`schedule_edit`、`schedule_list`、`schedule_view` | `ctx.tools`、`ctx.schedule`、`ctx.systemPrompt` | `tool/call`、Schedule 存储域的创建、更新或删除、`tool/result` | - | 由 preset 或 Agent 作用域挂载该包，并决定哪些 Agent 收到其工具。管理按 id 跨会话读写 Host 任务。任务保存 RFC 5545 重复规则，以及一个既有会话、首次创建并复用、或每次运行新建的会话目标。被委托的子代理无法调用这些工具。 |
 | `@qilin-agent/tool-lsp` | `lsp` | `ctx.tools`、`ctx.lsp`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，因此其模型可见 schema 在更换提供方时保持稳定。运行时要求已注册提供方，例如 `@qilin-agent/lsp-stdio`；如果没有提供方，查询会返回结构化 `LSP_UNAVAILABLE` 错误，而不会改变 schema。 |
 | `@qilin-agent/experimental-tool-ralph` | `ralph` | `ctx.tools`、`ctx.workflowEngine`、`ctx.subagents`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents every fresh round)` | `tool/call`、`tool/result`、`workflow and child session events during execution` | - | 固定的前台工作流会在每个 Round 启动一个全新的结构化子级；模型只能选择不可变目标和可选的 Round 上限。 |
+| `@qilin-agent/experimental-timeline` | `timeline_pull`、`timeline_read`、`timeline_reply`、`timeline_tasks`、`timeline_tree` | `ctx.agents`、`ctx.sessions`、`ctx.sessionProjections`、`ctx.tools`、`ctx.llm`、`ctx.systemPrompt` | `tool/call`、`plugin:timeline/* session records`、`tool/result` | - | 时间线是可选实验性 bundle。它的五个工具负责任务树与讨论；被委派的 worker 会把进度报告给拥有计划的主 agent，而不是直接编辑计划。 |
 | `@qilin-agent/tool-skill` | `skill` | `ctx.tools`、`ctx.agents`、`ctx.skills` | `tool/call`、`tool/result`、`user/message replacement catalogs via agent.inject()` | - | - |
 | `@qilin-agent/experimental-tool-session-query` | `session_event_read`、`session_event_search`、`session_event_trace`、`session_search`、`session_trace` | `ctx.tools`、`ctx.systemPrompt`、`ctx.sessionQuery`、`a calling Agent for workspace authority` | `tool/call`、`tool/result` | - | 这 5 个只读工具会隐藏提供方游标，并根据不可变的调用 agent 会话为每个结果授权。该包需要选择启用；需要强制截止时间或限制行内输出的组合还会挂载通用超时或 spill 策略。 |
 | `@qilin-agent/tool-subagent` | `list_subagent_models`、`subagent` | `ctx.tools`、`ctx.subagents`、`ctx.systemPrompt`、`用于模型发现和所选路由校验的 ctx.llm` | `tool/call`、`tool/result`、`child session events through the chosen provider` | `subagent`、`subagent_fork` | 注册的委派工具名称取决于加载时 `toolName` 配置（默认为 `subagent`）；上述默认 schema 关闭模型选择，而当启用模型选择时，发现 schema 作为其配套工具展示。每次委派与发现调用都会读取实时的插件模型选择偏好，因此修改会应用于运行中、已恢复及子 Session；`subagent_fork` 始终使用固定路由。每个实例通过 `modelSelectionSettings`、`backgroundMode` 与 `enableRunInBackground` 独立控制是否暴露模型选择及其后台行为。 |
@@ -1685,6 +1686,239 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
 来源：[`packages/experimental/tool-ralph/src/index.ts`](../packages/experimental/tool-ralph/src/index.ts)
 
 固定的前台工作流会在每个 Round 启动一个全新的结构化子级；模型只能选择不可变目标和可选的 Round 上限。
+
+<a id="qilin-agentexperimental-timeline"></a>
+
+## `@qilin-agent/experimental-timeline`
+
+### `timeline_pull`
+
+检查关闭当前目标前还剩哪些工作。按优先级返回 active 或 pending 叶子节点；若没有可推进的工作则返回 blocked 叶子节点。paused 叶子只计入数量，不会被建议执行。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tree": {
+      "type": "string",
+      "description": "Existing tree for the current goal; defaults to the selected tree. Does not select it."
+    },
+    "limit": {
+      "type": "integer",
+      "description": "Maximum suggestions, 1–500. Default 12. hasMore indicates more candidates in the same category."
+    }
+  }
+}
+```
+
+来源：[`packages/experimental/timeline/src/tools.ts`](../packages/experimental/timeline/src/tools.ts)
+
+### `timeline_read`
+
+读取选中的计划、其讨论和最多三份最近报告。按 task 过滤可查看详情或简短的叶子列表；只传 report 或 annotation 时按 ID 读取对应报告或讨论。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tree": {
+      "type": "string",
+      "description": "Optional existing tree ID to inspect without selecting it."
+    },
+    "task": {
+      "type": "string",
+      "description": "Task ID in that tree. Returns its details, metrics, and discussions alongside the plan and report overview."
+    },
+    "report": {
+      "type": "string",
+      "description": "Inspect one saved report and its discussion."
+    },
+    "annotation": {
+      "type": "string",
+      "description": "Saved discussion or pause/continue request ID; use alone."
+    },
+    "status": {
+      "type": "string",
+      "description": "Leaf filter; unfinished includes pending, active, paused and blocked. Cannot combine with task.",
+      "enum": [
+        "unfinished",
+        "pending",
+        "active",
+        "paused",
+        "blocked",
+        "done",
+        "retired"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "description": "Maximum leaves in a status query, 1–50. Default 12. Used alone, filters to unfinished leaves."
+    }
+  }
+}
+```
+
+来源：[`packages/experimental/timeline/src/tools.ts`](../packages/experimental/timeline/src/tools.ts)
+
+### `timeline_reply`
+
+处理完讨论后保存一条回复。对于暂停或继续，请先在受影响的叶子上记录所请求的状态再确认，或回复阻塞原因。只保存回复不会改变任务状态。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Discussion ID from the reply reference or timeline_read."
+    },
+    "text": {
+      "type": "string",
+      "description": "Brief, self-contained result or blocker, usually 1–3 sentences, at most 4000 characters. Saved replies cannot be replaced."
+    }
+  },
+  "required": [
+    "id",
+    "text"
+  ]
+}
+```
+
+来源：[`packages/experimental/timeline/src/tools.ts`](../packages/experimental/timeline/src/tools.ts)
+
+### `timeline_tasks`
+
+在一个任务树中批量更新任务。添加分支时请在同一批中发送父任务和子任务。分组状态与进度由其叶子推导。该批操作是原子的，未提及的任务与字段保持不变。
+
+任务编写指引：
+
+标题保持简短并描述结果。把交付物拆成可检查的子动作。在 note 中说明结果或阻塞项。用 details 记录证据、限制以及对目标的影响。解释读者不熟悉的名称，并说明有意义测量的含义。仅当计数能回答用户问题时才给出计数。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tree": {
+      "type": "string",
+      "description": "Existing tree ID. Defaults to the selected tree. The write selects this tree."
+    },
+    "tasks": {
+      "type": "array",
+      "description": "Nonempty batch. New tasks need id and title; updates need id and changed fields.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable task ID within this tree, 1–80 characters. Example: check-save. Reuse it for updates."
+          },
+          "parent": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parent task ID in this tree. Omit for a new root or to keep the parent on update. Use null to move to the root."
+          },
+          "title": {
+            "type": "string",
+            "description": "Required for new tasks: 1–120 characters. Optional for updates."
+          },
+          "description": {
+            "type": "string",
+            "description": "Task scope, at most 320 characters."
+          },
+          "status": {
+            "type": "string",
+            "description": "Leaf state. pending means not started, paused means deferred, blocked means waiting for a dependency, and retired means removed from the plan. For groups, omit status unless retiring with subtree: true.",
+            "enum": [
+              "pending",
+              "active",
+              "paused",
+              "blocked",
+              "done",
+              "retired"
+            ]
+          },
+          "done": {
+            "type": "array",
+            "description": "Leaf only. [completed, total], with 0 ≤ completed ≤ total and total > 0. If status is omitted, this sets pending, active, or done. Status done completes all units.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "weight": {
+            "type": "number",
+            "description": "Relative effort among siblings, including top-level tasks. A group’s weight covers all its work. Children divide that share. A group with weight 3 beside a task with weight 1 keeps its 75% share when you split its existing work into children. Use positive numbers, including fractions. New tasks default to 1."
+          },
+          "note": {
+            "type": "string",
+            "description": "Brief result or reason, at most 400 characters. Name what changed. Required when updating status, done, parent, or weight on an existing task, or entering paused, blocked, or retired."
+          },
+          "details": {
+            "type": "string",
+            "description": "Explain the result, evidence, limits, and impact on the goal in 2–4 self-contained sentences, at most 4000 characters."
+          },
+          "subtree": {
+            "type": "boolean",
+            "description": "With status retired, retire all descendants too. Omit for other updates."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  "required": [
+    "tasks"
+  ]
+}
+```
+
+来源：[`packages/experimental/timeline/src/tools.ts`](../packages/experimental/timeline/src/tools.ts)
+
+### `timeline_tree`
+
+开始并选择一棵新的任务树，或为当前目标选择已有任务树。使用 timeline_tasks 添加或编辑任务。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "start",
+        "select"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "description": "Existing tree ID. Required for select. The host assigns IDs on start."
+    },
+    "title": {
+      "type": "string",
+      "description": "For start only. Required short goal label, usually 2–5 words, at most 120 characters."
+    },
+    "description": {
+      "type": "string",
+      "description": "For start only. Optional purpose, at most 320 characters."
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+来源：[`packages/experimental/timeline/src/tools.ts`](../packages/experimental/timeline/src/tools.ts)
+
+Timeline is an optional experimental bundle. Its five tools own a Session’s task trees and discussions; a delegated worker reports progress to the agent that owns the plan instead of editing it.
 
 <a id="qilin-agenttool-skill"></a>
 

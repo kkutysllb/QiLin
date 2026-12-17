@@ -361,6 +361,8 @@
     { "path": "./packages/experimental/client-ui-cot-translation/tsconfig.host.json" },
     { "path": "./packages/experimental/cot-translation-bundle" },
     { "path": "./packages/experimental/session-search" },
+    { "path": "./packages/experimental/session-auto-resume/tsconfig.host.json" },
+    { "path": "./packages/experimental/timeline/tsconfig.host.json" },
     { "path": "./packages/experimental/session-titles-bundle" },
     { "path": "./packages/experimental/ralph-bundle" },
     { "path": "./packages/experimental/terminal-bundle" },

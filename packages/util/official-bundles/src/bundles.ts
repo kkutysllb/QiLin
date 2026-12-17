@@ -60,6 +60,7 @@ export const EXTENSION_BUNDLES: readonly string[] = [
  */
 export const MORE_BUNDLES: readonly string[] = [
   '@qilin-agent/experimental-cot-translation-bundle',
+  '@qilin-agent/experimental-timeline',
   '@qilin-agent/experimental-terminal-bundle',
   '@qilin-agent/experimental-session-search',
   '@qilin-agent/experimental-session-titles-bundle',
@@ -67,6 +68,7 @@ export const MORE_BUNDLES: readonly string[] = [
   '@qilin-agent/experimental-ralph-bundle',
   '@qilin-agent/experimental-plugin-market-bundle',
   '@qilin-agent/experimental-deepseek-chat-import',
+  '@qilin-agent/experimental-session-auto-resume',
 ]
 
 /**
@@ -87,6 +89,8 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/experimental-voice-input-bundle',
   '@qilin-agent/experimental-deepseek-chat-import',
   '@qilin-agent/experimental-client-ui-connectors',
+  '@qilin-agent/experimental-timeline',
+  '@qilin-agent/experimental-session-auto-resume',
 ])
 
 /**

@@ -1439,6 +1439,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-goal GoalDock id \'goal\'',
       'experimental-client-ui-claude-code-mods Band id \'claude-code-mods\'',
       'experimental-client-ui-forge WorktreeProgress id \'forge-panel.worktree\'',
+      'experimental-timeline TaskDock id \'timeline\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.dock\', () => ctx.slots.register(\n      { name: \'conversation.input.dock\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -2478,6 +2479,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       '/** Owner props passed to `conversation.session.panel.activity.item.actions` entries. */\nexport interface SessionPanelActivityItemActionsOwnerProps {\n  /** Activity item id within its activity. */\n  readonly itemId: string\n  /** Current lifecycle status of the activity item. */\n  readonly status: SessionPanelActivityItemStatus\n  /** Close the overlay, for example after a control opened another surface; no effect while docked. */\n  readonly dismissOverlay: () => void\n}',
     ],
     ownerPropsReferences: [
+      'Activity',
       'SessionPanelActivityItemStatus',
     ],
     standardProps: [
@@ -2532,7 +2534,9 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ownerProps: [
       '/** Owner props passed to `conversation.session.panel.activity.item.content` entries. */\nexport interface SessionPanelActivityItemContentOwnerProps {\n  /** Activity item id within its activity. */\n  readonly itemId: string\n}',
     ],
-    ownerPropsReferences: [],
+    ownerPropsReferences: [
+      'Activity',
+    ],
     standardProps: [
       'useRemoteAccess: (action: RemoteEndpoint) => boolean',
       'useResource: UseResource',
@@ -2585,7 +2589,9 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ownerProps: [
       '/** Owner props passed to `conversation.session.panel.activity.item.details` entries. */\nexport interface SessionPanelActivityItemDetailsOwnerProps {\n  /** Activity item id within its activity. */\n  readonly itemId: string\n}',
     ],
-    ownerPropsReferences: [],
+    ownerPropsReferences: [
+      'Activity',
+    ],
     standardProps: [
       'useRemoteAccess: (action: RemoteEndpoint) => boolean',
       'useResource: UseResource',
@@ -2638,6 +2644,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       '/** Owner props passed to `conversation.session.panel.activity.item.status` entries. */\nexport interface SessionPanelActivityItemStatusOwnerProps {\n  /** Activity item id within its activity. */\n  readonly itemId: string\n  /** Current lifecycle status of the activity item. */\n  readonly status: SessionPanelActivityItemStatus\n}',
     ],
     ownerPropsReferences: [
+      'Activity',
       'SessionPanelActivityItemStatus',
     ],
     standardProps: [
@@ -3557,6 +3564,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-connector-account ConnectorAccountSectionEntry',
       'experimental-client-ui-cot-translation TranslationSettings key \'@qilin-agent/experimental-cot-translation-bundle\'',
       'experimental-client-ui-voice-input VoicePreparation key \'@qilin-agent/experimental-voice-input-bundle\'',
+      'experimental-timeline Settings',
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'plugins.bundle.config\', () => ctx.slots.register(\n      { name: \'plugins.bundle.config\', key: \'<one key the owner dispatches>\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -4552,6 +4560,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'app-cast FloatLayer id \'app-cast\'',
       'cua PermissionToast id \'cua-permission-outcome\'',
       'experimental-client-ui-forge ActionToast id \'forge-panel.toast\'',
+      'experimental-session-auto-resume RecoveryCard id \'session-auto-resume.card\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'shell.overlay\', () => ctx.slots.register(\n      { name: \'shell.overlay\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -5027,6 +5036,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-trajectory TrajectoryView',
       'experimental-client-ui-forge ChangesTab',
       'experimental-client-ui-forge ReviewTabBody',
+      'experimental-timeline Panel',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.right.pane.tab\', () => ctx.slots.register(\n      { name: \'sidebar.right.pane.tab\', key: \'<one key the owner dispatches>\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -6277,7 +6287,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'useAccess: (action: RemoteEndpoint) => boolean',
       'useTrajectory: UseTrajectory',
     ],
-    keyDomain: 'open: any string the owner dispatches (no compile-time key set), already taken: ask_user_question, bash, cordis_define, cordis_inspect, cordis_inspect_list, cordis_inspect_query, cordis_inspect_self, cordis_run, cordis_stop, cordis_undefine, create_goal, cua, edit, get_goal, glob, grep, interrupt_agent, job_kill, job_list, job_output, list_agents, list_subagent_models, lsp, present, ralph, read, read_image, schedule_create, schedule_delete, schedule_list, schedule_update, send_message, session_event_read, session_event_search, session_event_trace, session_search, session_trace, skill, spawn_teammate, subagent, team_task_create, team_task_get, team_task_list, team_task_update, terminal_close, terminal_list, terminal_open, terminal_read, terminal_signal, todo_write, update_goal, wait_agent, web_fetch, web_search, workflow, write',
+    keyDomain: 'open: any string the owner dispatches (no compile-time key set), already taken: ask_user_question, bash, cordis_define, cordis_inspect, cordis_inspect_list, cordis_inspect_query, cordis_inspect_self, cordis_run, cordis_stop, cordis_undefine, create_goal, cua, edit, get_goal, glob, grep, interrupt_agent, job_kill, job_list, job_output, list_agents, list_subagent_models, lsp, present, ralph, read, read_image, schedule_create, schedule_delete, schedule_list, schedule_update, send_message, session_event_read, session_event_search, session_event_trace, session_search, session_trace, skill, spawn_teammate, subagent, team_task_create, team_task_get, team_task_list, team_task_update, terminal_close, terminal_list, terminal_open, terminal_read, terminal_signal, timeline_tasks, todo_write, update_goal, wait_agent, web_fetch, web_search, workflow, write',
     hookContext: '',
     slotInject: '',
     declaredBy: 'an entry in \'conversation.chat.node\' (client-ui-tool), so it exists while that entry is mounted',
@@ -6334,6 +6344,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-tool WebRow key \'web_search\'',
       'client-ui-tool WebRow key \'web_fetch\'',
       'cua CuaActionRow key \'cua\'',
+      'experimental-timeline TaskCard key \'timeline_tasks\'',
       'client-ui-kylin CordisDefineRow key \'cordis_define\'',
       'client-ui-kylin CordisRunRow key \'cordis_run\'',
       'client-ui-kylin CordisActionRow key \'cordis_stop\'',
