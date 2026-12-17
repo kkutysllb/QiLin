@@ -262,6 +262,40 @@ describe('web e2e: plugin manager', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
+  it('shows the DSH/QiLin dual-engine adaptation note on built-in and experimental detail pages only', async () => {
+    const panel = await openPluginsPanel()
+    await panel.getByRole('tab', { name: '内置插件', exact: true }).click()
+    const note = panel.locator('[data-plugin-engine-adaptation]')
+    // Built-in configuration item detail.
+    await panel.locator('[data-plugin-group="basic"] [data-plugin-item]').first().getByRole('button').first().click()
+    await panel.locator('[data-plugin-item-detail]').waitFor({ timeout: 10_000 })
+    await note.waitFor({ timeout: 10_000 })
+    expect(await note.textContent()).toContain('DSH/QiLin 双引擎适配')
+    expect(await note.textContent()).toContain('本插件已完成 DSH 与 QiLin 双引擎适配，可在两套引擎环境中加载并正常运行。')
+    await panel.getByRole('button', { name: '返回插件', exact: true }).click()
+    await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 10_000 })
+    // Built-in bundle package detail.
+    await panel.locator('[data-plugin-group="basic"] [data-plugin-package]').first().getByRole('button').first().click()
+    await panel.locator('[data-plugin-detail]').waitFor({ timeout: 10_000 })
+    await note.waitFor({ timeout: 10_000 })
+    expect(await note.textContent()).toContain('DSH/QiLin 双引擎适配')
+    await panel.getByRole('button', { name: '返回插件', exact: true }).click()
+    await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 10_000 })
+    // Experimental bundle detail.
+    await panel.getByRole('tab', { name: '实验插件', exact: true }).click()
+    await panel.getByRole('button', { name: '查看 自动授权审查', exact: true }).click()
+    await note.waitFor({ timeout: 10_000 })
+    expect(await note.textContent()).toContain('DSH/QiLin 双引擎适配')
+    await panel.getByRole('button', { name: '返回插件', exact: true }).click()
+    // Third-party detail carries no adaptation note.
+    await panel.getByRole('tab', { name: '第三方插件', exact: true }).click()
+    await panel.getByRole('button', { name: '查看 @fixture/bundle', exact: true }).click()
+    await panel.locator('[data-plugin-row]', { hasText: 'fixture-row' }).waitFor({ timeout: 10_000 })
+    expect(await note.count()).toBe(0)
+    await panel.getByRole('button', { name: '返回插件', exact: true }).click()
+    expect(tripwire.pageErrors).toEqual([])
+  })
+
   it('keeps plugin management out of the settings navigation', async () => {
     await openPluginsPanel()
     const dialog = await openSettingsDialog(page, '账户', '设置')

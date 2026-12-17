@@ -1075,6 +1075,44 @@ describe('PluginManagerPage', () => {
       'plugins.bundle.config:dsh-better-sidebar': view => view === 'page' ? <form aria-label="sidebar form" /> : null,
     }
 
+    it('ends built-in and experimental detail pages with the dual-engine adaptation note, not third-party ones', () => {
+      const officialBuiltin = '@qilin-agent/animations-bundle'
+      const experimental = '@qilin-agent/experimental-auto-review'
+      const thirdParty = 'dsh-better-sidebar'
+      const b = renderTab(
+        { packages: [
+          pkg({ name: officialBuiltin, official: true, optional: true, installed: false, enabled: false }),
+          pkg({ name: experimental, official: true, optional: true, installed: false, enabled: false }),
+          pkg({ name: thirdParty }),
+        ] },
+        { items: [{ id: 'bash', label: 'Shell' }] },
+        bodies,
+      )
+      const note = (): Element | null => document.querySelector('[data-plugin-engine-adaptation]')
+      // Built-in configuration item: the note closes the detail sections.
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'Shell') }))
+      expect(note()?.textContent).toContain(en.engineAdaptationTitle)
+      expect(note()?.textContent).toContain(en.engineAdaptationDescription)
+      const item = document.querySelector('[data-plugin-item-detail="bash"]') as HTMLElement
+      expect(note()).toBe(item.lastElementChild?.lastElementChild)
+      act(() => { b.navigation.actions.setView({ kind: 'list' }) })
+      // Built-in bundle package.
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', officialBuiltin) }))
+      expect(document.querySelector(`[data-plugin-detail="${officialBuiltin}"]`)).not.toBeNull()
+      expect(note()).not.toBeNull()
+      act(() => { b.navigation.actions.setView({ kind: 'list' }) })
+      // Experimental bundle package.
+      openTab(en.experimentalTab)
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', experimental) }))
+      expect(note()).not.toBeNull()
+      act(() => { b.navigation.actions.setView({ kind: 'list' }) })
+      // Third-party bundle package.
+      openTab(en.thirdpartyTab)
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', thirdParty) }))
+      expect(document.querySelector(`[data-plugin-detail="${thirdParty}"]`)).not.toBeNull()
+      expect(note()).toBeNull()
+    })
+
     it('separates built-in, experimental and third-party plugins into tabs', () => {
       const team = '@acme/team-official'
       renderTab(

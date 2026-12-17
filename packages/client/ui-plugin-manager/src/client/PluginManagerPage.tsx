@@ -392,6 +392,21 @@ function SourceSection({ pkg, t }: { readonly pkg: PackageView; readonly t: Tran
 }
 
 /**
+ * The closing note on every built-in and experimental plugin detail page: the
+ * plugin is adapted for both the DSH and QiLin engines.
+ * @param props - the page locale reader.
+ * @returns the adaptation section.
+ */
+function EngineAdaptationSection({ t }: { readonly t: Translate }): ReactNode {
+  return (
+    <section className={css.detailSection} data-plugin-engine-adaptation>
+      <h4 className={css.sectionTitle}>{t('engineAdaptationTitle')}</h4>
+      <p className={css.detailDesc}>{t('engineAdaptationDescription')}</p>
+    </section>
+  )
+}
+
+/**
  * A bundle's enable switch on its card and its page: locked, saying why, for
  * one the Host protects; off and locked for one it cannot read.
  */
@@ -669,6 +684,7 @@ function ItemDetail({ item, t, onBack, renderSlot, form }: {
           {renderSlot('plugins.item', { view: 'page', form }, { only: item.id })}
         </section>
         {renderSlot('plugins.detail.section', { subject })}
+        <EngineAdaptationSection t={t} />
       </div>
     </div>
   )
@@ -683,7 +699,7 @@ function ItemDetail({ item, t, onBack, renderSlot, form }: {
  * and where it comes from.
  */
 function PackageDetail({
-  pkg, t, resolveText, busy, rowBusy, configured, configure, renderSlot, inMore, detail, versions,
+  pkg, t, resolveText, busy, rowBusy, configured, configure, renderSlot, inMore, detail, versions, showEngineAdaptation,
   onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
 }: {
   readonly pkg: PackageView
@@ -702,6 +718,8 @@ function PackageDetail({
   readonly configure: RowConfigure
   readonly renderSlot: RenderConfig
   readonly inMore: boolean
+  /** Whether this built-in or experimental detail page ends with the dual-engine adaptation note. */
+  readonly showEngineAdaptation: boolean
   readonly onBack: () => void
   readonly onSetEnabled: (enabled: boolean) => void
   readonly onUninstall: () => void
@@ -800,6 +818,7 @@ function PackageDetail({
         />)}
         <SourceSection pkg={pkg} t={t} />
         {renderSlot('plugins.detail.section', { subject })}
+        {showEngineAdaptation ? <EngineAdaptationSection t={t} /> : null}
       </div>
     </div>
   )
@@ -1865,6 +1884,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               configure={configure(openPkg)}
               renderSlot={renderSlot}
               inMore={openPkgInMore}
+              showEngineAdaptation={ownTab === 'builtin' || ownTab === 'experimental'}
               detail={(
                 <BundleDetailSection name={openPkg.name} version={openPkg.version} fromNpm={openPkg.availability === 'missing'}
                   language={language} details={bundleDetails} t={t}

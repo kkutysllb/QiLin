@@ -314,6 +314,8 @@ export const zh = {
   detailInvalid: '插件声明的详细介绍文件无效',
   detailFailed: '无法读取详细介绍',
   detailFootnotes: '脚注',
+  engineAdaptationTitle: 'DSH/QiLin 双引擎适配',
+  engineAdaptationDescription: '本插件已完成 DSH 与 QiLin 双引擎适配，可在两套引擎环境中加载并正常运行。',
 } satisfies Record<string, string>
 
 /** Plugin manager locale key union. */
@@ -628,4 +630,6 @@ export const en = {
   detailInvalid: 'The plugin declares an invalid details file.',
   detailFailed: 'Could not read the details.',
   detailFootnotes: 'Footnotes',
+  engineAdaptationTitle: 'DSH/QiLin dual-engine adaptation',
+  engineAdaptationDescription: 'This plugin is adapted for both the DSH and QiLin engines and can load and run in either engine environment.',
 } satisfies Record<PluginManagerLocaleKey, string>
