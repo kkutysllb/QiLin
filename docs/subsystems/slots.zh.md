@@ -57,6 +57,13 @@ Slot 声明固定两个相互独立的维度。
 
 对于 `single`、`list` 和 `keyed` cell，`priority` 是遮蔽优先级；对于 `chain`，它是选举顺序。数值越小越先运行或渲染。普通增量贡献应选用新的 list `id` 或 keyed `key`；复用已有 cell 表示有意替换其展示。
 
+### 列表项根节点
+
+`list` outlet（`[data-slot="key"]`）会为每个被选中的 `id` 的胜出注册渲染一个直接子节点 `[data-slot-item]`，即使 `only` 只选中一个 `id` 也是如此。该属性值为空，不标识注册项或渲染实例。outlet 与列表项根节点默认是 `div`，当列表声明 `inline: true` 时是 `span`。两者都使用 `display: contents`，自身没有布局盒。
+
+返回 `null` 的胜出注册会留下一个空列表项。文本与 React Fragment 的所有本地节点都留在同一个列表项内；portal 内容留在其目标位置。统计列表项根节点的数量并不能说明有多少控件可见。如果列表没有注册项，或 `only` 没有匹配任何 `id`，owner 的 `fallback` 会直接渲染在 outlet 内（未提供则不渲染）。如果某个匹配 `id` 的全部注册都已失败，其 `[data-slot-error="key"]` 占位符会直接作为 outlet 的子节点，而不是列表项。
+
+
 ## 组件输入
 
 注册组件会在 binding 位置收到组装后的输入。组件应从这些类型推导 props，不要重新抄写成员。

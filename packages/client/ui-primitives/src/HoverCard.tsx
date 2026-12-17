@@ -82,6 +82,8 @@ export function HoverCard({
   const copyHeightRef = useRef<number | null>(null)
   const copyEpochRef = useRef(0)
   const copyingRef = useRef(false)
+  const hoveredRef = useRef(false)
+  const prevDisabledRef = useRef(disabled)
   const mountedRef = useRef(true)
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
   const open = phase !== 'closed'
@@ -139,13 +141,24 @@ export function HoverCard({
     return () => { clearTimeout(timer) }
   }, [closing])
 
-  // Owner disabling mid-hover (menu opened, drag started) starts dismissal.
+  // Owner disabling mid-hover (menu opened, drag started, nested control hovered)
+  // starts dismissal; re-enabling while a hover-capable pointer remains inside the
+  // anchor restarts the dwell delay without requiring another pointerenter.
   useEffect(() => {
-    if (!disabled) return
-    clearTimer()
-    cancelClose()
-    close()
-  }, [disabled, cancelClose, close])
+    const wasDisabled = prevDisabledRef.current
+    prevDisabledRef.current = disabled
+    if (disabled) {
+      clearTimer()
+      cancelClose()
+      close()
+      return
+    }
+    if (wasDisabled && hoveredRef.current) {
+      cancelClose()
+      clearTimer()
+      timerRef.current = setTimeout(() => { setPhase('open') }, openDelayMs)
+    }
+  }, [disabled, openDelayMs, cancelClose, clearTimer, close])
 
   useEffect(() => {
     mountedRef.current = true
@@ -285,6 +298,7 @@ export function HoverCard({
   const dismissFromAnchor = (event: SyntheticEvent<HTMLSpanElement>): void => {
     // Portal content is a React child, but its clicks and text selection do not activate the anchor.
     if (portalRef.current?.contains(event.target as Node)) return
+    hoveredRef.current = false
     clearTimer()
     cancelClose()
     close()
@@ -336,8 +350,10 @@ export function HoverCard({
         if (!event.currentTarget.contains(event.relatedTarget)) { clearTimer(); cancelClose(); close() }
       } : undefined}
       onPointerEnter={(event) => {
-        if (disabled || event.pointerType === 'touch') return
+        if (event.pointerType === 'touch') return
         if (event.pointerType === 'mouse' && !window.matchMedia('(any-hover: hover)').matches) return
+        hoveredRef.current = true
+        if (disabled) return
         // Coming back inside during the grace (the gap, or the card itself)
         // keeps the current card rather than restarting the dwell.
         cancelClose()
@@ -347,6 +363,7 @@ export function HoverCard({
         else timerRef.current = setTimeout(() => { setPhase('open') }, openDelayMs)
       }}
       onPointerLeave={() => {
+        hoveredRef.current = false
         clearTimer()
         // Leaving a closed card schedules a no-op close; only arm while
         // open, matching Menu's shape.

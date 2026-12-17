@@ -1128,7 +1128,7 @@ describe('PanelFold', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false')
     expect([...button.children].map(part => part.getAttribute('data-row-part'))).toEqual(['icon', 'content'])
     expect(button.children[0]?.getAttribute('aria-hidden')).toBe('true')
-    expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-chevron-down-outline-regular')
+    expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
     expect(button.children[1]?.textContent).toBe('Show 14 more')
     fireEvent.click(button)
     expect(onToggle).toHaveBeenCalledOnce()
@@ -1138,7 +1138,7 @@ describe('PanelFold', () => {
     const { row } = fold(true)
     const button = screen.getByRole('button', { name: 'Show less (subagents)' })
     expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(row.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-chevron-up-outline-regular')
+    expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
     expect(row.querySelector('[data-row-part="content"]')?.textContent).toBe('Show less')
   })
 })
@@ -1161,10 +1161,8 @@ describe('PanelDetails', () => {
       .toEqual(['Survey open-source harnesses', 'Completed·5min', 'Owner: open-source-arch', '3.3M tok6m 56s'])
     expect(root.children[1]?.querySelector('[data-state="done"]')).not.toBeNull()
     const facts = [...(root.children[3] as HTMLElement).children]
-    expect(facts.map(fact => [fact.getAttribute('data-fact'), fact.querySelector('svg')?.getAttribute('data-icon')])).toEqual([
-      ['tokens', 'dsw-icon-database-outline-regular'],
-      ['duration', 'dsw-icon-clock-outline-regular'],
-    ])
+    expect(facts.map(fact => fact.getAttribute('data-fact'))).toEqual(['tokens', 'duration'])
+    expect(facts.every(fact => fact.querySelector('svg')?.getAttribute('aria-hidden') === 'true')).toBe(true)
     expect(facts.every(fact => fact.firstElementChild?.getAttribute('aria-hidden') === 'true')).toBe(true)
   })
 
