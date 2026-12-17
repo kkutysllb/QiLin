@@ -63,5 +63,7 @@ export const remoteDefaultResponses: RemoteTable = {
     'remoteAccess/follow': openStream([{ type: 'baseline', owner: true }]),
     // client-ui-session-status `installReading`: open with no records until a spec scripts one.
     'sessionStatus/follow': openStream([{ type: 'baseline', items: [] }]),
+    // ui-connector-account `apply`: the registered connector accounts, none in a default composition, then open.
+    'connectorAccounts/watch': openStream([{ accounts: [] }]),
   },
 }
