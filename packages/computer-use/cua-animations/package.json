@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/cua-animations",
   "description": "Border and pointer animations on the windows that Computer Use operates",
-  "version": "3.1.13-rc.2",
+  "version": "3.1.13-rc.3",
   "publishConfig": {
     "access": "public"
   },

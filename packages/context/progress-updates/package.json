@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/progress-updates",
   "description": "Prompt the agent to report progress at natural checkpoints.",
-  "version": "3.1.13-rc.2",
+  "version": "3.1.13-rc.3",
   "publishConfig": {
     "access": "public"
   },
