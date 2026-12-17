@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/mcp-manager",
   "description": "MCP server manager: a settings-driven fleet of mcp-client instances with runtime status, restart, and probe",
-  "version": "3.1.13-rc.1",
+  "version": "3.1.13-rc.2",
   "publishConfig": {
     "access": "public"
   },
