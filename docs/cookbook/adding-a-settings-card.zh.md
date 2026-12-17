@@ -67,7 +67,7 @@ export function apply(ctx: ClientContext): void {
 
 表单快照携带卡片所需的一切：解析后的 `value`、组装层 `base`，以及原始的 `user` 层——字段是否被覆盖，取决于它在 `user` 层中是否**出现**，而非它的值。`form.set(field, value)` 存一个字段，`form.unset(field)` 把它清回组装层；被 Host 拒绝的写入不改动该分区，控制器会重新加载服务端状态。卡片赖以搭建暂存草稿的表单模型是 [`client-ui-primitives`](../../packages/client/ui-primitives) 的 `SettingsFormModel`；[`ui-settings-plugins/src/client`](../../packages/client/ui-settings-plugins) 下的各控制器是现成例子。
 
-验证：`pnpm --filter <package> bundle`，重启 `qilin web`，打开 **设置 → 插件**——卡片位于「内置插件配置」分组。保存一处编辑，运行中的插件会经它的 `Volatile` 引用读到新值，无需重启。
+验证：`pnpm --filter <package> bundle`，重启 `qilin web`，打开主侧栏的**插件管理**页——卡片位于「内置插件」分组。保存一处编辑，运行中的插件会经它的 `Volatile` 引用读到新值，无需重启。
 
 ## 3. 页面拿它做什么
 

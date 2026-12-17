@@ -1,6 +1,6 @@
 /**
- * Plugin manager, browser half: the **Plugins** settings section of the
- * settings shell. The page installs, enables, disables, and removes the
+ * Plugin manager, browser half: a standalone main page opened from the
+ * sidebar. The page installs, enables, disables, and removes the
  * bundles of the Host's profile through the `pluginManager` Remote and
  * switches their rows in the profile's user layer. A plugin that carries its
  * own configuration renders it on this page through the slots the page
@@ -9,14 +9,11 @@
 import type {} from '@qilin-agent/client-product-analytics/client'
 import type {} from '@qilin-agent/client-locale/client'
 import type { Context as ClientContext } from '@qilin-agent/kylin'
-// Type-only: the `shell.overlay` slot the refresh toast registers into, declared
-// by ui-layout (the settings page no longer owns any panel of its own).
-import type {} from '@qilin-agent/client-ui-layout/client'
-// Type-only: the settings slot declarations the page registers into, and the
-// settingsShell open channel this plugin calls (both merges arrive through the
-// settings packages' client-safe type subpaths).
+// Type-only: the `shell.overlay` slot the refresh toast registers into, the
+// keyed `main` slot the page occupies, and the layout service it selects.
+import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
+// Type-only: the ctx.configForms Context merge the configuration pages read.
 import type {} from '@qilin-agent/client-ui-settings/client'
-import type {} from '@qilin-agent/client-ui-settings-general/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 // Type-only: the ctx.remote Context merge and the forwarded-event key face.
 import type {} from '@qilin-agent/api-remotes/client'
@@ -27,7 +24,7 @@ import { IconCordisPluginOutlineMedium, IconCordisPluginOutlineRegular } from '@
 import { createElement } from 'react'
 import type { PropsRuntime } from '@qilin-agent/client-ui-slots'
 import { isExperimentalBundle, isSwitchedLayer } from '@qilin-agent/official-bundles'
-// Type-only: the `sidebar.panellist` row that reveals this section.
+// Type-only: the `sidebar.panellist` row that selects this main panel.
 import type {} from '@qilin-agent/client-ui-sidebar/client'
 import { PluginManagerPage } from './PluginManagerPage.tsx'
 import { createPluginHeaderRef } from './header-scroll.ts'
@@ -41,7 +38,7 @@ import type {} from './slot-contract.ts'
 
 declare module '@qilin-agent/kylin' {
   interface Context {
-    /** Cross-plugin navigation to the Plugins panel. */
+    /** Cross-plugin navigation to the standalone Plugins page. */
     pluginNavigation: {
       /**
        * Open a bundle's details without changing the current Session.
@@ -79,15 +76,15 @@ declare module '@qilin-agent/client-ui-slots' {
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'pluginManager'
 
-/** The settings section id that renders the management page. */
-export const PANEL_ID = 'plugins'
+/** Main panel key and sidebar row id that render the management page. */
+export const PANEL_ID = 'plugins' as MainPanelId
 
 /** Plugin manager navigation glyph for the sidebar row. */
 const PluginsNavIcon = ({ size, active }: PropsRuntime<'sidebar.panellist'>) =>
   createElement(active ? IconCordisPluginOutlineMedium : IconCordisPluginOutlineRegular, { size })
 
 /** Services required by the sidebar registration and the Remote methods; the inventory says whether the Host manages a profile. */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms']
+export const inject = ['slots', 'locale', 'layout', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms']
 
 /**
  * Contribute the Plugins entry to the sidebar with the management page it
@@ -118,10 +115,11 @@ export function apply(ctx: ClientContext): void {
     return () => { for (const dispose of disposers) dispose() }
   }, 'ui-plugin-manager: host invalidations')
 
-  // The page is a settings section: it belongs to the profile, not to a
-  // Session, and the settings shell's nav selects it. What is installed and
-  // switched on is the page's own; a plugin's configuration arrives through the
-  // slots the page declares here, so the page never names a configurable plugin.
+  // The page is a standalone main panel: it belongs to the profile, not to a
+  // Session, and the sidebar row selects it through the layout service. What is
+  // installed and switched on is the page's own; a plugin's configuration
+  // arrives through the slots the page declares here, so the page never names a
+  // configurable plugin.
   const configLedger = configLedgerSource(ctx)
   const face = controller.inject(configLedger, tabLedgerSource(ctx), text => ctx.locale.resolveText(text))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
@@ -131,8 +129,8 @@ export function apply(ctx: ClientContext): void {
       dismissNotice: face.dismissNotice,
     }),
   }, PluginRefreshToast))
-  // The section's store and the cross-plugin navigation share one handle, so a
-  // request that arrives before the shell mounts still aims the next open.
+  // The page's store and the cross-plugin navigation share one handle, so a
+  // request that arrives before the main slot renders still aims the next open.
   const handle = createNavigationStore(), instance = handle.create()
   const store: typeof handle = { ...handle, create: () => instance }
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
@@ -143,12 +141,10 @@ export function apply(ctx: ClientContext): void {
     label: () => t('panel'),
   }, PluginsNavIcon))
 
-  ctx.slots.inject('settings.section', function* () {
+  ctx.slots.inject('main', function* () {
     yield ctx.slots.register({
-      name: 'settings.section',
-      id: PANEL_ID,
-      order: 15,
-      label: () => t('panel'),
+      name: 'main',
+      key: PANEL_ID,
       locale: NS,
       store,
       inject: () => ({ ...face, createHeaderRef: createPluginHeaderRef }),
@@ -166,9 +162,10 @@ export function apply(ctx: ClientContext): void {
       },
     }, PluginManagerPage)
   })
-  // Cross-plugin navigation reveals the section first, then aims the shared
-  // store at the requested list or bundle. The provider belongs to this plugin's
-  // fiber, not to the shell's section cell, so it outlives a shell remount.
+  // Cross-plugin navigation aims the shared store at the requested list or
+  // bundle and selects the main panel; the sidebar stays visible. The provider
+  // belongs to this plugin's fiber, not to the main slot cell, so it outlives a
+  // panel remount.
   // A bundle the page lists belongs to one category tab; an unknown name (an
   // install target the Host has not reported yet) opens among the third-party
   // installs, where its card will land.
@@ -179,19 +176,19 @@ export function apply(ctx: ClientContext): void {
   }
   ctx.effect(() => ctx.reflect.provide('pluginNavigation', {
     openList: () => {
-      ctx.get('settingsShell')?.open(PANEL_ID)
       instance.actions.setTab('builtin')
       instance.actions.setView({ kind: 'list' })
+      ctx.layout.selectPanel(PANEL_ID)
     },
     openBundle: (packageName: string) => {
-      ctx.get('settingsShell')?.open(PANEL_ID)
       instance.actions.setTab(tabForBundle(packageName))
       instance.actions.setView({ kind: 'package', name: packageName })
+      ctx.layout.selectPanel(PANEL_ID)
     },
     openItem: (id: string) => {
-      ctx.get('settingsShell')?.open(PANEL_ID)
       instance.actions.setTab('builtin')
       instance.actions.setView({ kind: 'item', id })
+      ctx.layout.selectPanel(PANEL_ID)
     },
   }), 'ui-plugin-manager: navigation')
 

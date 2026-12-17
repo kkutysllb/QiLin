@@ -25,7 +25,7 @@ The **Official** group of the **Plugins** page lists one card per host-plane plu
 <a id="use-this-package"></a>
 ## Use this package
 
-Open the **Plugins** page from the navigation. Its Official group lists one card per plugin this deployment composes, including the agent loop's tool-call parallelism (`agent-loop`), the shell executor (`bash`), and the workspace Git service's binaries and limits (`workspace-git`); a card opens the plugin's page with its form. [ui-plugin-manager](../ui-plugin-manager/README.md) draws the page. The [Subagent settings page](../ui-settings-subagent/README.md) and the [Web search and fetch page](../ui-settings-web-search/README.md) are separate packages with their own form and save flow.
+Open the **Plugins** page from the sidebar **Plugins** row. Its Official group lists one card per plugin this deployment composes, including the agent loop's tool-call parallelism (`agent-loop`), the shell executor (`bash`), and the workspace Git service's binaries and limits (`workspace-git`); a card opens the plugin's page with its form. [ui-plugin-manager](../ui-plugin-manager/README.md) draws the page. The [Subagent settings page](../ui-settings-subagent/README.md) and the [Web search and fetch page](../ui-settings-web-search/README.md) are separate packages with their own form and save flow.
 
 ### What appears here
 

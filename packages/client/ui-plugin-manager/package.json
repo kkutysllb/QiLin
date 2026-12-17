@@ -43,7 +43,7 @@
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-workspace",
         "@qilin-agent/client-ui-settings",
-        "@qilin-agent/client-ui-settings-general"
+        "@qilin-agent/client-ui-layout"
       ],
       "platform": "web"
     }

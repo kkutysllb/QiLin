@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use the **Manage plugins** view, opened from the Settings navigation or the sidebar **Plugins** row, to manage the profile's installed bundles and the official bundles shipped switched off. Switch bundles and their rows on and off, install a bundle once the Host has read the spec, watch pnpm's output, stop a run, and enable what it added. **Check for updates** compares the manageable layers with their registry's latest versions; the **Plugin catalog** searches GitHub's plugin topic. A plugin with a configuration page edits it here.
+Use the **Manage plugins** view, opened from the sidebar **Plugins** row as a standalone main page, to manage the profile's installed bundles and the official bundles shipped switched off. Switch bundles and their rows on and off, install a bundle once the Host has read the spec, watch pnpm's output, stop a run, and enable what it added. **Check for updates** compares the manageable layers with their registry's latest versions; the **Plugin catalog** searches GitHub's plugin topic. A plugin with a configuration page edits it here.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Use the **Manage plugins** view, opened from the Settings navigation or the side
 <a id="use-this-package"></a>
 ## Use this package
 
-Open the **Plugins** page from the navigation. The page reads the inventory and the bundles through `api-remotes` when first opened; a Host without a managed profile shows the page as unavailable. Three category tabs split the inventory: **Built-in** lists the official plugins that registered a configuration page and the installation's promoted bundles; **Experimental** lists the bundles the installation ships switched off — off until switched on, without an uninstall, and tagged **Beta** — with a **More** entry for the catalogue's held-back experiments; **Third-party** lists the bundles the profile holds. Cards are listed by name, so switching a bundle on or off does not move its card. A dependency without a bundle patch is not a plugin and is not listed unless the profile selects it, in which case it carries a problem tag. Global configuration remains on the configuration pages this view hosts.
+Open the **Plugins** page from the sidebar **Plugins** row. The page reads the inventory and the bundles through `api-remotes` when first opened; a Host without a managed profile shows the page as unavailable. Three category tabs split the inventory: **Built-in** lists the official plugins that registered a configuration page and the installation's promoted bundles; **Experimental** lists the bundles the installation ships switched off — off until switched on, without an uninstall, and tagged **Beta** — with a **More** entry for the catalogue's held-back experiments; **Third-party** lists the bundles the profile holds. Cards are listed by name, so switching a bundle on or off does not move its card. A dependency without a bundle patch is not a plugin and is not listed unless the profile selects it, in which case it carries a problem tag. Global configuration remains on the configuration pages this view hosts.
 
 The page bar and the More list's back-and-title row stay pinned: the main header and the list share one scroll container, so header controls move with the scroll position until they reach their compact positions and follow the same coordinates back. The header keeps its resting layout height, so moving its controls never changes the list's scroll range, and a barely scrolling list can stop before the header is fully compact. With tabs present the subtitle and title scroll out and the tabs settle beside Refresh and Add plugin where space permits; on narrow pages the tabs and icon actions share a row beneath the heading where they fit, otherwise the tabs stay above the actions. The compact bar keeps 16px below its controls, macOS adds the frame's titlebar clearance, and only with the sidebar collapsed does it keep 8px above them in addition. Detail pages scroll their head row with their content.
 
@@ -95,7 +95,7 @@ Package management uses the profile's dependency records: installed bundles can 
 
 ### Registration
 
-The browser plugin registers the Plugins page as the settings shell's `settings.section` entry (id `plugins`, order 15, nav label from this package's dictionary) through `ctx.slots.inject()`, so the page follows late slot declaration, locale changes and teardown. The page is global and belongs to no Session; the workspace has no Plugins panel or sidebar entry of its own. Display text comes from package metadata and the page's dictionary. Cross-plugin navigation goes through `ctx.pluginNavigation`, which asks `ctx.settingsShell.open('plugins')` to reveal the section and then aims the shared navigation store at a list or one bundle.
+The browser plugin registers the Plugins page as the keyed `main` panel (`key: 'plugins'`) and its sidebar row (`sidebar.panellist`, id `plugins`, order 30, label from this package's dictionary) through `ctx.slots.inject()`, so the page follows late slot declaration, locale changes and teardown. The page is global and belongs to no Session; it occupies the center column while the sidebar stays visible. Display text comes from package metadata and the page's dictionary. Cross-plugin navigation goes through `ctx.pluginNavigation`, which aims the shared navigation store at a list or one bundle and calls `ctx.layout.selectPanel('plugins')` to select the panel.
 
 ### The store
 
@@ -142,7 +142,7 @@ These limits define the reach of the management view; they are current package c
 - **Rows show a phase, not a reason** — a failed row reads as failed without the Host's error text; the Host log has it.
 - **One install at a time** — the dialog runs one pnpm command; a second spec waits for the first to finish.
 - **Updates follow the registry's `latest` tags** — the check offers the layers the profile manages and upgrades them to their latest version; pinning a specific version still means typing the spec.
-- **The management view is a settings section** — the section registration and its child slots stay with this package; the workspace panel and sidebar entry are gone. Upstream's sidebar-panel affordances stay deferred ([alignment boundaries](../../../.agents/notes/implemented/architecture/2026-09-25-desktop-and-account-alignment-boundaries.md)).
+- **The management view is a standalone main panel** — the keyed `main` registration and its child slots stay with this package; the sidebar row selects it without opening Settings.
 - **A lost installation reply is not recoverable** — the Host exposes no `waitForInstall`, so the dialog reports a transport failure instead of asking the Host for the run's result.
 
 <a id="dev-note"></a>

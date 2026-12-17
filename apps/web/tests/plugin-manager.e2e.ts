@@ -66,18 +66,19 @@ describe('web e2e: plugin manager', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.lang), { timeout: 10_000 }).toBe(ZH_BROWSER_LOCALE)
   }
 
-  /** Reopen the Settings Plugins section's management tab and wait for its cards page. */
+  /** Select the standalone Plugins main panel from the sidebar and wait for its cards page. */
   async function openPluginsPanel() {
     await closeSettings()
-    const dialog = await openSettingsDialog(page, '账户', '设置')
-    await dialog.getByRole('button', { name: '插件', exact: true }).click()
+    await page.getByRole('navigation', { name: '全局面板' })
+      .getByRole('button', { name: '插件管理', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
     await panel.waitFor({ timeout: 10_000 })
-    // The section keeps its view across settings visits, so leave any open page first.
+    // The panel keeps its view across sidebar visits, so leave any open page first.
     while (await panel.getByRole('button', { name: /^返回/ }).count() > 0) {
       await panel.getByRole('button', { name: /^返回/ }).first().click()
     }
     await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 10_000 })
+    await panel.locator('[data-plugin-group]').first().waitFor({ timeout: 20_000 })
     return panel
   }
 
@@ -94,12 +95,12 @@ describe('web e2e: plugin manager', () => {
     // plugins that registered their configuration. Agent Teams is switched per
     // conversation from the model menu, and the automation tasks layer is always
     // on with no control at all, so neither appears as a card.
-    expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-item]').count()).toBe(4)
-    expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-package]').count()).toBe(0)
+    expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-item]').count()).toBe(5)
+    expect(await panel.locator('[data-plugin-group="basic"] [data-plugin-package]').count()).toBe(10)
     // The Experimental category holds the badged bundles alone.
     await panel.getByRole('tab', { name: '实验插件', exact: true }).click()
-    expect(await panel.locator('[data-plugin-group="extensions"] [data-plugin-package]').count()).toBe(3)
-    expect(await panel.locator('[data-plugin-group="extensions"]').getByText('实验性', { exact: true }).count()).toBe(3)
+    expect(await panel.locator('[data-plugin-group="extensions"] [data-plugin-package]').count()).toBe(4)
+    expect(await panel.locator('[data-plugin-group="extensions"]').getByText('实验性', { exact: true }).count()).toBe(4)
     // The Third-party category holds the profile's own installs.
     await panel.getByRole('tab', { name: '第三方插件', exact: true }).click()
     expect(await panel.locator('[data-plugin-group="bundles"] [data-plugin-package]').count()).toBe(2)
@@ -135,20 +136,18 @@ describe('web e2e: plugin manager', () => {
     await panel.getByRole('button', { name: '查看 自动授权审查', exact: true }).click()
     const packageName = panel.locator('[data-plugin-name]')
     expect(await packageName.textContent()).toBe('@qilin-agent/experimental-auto-review')
-    expect(await panel.getByText('提供自动审查权限模式，由模型在每次工具调用前判断是否授权。').count()).toBe(1)
+    expect(await panel.getByText('提供自动审查权限模式，由模型在每次工具调用前判断是否授权。').count()).toBe(2)
     try {
-      // The dialog is modal, so the scenario leaves it, switches the language
-      // from the account menu, and comes back; the tab remounts, so the bundle
-      // page is re-opened instead of being expected to survive the detour.
-      await page.keyboard.press('Escape')
-      await expect.poll(() => page.getByRole('dialog', { name: '设置' }).count(), { timeout: 5_000 }).toBe(0)
+      // Switch the language from the account menu and come back; the tab
+      // remounts, so the bundle page is re-opened instead of being expected to
+      // survive the detour.
       await page.getByRole('button', { name: '账户', exact: true }).click()
       await page.getByRole('menuitem', { name: '语言', exact: true }).click()
       await page.getByRole('menuitem', { name: 'English', exact: true }).click()
-      const english = await openSettingsDialog(page, 'Account', 'Settings')
-      await english.getByRole('button', { name: 'Plugins', exact: true }).click()
-      // The Plugins settings section renders the management page directly. It keeps
+      // The main sidebar row opens the standalone management page directly. It keeps
       // the last view, so leave the open bundle page before expecting the list.
+      await page.getByRole('navigation', { name: 'Global panels' })
+        .getByRole('button', { name: 'Plugins', exact: true }).click()
       const englishPanel = page.locator('[data-plugin-panel]')
       await englishPanel.waitFor({ timeout: 10_000 })
       while (await englishPanel.getByRole('button', { name: /^Back/ }).count() > 0) {
@@ -158,18 +157,18 @@ describe('web e2e: plugin manager', () => {
       await englishPanel.getByRole('tab', { name: 'Experimental', exact: true }).click()
       await englishPanel.getByRole('button', { name: 'View Auto Authorization Review', exact: true }).click()
       expect(await packageName.textContent()).toBe('@qilin-agent/experimental-auto-review')
-      expect(await englishPanel.getByText('Add an Auto review permission mode that uses the model to assess authorization before each tool call.').count()).toBe(1)
+      expect(await englishPanel.getByText('Add an Auto review permission mode that uses the model to assess authorization before each tool call.').count()).toBe(2)
       await englishPanel.getByRole('button', { name: 'Back to plugins', exact: true }).click()
       for (const title of ['Auto Authorization Review']) {
         await englishPanel.getByRole('button', { name: `View ${title}`, exact: true }).waitFor()
         expect(await englishPanel.getByRole('switch', { name: `Enable ${title}`, exact: true }).count()).toBe(1)
       }
+      await englishPanel.getByRole('tab', { name: 'Built-in', exact: true }).click()
       // The official configuration pages follow the language too, from their own dictionary.
-      for (const title of ['Shell', 'Agent loop', 'Subagent', 'Web search']) {
+      for (const title of ['Shell', 'Agent loop', 'Subagent', 'Web search and fetch']) {
         await englishPanel.getByRole('button', { name: `View ${title}`, exact: true }).waitFor()
       }
       // The same account menu switches the interface back to Chinese.
-      await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Account', exact: true }).click()
       await page.getByRole('menuitem', { name: 'Language', exact: true }).click()
       await page.getByRole('menuitem', { name: '中文', exact: true }).click()
@@ -263,6 +262,16 @@ describe('web e2e: plugin manager', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
+  it('keeps plugin management out of the settings navigation', async () => {
+    await openPluginsPanel()
+    const dialog = await openSettingsDialog(page, '账户', '设置')
+    expect(await dialog.getByRole('button', { name: '插件管理', exact: true }).count()).toBe(0)
+    expect(await dialog.getByRole('button', { name: '模型管理', exact: true }).count()).toBe(1)
+    await page.keyboard.press('Escape')
+    await expect.poll(() => page.getByRole('dialog', { name: '设置' }).count(), { timeout: 5_000 }).toBe(0)
+    expect(tripwire.pageErrors).toEqual([])
+  })
+
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, ['manager.expected.md', 'live-enabled.expected.md'])
@@ -282,10 +291,11 @@ describe('web e2e: startup-applied plugin management', () => {
       const tripwire = watchConsole(page)
       onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-live'))
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      const dialog = await openSettingsDialog(page, '账户', '设置')
-      await dialog.getByRole('button', { name: '插件', exact: true }).click()
+      await page.getByRole('navigation', { name: '全局面板' })
+        .getByRole('button', { name: '插件管理', exact: true }).click()
       const panel = page.locator('[data-plugin-panel]')
       await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 10_000 })
+      await panel.getByRole('tab', { name: '第三方插件', exact: true }).click()
       const toggle = panel.getByRole('switch', { name: '启用 @fixture/bundle' })
       await toggle.waitFor({ timeout: 20_000 })
       const mounted = () => [...scaffold.ctx.loader.entries()].find(entry => entry.options.id === 'fixture-row')

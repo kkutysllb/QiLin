@@ -29,9 +29,9 @@ async function bench() {
     }
   }
   new LocaleHolder(ctx)
-  // The settings shell owns the panel; this plugin only asks it to reveal the Plugins section.
-  const openSettings = vi.fn<(sectionId?: string) => void>()
-  ctx.provide('settingsShell', { open: openSettings })
+  // The layout owns the center column; this plugin selects its main panel through it.
+  const selectPanel = vi.fn<(panelId: string) => void>()
+  ctx.provide('layout', { selectPanel })
   const list = vi.fn(() => Promise.resolve({ ok: true as const, value: { entries: [], managementAvailable: true } }))
   const remote = new TestRemote(ctx, {
     settings: { describe: vi.fn(async () => ({ ok: true as const, value: { writable: true, hasDocument: true, namespaces: [] } })) },
@@ -44,33 +44,34 @@ async function bench() {
     },
   })
   await ctx.plugin(settings).await()
-  return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, list, remote, openSettings }
+  return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, list, remote, selectPanel }
 }
 
 function declare(slots: SlotRegistry): () => void {
   return slots.register({
     name: 'root',
     children: {
-      'settings.section': { kind: 'list', scope: 'root' },
+      'main': { kind: 'keyed', scope: 'root' },
+      'sidebar.panellist': { kind: 'list', scope: 'root' },
       'shell.overlay': { kind: 'list', scope: 'root' },
     },
   } as never, () => null)
 }
 
 describe('ui-plugin-manager browser plugin', () => {
-  it('opens the settings section on its list or one bundle and releases its navigation provider with the registration', async () => {
+  it('opens the main panel on its list or one bundle and releases its navigation provider with the registration', async () => {
     const b = await bench()
     const removeRoot = declare(b.slots)
     await b.ctx.plugin({ inject: [...inject], apply }).await()
-    const entry = b.slots.entries('settings.section')[0]!
+    const entry = b.slots.entries('main')[0]!
     assert(entry.store && 'create' in entry.store)
     const navigation = entry.store.create()
     expect(navigation.getSnapshot()).toEqual({ tab: 'builtin', view: { kind: 'list' } })
     b.ctx.pluginNavigation.openBundle('dsh-navigation-test')
-    expect(b.openSettings).toHaveBeenLastCalledWith(PANEL_ID)
+    expect(b.selectPanel).toHaveBeenLastCalledWith(PANEL_ID)
     expect(navigation.getSnapshot()).toEqual({ tab: 'thirdparty', view: { kind: 'package', name: 'dsh-navigation-test' } })
     b.ctx.pluginNavigation.openList()
-    expect(b.openSettings).toHaveBeenLastCalledWith(PANEL_ID)
+    expect(b.selectPanel).toHaveBeenLastCalledWith(PANEL_ID)
     expect(navigation.getSnapshot()).toEqual({ tab: 'builtin', view: { kind: 'list' } })
     removeRoot()
     // A removed shell leaves the navigation call harmless: the view still moves,
@@ -85,7 +86,7 @@ describe('ui-plugin-manager browser plugin', () => {
     await fiber.await()
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
     const removeRoot = declare(b.slots)
-    const pageInjected: object = b.slots.entries('settings.section')[0]!.inject!()
+    const pageInjected: object = b.slots.entries('main')[0]!.inject!()
     const face = pageInjected as PluginManagerFace
     const overlayInjected: object = b.slots.entries('shell.overlay')[0]!.inject!()
     const overlay = overlayInjected as PluginRefreshToastFace
@@ -99,13 +100,13 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(face.hooks.pluginManager.getSnapshot().notice).toBeNull()
     removeRoot()
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
-    expect(b.slots.entries('settings.section')).toHaveLength(0)
+    expect(b.slots.entries('main')).toHaveLength(0)
     declare(b.slots)
     const remountedInjected: object = b.slots.entries('shell.overlay')[0]!.inject!()
     expect((remountedInjected as PluginRefreshToastFace).hooks.pluginManager).toBe(face.hooks.pluginManager)
     await fiber.dispose()
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
-    expect(b.slots.entries('settings.section')).toHaveLength(0)
+    expect(b.slots.entries('main')).toHaveLength(0)
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const reloadedInjected: object = b.slots.entries('shell.overlay')[0]!.inject!()
     expect((reloadedInjected as PluginRefreshToastFace).hooks.pluginManager).not.toBe(face.hooks.pluginManager)
@@ -113,25 +114,29 @@ describe('ui-plugin-manager browser plugin', () => {
   })
 
   it('declares only the services the page and its Remote methods use', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms'])
+    expect(inject).toEqual(['slots', 'locale', 'layout', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms'])
   })
 
-  it('registers the settings section and its page, which reads the Host only once rendered and follows Host changes', async () => {
+  it('registers the main panel and its page, which reads the Host only once rendered and follows Host changes', async () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
 
     b.ctx.pluginNavigation.openBundle('dsh-navigation-test')
-    expect(b.openSettings).toHaveBeenLastCalledWith(PANEL_ID)
-    const entry = b.slots.entries('settings.section')[0]!
+    expect(b.selectPanel).toHaveBeenCalledWith(PANEL_ID)
+    const entry = b.slots.entries('main')[0]!
     assert(entry.store && 'create' in entry.store)
     expect(entry.store.create().getSnapshot()).toEqual({ tab: 'thirdparty', view: { kind: 'package', name: 'dsh-navigation-test' } })
     expect(entry.component).toBe(PluginManagerPage)
-    // The nav row names the section with the page's own title and keeps its order.
-    expect(entry.options).toMatchObject({ id: PANEL_ID, order: 15 })
+    expect(entry.options).toMatchObject({ key: PANEL_ID })
     expect(entry.locale).toBe(NS)
-    expect(resolveSlotLabel(entry.options.label)).toBe('插件管理')
+    expect(b.slots.entries('settings.section')).toHaveLength(0)
+    // The sidebar row names the page with its own title and keeps its order.
+    const sidebarEntry = b.slots.entries('sidebar.panellist')[0]!
+    expect(sidebarEntry.options).toMatchObject({ id: PANEL_ID, order: 30 })
+    expect(sidebarEntry.locale).toBe(NS)
+    expect(resolveSlotLabel(sidebarEntry.options.label)).toBe('插件管理')
     // The page declares the slots a plugin's configuration arrives through, and binds their projection beside its state.
     expect(b.slots.spec('plugins.add.actions')).toMatchObject({ kind: 'list', scope: 'root' })
     expect(b.slots.spec('plugins.item')).toMatchObject({ kind: 'list', scope: 'root' })
@@ -180,20 +185,20 @@ describe('ui-plugin-manager browser plugin', () => {
     expect(face.hooks.pluginManager.getSnapshot().install.runs).toEqual([])
     expect(face.hooks.pluginManager.getSnapshot().update).toBeNull()
 
-    // Another plugin's navigation reveals the settings section on its list or on one bundle.
+    // Another plugin's navigation selects the main panel on its list or on one bundle.
     const navigation = b.ctx.get('pluginNavigation') as {
       openList: () => void
       openBundle: (name: string) => void
     }
     navigation.openList()
-    expect(b.openSettings).toHaveBeenLastCalledWith(PANEL_ID)
+    expect(b.selectPanel).toHaveBeenLastCalledWith(PANEL_ID)
     expect(face.hooks.pluginManager.getSnapshot().status).toBe('ready')
     navigation.openBundle('dsh-better-sidebar')
-    expect(b.openSettings).toHaveBeenLastCalledWith(PANEL_ID)
+    expect(b.selectPanel).toHaveBeenLastCalledWith(PANEL_ID)
 
     await fiber.dispose()
     expect(b.ctx.get('pluginNavigation')).toBeUndefined()
-    expect(b.slots.entries('settings.section')).toHaveLength(0)
+    expect(b.slots.entries('main')).toHaveLength(0)
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
     b.remote.emit('plugin-manager/changed', [{ reason: 'install' }])
     await Promise.resolve()

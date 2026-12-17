@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { join } from 'node:path'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, openSettingsDialog, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { ZH_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
@@ -53,24 +53,24 @@ describe('web e2e: plugin configuration pages', () => {
   })
 
   /**
-   * Show the Plugins settings section and its cards. The scenarios share one
-   * page so the settings document accumulates across them, so this reopens the
-   * settings dialog (closing it resets the tab's page-local state) and leaves
-   * whatever page it opened.
+   * Show the standalone Plugins main panel and its cards. The scenarios share
+   * one page so the settings document accumulates across them, so this selects
+   * the sidebar row and returns to the list page from any open detail view.
    */
   async function openPlugins(): Promise<Locator> {
     if (await page.getByRole('dialog', { name: '设置' }).count() > 0) {
       await page.keyboard.press('Escape')
       await expect.poll(() => page.getByRole('dialog', { name: '设置' }).count(), { timeout: 5_000 }).toBe(0)
     }
-    const dialog = await openSettingsDialog(page, '账户', '设置')
-    await dialog.getByRole('button', { name: '插件管理', exact: true }).click()
+    await page.getByRole('navigation', { name: '全局面板' })
+      .getByRole('button', { name: '插件管理', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
     await panel.waitFor({ timeout: 10_000 })
     while (await panel.getByRole('button', { name: /^返回/ }).count() > 0) {
       await panel.getByRole('button', { name: /^返回/ }).first().click()
     }
     await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 20_000 })
+    await panel.locator('[data-plugin-group]').first().waitFor({ timeout: 20_000 })
     return panel
   }
 

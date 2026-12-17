@@ -67,7 +67,7 @@ export function apply(ctx: ClientContext): void {
 
 The form snapshot carries what a card needs: the resolved `value`, the composition `base`, and the raw `user` layer, whose key **presence** — not its value — is what marks a field overridden. `form.set(field, value)` stores one field and `form.unset(field)` clears it back to the composition layer; a write the Host refuses leaves the section unchanged and the controller reloads the served state. The staged-draft form model cards build on is `SettingsFormModel` in [`client-ui-primitives`](../../packages/client/ui-primitives); the controllers under [`ui-settings-plugins/src/client`](../../packages/client/ui-settings-plugins) are the worked examples.
 
-Verify: `pnpm --filter <package> bundle`, restart `qilin web`, and open **Settings → Plugins** — the card sits in the Built-in plugin settings group. Save an edit and the running plugin reads the new value through its `Volatile` reference without a restart.
+Verify: `pnpm --filter <package> bundle`, restart `qilin web`, and open the sidebar **Plugins** page — the card sits in the Built-in group. Save an edit and the running plugin reads the new value through its `Volatile` reference without a restart.
 
 ## 3. What the page does with it
 

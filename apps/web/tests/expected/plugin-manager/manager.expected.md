@@ -18,4 +18,6 @@
       - switch "启用 @fixture/bundle"
     - listitem:
       - button "查看 qilin-web-scaffold-defaults": qilin-web-scaffold-defaults
+      - text: 未运行
       - switch "启用 qilin-web-scaffold-defaults" [checked]
+      - status: 这个插件包没有声明可运行的条目，Host 无法确认它在运行。

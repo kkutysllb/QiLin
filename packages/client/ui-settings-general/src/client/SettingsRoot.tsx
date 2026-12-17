@@ -18,7 +18,7 @@ import clsx from 'clsx'
 import {
   ConnectionIndicator,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconChartOutlineMedium, IconChevronLeftOutlineMedium,
-  IconDataOutlineMedium, IconPersonalization,
+  IconDataOutlineMedium,
   IconQuestionOutlineMedium, IconSettings, QilinSeal, useModalLayer,
 } from '@qilin-agent/client-ui-primitives'
 import type { ConnectionIndicatorState } from '@qilin-agent/client-ui-primitives'
@@ -126,7 +126,6 @@ function SettingsNavResizeHandle({ label, width, onResize }: {
 function navIcon(id: string) {
   if (id === 'models') return <IconDataOutlineMedium size={16} />
   if (id === 'agent-presets') return <IconAgentPresetOutlineMedium size={16} />
-  if (id === 'plugins') return <IconPersonalization size={16} />
   // 20-native glyph in the rail's 16px icon slot, as on the Session row menu.
   if (id === 'archived-sessions') return <IconArchiveOutlineMedium size={16} />
   // Usage is a distinct glyph from the generic settings gear the unnamed rows fall back to.
