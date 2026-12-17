@@ -76,10 +76,7 @@
     "locale/*.json",
     "lib/index.js",
     "native/bin",
-    "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
-    "src"
+    "lib/types/**/*.d.ts"
   ],
   "scripts": {
     "build:native": "dotnet publish native/entry/CuaWindows.csproj --configuration Release --self-contained false --output native/bin/local -p:EnableWindowsTargeting=true",

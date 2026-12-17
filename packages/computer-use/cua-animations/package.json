@@ -36,11 +36,7 @@
     "native/tests/swift",
     "native/build.mjs",
     "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
-    "src",
     "lib/client.js",
-    "lib/client.js.map",
     "lib/assets"
   ],
   "scripts": {

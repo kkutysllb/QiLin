@@ -47,14 +47,10 @@
     "native/build.mjs",
     "native/bin/win32-*/dsh-app-cast-helper*",
     "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
     "lib/typert.host.js",
     "lib/typert.host.d.ts",
     "lib/typert.remote-client.js",
-    "lib/typert.remote-client.d.ts",
-    "lib/typert.remote-client.d.ts.map",
-    "src"
+    "lib/typert.remote-client.d.ts"
   ],
   "scripts": {
     "bundle": "tsdown",
@@ -98,7 +94,9 @@
     "@qilin-agent/remote-mock": "workspace:*",
     "@qilin-agent/client-ui-plugin-manager": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
-    "@qilin-agent/session-projection": "workspace:*"
+    "@qilin-agent/session-projection": "workspace:*",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

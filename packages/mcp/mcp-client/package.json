@@ -32,11 +32,7 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
-    "lib/types/**/*.js",
-    "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
-    "src"
+    "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
   "peerDependencies": {
@@ -62,7 +58,7 @@
     "@modelcontextprotocol/client": "2.2.0",
     "@modelcontextprotocol/core": "2.2.0",
     "@qilin-agent/util-values": "workspace:*",
-    "zod": "^4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@qilin-agent/agent": "workspace:*",
@@ -84,7 +80,7 @@
     "@qilin-agent/http-proxy": "workspace:*",
     "@modelcontextprotocol/server": "2.2.0",
     "@modelcontextprotocol/node": "2.0.0",
-    "zod": "^4.4.3",
+    "zod": "4.6.6",
     "@qilin-agent/mcp-resources": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*"
   },

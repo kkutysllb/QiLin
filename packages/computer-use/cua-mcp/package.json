@@ -29,10 +29,7 @@
     "locale/*.json",
     "lib/index.js",
     "cordis.patch.yml",
-    "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
-    "src"
+    "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
   "dsh": {
@@ -73,9 +70,7 @@
     "@qilin-agent/working-directory": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
     "@modelcontextprotocol/server": "2.2.0",
-    "commander": "^15.0.0",
-    "@qilin-agent/cua-macos": "workspace:*",
-    "@qilin-agent/cua-windows": "workspace:*"
+    "commander": "^15.0.0"
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
@@ -91,5 +86,9 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "optionalDependencies": {
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*"
   }
 }

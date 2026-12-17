@@ -418,15 +418,9 @@ importers:
       '@qilin-agent/compaction-tool-result-pruner':
         specifier: workspace:*
         version: link:../../packages/compaction/compaction-tool-result-pruner
-      '@qilin-agent/cua-macos':
-        specifier: workspace:*
-        version: link:../../packages/computer-use/cua-macos
       '@qilin-agent/cua-mcp':
         specifier: workspace:*
         version: link:../../packages/computer-use/cua-mcp
-      '@qilin-agent/cua-windows':
-        specifier: workspace:*
-        version: link:../../packages/computer-use/cua-windows
       '@qilin-agent/experimental-auto-review':
         specifier: workspace:*
         version: link:../../packages/experimental/auto-review
@@ -3042,12 +3036,6 @@ importers:
       '@qilin-agent/cua-animations':
         specifier: workspace:*
         version: link:../../computer-use/cua-animations
-      '@qilin-agent/cua-macos':
-        specifier: workspace:*
-        version: link:../../computer-use/cua-macos
-      '@qilin-agent/cua-windows':
-        specifier: workspace:*
-        version: link:../../computer-use/cua-windows
       '@qilin-agent/deliverable-file-references':
         specifier: workspace:*
         version: link:../../deliverables/deliverable-file-references
@@ -3196,6 +3184,13 @@ importers:
       '@qilin-agent/typert-registry':
         specifier: workspace:*
         version: link:../../typert/registry
+    optionalDependencies:
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-windows
 
   packages/bundle/web-brand:
     dependencies:
@@ -4111,6 +4106,9 @@ importers:
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -5509,6 +5507,12 @@ importers:
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -5707,6 +5711,12 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -7944,6 +7954,12 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -8385,12 +8401,6 @@ importers:
       '@qilin-agent/cua':
         specifier: workspace:*
         version: link:../cua
-      '@qilin-agent/cua-macos':
-        specifier: workspace:*
-        version: link:../cua-macos
-      '@qilin-agent/cua-windows':
-        specifier: workspace:*
-        version: link:../cua-windows
       '@qilin-agent/fs-sandbox':
         specifier: workspace:*
         version: link:../../fs/fs-sandbox
@@ -8473,6 +8483,13 @@ importers:
       '@qilin-agent/kylin-plugin-loader':
         specifier: workspace:~
         version: link:../../../vendor/loader
+    optionalDependencies:
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../cua-windows
 
   packages/computer-use/cua-windows:
     dependencies:
@@ -13721,8 +13738,8 @@ importers:
         specifier: workspace:*
         version: link:../../util/values
       zod:
-        specifier: ^4.4.3
-        version: 4.4.3
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@modelcontextprotocol/node':
         specifier: 2.0.0
@@ -13735,7 +13752,7 @@ importers:
         version: 2026.8.31(supports-color@9.4.0)
       '@modelcontextprotocol/server-filesystem':
         specifier: ^2026.8.31
-        version: 2026.8.31(supports-color@9.4.0)(zod@4.4.3)
+        version: 2026.8.31(supports-color@9.4.0)(zod@4.6.6)
       '@qilin-agent/agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -28195,21 +28212,44 @@ snapshots:
       zod-to-json-schema: 3.25.2(zod@4.4.3)
     transitivePeerDependencies:
       - supports-color
+    optional: true
+
+  '@modelcontextprotocol/sdk@1.32.1(supports-color@9.4.0)(zod@4.6.6)':
+    dependencies:
+      '@hono/node-server': 1.19.14(hono@4.12.29)
+      ajv: 8.20.0
+      ajv-formats: 3.0.1
+      content-type: 1.0.5
+      cors: 2.8.6
+      cross-spawn: 7.0.6
+      eventsource: 3.0.7
+      eventsource-parser: 3.1.0
+      express: 5.2.1(supports-color@9.4.0)
+      express-rate-limit: 8.5.2(express@5.2.1(supports-color@9.4.0))
+      hono: 4.12.29
+      jose: 6.2.3
+      json-schema-typed: 8.0.2
+      pkce-challenge: 5.0.1
+      raw-body: 3.0.2
+      zod: 4.6.6
+      zod-to-json-schema: 3.25.2(zod@4.6.6)
+    transitivePeerDependencies:
+      - supports-color
 
   '@modelcontextprotocol/server-everything@2026.8.31(supports-color@9.4.0)':
     dependencies:
-      '@modelcontextprotocol/sdk': 1.32.1(supports-color@9.4.0)(zod@4.4.3)
+      '@modelcontextprotocol/sdk': 1.32.1(supports-color@9.4.0)(zod@4.6.6)
       cors: 2.8.6
       express: 5.2.1(supports-color@9.4.0)
       jszip: 3.10.1
-      zod: 4.4.3
+      zod: 4.6.6
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@modelcontextprotocol/server-filesystem@2026.8.31(supports-color@9.4.0)(zod@4.4.3)':
+  '@modelcontextprotocol/server-filesystem@2026.8.31(supports-color@9.4.0)(zod@4.6.6)':
     dependencies:
-      '@modelcontextprotocol/sdk': 1.32.1(supports-color@9.4.0)(zod@4.4.3)
+      '@modelcontextprotocol/sdk': 1.32.1(supports-color@9.4.0)(zod@4.6.6)
       diff: 8.0.4
       glob: 13.0.6
       minimatch: 10.2.5
@@ -34544,6 +34584,11 @@ snapshots:
   zod-to-json-schema@3.25.2(zod@4.4.3):
     dependencies:
       zod: 4.4.3
+    optional: true
+
+  zod-to-json-schema@3.25.2(zod@4.6.6):
+    dependencies:
+      zod: 4.6.6
 
   zod@4.4.3: {}
 

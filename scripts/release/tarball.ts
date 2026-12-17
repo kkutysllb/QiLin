@@ -36,10 +36,14 @@ export function tarballFiles(tarball: string): string[] {
  * @param tarball - absolute tarball path.
  * @returns The name and version the tarball declares.
  */
-export function packedIdentity(tarball: string): PackedIdentity {
+export function packedManifest(tarball: string): Record<string, unknown> {
   const manifest: unknown = JSON.parse(capture('tar', ['-xOzf', basename(tarball), 'package/package.json'], { cwd: dirname(tarball) }))
-  if (manifest === null || typeof manifest !== 'object') throw new Error(`${tarball} has no manifest`)
-  const { name, version } = manifest as Record<string, unknown>
+  if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest)) throw new Error(`${tarball} has no manifest`)
+  return manifest as Record<string, unknown>
+}
+
+export function packedIdentity(tarball: string): PackedIdentity {
+  const { name, version } = packedManifest(tarball)
   if (typeof name !== 'string' || typeof version !== 'string') throw new Error(`${tarball} manifest lacks name/version`)
   return { name, version }
 }

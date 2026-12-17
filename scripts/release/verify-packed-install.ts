@@ -25,7 +25,8 @@ import { parseArgs } from 'node:util'
 import { releaseFamily } from './families.ts'
 import { verifyInstalledWebSurface } from './installed-web-surface.ts'
 import { capture, isEntry } from './process.ts'
-import { packedIdentity } from './tarball.ts'
+import { packedManifest } from './tarball.ts'
+import { acceptsNpmPlatform } from '../npm-platform.ts'
 import { verifyInstalledProductIsolation } from './installed-product-isolation.ts'
 
 /**
@@ -55,15 +56,18 @@ function consumerEnvironment(consumerRoot: string): NodeJS.ProcessEnv {
  * @param directories - absolute directories holding packed tarballs.
  * @returns Package name to tarball file URL, and the version each carries.
  */
-function packedDependencies(directories: readonly string[]): Map<string, { url: string; version: string }> {
-  const dependencies = new Map<string, { url: string; version: string }>()
+function packedDependencies(directories: readonly string[]): Map<string, { url: string; version: string; compatible: boolean }> {
+  const dependencies = new Map<string, { url: string; version: string; compatible: boolean }>()
   for (const directory of directories) {
     const tarballs = readdirSync(directory).filter(name => name.endsWith('.tgz')).sort()
     if (tarballs.length === 0) throw new Error(`${directory} holds no packed tarball`)
     for (const filename of tarballs) {
       const tarball = join(directory, filename)
-      const { name, version } = packedIdentity(tarball)
-      dependencies.set(name, { url: pathToFileURL(tarball).href, version })
+      const manifest = packedManifest(tarball)
+      const name = manifest.name, version = manifest.version
+      if (typeof name !== 'string' || typeof version !== 'string') throw new Error(`${tarball} manifest lacks name/version`)
+      const compatible = acceptsNpmPlatform(manifest.os, process.platform) && acceptsNpmPlatform(manifest.cpu, process.arch)
+      dependencies.set(name, { url: pathToFileURL(tarball).href, version, compatible })
     }
   }
   return dependencies
@@ -160,7 +164,11 @@ async function main(): Promise<void> {
       name: `qilin-packed-install-${family.id}`,
       version: '0.0.0',
       private: true,
-      dependencies: Object.fromEntries([...packed].map(([name, entryPacked]) => [name, entryPacked.url])),
+      dependencies: Object.fromEntries([...packed].filter(([, entryPacked]) => entryPacked.compatible)
+        .map(([name, entryPacked]) => [name, entryPacked.url])),
+      // Keep foreign-platform metadata local without turning those tarballs into required installations.
+      optionalDependencies: Object.fromEntries([...packed].filter(([, entryPacked]) => !entryPacked.compatible)
+        .map(([name, entryPacked]) => [name, entryPacked.url])),
     }, null, 2)}\n`)
 
     const environment = consumerEnvironment(consumerRoot)
@@ -172,7 +180,11 @@ async function main(): Promise<void> {
     // its tarball is supplied through --from. The require-builtin platform
     // package, whose binding the boot path load-requires, is restored right
     // after this install.
-    capture('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false', '--omit=optional', '--loglevel=http'],
+    // Native install scripts (koffi's cnoke build) are skipped: every package
+    // that needs a native binding ships prebuilt per-platform binaries, and a
+    // consumer running with --ignore-scripts must still start — which is the
+    // contract this install proves.
+    capture('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false', '--omit=optional', '--ignore-scripts', '--loglevel=http'],
       { cwd: consumerRoot, env: environment })
     installNativeEntryPlatformPackage(consumerRoot, environment)
 
