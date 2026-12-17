@@ -1,5 +1,5 @@
 /**
- * Browser theme registry over the `--dsw-*` token stylesheets. The service
+ * Browser theme registry over the `--qilin-*` token stylesheets. The service
  * owns the live theme preference (light/dark/system), resolves `system` through
  * `prefers-color-scheme`, and publishes immutable snapshots; it never touches
  * the DOM — ui-layout's presenter consumes the resolved snapshot. The Host
@@ -50,7 +50,7 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 }
 
-/** Theme token dictionary: --dsw-alias-* overrides keyed by variable name. */
+/** Theme token dictionary: `--qilin-*` overrides keyed by variable name; dsh-era `--dsw-*` names are canonicalized. */
 export type ThemeTokens = Record<string, string>
 
 /**
@@ -157,20 +157,20 @@ const BUILTIN_THEMES: readonly ThemeDefinition[] = Object.freeze([
 ])
 
 const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspection[] = Object.freeze([
-  { name: '--dsw-alias-bg-base', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-base' },
-  { name: '--dsw-alias-bg-layer-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-layer-1' },
-  { name: '--dsw-alias-bg-layer-2', description: 'Secondary nested surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-layer-2' },
-  { name: '--dsw-alias-bg-overlay', description: 'Overlay and popover background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-overlay' },
-  { name: '--dsw-alias-border-l1', description: 'Primary subtle border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-border-l1' },
-  { name: '--dsw-alias-border-l2', description: 'Secondary stronger border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-border-l2' },
-  { name: '--dsw-alias-brand-primary', description: 'Primary brand accent.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-brand-primary' },
-  { name: '--dsw-alias-label-primary', description: 'Primary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-label-primary' },
-  { name: '--dsw-alias-label-secondary', description: 'Secondary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-label-secondary' },
-  { name: '--dsw-alias-state-error-primary', description: 'Primary error state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-error-primary' },
-  { name: '--dsw-alias-state-idle-primary', description: 'Primary inactive state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-idle-primary' },
-  { name: '--dsw-alias-state-success-primary', description: 'Primary success state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-success-primary' },
-  { name: '--dsw-alias-state-warn-primary', description: 'Primary warning state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-warn-primary' },
-  { name: '--dsw-specific-sidebar-fill', description: 'Sidebar column and title-row background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-specific-sidebar-fill' },
+  { name: '--qilin-alias-bg-base', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-bg-base' },
+  { name: '--qilin-alias-bg-layer-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-bg-layer-1' },
+  { name: '--qilin-alias-bg-layer-2', description: 'Secondary nested surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-bg-layer-2' },
+  { name: '--qilin-alias-bg-overlay', description: 'Overlay and popover background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-bg-overlay' },
+  { name: '--qilin-alias-border-l1', description: 'Primary subtle border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-border-l1' },
+  { name: '--qilin-alias-border-l2', description: 'Secondary stronger border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-border-l2' },
+  { name: '--qilin-alias-brand-primary', description: 'Primary brand accent.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-brand-primary' },
+  { name: '--qilin-alias-label-primary', description: 'Primary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-label-primary' },
+  { name: '--qilin-alias-label-secondary', description: 'Secondary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-label-secondary' },
+  { name: '--qilin-alias-state-error-primary', description: 'Primary error state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-state-error-primary' },
+  { name: '--qilin-alias-state-idle-primary', description: 'Primary inactive state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-state-idle-primary' },
+  { name: '--qilin-alias-state-success-primary', description: 'Primary success state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-state-success-primary' },
+  { name: '--qilin-alias-state-warn-primary', description: 'Primary warning state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-alias-state-warn-primary' },
+  { name: '--qilin-specific-sidebar-fill', description: 'Sidebar column and title-row background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--qilin-specific-sidebar-fill' },
 ])
 
 /**
@@ -404,7 +404,10 @@ export class ThemeRuntime {
     if (this.themes.some(t => t.id === definition.id)) {
       throw new Error(`theme "${definition.id}" is already registered`)
     }
-    this.themes = [...this.themes, definition]
+    const tokens: ThemeTokens = {}
+    for (const [name, value] of Object.entries(definition.tokens)) tokens[canonicalTokenName(name)] = value
+    const entry: ThemeDefinition = Object.freeze({ ...definition, tokens: Object.freeze(tokens) })
+    this.themes = [...this.themes, entry]
     this.publish()
     return () => {
       if (!this.themes.some(t => t.id === definition.id)) return
@@ -569,10 +572,24 @@ function bootstrapDensity(): Density {
 }
 
 /**
+ * Canonical CSS custom property for one theme token name. Dsh-era `--dsw-*`
+ * names from installed plugin themes and skins map onto the `--qilin-*` tokens
+ * components read, including the two running-label spellings that changed stem.
+ * @param name - token name supplied by a theme, skin, or override layer.
+ * @returns the canonical `--qilin-*` spelling, or the name unchanged when it is not a dsh alias.
+ */
+function canonicalTokenName(name: string): string {
+  if (!name.startsWith('--dsw-')) return name
+  if (name === '--dsw-alias-label-deep-diving') return '--qilin-alias-label-running'
+  if (name === '--dsw-alias-label-deep-diving-shimmer') return '--qilin-alias-label-running-shimmer'
+  return `--qilin-${name.slice('--dsw-'.length)}`
+}
+
+/**
  * Runtime shape check for one override layer (model-authored callers pass
  * untyped JS through the dynamic-package façade, so the static type cannot
- * enforce the pair shape there). Returns a defensive per-token copy so later
- * caller mutation cannot reach the stored layer.
+ * enforce the pair shape there). Returns a defensive per-token copy keyed by
+ * canonical token name so later caller mutation cannot reach the stored layer.
  */function validateOverrides(source: string, tokens: ThemeTokenOverrides): ThemeTokenOverrides {
   const validated: ThemeTokenOverrides = {}
   for (const [name, value] of Object.entries<unknown>(tokens)) {
@@ -590,7 +607,7 @@ function bootstrapDensity(): Density {
       )
     }
     const modes = value as ThemeTokenModes
-    validated[name] = { light: modes.light, dark: modes.dark }
+    validated[canonicalTokenName(name)] = { light: modes.light, dark: modes.dark }
   }
   return validated
 }

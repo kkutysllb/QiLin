@@ -50,7 +50,7 @@
   height: 21px;
   transform-origin: 2px 2px;
   background: url('./assets/pointer.svg') center / contain no-repeat;
-  filter: drop-shadow(0 1px 2px var(--dsw-alias-border-l2));
+  filter: drop-shadow(0 1px 2px var(--qilin-alias-border-l2));
 }
 
 .tip[data-pressed] {
@@ -80,7 +80,7 @@
   left: -21px;
   width: 42px;
   height: 42px;
-  border: 2px solid var(--dsw-alias-trajectory-accent);
+  border: 2px solid var(--qilin-alias-trajectory-accent);
   box-sizing: border-box;
   border-radius: 50%;
   corner-shape: round;
@@ -98,7 +98,7 @@
 }
 
 .trace {
-  stroke: var(--dsw-alias-trajectory-accent);
+  stroke: var(--qilin-alias-trajectory-accent);
   stroke-width: 1.5;
   stroke-dasharray: 5 4;
   opacity: 0;

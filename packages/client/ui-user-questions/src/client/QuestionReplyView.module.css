@@ -27,7 +27,7 @@
 .question {
   display: grid;
   gap: 3px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .header {
@@ -44,7 +44,7 @@
   gap: 8px;
   height: 28px;
   padding-right: 4px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .time {
@@ -62,7 +62,7 @@
   height: 28px;
   padding: 6px;
   border: none;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -75,7 +75,7 @@
 
 @media (hover: hover) {
   .action:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-secondary);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-secondary);
   }
 }

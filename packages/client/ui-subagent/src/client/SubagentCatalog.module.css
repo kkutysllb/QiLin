@@ -17,9 +17,9 @@
   min-height: 28px;
   padding: 3px 2px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
@@ -31,12 +31,12 @@
   max-width: 244px;
   font-size: 14px;
   line-height: 20px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-weight: 500;
 }
 
 .ancestorSwitcherTrigger {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-weight: 400;
 }
 
@@ -53,22 +53,22 @@
 }
 
 .switcherTrigger:focus-visible {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .switcherTrigger:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
 .ancestorSwitcherTrigger:focus-visible {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 @media (hover: hover) {
   .ancestorSwitcherTrigger:hover {
-    color: var(--dsw-alias-label-tertiary);
+    color: var(--qilin-alias-label-tertiary);
   }
 }
 
@@ -87,10 +87,10 @@
   max-height: min(560px, calc(100dvh - 140px));
   padding: 6px;
   overflow: hidden;
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
-  box-shadow: var(--dsw-elevation-prominent);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
+  --qilin-elevation-stroke-color: var(--qilin-alias-border-l1);
+  box-shadow: var(--qilin-elevation-prominent);
   /* The fixed card width lets CSS retain both the trigger edge and the window inset. */
   --dsh-subagent-menu-width: min(360px, calc(100vw - 32px));
   position-area: none;
@@ -110,13 +110,13 @@
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  --dsh-scrollbar-track-margin: 6px;
+  --qilin-scrollbar-track-margin: 6px;
 }
 
 /* Keep the shared WebKit scrollbar in the menu's right inset, not its content column. */
 @supports selector(::-webkit-scrollbar) {
   .menuBody {
-    margin-right: calc(-1 * var(--dsh-scrollbar-width));
+    margin-right: calc(-1 * var(--qilin-scrollbar-width));
   }
 }
 
@@ -138,9 +138,9 @@
   min-height: 40px;
   padding: 4px 6px 4px 9px;
   border: 0;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--qilin-radius-md);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 12px;
   line-height: 17px;
   text-align: left;
@@ -149,12 +149,12 @@
 }
 
 .row:focus-visible > .clickarea {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--qilin-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
   .clickarea:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
@@ -168,7 +168,7 @@
   min-width: 0;
   margin: -4px -6px -4px;
   padding: 4px 6px;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--qilin-radius-md);
 }
 
 .rowActivitySlot {
@@ -195,7 +195,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
@@ -218,7 +218,7 @@
 
 @media (hover: hover) {
   .disclosure:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -250,11 +250,11 @@
 }
 
 .secondaryLabel {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .metrics {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 10px;
   line-height: 15px;
   display: grid;
@@ -285,7 +285,7 @@
 .currentCheck {
   display: grid;
   place-items: center;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 /* The arrow shares its row's highlight: a 24px target whose glyph darkens
@@ -302,19 +302,19 @@
   margin: 6px 2px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
 .sidebarButton:focus-visible {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .sidebarButton:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -331,7 +331,7 @@
   content: '';
   position: absolute;
   left: 0;
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
+  border-left: 1px solid var(--qilin-alias-border-l3);
 }
 
 .children::before {
@@ -356,7 +356,7 @@
   top: calc(var(--branch-anchor-y) - 0.25px);
   left: -3px;
   width: 12px;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  border-top: 1px solid var(--qilin-alias-border-l3);
 }
 
 /* A leaf beside expandable siblings keeps their disclosure column before its status marker. */
@@ -367,7 +367,7 @@
 .notice,
 .error {
   padding: 8px 10px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 11px;
   line-height: 16px;
 }
@@ -377,7 +377,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .refresh {
@@ -387,7 +387,7 @@
   gap: 3px;
   padding: 3px 5px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -400,7 +400,7 @@
 
 @media (hover: hover) {
   .refresh:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 

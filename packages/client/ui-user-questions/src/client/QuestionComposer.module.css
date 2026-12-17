@@ -20,19 +20,19 @@
   max-height: min(60vh, 520px);
   padding: 0 0 10px;
   border: 0;
-  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: var(--dsw-radius-xl);
-  background: var(--dsw-specific-input-major);
-  box-shadow: var(--dsw-elevation-panel);
-  color: var(--dsw-alias-label-primary);
+  --qilin-elevation-stroke-color: var(--qilin-alias-border-l2-darkmode-thin);
+  border-radius: var(--qilin-radius-xl);
+  background: var(--qilin-specific-input-major);
+  box-shadow: var(--qilin-elevation-panel);
+  color: var(--qilin-alias-label-primary);
   overflow: hidden;
   /* Elevated surface in dark, same as the menus: the body inside scrolls
      once the card hits the cap above, so the thumb takes the l2 pair. Declared
      on the card because the elevation belongs to the surface, and the custom
      properties inherit down to `.body` (see ui-theme styles/scrollbar.css
      for the rebinding contract). */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
 }
 
 .card,
@@ -68,7 +68,7 @@
 }
 
 .waitStatus {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 24px;
   white-space: nowrap;
@@ -93,7 +93,7 @@
 .eyebrow {
   /* Eyebrow-to-title gap widened from the figma 2px (user-tuned). */
   margin-bottom: 5px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 11px;
   line-height: 16px;
 }
@@ -187,7 +187,7 @@
 
 .progress {
   padding: 0 4px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 14px;
   line-height: 24px;
   font-weight: 500;
@@ -203,21 +203,21 @@
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .iconButton:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
 .iconButton:disabled {
-  color: var(--dsw-alias-label-dimmed);
+  color: var(--qilin-alias-label-dimmed);
   cursor: default;
 }
 
@@ -244,7 +244,7 @@
   min-height: 40px;
   flex-shrink: 0;
   border: 0.5px solid transparent;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--qilin-radius-md);
   background: transparent;
   transition: background-color 120ms ease, border-color 120ms ease;
   timeline-scope: --description-copy;
@@ -267,17 +267,17 @@
 }
 
 .optionSelected {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--qilin-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
   .optionRowInteractive:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 .optionSelected {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--qilin-alias-border-l2);
 }
 
 .option:disabled {
@@ -296,9 +296,9 @@
   /* (24px first-line box − 20px indicator) / 2: centers the indicator against
      the first text line under the row's flex-start alignment. */
   margin-top: 2px;
-  border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-module-platform);
-  color: var(--dsw-alias-label-secondary);
+  border-radius: var(--qilin-radius-xs);
+  background: var(--qilin-alias-bg-module-platform);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
@@ -322,8 +322,8 @@
   grid-area: 1 / 1;
   width: 14px;
   height: 14px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-xs);
+  border: 1px solid var(--qilin-alias-border-l4);
+  border-radius: var(--qilin-radius-xs);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -334,12 +334,12 @@
 /* Checked: label-primary fill with a primary-foreground check — the pair
    inverts with the theme (dark fill in light mode, light fill in dark mode). */
 .checkboxChecked {
-  color: var(--dsw-alias-label-primary-foreground);
+  color: var(--qilin-alias-label-primary-foreground);
 }
 
 .checkboxChecked::before {
-  border-color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-label-primary);
+  border-color: var(--qilin-alias-label-primary);
+  background: var(--qilin-alias-label-primary);
 }
 
 .optionCopy {
@@ -367,9 +367,9 @@
 
 .badge {
   padding: 0 4px;
-  border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-specific-sidebar-nav-item-active-accent);
-  color: var(--dsw-alias-button-info-fill);
+  border-radius: var(--qilin-radius-xs);
+  background: var(--qilin-specific-sidebar-nav-item-active-accent);
+  color: var(--qilin-alias-button-info-fill);
   font-size: 11px;
   line-height: 18px;
   font-weight: 600;
@@ -386,7 +386,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 13px;
   line-height: 20px;
   font-weight: 400;
@@ -461,7 +461,7 @@
 .reviewNote {
   margin: 0;
   padding: 8px 12px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 14px;
   line-height: 24px;
 }
@@ -483,24 +483,24 @@
   flex-shrink: 0;
   padding: 8px 12px 8px 8px;
   border: 0.5px solid transparent;
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--qilin-radius-md);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .customRow:focus-within:not(.customRowYielded),
 .customRowActive {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--qilin-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
   .customRow:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 .customRow:focus-within:not(.customRowYielded),
 .customRowActive {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--qilin-alias-border-l2);
 }
 
 /* Auto-growing free-text answer (see AnswerField): mirror and textarea share
@@ -549,12 +549,12 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
-  caret-color: var(--dsw-alias-state-business-primary);
+  color: var(--qilin-alias-label-primary);
+  caret-color: var(--qilin-alias-state-business-primary);
 }
 
 .fieldInput::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--qilin-alias-label-caption);
 }
 
 /* Inline variant: the custom row's copy column, borrowing the row's chrome. */
@@ -570,14 +570,14 @@
   min-height: 64px;
   flex-shrink: 0;
   margin: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-bg-module-platform);
+  border: 1px solid var(--qilin-alias-border-l4);
+  border-radius: var(--qilin-radius-lg);
+  background: var(--qilin-alias-bg-module-platform);
   --dsh-answer-field-padding: 8px 12px;
 }
 
 .customBlock:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }
 
 .footer {
@@ -593,7 +593,7 @@
 .feedback {
   flex: 1;
   min-height: 16px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
   font-size: 11px;
   line-height: 16px;
   text-align: right;
@@ -601,7 +601,7 @@
 
 @media (max-width: 720px) {
   .card {
-    border-radius: var(--dsw-radius-xl);
+    border-radius: var(--qilin-radius-xl);
   }
 
   .header {

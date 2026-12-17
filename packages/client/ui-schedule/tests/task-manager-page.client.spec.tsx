@@ -1852,7 +1852,7 @@ describe('Task detail metrics', () => {
     // The rule view keeps the scrolling region's full 24px lead-in for the name.
     expect(stylesheet).not.toMatch(/\.detailScroll:has\(/)
     const nextRun = /\.nextRun\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
-    expect(nextRun).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(nextRun).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     expect(nextRun).toMatch(/font-size:\s*13px;/)
     expect(nextRun).toMatch(/line-height:\s*20px;/)
     const instruction = /\.instruction\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
@@ -1861,14 +1861,14 @@ describe('Task detail metrics', () => {
     expect(instruction).toMatch(/max-height:\s*160px;/)
     expect(instruction).toMatch(/field-sizing:\s*content;/)
     expect(instruction).toMatch(/padding:\s*12px;/)
-    expect(instruction).toMatch(/border:\s*0\.5px solid var\(--dsw-alias-border-l3\);/)
-    expect(instruction).toMatch(/border-radius:\s*var\(--dsw-radius-lg\);/)
+    expect(instruction).toMatch(/border:\s*1px solid var\(--qilin-alias-border-l3\);/)
+    expect(instruction).toMatch(/border-radius:\s*var\(--qilin-radius-lg\);/)
     // The mock inherits the instruction's 14px text and pins its own 24px leading.
     expect(instruction).toMatch(/font-size:\s*14px;/)
     expect(instruction).toMatch(/line-height:\s*24px;/)
-    expect(stylesheet).toMatch(/\.instruction:hover\s*\{[^}]*border-color:\s*var\(--dsw-alias-border-l2\);/)
+    expect(stylesheet).toMatch(/\.instruction:hover\s*\{[^}]*border-color:\s*var\(--qilin-alias-border-l2\);/)
     expect(stylesheet).toMatch(/\.instruction:focus\s*\{[^}]*border-color:\s*var\(--qilin-alias-state-business-primary\);/)
-    expect(stylesheet).toMatch(/\.ruleRows\s*\{[^}]*border-radius:\s*var\(--dsw-radius-lg\);/)
+    expect(stylesheet).toMatch(/\.ruleRows\s*\{[^}]*border-radius:\s*var\(--qilin-radius-lg\);/)
   })
 })
 
@@ -1890,12 +1890,12 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(notice).toMatch(/padding:\s*12px 14px;/)
     expect(notice).toMatch(/gap:\s*9px;/)
     expect(notice).toMatch(/align-items:\s*flex-start;/)
-    expect(notice).toMatch(/background:\s*var\(--dsw-specific-sidebar-fill\);/)
-    expect(notice).toMatch(/border-radius:\s*var\(--dsw-radius-lg\);/)
+    expect(notice).toMatch(/background:\s*var\(--qilin-specific-sidebar-fill\);/)
+    expect(notice).toMatch(/border-radius:\s*var\(--qilin-radius-lg\);/)
     expect(notice).toMatch(/margin:\s*0 0 20px;/)
     // The notice keeps the colour this box had before it took the mock's
     // surface fill; the retired deletion-failure variant leaves no rule behind.
-    expect(notice).toMatch(/color:\s*var\(--dsw-alias-label-secondary\);/)
+    expect(notice).toMatch(/color:\s*var\(--qilin-alias-label-secondary\);/)
     expect(stylesheet).not.toMatch(/^\.error\s*\{/m)
   })
 
@@ -1907,7 +1907,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(stylesheet).not.toMatch(/\.detailDeletedNotice/)
     const empty = rule('empty')
     expect(empty).toMatch(/padding:\s*48px 20px;/)
-    expect(empty).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(empty).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     expect(empty).toMatch(/font-size:\s*14px;/)
     // The mock spaces the empty state through its children's margins, so the
     // container states no gap that would double them.
@@ -1916,7 +1916,7 @@ describe('Mock detail metrics shared with the task list', () => {
     // own 14px/400 tertiary step, so no centered state reads bolder than another.
     const heading = /\.empty h2,\s*\.empty h3,\s*\.empty \.emptyTitle\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
     expect(heading).toMatch(/margin-bottom:\s*8px;/)
-    expect(heading).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(heading).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     expect(heading).toMatch(/font-size:\s*14px;/)
     expect(heading).toMatch(/font-weight:\s*400;/)
     expect(rule('emptyGlyph')).toMatch(/margin-bottom:\s*12px;/)
@@ -1960,7 +1960,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(headerAction).toMatch(/height:\s*32px;/)
     expect(headerAction).toMatch(/font-size:\s*13px;/)
     expect(headerAction).toMatch(/padding:\s*0 12px;/)
-    expect(headerAction).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
+    expect(headerAction).toMatch(/border-radius:\s*var\(--qilin-radius-md\);/)
     const headingTitle = /\.pageHeading h1\s*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? ''
     // The first-level title step is the Plugins page's `pageTitle`, not the
     // mock's larger page heading; the equality case below pins that pair.
@@ -1972,12 +1972,12 @@ describe('Mock detail metrics shared with the task list', () => {
     const tab = rule('filterTab')
     expect(tab).toMatch(/height:\s*28px;/)
     expect(tab).toMatch(/padding:\s*0 10px;/)
-    expect(tab).toMatch(/border-radius:\s*var\(--dsw-radius-sm\);/)
+    expect(tab).toMatch(/border-radius:\s*var\(--qilin-radius-sm\);/)
     expect(tab).toMatch(/font-size:\s*14px;/)
     // The selected chip keeps the chip's own weight; only the fill marks it.
     expect(rule('filterTabActive')).not.toMatch(/font-weight/)
     // The search row fixes the mock's 36px control height for the field and the
-    // square More trigger, and keeps the hairline at the repository's 0.5px.
+    // square More trigger, and keeps the hairline at the repository's 1px.
     expect(rule('searchTools')).toMatch(/--task-search-height:\s*36px;/)
     expect(rule('catalogMore')).toMatch(/width:\s*var\(--task-search-height\);/)
     expect(rule('catalogMore')).toMatch(/height:\s*var\(--task-search-height\);/)
@@ -1985,16 +1985,16 @@ describe('Mock detail metrics shared with the task list', () => {
     const field = rule('searchField')
     expect(field).toMatch(/height:\s*var\(--task-search-height\);/)
     expect(field).toMatch(/padding:\s*0 10px;/)
-    expect(field).toMatch(/border:\s*0\.5px solid var\(--dsw-alias-border-l3\);/)
-    expect(field).toMatch(/border-radius:\s*var\(--dsw-radius-md\);/)
-    expect(stylesheet).toMatch(/\.searchField:hover\s*\{[^}]*border-color:\s*var\(--dsw-alias-border-l2\);/)
+    expect(field).toMatch(/border:\s*1px solid var\(--qilin-alias-border-l3\);/)
+    expect(field).toMatch(/border-radius:\s*var\(--qilin-radius-md\);/)
+    expect(stylesheet).toMatch(/\.searchField:hover\s*\{[^}]*border-color:\s*var\(--qilin-alias-border-l2\);/)
     expect(stylesheet)
       .toMatch(/\.searchField:focus-within\s*\{[^}]*border-color:\s*var\(--qilin-alias-state-business-primary\);/)
     expect(stylesheet).toMatch(/\.searchField > :first-child svg\s*\{[^}]*width:\s*14px;/)
-    expect(stylesheet).toMatch(/\.searchField input::placeholder\s*\{[^}]*color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(stylesheet).toMatch(/\.searchField input::placeholder\s*\{[^}]*color:\s*var\(--qilin-alias-label-tertiary\);/)
     expect(stylesheet).toMatch(/\.searchField input::-webkit-search-cancel-button\s*\{[^}]*display:\s*none;/)
     expect(rule('searchClear')).toMatch(/margin-right:\s*-6px;/)
-    expect(rule('searchClear')).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(rule('searchClear')).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     expect(stylesheet).toMatch(/\.searchClear svg\s*\{[^}]*width:\s*14px;/)
     // The 2px column gap, the hover surface flush with the page column, the
     // 8px content inset, and no separator.
@@ -2005,17 +2005,17 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(row).toMatch(/width:\s*100%;/)
     expect(row).not.toMatch(/margin:/)
     expect(row).toMatch(/padding:\s*8px;/)
-    expect(row).toMatch(/border-radius:\s*var\(--dsw-radius-lg\);/)
+    expect(row).toMatch(/border-radius:\s*var\(--qilin-radius-lg\);/)
     expect(row).not.toMatch(/border(?:-(?!radius)|:)/)
     expect(stylesheet)
-      .toMatch(/\.row:hover\s*\{[^}]*background:\s*var\(--dsw-alias-interactive-bg-hover\);/)
-    expect(rule('selectedRow')).toMatch(/background:\s*var\(--dsw-alias-interactive-bg-hover\);/)
+      .toMatch(/\.row:hover\s*\{[^}]*background:\s*var\(--qilin-alias-interactive-bg-hover\);/)
+    expect(rule('selectedRow')).toMatch(/background:\s*var\(--qilin-alias-interactive-bg-hover\);/)
     // The inline glyph on the title line, sized to the 20px leading.
     const glyph = rule('rowGlyph')
     expect(glyph).toMatch(/width:\s*16px;/)
     expect(glyph).toMatch(/height:\s*20px;/)
     expect(glyph).toMatch(/margin-top:\s*2px;/)
-    expect(glyph).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(glyph).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     const title = rule('rowTitle')
     expect(title).toMatch(/font-weight:\s*500;/)
     expect(title).toMatch(/line-height:\s*23px;/)
@@ -2023,7 +2023,7 @@ describe('Mock detail metrics shared with the task list', () => {
     expect(summary).toMatch(/margin-top:\s*2px;/)
     expect(summary).toMatch(/font-size:\s*13px;/)
     expect(summary).toMatch(/line-height:\s*21px;/)
-    expect(summary).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\);/)
+    expect(summary).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\);/)
     // The title keeps one step at every width, so no breakpoint raises it past
     // the sibling first-level page's title.
     const narrowStep = /@media \(max-width: 760px\)\s*\{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? ''
@@ -2070,7 +2070,7 @@ describe('Mock detail metrics shared with the task list', () => {
   it('styles the run-time heading as an editor field label and states the l4 panel edge', () => {
     expect(rule('editorField > h3')).toMatch(/margin:\s*0;/)
     expect(rule('editorField > h3')).toMatch(/font:\s*inherit;/)
-    expect(rule('detail')).toMatch(/border-left:\s*0\.5px solid var\(--dsw-alias-border-l4\);/)
+    expect(rule('detail')).toMatch(/border-left:\s*1px solid var\(--qilin-alias-border-l4\);/)
   })
 
   it('steps the detail gutter at the mock breakpoints and drops the retired 18px step', () => {

@@ -37,17 +37,17 @@
      over the panel's own background holds the bar 2px from the edge, as the
      sidebar does, and the track margin keeps the thumb out of the rounded corners. */
   scrollbar-gutter: stable;
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  --dsh-scrollbar-track-margin: 12px;
-  padding: 6px calc(8px - 2px - var(--dsh-scrollbar-width)) 6px 8px;
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
+  --qilin-scrollbar-track-margin: 12px;
+  padding: 6px calc(8px - 2px - var(--qilin-scrollbar-width)) 6px 8px;
   border: 0;
   border-right: 2px solid transparent;
   /* The standard menu tier: a compact summary surface, not an enclosing panel. */
-  border-radius: var(--dsw-radius-lg);
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: var(--dsw-elevation-panel);
+  border-radius: var(--qilin-radius-lg);
+  color: var(--qilin-alias-label-primary);
+  background: var(--qilin-alias-bg-layer-1);
+  box-shadow: var(--qilin-elevation-panel);
   pointer-events: auto;
 }
 
@@ -80,7 +80,7 @@
    the transcript, and takes the prominent elevation. */
 .panel[data-session-panel='overlay'] {
   width: min(280px, calc(100% - 2 * var(--panel-edge)));
-  box-shadow: var(--dsw-elevation-prominent);
+  box-shadow: var(--qilin-elevation-prominent);
 }
 
 /* The dock probe tells the plugin whether the docked panel has room without
@@ -142,8 +142,8 @@
 
 /* The copy of a title row that follows the pointer during a drag. */
 .dragPreview {
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  border-radius: var(--qilin-radius-sm);
+  background: var(--qilin-alias-bg-layer-1);
 }
 
 /* Only the body outlet counts, not the title's actions. A winner may be
@@ -166,7 +166,7 @@
 )) {
   margin-top: 2px;
   padding-top: 8px;
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 1px solid var(--qilin-alias-border-l2);
 }
 
 /* Title row: clicking anywhere outside the drag handle or trailing action
@@ -178,7 +178,7 @@
   gap: 6px;
   min-height: 24px;
   padding: 0 6px;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   --section-fold-opacity: 0;
 }
 
@@ -229,7 +229,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   opacity: var(--section-fold-opacity);
   pointer-events: none;
 }
@@ -263,8 +263,8 @@
 }
 
 .badgeTotal {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .srOnly {
@@ -305,8 +305,8 @@
 .title {
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
-  font: var(--dsw-font-xxs-12);
+  color: var(--qilin-alias-label-secondary);
+  font: var(--qilin-font-xxs-12);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -347,8 +347,8 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: var(--dsw-radius-xs);
-  color: var(--dsw-alias-label-tertiary);
+  border-radius: var(--qilin-radius-xs);
+  color: var(--qilin-alias-label-tertiary);
   opacity: 0;
   cursor: var(--section-grip-cursor);
   pointer-events: var(--section-grip-pointer-events);
@@ -372,7 +372,7 @@
   }
 
   .grip:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 
   .head:hover:not(:has(> .grip:hover)):not(:has(> .actions :where(button, a, [role='button']):hover)) {
@@ -428,9 +428,9 @@
   min-width: 0;
   min-height: 28px;
   padding: 0 6px;
-  border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xs-13);
+  border-radius: var(--qilin-radius-sm);
+  color: var(--qilin-alias-label-primary);
+  font: var(--qilin-font-xs-13);
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='body']),
@@ -521,7 +521,7 @@
 .panel :where([data-session-panel-row] [data-row-part='detail']) {
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   line-height: 17px;
   text-overflow: ellipsis;
@@ -538,7 +538,7 @@
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='trailing']) {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 /* A 16px column, so the action's 24px target reaches past it without moving the glyph. */
@@ -563,9 +563,9 @@
   margin: -4px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
@@ -579,7 +579,7 @@
     :has(> [data-row-part='menu']:not(:empty)):not(:has(> [data-row-part='menu'] > [data-slot-factory]:only-child:empty))
   )),
   .fold:where(:hover) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 
   .panel :where([data-session-panel-row] > [data-row-part='menu']) {
@@ -591,7 +591,7 @@
   }
 
   .panel :where([data-session-panel-row] > [data-row-part='menu']) button:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -600,7 +600,7 @@
    discloses something else carries aria-expanded too, and its row highlights
    on hover alone. */
 .panel :where([data-session-panel-row]:has(> [data-row-part='menu'] [aria-expanded='true'])) {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--qilin-alias-interactive-bg-hover);
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='menu']:has([aria-expanded='true'])) {
@@ -608,12 +608,12 @@
 }
 
 .panel :where([data-session-panel-row] > [data-row-part='menu']) button[aria-expanded='true'] {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .panel :where([data-session-panel-row]:has(> button[data-row-part='body']:active)),
 .fold:where(:has(> button[data-row-part='body']:active)) {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--qilin-alias-interactive-bg-active);
 }
 
 /* A list's fold control (data-session-panel-row='fold'): the last row of a
@@ -623,8 +623,8 @@
    the row names start. These rules follow the row rules they adjust, since
    every rule for a part has the same specificity. */
 .fold {
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxs-12);
+  color: var(--qilin-alias-label-tertiary);
+  font: var(--qilin-font-xxs-12);
   font-variant-numeric: tabular-nums;
 }
 
@@ -634,11 +634,11 @@
 }
 
 .fold:where(:has(> button:focus-visible)) {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 @media (hover: hover) {
   .fold:where(:hover) {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--qilin-alias-label-secondary);
   }
 }

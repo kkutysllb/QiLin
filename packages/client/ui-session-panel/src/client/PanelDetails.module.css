@@ -10,7 +10,7 @@
 }
 
 .title {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 14px;
   line-height: 20px;
   overflow-wrap: anywhere;
@@ -20,7 +20,7 @@
 .line {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 16px;
   overflow-wrap: anywhere;
@@ -43,7 +43,7 @@
 .facts {
   display: flex;
   align-items: center;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   line-height: 20px;
 }

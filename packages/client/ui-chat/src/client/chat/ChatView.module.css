@@ -154,14 +154,14 @@
 }
 
 .callRow {
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
 }
 
 /* Selection still sets data-selected for details linkage; no outline —
    tool rows match Think chrome (no selected ring). */
 
 .hint {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(18px + var(--qilin-content-font-delta-secondary, 0px));
 }
@@ -171,8 +171,8 @@
   flex-direction: column;
   align-items: flex-start;
   --qilin-chat-flow-gap: 12px;
-  --dsw-alias-label-shimmer: var(--dsw-alias-label-deep-diving-shimmer);
-  color: var(--dsw-alias-label-deep-diving);
+  --qilin-alias-label-shimmer: var(--qilin-alias-label-running-shimmer);
+  color: var(--qilin-alias-label-running);
   font-size: calc(var(--qilin-content-font-size, 14px) - 2px);
   line-height: calc(22px + var(--qilin-content-font-delta, 0px));
 }

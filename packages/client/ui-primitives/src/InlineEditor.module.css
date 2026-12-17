@@ -7,17 +7,17 @@
   max-height: 127px;
   margin: 0;
   padding: 3px 8px;
-  border: 1px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-sm);
+  border: 1px solid var(--qilin-alias-border-l4);
+  border-radius: var(--qilin-radius-sm);
   outline: none;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xs-13);
-  font-family: Inter, var(--dsw-font-family);
+  background: var(--qilin-alias-bg-base);
+  color: var(--qilin-alias-label-primary);
+  font: var(--qilin-font-xs-13);
+  font-family: Inter, var(--qilin-font-family);
   overflow-y: auto;
   resize: none;
 }
 
 .editor:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }

@@ -367,14 +367,38 @@ describe('ThemeRuntime', () => {
     theme.register({
       id: 'custom-two',
       colorScheme: 'light',
-      tokens: { '--registered': 'second', '--dsw-alias-bg-base': 'override' },
+      tokens: { '--registered': 'second', '--qilin-alias-bg-base': 'override' },
     })
     const tokens = theme.exportInspectTokens()
     expect(tokens.filter(token => token.name === '--registered')).toHaveLength(1)
     expect(tokens.find(token => token.name === '--registered')?.description)
       .toBe('Theme token registered by the current Client composition.')
-    expect(tokens.find(token => token.name === '--dsw-alias-bg-base')?.description)
+    expect(tokens.find(token => token.name === '--qilin-alias-bg-base')?.description)
       .toBe('Application base background.')
+  })
+
+  it('canonicalizes dsh-era --dsw-* names from registered themes, skins, and override layers onto the --qilin-* tokens components read', () => {
+    const { theme } = make()
+    theme.register({ id: 'legacy', colorScheme: 'light', tokens: { '--dsw-alias-bg-base': 'legacy-bg' } })
+    const disposeSkin = theme.registerSkin({
+      id: 'legacy-skin', label: 'Legacy',
+      tokens: { '--dsw-alias-label-primary': { light: 'legacy-light', dark: 'legacy-dark' } },
+    })
+    const disposeLayer = theme.overrideTokens('legacy-layer', {
+      '--dsw-alias-label-deep-diving': { light: 'running-light', dark: 'running-dark' },
+    })
+    theme.setTheme('legacy')
+    theme.setSkin('legacy-skin')
+    const tokens = theme.getTheme().active.tokens
+    expect(tokens['--qilin-alias-bg-base']).toBe('legacy-bg')
+    expect(tokens['--qilin-alias-label-primary']).toBe('legacy-light')
+    expect(tokens['--qilin-alias-label-running']).toBe('running-light')
+    expect(Object.keys(tokens).some(name => name.startsWith('--dsw-'))).toBe(false)
+    expect(theme.exportInspectTokens().some(token => token.name === '--dsw-alias-label-primary')).toBe(false)
+    disposeLayer()
+    disposeSkin()
+    expect(theme.getTheme().active.tokens['--qilin-alias-label-running']).toBeUndefined()
+    expect(theme.getTheme().active.tokens['--qilin-alias-label-primary']).toBeUndefined()
   })
 
   it('rejects every malformed token override value with a teaching error', () => {

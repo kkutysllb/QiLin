@@ -31,7 +31,7 @@
   flex: 1 1 0;
   min-width: 5em;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   text-overflow: ellipsis;
 }
 

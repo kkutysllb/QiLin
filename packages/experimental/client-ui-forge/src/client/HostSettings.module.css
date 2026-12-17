@@ -20,7 +20,7 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .iconButton {
@@ -32,9 +32,9 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
@@ -46,13 +46,13 @@
 
 @media (hover: hover) {
   .iconButton:hover:not(:disabled, [aria-disabled='true']) {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-secondary);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-secondary);
   }
 }
 
 .iconButton:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -60,8 +60,8 @@
 .hosts {
   margin: 0;
   padding: 0;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
+  border: 1px solid var(--qilin-alias-border-l4);
+  border-radius: var(--qilin-radius-md);
   list-style: none;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .host + .host {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 1px solid var(--qilin-alias-border-l2);
 }
 
 .row {
@@ -87,7 +87,7 @@
   overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 18px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .state,
@@ -98,12 +98,12 @@
   gap: 6px;
   font-size: 12.5px;
   line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   white-space: nowrap;
 }
 
 .unsaved {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 /* The command and the reason end where the state text ends, short of the removal button's column. */
@@ -113,8 +113,8 @@
   gap: 8px;
   margin: 6px 34px 2px 0;
   padding: 4px 4px 4px 10px;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-module-platform);
+  border-radius: var(--qilin-radius-sm);
+  background: var(--qilin-alias-bg-module-platform);
 }
 
 .commandText {
@@ -124,7 +124,7 @@
   font-family: var(--ds-font-family-code);
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   overflow-wrap: anywhere;
 }
 
@@ -132,7 +132,7 @@
   margin: 4px 34px 2px 0;
   font-size: 12px;
   line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   overflow-wrap: anywhere;
 }
 
@@ -147,31 +147,31 @@
   min-width: 0;
   height: 34px;
   padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-3);
+  border: 1px solid var(--qilin-alias-border-l4);
+  border-radius: var(--qilin-radius-md);
+  background: var(--qilin-alias-bg-layer-3);
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .input::placeholder {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .input:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }
 
 .input:disabled {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: default;
 }
 
 .input[aria-invalid='true'] {
-  border-color: var(--dsw-alias-state-error-primary);
+  border-color: var(--qilin-alias-state-error-primary);
 }
 
 .add {
@@ -186,9 +186,9 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .invalid {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }

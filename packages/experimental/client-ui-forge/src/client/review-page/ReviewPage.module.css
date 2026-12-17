@@ -9,8 +9,8 @@
 .resource {
   display: flex;
   flex-direction: column;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  background: var(--qilin-alias-bg-base);
+  color: var(--qilin-alias-label-primary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 20px;
 }
@@ -24,7 +24,7 @@
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 20px;
 }
@@ -42,7 +42,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 0.5px solid var(--dsw-alias-border-l3);
+  border-right: 1px solid var(--qilin-alias-border-l3);
 }
 
 .listHeader {
@@ -85,16 +85,16 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .iconButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -105,12 +105,12 @@
 .labelMore:focus-visible,
 .openUrl:focus-visible,
 .repository:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 .iconButtonActive {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--qilin-alias-state-business-primary);
 }
 
 .menuRow {
@@ -123,7 +123,7 @@
 
 .menuCheck {
   flex: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 /* A repository below the row of its host. */
@@ -133,7 +133,7 @@
 
 .menuValue {
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -145,10 +145,10 @@
   margin-bottom: 8px;
   padding: 8px 10px;
   overflow: hidden;
-  border: 1px dashed var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
+  border: 1px dashed var(--qilin-alias-border-l2);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-link);
+  color: var(--qilin-alias-link);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -166,9 +166,9 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -176,7 +176,7 @@
 
 @media (hover: hover) {
   .sectionHeader:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
@@ -185,7 +185,7 @@
 }
 
 .sectionCount {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .chevron {
@@ -199,7 +199,7 @@
 .sectionEmpty,
 .sectionMore {
   margin: 2px 8px 6px 26px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
@@ -215,7 +215,7 @@
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -225,12 +225,12 @@
 
 @media (hover: hover) {
   .item:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 .item[aria-current='true'] {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--qilin-alias-interactive-bg-active);
 }
 
 .itemGlyph {
@@ -264,7 +264,7 @@
   align-items: start;
   gap: 0 8px;
   min-width: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -315,7 +315,7 @@
 }
 
 .itemHint {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;
@@ -331,16 +331,16 @@
 .itemFacts > .itemHint::before {
   position: absolute;
   left: -8px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   content: '·';
 }
 
 .itemHint[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .itemHint[data-tone='success'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 /* Compact view: one 32px row per change request, sized like a Session list row. */
@@ -352,7 +352,7 @@
   height: 32px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -362,16 +362,16 @@
 
 @media (hover: hover) {
   .compactItem:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 .compactItem[aria-current='true'] {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--qilin-alias-interactive-bg-active);
 }
 
 .compactItem:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -386,7 +386,7 @@
 
 .compactTime {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 10px;
 }
 
@@ -396,13 +396,13 @@
   flex-direction: column;
   gap: 4px;
   max-width: 320px;
-  color: var(--dsw-alias-hovercard-label-secondary);
+  color: var(--qilin-alias-hovercard-label-secondary);
   font-size: 12px;
   line-height: 18px;
 }
 
 .compactCardTitle {
-  color: var(--dsw-alias-hovercard-label-primary);
+  color: var(--qilin-alias-hovercard-label-primary);
   font-size: 13px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -413,19 +413,19 @@
   flex-wrap: wrap;
   gap: 0 4px;
   min-width: 0;
-  color: var(--dsw-alias-hovercard-label-tertiary);
+  color: var(--qilin-alias-hovercard-label-tertiary);
 }
 
 .compactCard .itemHint {
-  color: var(--dsw-alias-hovercard-label-secondary);
+  color: var(--qilin-alias-hovercard-label-secondary);
 }
 
 .compactCard .itemHint[data-tone='error'] {
-  color: var(--dsw-alias-hovercard-state-error);
+  color: var(--qilin-alias-hovercard-state-error);
 }
 
 .compactCard .itemHint[data-tone='success'] {
-  color: var(--dsw-alias-hovercard-state-done);
+  color: var(--qilin-alias-hovercard-state-done);
 }
 
 .tabBadge {
@@ -434,8 +434,8 @@
   padding: 0 4px;
   box-sizing: border-box;
   border-radius: 8px;
-  background: var(--dsw-alias-state-business-primary);
-  color: var(--dsw-alias-label-primary-foreground);
+  background: var(--qilin-alias-state-business-primary);
+  color: var(--qilin-alias-label-primary-foreground);
   font-size: 10px;
   font-weight: 600;
   line-height: 16px;
@@ -455,9 +455,9 @@
   gap: 6px;
   margin: 2px 4px 8px;
   padding: 8px 10px;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-card-fill);
-  color: var(--dsw-alias-label-secondary);
+  border-radius: var(--qilin-radius-sm);
+  background: var(--qilin-alias-card-fill);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -485,7 +485,7 @@
 }
 
 .noticeCommand code {
-  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-family: var(--qilin-font-mono, ui-monospace, monospace);
   overflow-wrap: anywhere;
 }
 
@@ -656,7 +656,7 @@
   justify-content: center;
   gap: 4px;
   padding: 32px 16px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   text-align: center;
 }
 
@@ -667,14 +667,14 @@
 
 .emptyTitle {
   margin: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-weight: 600;
 }
 
 .emptyHint {
   max-width: 420px;
   margin: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
@@ -693,7 +693,7 @@
 
 .detailHeader {
   padding: 12px 20px 0;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 1px solid var(--qilin-alias-border-l3);
 }
 
 /* The bar is a container of its own: its width, not the page's, decides whether the link actions fold. The page's
@@ -724,8 +724,8 @@
   padding: 2px 10px 2px 8px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-card-fill);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--qilin-alias-card-fill);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
 }
 
@@ -742,31 +742,31 @@
 }
 
 .stateChipButton:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 @media (hover: hover) {
   .stateChipButton:hover:not(:disabled),
   .stateChipButton[aria-expanded='true'] {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 /* The chip takes the colour of the change request's state, as its glyph does; a draft stays neutral. */
 .stateChip[data-tone='open'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
-  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--qilin-alias-state-success-primary) 12%, transparent);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .stateChip[data-tone='merged'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 12%, transparent);
-  color: var(--dsw-alias-state-done-primary);
+  background: color-mix(in srgb, var(--qilin-alias-state-done-primary) 12%, transparent);
+  color: var(--qilin-alias-state-done-primary);
 }
 
 .stateChip[data-tone='closed'] {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
-  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--qilin-alias-state-error-primary) 12%, transparent);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 /* A flex item wraps by its base size, so the repository link and the labels slot start small and grow: the bar then
@@ -777,7 +777,7 @@
   flex: 1000 1 72px;
   min-width: 0;
   max-width: max-content;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   text-decoration: none;
 }
@@ -791,7 +791,7 @@
 
 @media (hover: hover) {
   .repository:hover {
-    color: var(--dsw-alias-link);
+    color: var(--qilin-alias-link);
   }
 }
 
@@ -817,10 +817,10 @@
 .label {
   flex: none;
   padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
   corner-shape: round;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
   white-space: nowrap;
@@ -834,11 +834,11 @@
 .labelMore {
   flex: none;
   padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
   corner-shape: round;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   line-height: 18px;
@@ -861,7 +861,7 @@
 }
 
 .copied {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 /* The same three actions as one menu, which a narrow bar shows in place of the buttons. */
@@ -902,12 +902,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 6px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
 .branches {
-  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-family: var(--qilin-font-mono, ui-monospace, monospace);
   overflow-wrap: anywhere;
 }
 
@@ -954,24 +954,24 @@
   height: 28px;
   margin-left: auto;
   padding: 0;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .statusToggle[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .statusToggle:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-    color: var(--dsw-alias-label-primary);
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -983,20 +983,20 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font: inherit;
   cursor: pointer;
 }
 
 .tab[aria-selected='true'] {
-  border-bottom-color: var(--dsw-alias-label-primary);
-  color: var(--dsw-alias-label-primary);
+  border-bottom-color: var(--qilin-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-weight: 600;
 }
 
 /* Inside the tab, where the scrolling tab list does not cut it. */
 .tab:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: -2px;
 }
 
@@ -1008,11 +1008,11 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .deleted {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 /* Holds the scrolling tab panel and positions the floating status over it. */
@@ -1066,7 +1066,7 @@
 }
 
 .muted {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .facts {
@@ -1101,9 +1101,9 @@
   max-height: calc(100% - 16px);
   padding: 10px;
   overflow: auto;
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: var(--dsw-elevation-prominent);
+  border-radius: var(--qilin-radius-lg);
+  background: var(--qilin-alias-bg-layer-1);
+  box-shadow: var(--qilin-elevation-prominent);
 }
 
 .statusFloat:focus {
@@ -1115,7 +1115,7 @@
 .activity {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  border-top: 1px solid var(--qilin-alias-border-l3);
 }
 
 .activityLines {
@@ -1134,7 +1134,7 @@
   min-width: 0;
   padding: 5px 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -1148,13 +1148,13 @@ button.activityLine {
 
 button.activityLine:focus-visible,
 .activityMore:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 @media (hover: hover) {
   button.activityLine:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
@@ -1167,15 +1167,15 @@ button.activityLine:focus-visible,
   flex: none;
   align-items: center;
   height: 20px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .activityGlyph[data-tone='success'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .activityGlyph[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .activityText {
@@ -1189,12 +1189,12 @@ button.activityLine:focus-visible,
 }
 
 .activityRest {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .activityTime {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -1206,20 +1206,20 @@ button.activityLine:focus-visible,
   height: 20px;
   margin-left: auto;
   padding-left: 8px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   white-space: nowrap;
 }
 
 .activitySha {
-  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-family: var(--qilin-font-mono, ui-monospace, monospace);
 }
 
 .activityComment {
   margin: 6px 8px;
   padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-md, 8px);
+  border: 1px solid var(--qilin-alias-border-l3);
+  border-radius: var(--qilin-radius-md, 8px);
 }
 
 .activityCommentHead {
@@ -1234,19 +1234,19 @@ button.activityLine:focus-visible,
   padding: 0 6px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-card-fill);
-  color: var(--dsw-alias-label-tertiary);
+  background: var(--qilin-alias-card-fill);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 11px;
   line-height: 16px;
 }
 
 /* A comment reads as the page's main text: its compact Markdown takes the primary ink, and its links the link color. */
 .activityBody > [data-markdown-variant='compact'] {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .activityBody > [data-markdown-variant='compact'] a {
-  color: var(--dsw-alias-link);
+  color: var(--qilin-alias-link);
 }
 
 /* A long comment starts as its first lines; the control under it shows the rest. */
@@ -1260,9 +1260,9 @@ button.activityLine:focus-visible,
   margin: 4px 0 0;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: none;
-  color: var(--dsw-alias-link);
+  color: var(--qilin-alias-link);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -1274,7 +1274,7 @@ button.activityLine:focus-visible,
   align-items: baseline;
   gap: 0 8px;
   margin: 0 0 8px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
@@ -1289,15 +1289,15 @@ button.activityLine:focus-visible,
 }
 
 .activityComposer {
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-md, 8px);
-  background: var(--dsw-alias-bg-layer-1, transparent);
+  border: 1px solid var(--qilin-alias-border-l3);
+  border-radius: var(--qilin-radius-md, 8px);
+  background: var(--qilin-alias-bg-layer-1, transparent);
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .activityComposer:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+  border-color: var(--qilin-alias-state-business-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--qilin-alias-state-business-primary) 16%, transparent);
 }
 
 .activityComposer textarea {
@@ -1318,7 +1318,7 @@ button.activityLine:focus-visible,
 }
 
 .activityComposer textarea::placeholder {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .activityComposerFoot {
@@ -1332,7 +1332,7 @@ button.activityLine:focus-visible,
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1340,7 +1340,7 @@ button.activityLine:focus-visible,
 
 .activityComposerKeys {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
@@ -1357,7 +1357,7 @@ button.activityLine:focus-visible,
 
 .activityError {
   margin: 6px 0 0;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
   font-size: 12px;
 }
 
@@ -1365,13 +1365,13 @@ button.activityLine:focus-visible,
    that aligns them under the card's title there; `.statusRows` sets the widths of a row's first and last track. */
 .statusCard,
 .statusSection {
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-md, 8px);
+  border: 1px solid var(--qilin-alias-border-l3);
+  border-radius: var(--qilin-radius-md, 8px);
 }
 
 .statusCard[data-tone='error'] {
   border-color: transparent;
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--qilin-alias-state-error-primary) 8%, transparent);
 }
 
 .statusRows {
@@ -1395,7 +1395,7 @@ button.activityLine:focus-visible,
   min-height: 34px;
   margin: 0;
   padding: 0 12px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   font-weight: 400;
 }
@@ -1404,17 +1404,17 @@ button.activityLine:focus-visible,
   min-width: 0;
   margin-left: auto;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .statusSummary[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .statusSummary[data-tone='success'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .statusList {
@@ -1430,7 +1430,7 @@ button.activityLine:focus-visible,
   min-height: 30px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1456,22 +1456,22 @@ button.activityLine:focus-visible,
 
 @media (hover: hover) {
   .statusLineButton:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
 .statusLineButton:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 .statusFold {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
 .statusAction {
-  color: var(--dsw-alias-link);
+  color: var(--qilin-alias-link);
   font-size: 12px;
 }
 
@@ -1493,7 +1493,7 @@ button.activityLine:focus-visible,
   gap: 6px;
   width: auto;
   padding: 0 8px 0 6px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -1512,7 +1512,7 @@ button.activityLine:focus-visible,
 }
 
 .navCount {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -1523,8 +1523,8 @@ button.activityLine:focus-visible,
   padding: 0 3px;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-state-business-primary);
-  color: var(--dsw-alias-label-primary-foreground);
+  background: var(--qilin-alias-state-business-primary);
+  color: var(--qilin-alias-label-primary-foreground);
   font-size: 10px;
   line-height: 14px;
   text-align: center;
@@ -1666,7 +1666,7 @@ button.activityLine:focus-visible,
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  border-bottom: 1px solid var(--qilin-alias-border-l3);
 }
 
 .chatPrompts {

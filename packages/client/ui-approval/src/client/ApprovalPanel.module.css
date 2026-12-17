@@ -9,12 +9,12 @@
   overflow: hidden;
   width: 100%;
   max-width: var(--qilin-chat-content-width);
-  border: 1px solid var(--dsw-alias-state-warn-secondary);
-  border-radius: var(--dsw-radius-xl);
-  background: var(--dsw-specific-input-major);
-  box-shadow: var(--dsw-shadow-lv2);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  border: 1px solid var(--qilin-alias-state-warn-secondary);
+  border-radius: var(--qilin-radius-xl);
+  background: var(--qilin-specific-input-major);
+  box-shadow: var(--qilin-shadow-lv2);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
 }
 
 .strip {
@@ -22,8 +22,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--dsw-alias-state-warn-tertiary);
-  color: var(--dsw-alias-state-warn-primary);
+  background: var(--qilin-alias-state-warn-tertiary);
+  color: var(--qilin-alias-state-warn-primary);
   font-size: 13px;
   line-height: 18px;
 }
@@ -39,7 +39,7 @@
 }
 
 .headline {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 15px;
   font-weight: 500;
   line-height: 24px;
@@ -65,20 +65,20 @@
 @media (hover: hover) {
   .heading .warningTrigger:hover:not(:disabled) { background: transparent; }
   .warningTrigger:hover:not(:disabled) .warningTag {
-    background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
+    background: color-mix(in srgb, var(--qilin-alias-state-warn-primary) 18%, transparent);
   }
 }
 
 .warningTrigger:active:not(:disabled) .warningTag {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--qilin-alias-state-warn-primary) 22%, transparent);
 }
 
 .warningPopover {
   --dsh-warning-window-top: max(12px, var(--dsh-frame-overlay-top, 12px));
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
   border: 0;
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--qilin-elevation-panel);
   position: fixed;
   position-area: none;
   top: var(--dsh-warning-window-top);
@@ -97,7 +97,7 @@
   max-height: calc(100dvh - 12px - var(--dsh-warning-window-top));
   overflow-y: auto;
   padding: 24px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
 }
@@ -138,22 +138,22 @@
 .warningPopover p { margin: 16px 0 0; }
 
 .warningPopover p + p:last-child {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  border-top: 1px solid var(--qilin-alias-border-l2);
   padding-top: 16px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-weight: 500;
 }
 
 .warningTitle {
   margin: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 15px;
   line-height: 24px;
   font-weight: 500;
 }
 
 .command {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-family: var(--ds-font-family-code);
   font-size: 13px;
   line-height: 20px;
@@ -172,7 +172,7 @@
   flex: 1 1 200px;
   min-width: 0;
   align-items: flex-start;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
 }
@@ -201,8 +201,8 @@
 
 @media (hover: hover) {
   .reject:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover-danger);
-    color: var(--dsw-alias-state-error-primary);
+    background: var(--qilin-alias-interactive-bg-hover-danger);
+    color: var(--qilin-alias-state-error-primary);
     --dsh-button-outline-color: transparent;
   }
 }
@@ -211,7 +211,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 16px;
 }
 
@@ -222,7 +222,7 @@
 
 .description {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
 }

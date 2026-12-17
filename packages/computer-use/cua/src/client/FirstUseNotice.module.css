@@ -9,11 +9,11 @@
   overflow: hidden;
   width: 100%;
   max-width: var(--dsh-chat-content-width);
-  border-radius: var(--dsw-radius-xl);
-  background: var(--dsw-specific-input-major);
-  box-shadow: var(--dsw-shadow-lv2);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  border-radius: var(--qilin-radius-xl);
+  background: var(--qilin-specific-input-major);
+  box-shadow: var(--qilin-shadow-lv2);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
 }
 
 .header {
@@ -21,7 +21,7 @@
   align-items: center;
   gap: 8px;
   padding: 14px 16px 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .headerIcon {
@@ -30,7 +30,7 @@
 
 .title {
   margin: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: 15px;
   font-weight: 500;
   line-height: 22px;
@@ -49,7 +49,7 @@
 .lead,
 .hint {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
 }
@@ -79,7 +79,7 @@
   margin-top: 8px;
   border-radius: 50%;
   corner-shape: round;
-  background: var(--dsw-alias-label-tertiary);
+  background: var(--qilin-alias-label-tertiary);
 }
 
 .itemContent {
@@ -90,12 +90,12 @@
 }
 
 .itemLabel {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-weight: 500;
 }
 
 .itemBody {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   overflow-wrap: anywhere;
 }
 

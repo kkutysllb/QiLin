@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 20px;
 }
@@ -22,9 +22,9 @@
    from the panel's surface in both themes; the card fill is nearly that surface's own color in the dark theme. */
 .change {
   min-width: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   /* Named for what the block draws on itself, such as the ring that sets overlapping avatars apart. */
-  --forge-card-surface: var(--dsw-alias-bg-module-platform);
+  --forge-card-surface: var(--qilin-alias-bg-module-platform);
   background: var(--forge-card-surface);
 }
 
@@ -64,9 +64,9 @@
   margin: -4px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
@@ -76,12 +76,12 @@
 
 @media (hover: hover) {
   .expand:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
 .rowButton:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -92,16 +92,16 @@
 }
 
 .tinted {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .tinted[data-tone='open'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 /* Orange, because the closed glyph already takes red. */
 .tinted[data-tone='blocked'] {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--qilin-alias-state-warn-primary);
 }
 
 .tinted[data-tone='merged'] {
@@ -109,25 +109,25 @@
 }
 
 .tinted[data-tone='closed'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 /* Checks outcome filling the glyph's head branch end. */
 .checksMark[data-checks='failure'] {
-  fill: var(--dsw-alias-state-error-primary);
+  fill: var(--qilin-alias-state-error-primary);
 }
 
 .checksMark[data-checks='pending'] {
-  fill: var(--dsw-alias-state-warn-primary);
+  fill: var(--qilin-alias-state-warn-primary);
 }
 
 .checksMark[data-checks='success'] {
-  fill: var(--dsw-alias-state-success-primary);
+  fill: var(--qilin-alias-state-success-primary);
 }
 
 .chevron {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   transition: transform 120ms ease;
 }
 
@@ -151,11 +151,11 @@
 }
 
 .added {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .deleted {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 /* Read failure or unsupported host below the card's line, from where the title starts, with its one action. The
@@ -167,7 +167,7 @@
   justify-content: space-between;
   gap: 4px 8px;
   padding: 0 8px 8px 30px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
 }
@@ -210,9 +210,9 @@
   margin: 0;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--dsw-radius-sm);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   font: inherit;
   text-align: left;
 }
@@ -226,12 +226,12 @@
 }
 
 .rowButton[aria-expanded='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
+  background: var(--qilin-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
   .rowButton:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
@@ -239,12 +239,12 @@
   display: inline-flex;
   grid-column: 1;
   justify-content: center;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .rowChevron {
   grid-column: 4;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .rowValue {
@@ -261,17 +261,17 @@
   grid-column: 3;
   align-items: center;
   gap: 4px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 .rowValue[data-tone='error'] {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .rowValue[data-tone='success'] {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .rowValue[data-tone='merged'] {
@@ -279,7 +279,7 @@
 }
 
 .rowValue[data-tone='closed'] {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .checksList {
@@ -297,26 +297,26 @@
 .checkTime {
   flex: none;
   margin-left: auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
 .checkGlyph {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 .pass {
-  color: var(--dsw-alias-state-success-primary);
+  color: var(--qilin-alias-state-success-primary);
 }
 
 .fail {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .running {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--qilin-alias-state-warn-primary);
 }
 
 /* The action of an open change request below its rows. */
@@ -341,13 +341,13 @@
 .primaryAction.mergeAction {
   gap: 6px;
   padding: 0 10px 0 14px;
-  background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 92%, var(--dsw-alias-label-primary));
-  color: var(--dsw-alias-label-primary-foreground);
+  background: color-mix(in srgb, var(--qilin-alias-button-info-fill) 92%, var(--qilin-alias-label-primary));
+  color: var(--qilin-alias-label-primary-foreground);
 }
 
 @media (hover: hover) {
   .primaryAction.mergeAction:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 85%, var(--dsw-alias-label-primary));
+    background: color-mix(in srgb, var(--qilin-alias-button-info-fill) 85%, var(--qilin-alias-label-primary));
   }
 }
 
@@ -358,19 +358,19 @@
 }
 
 .autoMergeAction[data-forge-auto-merge='on'] > svg:first-child {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--qilin-alias-state-business-primary);
 }
 
 /* A merge the host would refuse now: the button stays reachable so it can say why, and looks and acts disabled. */
 .primaryAction.mergeAction.unavailable {
-  background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 92%, var(--dsw-alias-label-primary));
+  background: color-mix(in srgb, var(--qilin-alias-button-info-fill) 92%, var(--qilin-alias-label-primary));
   opacity: 0.4;
   cursor: not-allowed;
 }
 
 @media (hover: hover) {
   .primaryAction.mergeAction.unavailable:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 92%, var(--dsw-alias-label-primary));
+    background: color-mix(in srgb, var(--qilin-alias-button-info-fill) 92%, var(--qilin-alias-label-primary));
   }
 }
 
@@ -394,14 +394,14 @@
 }
 
 .methodNote {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
 }
 
 .titleIcon {
   display: inline-flex;
   flex: none;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .titleText {
@@ -413,8 +413,8 @@
 
 /* Change request count beside the Session panel section title. */
 .count {
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxs-12);
+  color: var(--qilin-alias-label-tertiary);
+  font: var(--qilin-font-xxs-12);
   font-variant-numeric: tabular-nums;
 }
 
@@ -427,14 +427,14 @@
 }
 
 .envName:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
 .envNote {
   max-width: 120px;
   overflow: hidden;
-  font: var(--dsw-font-xxs-12);
+  font: var(--qilin-font-xxs-12);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -442,12 +442,12 @@
 .envRow[data-missing] .envName,
 .envRow[data-missing] .envNote,
 .envRow[data-failed] .envName {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--qilin-alias-state-warn-primary);
 }
 
 /* The title of a status row: what failed or needs the user, in the warning color the checkout row's failure uses. */
 .statusTitle {
-  color: var(--dsw-alias-state-warn-primary);
+  color: var(--qilin-alias-state-warn-primary);
 }
 
 /* The command a sign-in row asks the user to run, in code type on its detail line. */
@@ -467,25 +467,25 @@
   margin: -4px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
 .reason:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: -2px;
 }
 
 .reason[aria-describedby],
 .reason:focus-visible {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .reason:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -494,7 +494,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 /* Text read only by assistive technology: a fact row's name. */

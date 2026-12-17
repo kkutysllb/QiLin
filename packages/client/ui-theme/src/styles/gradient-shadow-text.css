@@ -52,7 +52,7 @@ body[data-ds-dark-theme] {
    that rebind is still white, so menu surfaces drop it too and rely on the
    layer fill. */
 body[data-ds-dark-theme] [data-menu-material] {
-  --dsw-elevation-stroke-color: transparent;
+  --qilin-elevation-stroke-color: transparent;
 }
 
 /* ---------- 字体 ---------- */

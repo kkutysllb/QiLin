@@ -5,35 +5,35 @@
    platform tint. Palette aliases come from welcome-palette.generated.css. */
 body {
   color-scheme: light dark;
-  --welcome-tint: var(--dsw-desktop-window-tint);
-  --dsw-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --dsw-font-family-brand: 'Montserrat', var(--dsw-font-family);
+  --welcome-tint: var(--qilin-desktop-window-tint);
+  --qilin-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --qilin-font-family-brand: 'Montserrat', var(--qilin-font-family);
   --ds-transition-duration: 0.2s;
   --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Rail ink stays deep in both schemes; its text is always warm cream. */
-  --dsw-rail-ink: #1f1b14;
-  --dsw-rail-ink-deep: #171310;
-  --dsw-rail-text: #f6f1e4;
-  --dsw-rail-gold: #c9a24a;
-  --dsw-seal: #b0352c;
+  --qilin-rail-ink: #1f1b14;
+  --qilin-rail-ink-deep: #171310;
+  --qilin-rail-text: #f6f1e4;
+  --qilin-rail-gold: #c9a24a;
+  --qilin-seal: #b0352c;
 }
 
 @media (prefers-color-scheme: dark) {
   body {
-    --dsw-rail-ink: #16130e;
-    --dsw-rail-ink-deep: #100d09;
-    --dsw-rail-text: #efe9df;
-    --dsw-rail-gold: #c9a24a;
-    --dsw-seal: #e0705f;
+    --qilin-rail-ink: #16130e;
+    --qilin-rail-ink-deep: #100d09;
+    --qilin-rail-text: #efe9df;
+    --qilin-rail-gold: #c9a24a;
+    --qilin-seal: #e0705f;
   }
 }
 
 body[data-ds-dark-theme] {
-  --dsw-rail-ink: #16130e;
-  --dsw-rail-ink-deep: #100d09;
-  --dsw-rail-text: #efe9df;
-  --dsw-rail-gold: #c9a24a;
-  --dsw-seal: #e0705f;
+  --qilin-rail-ink: #16130e;
+  --qilin-rail-ink-deep: #100d09;
+  --qilin-rail-text: #efe9df;
+  --qilin-rail-gold: #c9a24a;
+  --qilin-seal: #e0705f;
 }
 
 * {
@@ -51,7 +51,7 @@ body {
   margin: 0;
   overflow: hidden;
   background: transparent;
-  font-family: var(--dsw-font-family);
+  font-family: var(--qilin-font-family);
   font-weight: 400;
 }
 
@@ -59,7 +59,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -92,11 +92,11 @@ body {
   align-items: flex-start;
   overflow: hidden;
   padding: 44px 30px 36px;
-  border-right: 1px solid color-mix(in srgb, var(--dsw-rail-gold) 30%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--qilin-rail-gold) 30%, transparent);
   background:
     radial-gradient(130% 90% at 12% 0%, rgb(255 243 214 / 0.05), transparent 58%),
-    linear-gradient(168deg, var(--dsw-rail-ink) 14%, var(--dsw-rail-ink-deep) 100%);
-  color: var(--dsw-rail-text);
+    linear-gradient(168deg, var(--qilin-rail-ink) 14%, var(--qilin-rail-ink-deep) 100%);
+  color: var(--qilin-rail-text);
 }
 
 /* Restrained paper grain keeps the rail from reading as flat black. */
@@ -147,12 +147,12 @@ body {
 }
 
 .brand-name {
-  font-family: var(--dsw-font-family-brand);
+  font-family: var(--qilin-font-family-brand);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--dsw-rail-text);
+  color: var(--qilin-rail-text);
 }
 
 /* One gold hairline closes the wordmark. */
@@ -160,7 +160,7 @@ body {
   content: '';
   width: 28px;
   height: 1px;
-  background: linear-gradient(90deg, var(--dsw-rail-gold), transparent);
+  background: linear-gradient(90deg, var(--qilin-rail-gold), transparent);
 }
 
 /* --- Form column --- */
@@ -197,24 +197,24 @@ body {
 
 .tagline h1 {
   margin: 0;
-  font-family: var(--dsw-font-family-brand);
+  font-family: var(--qilin-font-family-brand);
   font-size: 30px;
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.01em;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
   text-wrap: balance;
 }
 
 /* The brand word inside the tagline carries the imperial gold. */
 .tagline h1 em {
   font-style: normal;
-  color: var(--dsw-alias-brand-primary);
+  color: var(--qilin-alias-brand-primary);
 }
 
 .tagline p {
   margin: 14px 0 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 14px;
   font-weight: 300;
   line-height: 23px;
@@ -240,16 +240,16 @@ body {
 
 .key-heading h1 {
   margin: 0;
-  font-family: var(--dsw-font-family-brand);
+  font-family: var(--qilin-font-family-brand);
   font-size: 21px;
   font-weight: 500;
   line-height: 30px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .key-heading p {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 14px;
   font-weight: 300;
   line-height: 21px;
@@ -266,11 +266,11 @@ body {
   width: 100%;
   height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--dsw-alias-border-l4);
+  border: 1px solid var(--qilin-alias-border-l4);
   border-radius: 10px;
   outline: none;
-  background: color-mix(in srgb, var(--dsw-alias-button-elevated-fill) 72%, transparent);
-  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--qilin-alias-button-elevated-fill) 72%, transparent);
+  color: var(--qilin-alias-label-primary);
   font-family: inherit;
   font-weight: 400;
   font-size: 14px;
@@ -283,18 +283,18 @@ body {
 
 /* Gold focus: the border turns brand gold inside a soft glow ring. */
 .key-field input:focus {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+  border-color: var(--qilin-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--qilin-alias-brand-primary) 22%, transparent);
 }
 
 .key-field input::placeholder {
-  color: var(--dsw-alias-label-caption);
+  color: var(--qilin-alias-label-caption);
   opacity: 1;
 }
 
 .key-error {
   margin: 2px 0 0;
-  color: var(--dsw-seal);
+  color: var(--qilin-seal);
   font-size: 13px;
   line-height: 20px;
 }
@@ -321,16 +321,16 @@ body {
   border-radius: 8px;
   transform: translateY(-50%);
   background: transparent;
-  color: var(--dsw-alias-label-caption);
+  color: var(--qilin-alias-label-caption);
   cursor: pointer;
 }
 
 .password-toggle:hover {
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 .password-toggle:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--qilin-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -354,7 +354,7 @@ body {
   padding: 8px 16px;
   border: 1px solid transparent;
   border-radius: 10px;
-  font-family: var(--dsw-font-family);
+  font-family: var(--qilin-font-family);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
@@ -374,28 +374,28 @@ body {
 }
 
 .actions button:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline: 2px solid var(--qilin-alias-brand-primary);
   outline-offset: 3px;
 }
 
 .primary {
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-inverted);
-  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent);
+  background: var(--qilin-alias-brand-primary);
+  color: var(--qilin-alias-label-primary-inverted);
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--qilin-alias-brand-primary) 65%, transparent);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover);
+  background: var(--qilin-alias-button-primary-hover);
 }
 
 .actions .secondary {
-  border-color: var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-button-elevated-fill);
-  color: var(--dsw-alias-label-primary);
+  border-color: var(--qilin-alias-border-l2);
+  background: var(--qilin-alias-button-elevated-fill);
+  color: var(--qilin-alias-label-primary);
 }
 
 .actions .secondary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-floating-hover);
+  background: var(--qilin-alias-button-floating-hover);
 }
 
 .actions .back {
@@ -410,8 +410,8 @@ body {
   border-radius: 24px;
   white-space: nowrap;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  font-family: var(--dsw-font-family-brand);
+  color: var(--qilin-alias-label-secondary);
+  font-family: var(--qilin-font-family-brand);
   font-weight: 300;
   font-size: 14px;
   line-height: 20px;
@@ -419,11 +419,11 @@ body {
 
 /* Platform text actions use color-only hover, preserving the native backdrop. */
 .actions .back:hover:not(:disabled) {
-  color: var(--dsw-alias-brand-primary);
+  color: var(--qilin-alias-brand-primary);
 }
 
 .actions .back:disabled {
-  color: var(--dsw-alias-label-caption);
+  color: var(--qilin-alias-label-caption);
   opacity: 1;
 }
 
@@ -439,7 +439,7 @@ body {
 }
 
 #auth-status {
-  font-family: var(--dsw-font-family-brand);
+  font-family: var(--qilin-font-family-brand);
   font-size: 21px;
   font-weight: 500;
   line-height: 28px;
@@ -447,7 +447,7 @@ body {
 
 .auth-expired p,
 .auth-waiting p {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
 }
 
 .auth-waiting .copy-link {
@@ -458,7 +458,7 @@ body {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-family: inherit;
   font-weight: inherit;
   font-size: 14px;
@@ -470,7 +470,7 @@ body {
 }
 
 .auth-waiting .copy-link:not(:disabled):hover {
-  color: var(--dsw-alias-brand-primary);
+  color: var(--qilin-alias-brand-primary);
 }
 
 .auth-waiting .copy-link:disabled {

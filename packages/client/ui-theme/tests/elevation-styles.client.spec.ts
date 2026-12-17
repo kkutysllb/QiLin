@@ -51,7 +51,7 @@ describe('elevation tokens', () => {
     const menu = new Map(rules
       .filter(rule => rule.selectors.includes('body[data-ds-dark-theme] [data-menu-material]'))
       .flatMap(rule => rule.declarations))
-    expect(menu.get('--dsw-elevation-stroke-color')).toBe('transparent')
+    expect(menu.get('--qilin-elevation-stroke-color')).toBe('transparent')
   })
 
   it('declares the derived values per element, so a stroke rebind takes effect', () => {

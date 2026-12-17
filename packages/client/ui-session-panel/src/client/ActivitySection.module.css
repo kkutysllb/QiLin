@@ -24,14 +24,14 @@
   min-width: 0;
   min-height: 28px;
   padding: 4px 6px;
-  border-radius: var(--dsw-radius-sm);
-  color: var(--dsw-alias-label-primary);
-  font: var(--dsw-font-xs-13);
+  border-radius: var(--qilin-radius-sm);
+  color: var(--qilin-alias-label-primary);
+  font: var(--qilin-font-xs-13);
 }
 
 @media (hover: hover) {
   .rowInteractive:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
+    background: var(--qilin-alias-interactive-bg-hover);
   }
 }
 
@@ -82,7 +82,7 @@ button.rowBody:focus-visible {
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   object-fit: contain;
 }
 
@@ -98,7 +98,7 @@ button.rowBody:focus-visible {
 
 .time {
   flex: none;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 20px;
@@ -119,15 +119,15 @@ button.rowBody:focus-visible {
   margin: -2px -4px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
 .stop:focus-visible {
   outline-offset: -2px;
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 /* On hover-capable pointer devices, hide the stop control until the row is
@@ -135,7 +135,7 @@ button.rowBody:focus-visible {
    On touch/non-hover screens, keep the stop control visible at rest. */
 @media (hover: hover) {
   .stop:hover {
-    color: var(--dsw-alias-state-error-primary);
+    color: var(--qilin-alias-state-error-primary);
   }
 
   .rowLine[data-stop-capable='true']:not(:hover):not(:focus-within):not([data-stop-active='true']) > .stop {
@@ -159,9 +159,9 @@ button.rowBody:focus-visible {
   height: 20px;
   margin: 0;
   padding: 0 6px;
-  border-radius: var(--dsw-radius-sm);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
-  color: var(--dsw-alias-state-error-primary);
+  border-radius: var(--qilin-radius-sm);
+  background: color-mix(in srgb, var(--qilin-alias-state-error-primary) 12%, transparent);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .stopLabel {
@@ -179,7 +179,7 @@ button.rowBody:focus-visible {
   place-items: center;
   width: 16px;
   height: 20px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   pointer-events: none;
 }
 
@@ -224,20 +224,20 @@ button.rowBody:focus-visible {
   margin: -4px;
   padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
 .actions :where(button:focus-visible) {
   outline-offset: -2px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .actions :where(button:hover) {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }
 
@@ -263,10 +263,10 @@ button.rowBody:focus-visible {
   margin: 0;
   padding: 2px 0;
   border: 0;
-  border-radius: var(--dsw-radius-xs);
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xxs-12);
+  color: var(--qilin-alias-label-tertiary);
+  font: var(--qilin-font-xxs-12);
   cursor: pointer;
 }
 
@@ -282,11 +282,11 @@ button.rowBody:focus-visible {
 .foldButton:focus-visible {
   outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 2px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 @media (hover: hover) {
   .foldButton:hover {
-    color: var(--dsw-alias-label-primary);
+    color: var(--qilin-alias-label-primary);
   }
 }

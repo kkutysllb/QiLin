@@ -82,7 +82,7 @@ const editorTheme = EditorView.theme({
   },
   '.cm-matchingBracket': {
     backgroundColor: 'transparent',
-    outline: '0.5px solid var(--qilin-alias-border-l3)',
+    outline: '1px solid var(--qilin-alias-border-l3)',
   },
 }, { dark: false })
 

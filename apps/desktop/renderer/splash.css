@@ -33,14 +33,14 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1px solid var(--dsw-alias-border-l2, rgba(60, 48, 26, 0.11));
+  border: 1px solid var(--qilin-alias-border-l2, rgba(60, 48, 26, 0.11));
 }
 
 .splash-ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 0turn, var(--dsw-alias-brand-primary, #c9a24a) 0turn, transparent 0.25turn);
+  background: conic-gradient(from 0turn, var(--qilin-alias-brand-primary, #c9a24a) 0turn, transparent 0.25turn);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
   animation: splash-rotate 1.4s linear infinite;
@@ -70,7 +70,7 @@ body {
   .splash-ring {
     animation: none;
     /* A static quarter arc keeps the progress reading without motion. */
-    background: conic-gradient(from 0turn, var(--dsw-alias-brand-primary, #c9a24a) 0 0.25turn, transparent 0.25turn);
+    background: conic-gradient(from 0turn, var(--qilin-alias-brand-primary, #c9a24a) 0 0.25turn, transparent 0.25turn);
   }
 
   .splash-mark {

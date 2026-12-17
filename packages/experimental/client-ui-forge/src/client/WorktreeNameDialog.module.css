@@ -8,7 +8,7 @@
 }
 
 .label {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--qilin-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
 }
@@ -25,21 +25,21 @@
 
 .field.invalid,
 .field.invalid:focus-within {
-  border-color: var(--dsw-alias-state-error-primary);
+  border-color: var(--qilin-alias-state-error-primary);
 }
 
 /* Reserves two lines, so a longer reason replacing the hint does not move the footer. */
 .message {
   min-height: 36px;
   margin: 0;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 12px;
   line-height: 18px;
   overflow-wrap: anywhere;
 }
 
 .error {
-  color: var(--dsw-alias-state-error-primary);
+  color: var(--qilin-alias-state-error-primary);
 }
 
 .auto {

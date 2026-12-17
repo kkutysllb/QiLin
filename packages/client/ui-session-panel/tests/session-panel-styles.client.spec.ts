@@ -128,7 +128,7 @@ describe('SessionPanel.module.css section reordering', () => {
     // Out of the row's flow: 2px in and 24px wide puts its center 14px from the row's end, the rows' More column.
     expect(declarationsOf('.grip')).toMatchObject({
       'position': 'absolute', 'top': '0', 'right': '2px', 'z-index': '1', 'width': '24px', 'height': '24px',
-      'color': 'var(--dsw-alias-label-tertiary)', 'opacity': '0',
+      'color': 'var(--qilin-alias-label-tertiary)', 'opacity': '0',
       'cursor': 'var(--section-grip-cursor)', 'pointer-events': 'var(--section-grip-pointer-events)',
     })
   })
@@ -205,7 +205,7 @@ describe('SessionPanel.module.css row rules', () => {
     expect(row(`${tall} > [data-row-part='icon']`)).toEqual({ height: '20px' })
     expect(row("[data-session-panel-row] [data-row-part='lines']")).toMatchObject({ 'display': 'flex', 'flex-direction': 'column', 'min-width': '0' })
     expect(row("[data-session-panel-row] [data-row-part='detail']")).toMatchObject({
-      'color': 'var(--dsw-alias-label-tertiary)', 'font-size': '12px', 'line-height': '17px', 'text-overflow': 'ellipsis', 'white-space': 'nowrap',
+      'color': 'var(--qilin-alias-label-tertiary)', 'font-size': '12px', 'line-height': '17px', 'text-overflow': 'ellipsis', 'white-space': 'nowrap',
     })
     // The two-line rules follow the one-line ones they adjust, since every rule for a part has the same specificity.
     expect(rowAt(tall)).toBeGreaterThan(rowAt("[data-session-panel-row] > button[data-row-part='body']"))
@@ -221,7 +221,7 @@ describe('SessionPanel.module.css row rules', () => {
 
   it('gives a plain button in the menu a 24px target and a tertiary glyph without a fill', () => {
     expect(row("[data-session-panel-row] > [data-row-part='menu']", ' button')).toMatchObject({
-      width: '24px', height: '24px', margin: '-4px', background: 'transparent', color: 'var(--dsw-alias-label-tertiary)',
+      width: '24px', height: '24px', margin: '-4px', background: 'transparent', color: 'var(--qilin-alias-label-tertiary)',
     })
   })
 
@@ -233,13 +233,13 @@ describe('SessionPanel.module.css row rules', () => {
     expect(row(`[data-session-panel-row] ${menu}:is(:empty, :has(${emptyFactory}))`)).toEqual({ display: 'none' })
     // Only an open control in the menu part keeps the row highlighted; an expanded body button does not.
     expect(row("[data-session-panel-row]:has(> [data-row-part='menu'] [aria-expanded='true'])"))
-      .toEqual({ background: 'var(--dsw-alias-interactive-bg-hover)' })
+      .toEqual({ background: 'var(--qilin-alias-interactive-bg-hover)' })
     expect(css).not.toMatch(/:has\(\[aria-expanded='true'\]\)\)\s*\{\s*background/)
     expect(row("[data-session-panel-row] > [data-row-part='menu']:has([aria-expanded='true'])")['opacity']).toBe('1')
     // Hover rules stay inside the hover media query, where the menu hides until the row is hovered or focused.
     const hover = [...css.matchAll(/@media \(hover: hover\) \{([\s\S]*?)\n\}/g)].map(block => block[1]).join('\n')
     const flatHover = hover.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')')
-    expect(flatHover).toContain(`.panel :where(${interactive}), .fold:where(:hover) { background: var(--dsw-alias-interactive-bg-hover); }`)
+    expect(flatHover).toContain(`.panel :where(${interactive}), .fold:where(:hover) { background: var(--qilin-alias-interactive-bg-hover); }`)
     expect(hover).toMatch(/\[data-row-part='menu'\]\) \{\s*opacity: 0;/)
     expect(css.replace(/@media \(hover: hover\) \{[\s\S]*?\n\}/g, '')).not.toContain(':hover')
   })
@@ -247,12 +247,12 @@ describe('SessionPanel.module.css row rules', () => {
   it('sets a fold control in the quiet type of the section counts with a 14px chevron, darker on hover and keyboard focus', () => {
     const fold = rulesWith('.fold').at(-1)!
     expect(fold.declarations).toEqual({
-      'color': 'var(--dsw-alias-label-tertiary)', 'font': 'var(--dsw-font-xxs-12)', 'font-variant-numeric': 'tabular-nums',
+      'color': 'var(--qilin-alias-label-tertiary)', 'font': 'var(--qilin-font-xxs-12)', 'font-variant-numeric': 'tabular-nums',
     })
     const chevron = rulesWith(".fold :where([data-row-part='icon']) svg")[0]!
     expect(chevron.declarations).toEqual({ width: '14px', height: '14px' })
-    expect(rulesWith('.fold:where(:has(> button:focus-visible))')[0]!.declarations).toEqual({ color: 'var(--dsw-alias-label-secondary)' })
-    expect(rulesWith('.fold:where(:hover)').at(-1)!.declarations).toEqual({ color: 'var(--dsw-alias-label-secondary)' })
+    expect(rulesWith('.fold:where(:has(> button:focus-visible))')[0]!.declarations).toEqual({ color: 'var(--qilin-alias-label-secondary)' })
+    expect(rulesWith('.fold:where(:hover)').at(-1)!.declarations).toEqual({ color: 'var(--qilin-alias-label-secondary)' })
     // The fold rules follow the row rules they adjust, since every rule for a part has the same specificity.
     expect(fold.at).toBeGreaterThan(rowAt('[data-session-panel-row]'))
     expect(chevron.at).toBeGreaterThan(rowAt("[data-session-panel-row] [data-row-part='icon']", ' svg'))
@@ -297,7 +297,7 @@ describe('ActivitySection.module.css row geometry', () => {
     expect(activityRule(".actions:has(> [data-slot] > [data-activity-action='goto'])")).toMatch(/pointer-events:\s*none/)
     const button = activityRule('.actions :where(button)')
     expect(button).toMatch(/width:\s*24px;[\s\S]*height:\s*24px;[\s\S]*margin:\s*-4px;/)
-    expect(button).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\)/)
+    expect(button).toMatch(/color:\s*var\(--qilin-alias-label-tertiary\)/)
   })
 
   it('keeps an activity row on one 28px line, with the stop target overhanging it', () => {

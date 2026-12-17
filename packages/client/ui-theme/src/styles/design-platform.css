@@ -218,6 +218,7 @@ body {
   --qilin-alias-interactive-bg-hover-accent: rgba(38, 49, 72, 0.14);
   --qilin-alias-interactive-bg-hover-danger: rgba(236, 19, 19, 0.05);
   --qilin-alias-interactive-bg-hover-solid: var(--qilin-static-neutral-bluish-75);
+  --qilin-alias-trajectory-accent: var(--qilin-static-blue-500);
   --qilin-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
   --qilin-alias-turn-trigger-bg: var(--qilin-alias-markdown-code-block);
   --qilin-alias-turn-trigger-bg-hover: var(--qilin-alias-interactive-bg-hover);
@@ -344,6 +345,7 @@ body[data-ds-dark-theme] {
   --qilin-alias-interactive-bg-hover-accent: rgba(255, 255, 255, 0.24);
   --qilin-alias-interactive-bg-hover-danger: rgba(242, 90, 90, 0.15);
   --qilin-alias-interactive-bg-hover-solid: var(--qilin-static-neutral-bluish-800);
+  --qilin-alias-trajectory-accent: var(--qilin-static-blue-500);
   --qilin-alias-interactive-bg-hover: rgba(255, 255, 255, 0.08);
   --qilin-alias-turn-trigger-bg: var(--qilin-alias-interactive-bg-hover);
   --qilin-alias-turn-trigger-bg-hover: var(--qilin-alias-interactive-bg-active);

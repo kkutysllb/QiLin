@@ -30,14 +30,14 @@
 .name {
   flex: 0 1 auto;
   min-width: 0;
-  color: var(--dsw-alias-label-primary);
+  color: var(--qilin-alias-label-primary);
 }
 
 /* `FileLabel` sets the floor: the directory's own length, or the fewest characters worth showing. */
 .directory {
   flex: 1 1 0;
   min-width: var(--forge-directory-floor);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--qilin-alias-label-tertiary);
   font-size: 11px;
 }
 
