@@ -234,6 +234,7 @@ body {
   --qilin-alias-label-secondary: var(--qilin-static-neutral-bluish-700);
   --qilin-alias-label-shimmer: color-mix(in srgb, var(--qilin-static-neutral-1000) 30%, transparent);
   --qilin-alias-label-tertiary: var(--qilin-static-neutral-bluish-600);
+  --qilin-alias-card-tile-fill: color-mix(in srgb, var(--qilin-static-neutral-00) 50%, transparent);
   --qilin-alias-illustration-background: var(--qilin-static-neutral-bluish-50);
   --qilin-alias-illustration-backing: var(--qilin-static-neutral-bluish-300);
   --qilin-alias-illustration-detail: var(--qilin-static-neutral-bluish-300);
@@ -359,6 +360,7 @@ body[data-ds-dark-theme] {
   --qilin-alias-label-secondary: var(--qilin-static-neutral-bluish-300);
   --qilin-alias-label-shimmer: color-mix(in srgb, var(--qilin-static-neutral-00) 45%, transparent);
   --qilin-alias-label-tertiary: var(--qilin-static-neutral-bluish-400);
+  --qilin-alias-card-tile-fill: color-mix(in srgb, var(--qilin-static-neutral-00) 5%, transparent);
   --qilin-alias-illustration-background: var(--qilin-static-neutral-bluish-850);
   --qilin-alias-illustration-backing: var(--qilin-static-neutral-bluish-750);
   --qilin-alias-illustration-detail: var(--qilin-static-neutral-bluish-600);

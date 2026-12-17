@@ -233,7 +233,7 @@
 }
 
 .searchField:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }
 
 /* The search atom's own box would double the field's hairline, so the wrapper
@@ -725,11 +725,11 @@
 }
 
 .detailTab[aria-selected="true"] {
-  color: var(--dsw-alias-state-business-primary);
+  color: var(--qilin-alias-state-business-primary);
 }
 
 .detailTab[aria-selected="true"]::after {
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--qilin-alias-state-business-primary);
 }
 
 /* The theme's WebKit bar takes layout space: the reservation keeps the content
@@ -803,7 +803,7 @@
 }
 
 .retentionInfo:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -878,7 +878,7 @@
 }
 
 .ruleRows .ruleControl:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -930,7 +930,7 @@
 }
 
 .ruleValue:focus-visible .ruleValueFace {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -970,7 +970,7 @@
 }
 
 .zoneSearch:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }
 
 .ruleWeekdays {
@@ -1165,7 +1165,7 @@
 }
 
 .instruction:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--qilin-alias-state-business-primary);
 }
 
 /* Delivery records follow the design mock: the clock glyph owns its own column
@@ -1296,7 +1296,7 @@
 }
 
 .savedPromptToggle:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -1406,7 +1406,7 @@
 }
 
 .page :focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 2px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -1532,8 +1532,8 @@
   width: 40px;
   height: 40px;
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-illustration-background);
-  color: var(--dsw-alias-state-business-primary);
+  background: var(--qilin-alias-illustration-background);
+  color: var(--qilin-alias-state-business-primary);
 }
 
 .tile [data-fill] {

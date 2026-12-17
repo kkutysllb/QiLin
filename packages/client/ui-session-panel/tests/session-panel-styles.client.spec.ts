@@ -173,7 +173,7 @@ describe('SessionPanel.module.css section reordering', () => {
     expect(declarationsOf('.section')['position']).toBe('relative')
     expect(declarationsOf('.section[data-dragging]')).toEqual({ opacity: '0.5' })
     expect(declarationsOf('.section[data-drop-target]::after')).toMatchObject({
-      'position': 'absolute', 'height': '2px', 'background': 'var(--dsw-alias-state-business-primary)', 'pointer-events': 'none',
+      'position': 'absolute', 'height': '2px', 'background': 'var(--qilin-alias-state-business-primary)', 'pointer-events': 'none',
     })
     expect(declarationsOf(".section[data-drop-target='before']::after")).toEqual({ top: '-1px' })
     expect(declarationsOf(".section[data-drop-target='after']::after")).toEqual({ bottom: '-2px' })

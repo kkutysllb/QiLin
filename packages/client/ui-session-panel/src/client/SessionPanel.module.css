@@ -127,7 +127,7 @@
   left: 6px;
   height: 2px;
   border-radius: 1px;
-  background: var(--dsw-alias-state-business-primary);
+  background: var(--qilin-alias-state-business-primary);
   content: '';
   pointer-events: none;
 }
@@ -217,7 +217,7 @@
 }
 
 .head:has(> .titleHeading > .headToggle:focus-visible) {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: -2px;
   --section-fold-opacity: 1;
 }
@@ -470,7 +470,7 @@
 
 .panel :where([data-session-panel-row]:has(> button[data-row-part='body']:focus-visible)),
 .fold:where(:has(> button[data-row-part='body']:focus-visible)) {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: -2px;
 }
 

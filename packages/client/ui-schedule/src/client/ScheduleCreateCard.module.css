@@ -39,7 +39,7 @@
 
 .cardOpen:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  box-shadow: inset 0 0 0 2px var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
 }
 
 .row {
@@ -62,7 +62,7 @@
   height: 40px;
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: 10px;
-  background: var(--dsw-alias-card-tile-fill);
+  background: var(--qilin-alias-card-tile-fill);
   color: var(--dsw-alias-label-secondary);
 }
 
