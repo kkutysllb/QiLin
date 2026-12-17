@@ -24,7 +24,8 @@ export function createContextMenuBindings<Target extends object = ContextMenuTar
         event.preventDefault()
         event.stopPropagation()
         event.currentTarget.focus({ preventScroll: true })
-        open(captured, { x, y }, opener)
+        if (opener === undefined) open(captured, { x, y })
+        else open(captured, { x, y }, opener)
       }
       return {
         ...handlers,

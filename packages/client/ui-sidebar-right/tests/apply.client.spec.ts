@@ -22,7 +22,7 @@ import { SidebarRightTabRegistry } from '../src/client/tab-registry.ts'
 import type { createSidebarRightStore } from '../src/client/stores.ts'
 import * as sidebarStores from '../src/client/stores.ts'
 import { RightbarSeat } from '../src/client/shell/SidebarRight.tsx'
-import { RightbarRoot } from '../src/client/shell/RightbarRoot.tsx'
+import { RightbarRoot, type RightbarRootInjected } from '../src/client/shell/RightbarRoot.tsx'
 import { ExpandButton } from '../src/client/shell/ExpandButton.tsx'
 import { GuideBody } from '../src/client/tabs/guide/GuideBody.tsx'
 import { GuideTitle } from '../src/client/tabs/guide/GuideTitle.tsx'
@@ -56,6 +56,7 @@ async function boot(shortcuts: Partial<Shortcuts> = {}) {
       registered.push(entry)
       return () => { registered.splice(registered.indexOf(entry), 1) }
     }),
+    entries: vi.fn((name: string) => registered.filter(entry => entry.name === name)),
     entriesOfSlot: vi.fn((name: string) => registered.filter(entry => entry.name === name)),
     subscribe: vi.fn((_name: string, _listener: () => void) => () => {}),
   }
@@ -179,6 +180,10 @@ describe('ui-sidebar-right apply', () => {
   it('hands the panel seat the frame report, the room rule, the opens, the observable registry, and the Tab domain', async () => {
     const { ctx, layout, current, resources, seat, injectedOf } = await boot()
     const injected = injectedOf(seat('rightbar.session')) as SidebarRightInjected
+    // Only the Session on screen reports its presentation to the frame.
+    current.set({ key: SESSION })
+    layout.openRightbar.mockClear()
+    layout.closeRightbar.mockClear()
     // The frame learns the composition of expanded and presentation, nothing else.
     injected.syncPresentation(SESSION, { shown: true, track: true, fullscreen: false })
     expect(layout.openRightbar).toHaveBeenLastCalledWith(true, false)
@@ -225,7 +230,7 @@ describe('ui-sidebar-right apply', () => {
     const layoutOf = () => instance.getSnapshot().bySession[SESSION]?.layout
     injected.toggleFullscreen()
     expect(layoutOf()?.mode).toBe('fullscreen')
-    // Automatic fullscreen is reported by the rightbar root seat; covered by the seat component tests.
+    ;(injectedOf(seat('rightbar')) as RightbarRootInjected).reportAutoFullscreen(true)
     injected.toggleFullscreen()
     expect(layoutOf()?.expanded).toBe(false)
     expect(layoutOf()?.mode).toBe('push')

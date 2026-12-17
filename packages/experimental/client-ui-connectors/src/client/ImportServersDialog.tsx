@@ -258,7 +258,7 @@ function PreviewLists({ state, view, shown, t, setChoice, onShow, onImport }: {
           const hidden = source.kind !== shown
           return (
             <div key={source.kind} id={`${SOURCES}-${source.kind}-panel`} role="group" aria-labelledby={`${SOURCES}-${source.kind}`}
-              className={css.panel} aria-hidden={hidden ? true : undefined} inert={hidden}>
+              className={css.panel} aria-hidden={hidden ? true : undefined} {...(hidden ? { inert: '' } : {})}>
               <SourceList source={source} picked={current.picked} clashes={clashes} importing={state.importing} t={t}
                 onToggle={togglePick} />
             </div>

@@ -59,7 +59,7 @@ describe('ModelReasoningEfforts', () => {
     expect(levels()).toEqual(['off', 'max', 'high'])
     expect(value('off').value).toBe('')
     expect(value('off').placeholder).toBe(en.modelReasoningOffValuePlaceholder)
-    expect(value('off').disabled).toBe(true)
+    expect(value('off').disabled).toBe(false)
     expect(value('max').value).toBe('ultra')
     expect(value('high').value).toBe('high')
     // Each select offers its own level and the levels no other row uses.

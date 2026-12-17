@@ -440,6 +440,8 @@ function makeHarness(
     throw new Error(`Undeclared flow child: ${key}`)
   }
   const renderSlot: FlowRenderer = (key, owner, opts) => {
+    // The aside layer is a separate Session slot; this fixture exercises the flow only.
+    if ((key as string) === 'conversation.chat.aside') return null
     if (key !== 'conversation.chat.flow') throw new Error(`Undeclared ChatView child: ${key}`)
     if ('renderSlot' in owner || 'useStore' in owner || 'actions' in owner) {
       throw new Error('Flow owner data must not replace its rendering or store authority')

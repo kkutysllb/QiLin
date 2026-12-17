@@ -801,7 +801,7 @@ describe('Task manager catalog', () => {
     fireEvent.click(dailyRow)
     const detail = screen.getByRole('complementary', { name: dictionary['detail.label'] })
     expect(within(detail).getByRole('button', { name: `${dictionary['rule.repeat']} ${dictionary['rule.daily']}` })).toBeDefined()
-    expect(within(detail).getByRole('button', { name: dictionary['timing.time'] }).textContent).toBe('23:00:00')
+    expect(within(detail).getByRole('button', { name: dictionary['timing.time'] }).textContent).toBe('23:00')
     expect(within(detail).queryByText(dictionary['frequency.once'], { exact: true })).toBeNull()
   })
 
@@ -1590,6 +1590,7 @@ describe('Task manager details', () => {
     expect(detail.querySelector(`.${css.detailScroll}`)?.contains(footer)).toBe(false)
     // The overflow menu and the close control sit in the top strip, not in the heading row.
     const strip = detail.querySelector(`.${css.detailTabsBar}`)!
+    expect(strip.matches(`.${css.createBar}`)).toBe(false)
     expect(strip.contains(within(detail).getByRole('button', { name: dictionary['detail.more'] }))).toBe(true)
     expect(strip.contains(within(detail).getByRole('button', { name: dictionary['detail.close'] }))).toBe(true)
     expect(detail.querySelector('header')?.contains(strip)).toBe(false)
@@ -2372,7 +2373,7 @@ describe('timing pickers', () => {
     expect(clockColumn('timing.hour')).toBeDefined()
     expect(screen.queryByRole('listbox', { name: en['timing.second'] })).toBeNull()
     fireEvent.click(within(clockColumn('timing.minute')).getByRole('option', { name: '05' }))
-    expect(timeButton().textContent).toBe('23:05:00')
+    expect(timeButton().textContent).toBe('23:05')
     clickSave()
     expect(h.props.hostActions.edit).toHaveBeenCalledExactlyOnceWith({
       id: daily.id, action: 'update', expectedUpdatedAt: daily.updatedAt,
@@ -2393,7 +2394,7 @@ describe('timing pickers', () => {
     const walked = within(hour).getByRole('option', { name: '22' })
     expect(document.activeElement).toBe(walked)
     fireEvent.keyDown(walked, { key: 'Enter' })
-    expect(timeButton().textContent).toBe('22:00:00')
+    expect(timeButton().textContent).toBe('22:00')
     expect(document.activeElement).toBe(within(hour).getByRole('option', { name: '22' }))
   })
 

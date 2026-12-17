@@ -20,7 +20,7 @@ it('lets an external contribution open another menu and withdraws its actions wh
   ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
   let overlay!: MenuOverlayInjected
   let store!: ReturnType<ReturnType<typeof createMenuStore>['create']>
-  ctx.provide('slots', { provideRoot: () => () => {},
+  ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {},
     inject: (_name: string, register: Parameters<SlotRegistry['inject']>[1]) => ctx.effect(register),
     register: (entry: { inject: () => MenuOverlayInjected; store: ReturnType<typeof createMenuStore> }) => {
       overlay = entry.inject(); store = entry.store.create(); return () => {}
@@ -95,7 +95,7 @@ it('waits for metadata, toggles nearby repeated gestures, replaces occurrences, 
   const ctx = new Context()
   ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
   let store!: ReturnType<ReturnType<typeof createMenuStore>['create']>
-  ctx.provide('slots', { provideRoot: () => () => {},
+  ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {},
     inject: (_name: string, register: Parameters<SlotRegistry['inject']>[1]) => ctx.effect(register),
     register: (entry: { store: ReturnType<typeof createMenuStore> }) => { store = entry.store.create(); return () => {} },
   } as never)
@@ -142,7 +142,7 @@ it('keeps trigger focus through replacement and ignores non-dismissal events and
   const ctx = new Context()
   ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
   let overlay!: MenuOverlayInjected
-  ctx.provide('slots', { provideRoot: () => () => {},
+  ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {},
     inject: (_name: string, register: Parameters<SlotRegistry['inject']>[1]) => ctx.effect(register),
     register: (entry: { inject: () => MenuOverlayInjected }) => { overlay = entry.inject(); return () => {} },
   } as never)
@@ -185,7 +185,7 @@ it('keeps trigger focus through replacement and ignores non-dismissal events and
 it('leaves unbound keyboard gestures native', async () => {
   const ctx = new Context()
   ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
-  ctx.provide('slots', { provideRoot: () => () => {}, inject: () => () => {} } as never)
+  ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {}, inject: () => () => {} } as never)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
   const fiber = ctx.plugin({ inject, apply })
   await fiber.await()

@@ -15,6 +15,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Translator, { type Config } from '../src/index.ts'
+import { mockDeepSeekDomain } from '../../../test-support/llm-mock-server/tests/deepseek-domain.ts'
 
 /** Provider-visible request, without credential values. */
 export interface NativeRequest {
@@ -109,7 +110,8 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
   await once(server, 'listening')
   const address = server.address()
   if (address === null || typeof address === 'string') throw new Error('Expected allocated loopback listener')
-  const baseURL = `http://127.0.0.1:${address.port}/anthropic`
+  const localURL = `http://127.0.0.1:${address.port}/anthropic`
+  const baseURL = options.withSessionLog === true ? mockDeepSeekDomain(localURL) : localURL
   let configured = options.credentialConfigured ?? true
   const configPath = join(root, 'cordis.yml'), storedRoot = join(root, 'sessions')
   let translator = options.translator ?? {}, withNativeOwners = true
