@@ -24,13 +24,15 @@ export const DEEPSEEK_SEARCH_REQUESTS_PER_SECOND = 5
 /** Longest `ori_question` the Search API accepts, in characters. */
 const ORIGINAL_QUESTION_MAX_CHARS = 128
 
-/** Settings named by endpoint failures of either API in this package. */
-export const DEEPSEEK_WEB_API_GUIDANCE: Omit<DeepSeekWebGuidance, 'subject'> = {
-  plugin: 'web-deepseek-api', field: 'baseURL', label: 'Search / Fetch API base URL', page: 'Web search',
+/** Settings named by Search endpoint failures of this package. */
+export const DEEPSEEK_SEARCH_API_GUIDANCE: Omit<DeepSeekWebGuidance, 'subject'> = {
+  plugin: 'web-deepseek-api', field: 'searchBaseURL', label: 'Search API base URL', page: 'Web search',
 }
 
 /** Authentication, endpoint, and result settings snapshotted for one search. */
-export interface DeepSeekSearchApiOptions extends DeepSeekWebAuth {
+export interface DeepSeekSearchApiOptions {
+  /** Ordered authentication sources of the search. */
+  auth: DeepSeekWebAuth
   /** API base including its path prefix; `/search` is appended. */
   baseURL: string
   /** Results requested per search, from 1 through 50; a smaller request bound wins. */
@@ -52,11 +54,13 @@ export function mapSearchResponse(response: unknown): WebSearchResult {
   const sources = response.results.map((item: unknown) => {
     if (!isRecord(item) || typeof item.url !== 'string' || item.url.length === 0
       || typeof item.title !== 'string' || typeof item.snippet !== 'string'
+      || (item.summary !== undefined && typeof item.summary !== 'string')
       || (item.date !== null && typeof item.date !== 'string')) throw invalidResponse()
     return {
       url: item.url,
       ...item.title.length > 0 ? { title: item.title } : {},
       ...item.snippet.length > 0 ? { snippet: item.snippet } : {},
+      ...typeof item.summary === 'string' && item.summary.length > 0 ? { summary: item.summary } : {},
       ...item.date !== null && item.date.length > 0 ? { publishedAt: item.date } : {},
     }
   })
@@ -71,6 +75,17 @@ export class DeepSeekSearchApiProvider implements WebSearchProvider {
   readonly id = DEEPSEEK_SEARCH_API_PROVIDER_ID
   /** Monotonic start times (ms) of requests inside the current window, oldest first. */
   private readonly starts: number[] = []
+  /** Picker description: what this provider suits and what it costs or cannot do. */
+  readonly description: NonNullable<WebSearchProvider['description']> = {
+    en: 'Incurs per-search charges, paid by the configured DeepSeek API key.',
+    zh: '会产生按次费用，由配置的 DeepSeek API Key 支付。',
+    ja: '検索ごとに料金が発生し、設定された DeepSeek API キーで支払われます。',
+    es: 'Genera cargos por búsqueda, pagados con la clave de API de DeepSeek configurada.',
+    fr: 'Entraîne des frais par recherche, payés avec la clé API DeepSeek configurée.',
+    de: 'Verursacht Kosten pro Suche, bezahlt mit dem konfigurierten DeepSeek-API-Schlüssel.',
+    ru: 'Взимается плата за каждый поиск, оплачиваемая настроенным ключом API DeepSeek.',
+    pt: 'Gera cobranças por pesquisa, pagas com a chave de API DeepSeek configurada.',
+  }
 
   /**
    * @param resolveOptions - the options for the NEXT search, read once at each
@@ -80,14 +95,14 @@ export class DeepSeekSearchApiProvider implements WebSearchProvider {
 
   available(): boolean {
     const options = this.resolveOptions()
-    return hasDeepSeekWebCredential(options) && URL.canParse(options.baseURL)
+    return hasDeepSeekWebCredential(options.auth) && URL.canParse(options.baseURL)
       && isPositiveInteger(options.count) && isPositiveInteger(options.requestsPerSecond)
   }
 
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
     const options = this.resolveOptions()
     const question = boundedQuestion(options.originalQuestion?.())
-    return dispatchDeepSeekWeb(options, {
+    return dispatchDeepSeekWeb(options.auth, {
       endpoint: `${options.baseURL.replace(/\/+$/u, '')}/search`,
       body: {
         query: request.query,
@@ -97,7 +112,7 @@ export class DeepSeekSearchApiProvider implements WebSearchProvider {
       },
       decode: mapSearchResponse,
       waitToSend: waitSignal => this.waitForRequestSlot(options.requestsPerSecond, waitSignal),
-      guidance: { subject: 'Search', ...DEEPSEEK_WEB_API_GUIDANCE },
+      guidance: { subject: 'Search', ...DEEPSEEK_SEARCH_API_GUIDANCE },
     }, signal)
   }
 

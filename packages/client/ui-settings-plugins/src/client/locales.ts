@@ -8,12 +8,6 @@ export type PluginsSettingsLocaleKey =
   | 'bashTitle' | 'bashDescription' | 'bashTimeoutMs' | 'bashTimeoutMsHint'
   | 'bashMaxOutputBytes' | 'bashMaxOutputBytesHint'
   | 'agentLoopTitle' | 'agentLoopDescription' | 'agentLoopMaxParallel' | 'agentLoopMaxParallelHint'
-  | 'webSearchTitle' | 'webSearchDescription'
-  | 'webSearchUseApi' | 'webSearchUseApiHint' | 'webSearchAutoHint' | 'webSearchGuide' | 'webSearchGuideUrl'
-  | 'webSearchApiKey' | 'webSearchApiKeyHint' | 'webSearchApiKeySet' | 'webSearchApiKeyUnset'
-  | 'webSearchBaseUrl' | 'webSearchBaseUrlHint' | 'webSearchMaxUses' | 'webSearchMaxUsesHint'
-  | 'webSearchSearchApiBaseUrl' | 'webSearchSearchApiBaseUrlHint' | 'webSearchCount' | 'webSearchCountHint'
-  | 'webSearchInvalidCount'
   | 'gitTitle' | 'gitDescription'
   | 'gitBin' | 'gitBinHint' | 'ghBin' | 'ghBinHint'
   | 'gitTimeoutMs' | 'gitTimeoutMsHint' | 'gitDiscoveryTimeoutMs' | 'gitDiscoveryTimeoutMsHint'
@@ -64,26 +58,6 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   gitMaxStderrCharsHint: 'How many stderr characters one failure answer carries.',
   gitMaxListEntries: 'List cap (entries)',
   gitMaxListEntriesHint: 'Upper bound on branches or pull requests one list answer returns.',
-  webSearchTitle: 'Web search',
-  webSearchDescription: 'Set up the DeepSeek search provider.',
-  webSearchUseApi: 'Use DeepSeek Search API for every search',
-  webSearchUseApiHint: 'Every web search uses the DeepSeek Search API, billed per search. See the ',
-  webSearchAutoHint: "Follows the conversation's model: DeepSeek models use DeepSeek server-side search, which has no per-search charge; other models use DeepSeek Search API. Details: ",
-  webSearchGuide: 'Search & Fetch guide',
-  webSearchGuideUrl: 'https://api-docs.deepseek.com/guides/search',
-  webSearchApiKey: 'API key',
-  webSearchApiKeyHint: 'Stored outside the settings file. Leave blank to keep the current key.',
-  webSearchApiKeySet: 'A key is configured.',
-  webSearchApiKeyUnset: 'No key is configured; search is unavailable until one is.',
-  webSearchBaseUrl: 'Messages API base URL',
-  webSearchBaseUrlHint: 'Include the API prefix, such as https://api.deepseek.com/anthropic/v1. The provider appends /messages. Leave blank to restore the default.',
-  webSearchMaxUses: 'Max searches per request',
-  webSearchMaxUsesHint: 'How many searches the auxiliary model may run within one Messages request. Applies only to the Messages API.',
-  webSearchSearchApiBaseUrl: 'Search / Fetch API base URL',
-  webSearchSearchApiBaseUrlHint: 'Include the API prefix, such as https://api.deepseek.com/v1/tools. The provider appends /search or /fetch. Leave blank to restore the default.',
-  webSearchCount: 'Results per search',
-  webSearchCountHint: 'Results returned per query: an integer from 1 to 50, default 10. This controls result count, not search calls. web_search keeps no more sources than its own result limit.',
-  webSearchInvalidCount: 'Enter an integer from 1 to 50, or leave blank to use the default.',
 }
 
 /** Simplified Chinese copy. */
@@ -129,24 +103,4 @@ export const zh: Record<PluginsSettingsLocaleKey, string> = {
   gitMaxStderrCharsHint: '一次失败应答携带多少 stderr 字符。',
   gitMaxListEntries: '列表上限（条）',
   gitMaxListEntriesHint: '一次列表应答最多返回多少分支或拉取请求。',
-  webSearchTitle: '网页搜索',
-  webSearchDescription: '设置 DeepSeek 的搜索提供方。',
-  webSearchUseApi: '所有搜索都使用 DeepSeek Search API',
-  webSearchUseApiHint: '每次网页搜索都走 DeepSeek Search API，按次计费。详见',
-  webSearchAutoHint: '跟随当前会话的模型：DeepSeek 模型使用 DeepSeek 服务端搜索，搜索不按次收费；其他模型使用 DeepSeek Search API。详见',
-  webSearchGuide: '网页搜索与抓取指南',
-  webSearchGuideUrl: 'https://api-docs.deepseek.com/zh-cn/guides/search',
-  webSearchApiKey: 'API Key',
-  webSearchApiKeyHint: '不写入设置文件。留空表示保持当前密钥。',
-  webSearchApiKeySet: '已配置密钥。',
-  webSearchApiKeyUnset: '未配置密钥；配置之前搜索不可用。',
-  webSearchBaseUrl: 'Messages API 基础地址',
-  webSearchBaseUrlHint: '填写含 API 前缀的地址，例如 https://api.deepseek.com/anthropic/v1；程序追加 /messages，留空恢复默认。',
-  webSearchMaxUses: '单次请求最多搜索次数',
-  webSearchMaxUsesHint: '辅助模型在一次 Messages 请求内最多可执行的搜索次数，仅适用于 Messages API。',
-  webSearchSearchApiBaseUrl: 'Search / Fetch API 基础地址',
-  webSearchSearchApiBaseUrlHint: '填写含 API 前缀的地址，例如 https://api.deepseek.com/v1/tools；程序追加 /search 或 /fetch，留空恢复默认。',
-  webSearchCount: '每次搜索结果数',
-  webSearchCountHint: '每个查询返回的结果条数，须为 1–50 的整数，默认 10；不控制搜索调用次数。web_search 保留的来源数不超过其自身的结果上限。',
-  webSearchInvalidCount: '请填 1–50 的整数；留空表示使用默认值。',
 }

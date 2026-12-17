@@ -64,7 +64,7 @@ describe('web e2e: plugin configuration pages', () => {
       await expect.poll(() => page.getByRole('dialog', { name: '设置' }).count(), { timeout: 5_000 }).toBe(0)
     }
     const dialog = await openSettingsDialog(page, '账户', '设置')
-    await dialog.getByRole('button', { name: '插件', exact: true }).click()
+    await dialog.getByRole('button', { name: '插件管理', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
     await panel.waitFor({ timeout: 10_000 })
     while (await panel.getByRole('button', { name: /^返回/ }).count() > 0) {
@@ -110,19 +110,19 @@ describe('web e2e: plugin configuration pages', () => {
     // Every page the shipped web composition exposes: the shell executor, the
     // Git service, the agent loop, subagent selection, and the DeepSeek search
     // provider, after the two official bundles the installation ships switched off.
-    await panel.getByRole('button', { name: '查看 网页搜索', exact: true }).waitFor({ timeout: 20_000 })
+    await panel.getByRole('button', { name: '查看 网页搜索与获取', exact: true }).waitFor({ timeout: 20_000 })
     // Bundled entries the catalogue still marks Experimental: voice input, Auto
     // review, and the change-request worktree live on their own category tab.
     await panel.getByRole('tab', { name: '实验插件', exact: true }).click()
     const extensions = panel.locator('[data-plugin-group="extensions"]')
-    expect(await extensions.locator('[data-plugin-package]').count()).toBe(3)
+    expect(await extensions.locator('[data-plugin-package]').count()).toBe(4)
     // The built-in tab holds the configuration pages alone: Agent Teams is switched
     // per conversation from the model menu, and the automation tasks layer is always
     // on with no card of its own.
     await panel.getByRole('tab', { name: '内置插件', exact: true }).click()
     const items = panel.locator('[data-plugin-group="basic"]')
-    expect(await items.locator('[data-plugin-item]').count()).toBe(4)
-    for (const title of ['子智能体', '网页搜索', 'Agent 循环', '终端']) {
+    expect(await items.locator('[data-plugin-item]').count()).toBe(5)
+    for (const title of ['子智能体', '网页搜索与获取', 'Agent 循环', '终端']) {
       expect(await items.getByRole('button', { name: `查看 ${title}`, exact: true }).count()).toBe(1)
     }
     // A card carries the one-liner; the fields wait for the page.
@@ -134,63 +134,61 @@ describe('web e2e: plugin configuration pages', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('switches search and fetch to the Search and Fetch APIs together and preserves each API’s endpoint', async () => {
+  it('selects the search and fetch providers and preserves each provider’s settings', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-search-api-settings'))
     const panel = await openPlugins()
-    await openPage(panel, '网页搜索')
-    const toggle = panel.getByRole('switch', { name: '启用新版 Web 搜索 API', exact: true })
+    await openPage(panel, '网页搜索与获取')
+    const searchMenu = panel.locator('#plugin-config-web-search-provider')
+    const fetchMenu = panel.locator('#plugin-config-web-fetch-provider')
     const endpoint = panel.locator('#plugin-config-web-search-endpoint')
     const maxUses = panel.getByLabel('单次请求最多搜索次数', { exact: true })
     const save = panel.getByRole('button', { name: '保存', exact: true })
-    expect(await toggle.getAttribute('aria-checked')).toBe('false')
-    expect(await panel.getByRole('link', { name: '网页搜索与抓取指南', exact: true }).getAttribute('href'))
+    async function choose(menu: Locator, label: string): Promise<void> {
+      await menu.click()
+      await page.getByRole('menuitem', { name: label, exact: true }).click()
+    }
+    // The shipped composition selects no search provider and direct fetch, so
+    // Search follows the conversation model and writes nothing on mount.
+    expect(await searchMenu.textContent()).toBe('自动选择')
+    expect(await fetchMenu.textContent()).toBe('本机直接获取')
+    expect(await panel.getByRole('link', { name: '网页搜索与获取指南', exact: true }).getAttribute('href'))
       .toBe('https://api-docs.deepseek.com/zh-cn/guides/search')
-    expect(await panel.getByLabel('Messages API 基础地址', { exact: true }).count()).toBe(1)
-    expect(await maxUses.inputValue()).toBe('5')
-    expect(await endpoint.inputValue()).toBe('')
+    expect(await panel.getByLabel('Base URL', { exact: true }).count()).toBe(0)
     expect(await save.isDisabled()).toBe(true)
-    await endpoint.fill('https://messages.test/anthropic/v1')
-    await save.click()
-    await expect.poll(() => save.isDisabled()).toBe(true)
-    await toggle.focus()
-    await page.keyboard.press('Space')
-    expect(await panel.getByLabel('Search / Fetch API 基础地址', { exact: true }).count()).toBe(1)
-    expect(await endpoint.inputValue()).toBe('https://api.deepseek.com/v1/tools')
-    expect(await maxUses.count()).toBe(0)
-    const count = panel.getByLabel('每次搜索结果数', { exact: true })
-    expect(await count.inputValue()).toBe('10')
-    await count.fill('51')
-    await panel.getByText('请填 1–50 的整数；留空表示使用默认值。', { exact: true }).waitFor()
-    expect(await save.isDisabled()).toBe(true)
-    expect(await toggle.isDisabled()).toBe(true)
-    await count.fill('10')
-    expect(await settingsDocument()).not.toContain('searchProvider: deepseek-search-api')
-    await endpoint.fill('https://search-api.test/api/v1/tools')
+    const snapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd)
+    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'web-search.expected.md'), snapshot, MODE)
+    // Choosing the Search API stores an explicit selection and shows its panel.
+    await choose(searchMenu, 'DeepSeek Search API')
     await save.click()
     await expect.poll(() => save.isDisabled()).toBe(true)
     await expect.poll(settingsDocument).toContain('searchProvider: deepseek-search-api')
+    expect(await panel.getByLabel('每次搜索结果数', { exact: true }).count()).toBe(1)
+    // The legacy server-side search shows its key, endpoint, and request limit;
+    // saving writes them before the selection that uses them.
+    await choose(searchMenu, 'DeepSeek 服务端搜索')
+    expect(await panel.getByLabel('Base URL', { exact: true }).count()).toBe(1)
+    expect(await maxUses.inputValue()).toBe('5')
+    await endpoint.fill('https://messages.test/anthropic/v1')
+    await maxUses.fill('8')
+    await save.click()
+    await expect.poll(() => save.isDisabled()).toBe(true)
+    await expect.poll(settingsDocument).toContain('baseURL: https://messages.test/anthropic/v1')
+    await expect.poll(settingsDocument).toContain('maxUses: 8')
+    await expect.poll(settingsDocument).toContain('searchProvider: deepseek-official')
+    // Choosing automatic selection clears the explicit search provider override.
+    await choose(searchMenu, '自动选择')
+    await save.click()
+    await expect.poll(() => save.isDisabled()).toBe(true)
+    await expect.poll(settingsDocument).not.toContain('searchProvider:')
+    // The Fetch menu keeps its own selection: direct fetch stays the shipped default.
+    await choose(fetchMenu, 'DeepSeek Fetch API')
+    await save.click()
+    await expect.poll(() => save.isDisabled()).toBe(true)
     await expect.poll(settingsDocument).toContain('fetchProvider: deepseek-fetch-api')
-    await expect.poll(settingsDocument).toContain('baseURL: https://search-api.test/api/v1/tools')
-    await page.reload({ waitUntil: 'load' })
-    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    await openPlugins()
-    await openPage(panel, '网页搜索')
-    expect(await toggle.getAttribute('aria-checked')).toBe('true')
-    expect(await endpoint.inputValue()).toBe('https://search-api.test/api/v1/tools')
-    const snapshot = await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'web-search.expected.md'), snapshot, MODE)
-    await panel.getByRole('button', { name: '恢复默认', exact: true }).click()
-    expect(await endpoint.inputValue()).toBe('https://api.deepseek.com/v1/tools')
+    await choose(fetchMenu, '本机直接获取')
     await save.click()
     await expect.poll(() => save.isDisabled()).toBe(true)
-    await expect.poll(settingsDocument).not.toContain('https://search-api.test/api/v1/tools')
-    await toggle.click()
-    expect(await endpoint.inputValue()).toBe('https://messages.test/anthropic/v1')
-    await save.click()
-    await expect.poll(() => save.isDisabled()).toBe(true)
-    await expect.poll(settingsDocument).not.toContain('searchProvider: deepseek-search-api')
     await expect.poll(settingsDocument).not.toContain('fetchProvider: deepseek-fetch-api')
-    expect(await settingsDocument()).toContain('baseURL: https://messages.test/anthropic/v1')
     expect(tripwire.pageErrors).toEqual([])
   })
 

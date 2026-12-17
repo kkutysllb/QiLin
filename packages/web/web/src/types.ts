@@ -6,6 +6,21 @@
  */
 
 import { HarnessError } from '@qilin-agent/llm'
+import type { LocalizedText } from '@qilin-agent/package-manifest'
+
+declare module '@qilin-agent/kylin' {
+  interface Events {
+    /**
+     * The set of registered search or fetch providers changed: one provider
+     * registered, or its registration was disposed. Payload-free; consumers
+     * re-read `ctx.web.listProviders()` (Remote `web/listProviders`) for the
+     * new list. Fires after each committed registry mutation. Observer failures
+     * are contained and cannot veto the mutation.
+     * @mode emit
+     */
+    'web/providers-changed'(): void
+  }
+}
 
 /**
  * What one search-capable backend is asked to search. Each request carries one
@@ -57,6 +72,8 @@ export interface WebSearchSource {
   readonly url: string
   readonly title?: string
   readonly snippet?: string
+  /** Longer excerpt suited to model reading; consumers bound its length. */
+  readonly summary?: string
   /** Publication/crawl timestamp as a provider-supplied ISO-8601 string. */
   readonly publishedAt?: string
 }
@@ -107,8 +124,24 @@ export type WebFetchBody =
  */
 export interface WebSearchProvider {
   readonly id: string
+  /** Display name of this provider; consumers display `id` when it is omitted. */
+  readonly title?: string
+  /**
+   * What a provider picker shows under this provider when it is selected: what the provider
+   * is suited for and what it costs or cannot do. Translations are keyed by lowercase language
+   * id with a required English entry; consumers show nothing when it is omitted.
+   */
+  readonly description?: LocalizedText
   /** Cheap local usability check; must not make network calls. */
   available(): boolean
+  /**
+   * Whether a search made for a model request on the `llmProvider` chat route has a
+   * credential to send. Checks configuration only and must not make network calls.
+   * Omitted = ready.
+   * @param llmProvider - the provider route id of the model request, when known.
+   * @returns false when that request's searches could not authenticate.
+   */
+  ready?(llmProvider: string | undefined): Promise<boolean>
   /** Run one search; honor `signal` for cancellation. */
   search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
 }
@@ -119,10 +152,48 @@ export interface WebSearchProvider {
  */
 export interface WebFetchProvider {
   readonly id: string
+  /** Display name of this provider; consumers display `id` when it is omitted. */
+  readonly title?: string
+  /**
+   * What a provider picker shows under this provider when it is selected: what the provider
+   * is suited for and what it costs or cannot do. Translations are keyed by lowercase language
+   * id with a required English entry; consumers show nothing when it is omitted.
+   */
+  readonly description?: LocalizedText
   /** Cheap local usability check; must not make network calls. */
   available(): boolean
+  /**
+   * Whether a fetch made for a model request on the `llmProvider` chat route has a
+   * credential to send. Checks configuration only and must not make network calls.
+   * Omitted = ready.
+   * @param llmProvider - the provider route id of the model request, when known.
+   * @returns false when that request's fetches could not authenticate.
+   */
+  ready?(llmProvider: string | undefined): Promise<boolean>
   /** Retrieve one URL; honor `signal` for cancellation. */
   fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult>
+}
+
+/** One registered provider as listed by {@link WebProviderList}. */
+export interface WebProviderInfo {
+  /** The provider's registry id, the value `searchProvider` / `fetchProvider` select. */
+  readonly id: string
+  /** The provider's display name; absent when the provider declares none. */
+  readonly title?: string
+  /** The provider's picker description; absent when the provider declares none. */
+  readonly description?: LocalizedText
+}
+
+/**
+ * Every currently registered search and fetch provider, each list in
+ * registration order. Availability does not filter the lists: a registered
+ * provider whose `available()` answers false is still listed.
+ */
+export interface WebProviderList {
+  /** Registered search providers. */
+  readonly search: readonly WebProviderInfo[]
+  /** Registered fetch providers. */
+  readonly fetch: readonly WebProviderInfo[]
 }
 
 /**

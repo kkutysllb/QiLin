@@ -63,6 +63,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/experimental/speech-to-text': { kind: 'none', reason: 'Routes transient recognition without adding model requests or Session events.' },
   'packages/util/text-search': { kind: 'none', reason: 'Filters caller-owned lists for browser search boxes and registers nothing model-facing.' },
   'packages/client/ui-settings-subagent': { kind: 'none', reason: 'A browser-side settings page for delegation limits and model authorization; it registers no model tool or prompt.' },
+  'packages/client/ui-settings-web-search': { kind: 'none', reason: 'A browser-side settings page for web search/fetch providers; it registers no model tool or prompt.' },
   'packages/experimental/api-speech-to-text': { kind: 'none', reason: 'Transports audio and preparation state; ordinary user submission owns model-visible text.' },
   'packages/experimental/speech-to-text-sensevoice': { kind: 'none', reason: 'Local recognition returns transient text without modifying model context.' },
   'packages/experimental/client-ui-voice-input': { kind: 'none', reason: 'Inserts reviewable text into the unsent draft without submitting to the Agent.' },
@@ -273,7 +274,6 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/util/native-command': { kind: 'none', reason: 'The host-side subprocess runner registers nothing model-facing.' },
   'packages/web/web': { kind: 'indirect', reason: 'The provider registry delegates model rendering to qilin-tool-web.' },
   'packages/web/web-fetch-http': { kind: 'indirect', reason: 'The provider backend delegates model rendering to qilin-tool-web.' },
-  'packages/web/web-search-exa': { kind: 'indirect', reason: 'The provider backend delegates model rendering to qilin-tool-web.' },
   'packages/workflow/workflow': { kind: 'indirect', reason: 'The service delegates parent and child model rendering to its consumer and engine.' },
 }
 

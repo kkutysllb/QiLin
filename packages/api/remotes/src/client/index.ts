@@ -7,6 +7,7 @@ import settingsControllerRemote from '@qilin-agent/api-settings-controller/remot
 import officeToPdfRemote from '@qilin-agent/office-to-pdf/remote'
 import userQuestionsRemote from '@qilin-agent/user-questions/remote'
 export type {} from '@qilin-agent/user-questions/remote'
+import webRemote from '@qilin-agent/web/remote'
 import goalsRemote from '@qilin-agent/goal/remote'
 import scheduleRemote from '@qilin-agent/schedule/remote'
 import llmRemote from '@qilin-agent/llm/remote'
@@ -77,6 +78,10 @@ export type * from '@qilin-agent/api-workspace-files/types'
 export type {} from '@qilin-agent/api-workspace-git/remote'
 export type {} from '@qilin-agent/api-terminal-controller/remote'
 export type {} from '@qilin-agent/sidebar-opens/remote'
+export type {} from '@qilin-agent/web/remote'
+export type {
+  WebProviderInfo, WebProviderList,
+} from '@qilin-agent/web/types'
 export type * from '@qilin-agent/api-terminal-controller/types'
 export type {} from '@qilin-agent/api-job-controller/remote'
 export type * from '@qilin-agent/api-job-controller/types'
@@ -201,7 +206,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       fileUploadsRemote, sessionReferencesRemote,
       permissionPresetsRemote, subagentsRemote, sessionRemote, sessionStatusRemote, jobRemote, workspaceRemote,
       workspaceFilesRemote, workspaceGitRemote, terminalRemote, officeToPdfRemote, userQuestionsRemote,
-      sidebarOpensRemote,
+      sidebarOpensRemote, webRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

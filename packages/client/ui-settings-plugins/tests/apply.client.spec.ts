@@ -75,7 +75,7 @@ describe('ui-settings-plugins apply', () => {
 
   it('declares the services it uses', () => {
     expect(inject).toEqual([
-      'slots', 'locale', 'remote', 'remote.credentials', 'configForms',
+      'slots', 'locale', 'remote', 'configForms',
     ])
   })
 
@@ -110,11 +110,11 @@ describe('ui-settings-plugins apply', () => {
   })
 
   it('injects one business face per configuration page', async () => {
-    const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop', 'web-search-deepseek'])
+    const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop'])
     declareRoot(slots)
     await ctx.plugin({ inject: [...inject], apply }).await()
 
-    await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(3) })
+    await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(2) })
     for (const entry of slots.entries('plugins.item')) {
       const face = (entry as { inject?: () => unknown }).inject?.() as { hooks: Record<string, unknown> }
       expect(Object.keys(face.hooks)).toHaveLength(1)
@@ -122,15 +122,15 @@ describe('ui-settings-plugins apply', () => {
   })
 
   it('registers one configuration page per served namespace, in its own order, titled in the active locale', async () => {
-    const { ctx, slots } = await bench(['web-search-deepseek', 'bash-sandbox', 'agent-loop'])
+    const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop'])
     declareRoot(slots)
 
     await ctx.plugin({ inject: [...inject], apply }).await()
 
-    await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(3) })
+    await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(2) })
     const entries = slots.entries('plugins.item')
-    expect(entries.map(entry => entry.options.id)).toEqual(['web-search', 'agent-loop', 'bash'])
-    expect(entries.map(entry => resolveSlotLabel(entry.options.label))).toEqual(['网页搜索', 'Agent 循环', '终端'])
+    expect(entries.map(entry => entry.options.id)).toEqual(['agent-loop', 'bash'])
+    expect(entries.map(entry => resolveSlotLabel(entry.options.label))).toEqual(['Agent 循环', '终端'])
     expect(entries.every(entry => entry.locale === 'settings.plugins')).toBe(true)
   })
 
@@ -155,14 +155,12 @@ describe('ui-settings-plugins apply', () => {
   })
 
   it('registers the pages of the served namespaces only, and withdraws one the Host stops serving', async () => {
-    // ui-theme is served but belongs to another surface, and a deployment
-    // composing no PowerShell/POSIX executor serves no `bash` at all.
-    const { ctx, slots, describeSettings, remote } = await bench(['agent-loop', 'ui-theme', 'web-search-deepseek'])
+    const { ctx, slots, describeSettings, remote } = await bench(['agent-loop', 'bash-sandbox'])
     declareRoot(slots)
     await ctx.plugin({ inject: [...inject], apply }).await()
 
     await vi.waitFor(() => {
-      expect(slots.entries('plugins.item').map(entry => entry.options.id)).toEqual(['web-search', 'agent-loop'])
+      expect(slots.entries('plugins.item').map(entry => entry.options.id)).toEqual(['agent-loop', 'bash'])
     })
 
     describeSettings.mockResolvedValue({
@@ -173,7 +171,7 @@ describe('ui-settings-plugins apply', () => {
         namespaces: [{ ns: 'agent-loop', schema: {}, value: {}, applies: 'live', secrets: [], revision: 1 }],
       },
     })
-    remote.emit('settings/document-updated', ['web-search-deepseek', 1])
+    remote.emit('settings/document-updated', ['bash-sandbox', 1])
 
     await vi.waitFor(() => {
       expect(slots.entries('plugins.item').map(entry => entry.options.id)).toEqual(['agent-loop'])
@@ -205,33 +203,6 @@ describe('ui-settings-plugins apply', () => {
     ctx.emit('connection/reset')
 
     await vi.waitFor(() => { expect(describeSettings).toHaveBeenCalled() })
-  })
-
-  it('re-reads the credential when the Host reports the watched reference changed', async () => {
-    const { ctx, slots, describeCredentials, remote } = await bench()
-    declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
-    await vi.waitFor(() => { expect(describeCredentials).toHaveBeenCalled() })
-    describeCredentials.mockClear()
-
-    // A key written on another surface changes no settings section, so this
-    // event is the only thing that reaches the card.
-    remote.emit('credentials/reference-updated', ['DEEPSEEK_API_KEY'])
-
-    await vi.waitFor(() => { expect(describeCredentials).toHaveBeenCalledTimes(1) })
-  })
-
-  it('ignores a credential change for a reference no card watches', async () => {
-    const { ctx, slots, describeCredentials, remote } = await bench()
-    declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
-    await vi.waitFor(() => { expect(describeCredentials).toHaveBeenCalled() })
-    describeCredentials.mockClear()
-
-    remote.emit('credentials/reference-updated', ['SOME_OTHER_KEY'])
-    await Promise.resolve()
-
-    expect(describeCredentials).not.toHaveBeenCalled()
   })
 
   it('collapses every contribution on teardown', async () => {

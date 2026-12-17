@@ -25,7 +25,7 @@ With `qilin-web-fetch-http`, the harness can fetch public HTTP(S) pages through 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the provider in a composition that already loads the web service; it registers as the `http` fetch provider, so `ctx.web.fetch()` resolves it automatically when it is the only usable fetch backend — or pin it with `fetchProvider: http`.
+Mount the provider in a composition that already loads the web service; it registers as the `http` fetch provider, so `ctx.web.fetch()` resolves it automatically when it is the only usable fetch backend — or pin it with `fetchProvider: http`. It declares a localized picker description for the search and fetch settings page.
 
 ### When to choose it
 

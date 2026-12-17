@@ -22,6 +22,15 @@
       "path": "../../core/tools"
     },
     {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/scope"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
       "path": "../../core/system-prompt"
     },
     {
@@ -29,6 +38,9 @@
     },
     {
       "path": "../web"
+    },
+    {
+      "path": "../../util/output-retention"
     }
   ]
 }

@@ -108,6 +108,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-settings-skills` | no | Skills page in Web Settings: the current Session's skill catalog grouped by discovery source |
 | `@qilin-agent/client-ui-settings-subagent` | no | Settings page of Subagent delegation on the qilin web client's Plugins page: recursion depth, parallel capacity, the default Subagent model, and the models agents may choose for subagents |
 | `@qilin-agent/client-ui-settings-unarchive-sessions` | no | Archived-session settings page: the registry-global archive set with one Unarchive action per row |
+| `@qilin-agent/client-ui-settings-web-search` | no | Settings page for web search and fetch on the qilin web client's Plugins page: the Search and Fetch provider menus, the Search API result count, and legacy Messages search settings |
 | `@qilin-agent/client-ui-shortcuts` | no | Keyboard shortcut reference, recording, and local preference editing |
 | `@qilin-agent/client-ui-sidebar` | no | Sidebar plugin: session multi-level tree, search, grouping, state dots |
 | `@qilin-agent/client-ui-sidebar-browser` | no | Sandboxed Web browser tabs for the right Sidebar |
@@ -553,8 +554,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/web-deepseek-api` | yes | DeepSeek Search and Fetch API providers for the QiLin web capability seam (ctx.web) |
 | `@qilin-agent/web-fetch-http` | yes | Anonymous public HTTP(S) fetch provider for the QiLin web capability seam (ctx.web) |
 | `@qilin-agent/web-search-deepseek` | yes | DeepSeek-backed search provider (native web_search via the Anthropic-compatible API) for the QiLin web capability seam (ctx.web) |
-| `@qilin-agent/web-search-exa` | yes | Exa-backed search provider for the QiLin web capability seam (ctx.web) |
-| `@qilin-agent/web-search-perplexity` | yes | Perplexity-backed search provider for the QiLin web capability seam (ctx.web) |
 
 ## workflow
 

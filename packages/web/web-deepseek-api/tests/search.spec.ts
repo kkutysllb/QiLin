@@ -17,7 +17,7 @@ const searchProvider = (options: DeepSeekSearchApiOptions): DeepSeekSearchApiPro
   new DeepSeekSearchApiProvider(() => options)
 
 const options = {
-  apiKey: 'ds-key',
+  auth: { apiKey: 'ds-key' },
   baseURL: 'https://api.deepseek.test/api/v1/tools',
   count: 10,
   requestsPerSecond: 5,
@@ -44,9 +44,9 @@ function searchResponse() {
 afterEach(() => { vi.unstubAllGlobals() })
 
 describe('mapSearchResponse', () => {
-  it('maps source titles, snippets and nullable dates in provider order', () => {
+  it('maps source titles, snippets, summaries and nullable dates in provider order', () => {
     expect(mapSearchResponse(searchResponse())).toEqual({ sources: [
-      { url: 'https://a.test', title: 'A', snippet: 'excerpt for A', publishedAt: '2026-02-02T16:00:00+00:00' },
+      { url: 'https://a.test', title: 'A', snippet: 'excerpt for A', summary: 'longer summary for A', publishedAt: '2026-02-02T16:00:00+00:00' },
       { url: 'https://b.test', title: 'B' },
     ], truncated: false })
   })
@@ -68,7 +68,7 @@ describe('mapSearchResponse', () => {
 
 describe('DeepSeekSearchApiProvider availability', () => {
   it('is unavailable without a key', () => {
-    expect(searchProvider({ ...options, apiKey: '' }).available()).toBe(false)
+    expect(searchProvider({ ...options, auth: {} }).available()).toBe(false)
   })
 
   it('is available with a key', () => {
@@ -266,8 +266,8 @@ describe('Search API configuration and failures', () => {
         + 'The web request used endpoint "https://api.deepseek.test/api/v1/tools/search". '
         + 'Search endpoint configuration is separate from chat. If that endpoint is not intended, '
         + 'guide the user to Plugins > Built-in plugin settings > Web search, where they can '
-        + 'change and save Search / Fetch API base URL. If that settings page is unavailable, the user can set '
-        + 'web-deepseek-api.baseURL to a trusted DeepSeek endpoint. Only the user should choose or change the endpoint.',
+        + 'change and save Search API base URL. If that settings page is unavailable, the user can set '
+        + 'web-deepseek-api.searchBaseURL to a trusted DeepSeek endpoint. Only the user should choose or change the endpoint.',
     })
   })
 })

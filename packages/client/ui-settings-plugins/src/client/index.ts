@@ -24,11 +24,9 @@ import type {} from '@qilin-agent/api-remotes/client'
 import { AgentLoopCard } from './AgentLoopCard.tsx'
 import { BashCard } from './BashCard.tsx'
 import { GitCard } from './GitCard.tsx'
-import { WebSearchCard } from './WebSearchCard.tsx'
 import { AGENT_LOOP_NS, AgentLoopCardController } from './agent-loop-card-controller.ts'
 import { SHELL_NS, BashCardController } from './bash-card-controller.ts'
 import { GIT_NS, GitCardController } from './git-card-controller.ts'
-import { WEB_API_NS, WEB_NS, WEB_SEARCH_NS, WebSearchCardController } from './web-search-card-controller.ts'
 import { en, zh, type PluginsSettingsLocaleKey } from './locales.ts'
 
 declare module '@qilin-agent/client-ui-slots' {
@@ -45,14 +43,13 @@ export type {
 } from '@qilin-agent/client-ui-primitives'
 export type { AgentLoopCardFace, AgentLoopCardState } from './agent-loop-card-controller.ts'
 export type { BashCardFace, BashCardState } from './bash-card-controller.ts'
-export type { WebSearchCardFace, WebSearchCardState } from './web-search-card-controller.ts'
 
 /** Dictionary namespace owned by this plugin. */
 const NS = 'settings.plugins'
 
 /** Required services (cordis fiber inject). */
 export const inject = [
-  'slots', 'locale', 'remote', 'remote.credentials', 'configForms',
+  'slots', 'locale', 'remote', 'configForms',
 ]
 
 /**
@@ -85,19 +82,6 @@ export function apply(ctx: ClientContext): void {
   const bash = new BashCardController(ctx.configForms.get(SHELL_NS))
   const git = new GitCardController(ctx.configForms.get(GIT_NS))
   const agentLoop = new AgentLoopCardController(ctx.configForms.get(AGENT_LOOP_NS))
-  const webSearch = new WebSearchCardController({
-    web: ctx.configForms.get(WEB_NS),
-    messages: ctx.configForms.get(WEB_SEARCH_NS),
-    api: ctx.configForms.get(WEB_API_NS),
-  }, ctx)
-  // The credential a page reports is not part of any settings section, so its
-  // scope publishes nothing when one is written. This is the only signal that
-  // a key written on another surface reached the Host.
-  ctx.effect(
-    () => ctx.remote.$on('credentials/reference-updated', (ref) => { webSearch.refreshCredential(ref) }),
-    'ui-settings-plugins: credential invalidations',
-  )
-  ctx.effect(() => () => { webSearch.dispose() }, 'ui-settings-plugins: web-search form subscription')
 
   // Configuration pages register while the Host serves their namespaces.
   // A deployment without those plugins shows no trace of them. Card registration order is the page order, not the
@@ -113,9 +97,6 @@ export function apply(ctx: ClientContext): void {
     [[AGENT_LOOP_NS], () => ctx.slots.inject('plugins.item', () => ctx.slots.register({
       name: 'plugins.item', id: 'agent-loop', order: 30, label: () => t('agentLoopTitle'), locale: NS, inject: () => agentLoop.inject(),
     }, AgentLoopCard))],
-    [[WEB_SEARCH_NS], () => ctx.slots.inject('plugins.item', () => ctx.slots.register({
-      name: 'plugins.item', id: 'web-search', order: 20, label: () => t('webSearchTitle'), locale: NS, inject: () => webSearch.inject(),
-    }, WebSearchCard))],
   ]
   ctx.effect(() => {
     const offs = pages.map(([namespaces, register]) =>

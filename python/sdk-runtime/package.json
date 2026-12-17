@@ -147,8 +147,6 @@
     "@qilin-agent/web": "workspace:^",
     "@qilin-agent/web-fetch-http": "workspace:^",
     "@qilin-agent/web-search-deepseek": "workspace:^",
-    "@qilin-agent/web-search-exa": "workspace:^",
-    "@qilin-agent/web-search-perplexity": "workspace:^",
     "@qilin-agent/workflow": "workspace:^",
     "@qilin-agent/workflow-coding": "workspace:^",
     "@qilin-agent/working-directory": "workspace:^",

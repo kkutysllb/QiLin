@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek 服务端搜索",
+    "description": "通过 DeepSeek Messages 接口的内置搜索能力执行网页搜索。需要 DeepSeek API Key。"
+  }
+}

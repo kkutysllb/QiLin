@@ -16,11 +16,55 @@
       - button "查看 子智能体": 子智能体
       - text: 设置子智能体的递归层级、数量和模型。
     - listitem:
-      - button "查看 网页搜索": 网页搜索
-      - text: 设置 DeepSeek 的搜索提供方。
+      - button "查看 网页搜索与获取": 网页搜索与获取
+      - text: 选择网页搜索与网页获取使用的提供方。
     - listitem:
       - button "查看 Agent 循环": Agent 循环
       - text: Agent 如何派发工具调用。
     - listitem:
       - button "查看 终端": 终端
       - text: 限制 agent 运行的每一条命令。
+    - listitem:
+      - button "查看 自动电脑操作": 自动电脑操作
+      - text: 允许智能体直接操作电脑上的应用程序。
+      - switch "启用自动电脑操作" [checked]
+    - listitem:
+      - button "查看 图像工坊": 图像工坊
+      - text: 图像创作、提示词编译与知识漫画；启用后获得 img_* 工具与「图像工坊」设置页。
+      - switch "启用 图像工坊"
+    - listitem:
+      - button "查看 动效工坊": 动效工坊
+      - text: 8 个 HTML 动效技能：PPT 翻页、流程图、协议可视化、架构图、学霸笔记、卡片剧场、视频分镜、手机 UI。
+      - switch "启用 动效工坊"
+    - listitem:
+      - button "查看 方法论技能包": 方法论技能包
+      - text: 31 项核心方法论技能随启用注册；55 项长尾技能可在设置页按需开启。
+      - switch "启用 方法论技能包"
+    - listitem:
+      - button "查看 钉钉": 钉钉
+      - text: 未安装 在对话中使用钉钉的日程、待办、文档、AI 表格、群聊和通讯录。
+      - switch "启用 钉钉"
+    - listitem:
+      - button "查看 飞书": 飞书
+      - text: 未安装 在对话中使用飞书文档、消息及其他已授权的功能。
+      - switch "启用 飞书"
+    - listitem:
+      - button "查看 Linear": Linear
+      - text: 未安装 在对话中使用 Linear 的议题、项目与评论。
+      - switch "启用 Linear"
+    - listitem:
+      - button "查看 Notion": Notion
+      - text: 未安装 在对话中使用 Notion 页面、数据库及其他已授权的内容。
+      - switch "启用 Notion"
+    - listitem:
+      - button "查看 腾讯文档": 腾讯文档
+      - text: 未安装 在对话中使用你有权限的腾讯文档内容。
+      - switch "启用 腾讯文档"
+    - listitem:
+      - button "查看 腾讯会议": 腾讯会议
+      - text: 未安装 在对话中使用腾讯会议的会议、录制、纪要和会议报告。
+      - switch "启用 腾讯会议"
+    - listitem:
+      - button "查看 企业微信": 企业微信
+      - text: 未安装 在对话中使用企业微信的文档、日程、会议、待办和消息。
+      - switch "启用 企业微信"

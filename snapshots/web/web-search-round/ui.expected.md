@@ -1,14 +1,23 @@
 - banner:
   - navigation "Session hierarchy":
     - button "Use web_search once with queries" [disabled]
+  - button "Session panel"
+  - button "More session actions"
   - button "Open right sidebar"
+  - tablist:
+    - tab "Chat" [selected]
+    - tab "Trajectory graph"
+  - button "More conversation views"
 - text: Use web_search once with queries ["QiLin snapshot search","QiLin multi-query search"]. Then reply exactly SEARCH_DONE and stop. {{clock}}
 - button "Copy"
 - button "Edit this message and resend"
 - status: Completed
 - button "Completed in {{duration}}" [expanded]
 - button "Searched the web" [expanded]
+- button "Context injection runtime-context"
+- button "Context injection time-context"
 - button "Search QiLin snapshot search, QiLin multi-query search"
+- button "Context injection time-context"
 - paragraph: SEARCH_DONE
 - button "Copy"
 - button "Good response"

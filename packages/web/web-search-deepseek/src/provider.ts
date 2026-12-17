@@ -185,6 +185,17 @@ export function mapAnthropicResponse(response: AnthropicResponse): WebSearchResu
  */
 export class DeepSeekSearchProvider implements WebSearchProvider {
   readonly id = DEEPSEEK_PROVIDER_ID
+  /** Picker description: what this provider suits and what it costs or cannot do. */
+  readonly description: NonNullable<WebSearchProvider['description']> = {
+    en: 'No per-search charge, but every search uses extra model tokens. Requires a DeepSeek API key.',
+    zh: '搜索不按次收费，每次搜索都会额外消耗模型 token。需要 DeepSeek API Key。',
+    ja: '検索ごとの料金はかかりませんが、検索のたびに追加のモデルトークンを消費します。DeepSeek API キーが必要です。',
+    es: 'Sin cargo por búsqueda, pero cada búsqueda consume tokens adicionales del modelo. Requiere una clave de API de DeepSeek.',
+    fr: 'Sans frais par recherche, mais chaque recherche consomme des jetons de modèle supplémentaires. Nécessite une clé API DeepSeek.',
+    de: 'Keine Kosten pro Suche, aber jede Suche verbraucht zusätzliche Modell-Tokens. Erfordert einen DeepSeek-API-Schlüssel.',
+    ru: 'Плата за каждый поиск не взимается, но каждый поиск расходует дополнительные токены модели. Требуется ключ API DeepSeek.',
+    pt: 'Sem cobrança por pesquisa, mas cada pesquisa consome tokens extras do modelo. Requer uma chave de API da DeepSeek.',
+  }
 
   /**
    * @param resolveOptions - the options for the NEXT operation, snapshotted

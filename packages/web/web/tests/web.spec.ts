@@ -264,3 +264,88 @@ describe('live provider selection', () => {
     } finally { await ctx.fiber.dispose() }
   })
 })
+
+describe('provider registry and readiness', () => {
+  /** A search provider with an optional ready() answer and picker metadata. */
+  function makeReadySearchProvider(
+    id: string,
+    options: { ready?: (llmProvider: string | undefined) => Promise<boolean>; title?: string; description?: { en: string } } = {},
+  ): WebSearchProvider {
+    return {
+      id,
+      available: () => available,
+      ...options.title === undefined ? {} : { title: options.title },
+      ...options.description === undefined ? {} : { description: options.description },
+      ...options.ready === undefined ? {} : { ready: options.ready },
+      search: () => Promise.resolve(searchResult(id)),
+    }
+  }
+
+  it('lists providers with title and description in registration order', async () => {
+    const { web } = await mountWeb()
+    web.registerSearchProvider(makeReadySearchProvider('second', { title: 'Second', description: { en: 'Second provider.' } }))
+    web.registerSearchProvider(makeReadySearchProvider('first'))
+    web.registerFetchProvider(makeFetchProvider('http', available, fetchResult('http')))
+    expect(web.listProviders()).toEqual({
+      search: [
+        { id: 'second', title: 'Second', description: { en: 'Second provider.' } },
+        { id: 'first' },
+      ],
+      fetch: [{ id: 'http' }],
+    })
+  })
+
+  it('emits web/providers-changed on registration and disposal, containing listener failures', async () => {
+    const { ctx, web } = await mountWeb()
+    const changes: number[] = []
+    ctx.on('web/providers-changed', () => { changes.push(changes.length + 1) })
+    ctx.on('web/providers-changed', () => { throw new Error('observer failure') })
+    const dispose = web.registerSearchProvider(makeReadySearchProvider('exa'))
+    dispose()
+    expect(changes).toEqual([1, 2])
+  })
+
+  it('searchReady asks the selected provider ready() and prefers the route provider', async () => {
+    const { web } = await mountWeb()
+    const asked: (string | undefined)[] = []
+    web.registerSearchProvider(makeReadySearchProvider('deepseek-official', {
+      ready: (llmProvider) => { asked.push(llmProvider); return Promise.resolve(false) },
+    }))
+    web.registerSearchProvider(makeReadySearchProvider('deepseek-search-api', {
+      ready: (llmProvider) => { asked.push(llmProvider); return Promise.resolve(llmProvider === 'openai') },
+    }))
+    await expect(web.searchReady('openai')).resolves.toBe(true)
+    await expect(web.searchReady('deepseek-official')).resolves.toBe(false)
+    await expect(web.searchReady()).resolves.toBe(false)
+    expect(asked).toEqual(['openai', 'deepseek-official', undefined])
+  })
+
+  it('searchReady answers true when the selected provider has no ready()', async () => {
+    const { web } = await mountWeb()
+    web.registerSearchProvider(makeReadySearchProvider('deepseek-search-api'))
+    await expect(web.searchReady()).resolves.toBe(true)
+  })
+
+  it('fetchReady asks the selected fetch provider and treats a providerless selection as ready', async () => {
+    const { web } = await mountWeb()
+    await expect(web.fetchReady()).resolves.toBe(true)
+    web.registerFetchProvider({
+      id: 'http',
+      available: () => available,
+      ready: () => Promise.resolve(false),
+      fetch: () => Promise.resolve(fetchResult('http')),
+    })
+    await expect(web.fetchReady()).resolves.toBe(false)
+  })
+
+  it('keeps the sources summary field on the search result verbatim', async () => {
+    const { web } = await mountWeb({ searchProvider: 'summary' })
+    web.registerSearchProvider({
+      id: 'summary',
+      available: () => available,
+      search: () => Promise.resolve(searchResult('summary', { sources: [{ url: 'https://a', snippet: 's', summary: 'longer model-facing text' }] })),
+    })
+    const result = await web.search({ query: 'q' })
+    expect(result.sources[0]?.summary).toBe('longer model-facing text')
+  })
+})

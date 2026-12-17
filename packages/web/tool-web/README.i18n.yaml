@@ -9,8 +9,8 @@
   en: c7576eec339eaf0d
   zh: c1bb990e6318da11
 /qilin-agent-tool-web/summary:
-  en: b1bac67a67e84f69
-  zh: ae99478d09b66e4c
+  en: 499c27738c355afc
+  zh: 0d52ad4fd866a13e
 /qilin-agent-tool-web/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -21,8 +21,8 @@
   en: b476ed2e08c158e1
   zh: 17ddc6ee8123cbb4
 /qilin-agent-tool-web/use-this-package/minimal-configuration:
-  en: d4acf8803f661465
-  zh: e85d6c1999bd33d7
+  en: 78fa1a7c688fff71
+  zh: 0b513d58ffb6c9a0
 /qilin-agent-tool-web/use-this-package/using-web-search:
   en: c6a1bb6f22c1aca1
   zh: a006306b95cc61b1
@@ -30,11 +30,11 @@
   en: 402540da7e990147
   zh: 1adbbcc261777b30
 /qilin-agent-tool-web/use-this-package/stable-registration:
-  en: 7b87e7f2208e354c
-  zh: 6709ce199e4be8f3
+  en: de03b8483f0e0f88
+  zh: 4b9beb940d2f2a1b
 /qilin-agent-tool-web/use-this-package/failures-and-recovery:
-  en: 19581f8f8947611b
-  zh: 8eca83f619382659
+  en: 7cc513403e7d99d7
+  zh: 99d8278dde46091b
 /qilin-agent-tool-web/understand-the-implementation:
   en: 8d42e5fa5b3215ad
   zh: ce3eeb2b28718089
@@ -96,8 +96,8 @@
   en: 359575da2aa5601e
   zh: ca79357c6191e253
 /qilin-agent-tool-web/model-experience/search-result/what-the-model-sees:
-  en: 6efbe62b255cab5c
-  zh: c119438662b0e00b
+  en: 0fac7afa64baa94e
+  zh: 4d52c4acb9c141ab
 /qilin-agent-tool-web/model-experience/search-result/token-effect:
   en: fa91a84df42ad470
   zh: e52fa1b5f538887e
@@ -132,8 +132,8 @@
   en: 747ee6b906decbc6
   zh: 7bc64dddaac7d259
 /qilin-agent-tool-web/model-experience/argument-errors/what-the-model-sees:
-  en: 89b00918380c78ad
-  zh: 24261bbf568d9d0d
+  en: 0567fa4475efe874
+  zh: 4e48e5e7e431288d
 /qilin-agent-tool-web/model-experience/argument-errors/token-effect:
   en: 0fc27f9f2a60c868
   zh: c11730b8c8b2ac4f

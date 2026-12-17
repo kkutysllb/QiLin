@@ -1,17 +1,21 @@
 /**
  * Service Definition for the web access capability seam (`ctx.web`): registries and provider-selecting execution for search and
  * fetch. Duplicate ids are rejected. At execution time, a configured provider must exist and
- * be usable; without one, exactly one usable provider is required, so selection never depends
- * on registration order.
+ * be usable; without one, exactly one usable provider is required, except that a search prefers the
+ * usable DeepSeek provider assigned to the route of the model request it serves, so selection never
+ * depends on registration order.
  * @module @qilin-agent/web
  */
 
-import { Context, Service, type Volatile } from '@qilin-agent/kylin'
+import { Context, type Volatile } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
+import { Remote, TypertRemoteService } from '@qilin-agent/typert-protocol'
 import type {
   WebFetchProvider,
   WebFetchRequest,
   WebFetchResult,
+  WebProviderInfo,
+  WebProviderList,
   WebSearchProvider,
   WebSearchRequest,
   WebSearchResult,
@@ -26,6 +30,8 @@ export type {
   WebFetchProvider,
   WebFetchRequest,
   WebFetchResult,
+  WebProviderInfo,
+  WebProviderList,
   WebSearchProvider,
   WebSearchRequest,
   WebSearchResult,
@@ -73,7 +79,8 @@ export interface WebRuntimeConfig {
 }
 
 /**
- * The web access service. Registered as `ctx.web` (one instance per context).
+ * The web access service. Registered as `ctx.web` (one instance per context)
+ * and exposed to Clients as the `web` Remote namespace (`listProviders`).
  *
  * Selection semantics (resolved at execution time, never order-dependent):
  * - A configured id that is registered and `available()` → that provider.
@@ -88,7 +95,7 @@ export interface WebRuntimeConfig {
  * - No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.
  * - No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.
  */
-export class WebRuntime extends Service {
+export class WebRuntime extends TypertRemoteService {
   /**
    * Provider selection config. Operational env overrides feed the SAME fields:
    * `$QILIN_WEB_SEARCH_PROVIDER` / `$QILIN_WEB_FETCH_PROVIDER` are equivalent to
@@ -111,9 +118,11 @@ export class WebRuntime extends Service {
   }
 
   /**
-   * Register a search provider. Throws {@link WebError} `WEB_DUPLICATE_PROVIDER`
-   * if its id is already registered for search. Returns a disposer; disposed
-   * with the calling fiber.
+   * Register a search provider. `listProviders()` lists it until the
+   * registration is disposed, which happens with the calling fiber or through
+   * the returned disposer; registration and disposal each emit
+   * `web/providers-changed`. Throws {@link WebError} `WEB_DUPLICATE_PROVIDER`
+   * if its id is already registered for search.
    * @param provider - the provider; its `id` is the registry key.
    * @returns the disposer that unregisters the provider.
    */
@@ -122,9 +131,9 @@ export class WebRuntime extends Service {
   }
 
   /**
-   * Register a fetch provider. Throws {@link WebError} `WEB_DUPLICATE_PROVIDER`
-   * if its id is already registered for fetch. Returns a disposer; disposed
-   * with the calling fiber.
+   * Register a fetch provider, with the listing, disposal, and event behavior
+   * of {@link WebRuntime.registerSearchProvider}. Throws {@link WebError}
+   * `WEB_DUPLICATE_PROVIDER` if its id is already registered for fetch.
    * @param provider - the provider; its `id` is the registry key.
    * @returns the disposer that unregisters the provider.
    */
@@ -136,9 +145,14 @@ export class WebRuntime extends Service {
     if (store.has(provider.id)) {
       throw new WebError(`a web provider with id "${provider.id}" is already registered`, 'WEB_DUPLICATE_PROVIDER')
     }
+    const emitChanged = (): void => { this.emitProvidersChanged() }
     const dispose = this.ctx.effect(function* () {
       store.set(provider.id, provider)
-      yield () => store.delete(provider.id)
+      emitChanged()
+      yield () => {
+        store.delete(provider.id)
+        emitChanged()
+      }
     }, 'web.registerProvider()')
     // ctx.effect's disposer returns Promise<void>; our disposer API is
     // synchronous fire-and-forget — discard the (always-resolved) promise.
@@ -146,26 +160,76 @@ export class WebRuntime extends Service {
   }
 
   /**
+   * List every registered search and fetch provider for provider pickers.
+   * Availability does not filter the lists.
+   * @returns detached `{ id, title, description }` entries per capability, in registration order.
+   */
+  @Remote
+  listProviders(): WebProviderList {
+    return {
+      search: [...this.searchProviders.values()].map(providerInfo),
+      fetch: [...this.fetchProviders.values()].map(providerInfo),
+    }
+  }
+
+  /** Emit `web/providers-changed`, containing each listener's failure so none vetoes the mutation. */
+  private emitProvidersChanged(): void {
+    for (const listener of this.ctx.events.dispatch('emit', ['web/providers-changed'])) {
+      try {
+        const returned: unknown = listener()
+        void Promise.resolve(returned).catch((error: unknown) => { this.warnListenerFailure(error) })
+      } catch (error: unknown) {
+        this.warnListenerFailure(error)
+      }
+    }
+  }
+
+  private warnListenerFailure(error: unknown): void {
+    this.ctx.logger.warn('web: a web/providers-changed listener failed')
+    this.ctx.logger.warn(error)
+  }
+
+  /**
    * Run one search through the selected provider. Resolves the provider at call
    * time with the selection rules above; throws {@link WebError} when the
    * capability cannot run. The seam enforces `request.maxResults` on the result:
    * if the provider over-returns, `sources[]` is truncated and `truncated` set.
-   * @param request - the query and optional result limit.
+   * @param request - the query, the optional result limit, and the route of the model request the search serves.
    * @param signal - optional cancellation signal forwarded to the provider.
    * @returns the provider's results, capped to `request.maxResults`.
    */
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
+    const result = await this.selectSearchProvider(request.llmProvider).search(request, signal)
+    return capSources(result, request.maxResults)
+  }
+
+  /**
+   * Whether the provider `search()` would select can authenticate a search made for a
+   * model request on the `llmProvider` chat route. Asks only that provider's `ready()`;
+   * one without `ready()` counts as ready. Makes no network calls. A selection failure
+   * answers true, because `search()` reports that failure as a structured `WebError`.
+   * @param llmProvider - the provider route id of the model request, when known.
+   * @returns false only when the selected provider reports that it cannot authenticate.
+   */
+  async searchReady(llmProvider?: string): Promise<boolean> {
+    return await selectedProviderReady(() => this.selectSearchProvider(llmProvider), llmProvider)
+  }
+
+  /**
+   * Select the search provider with the rules above, throwing the matching {@link WebError}.
+   * @param llmProvider - provider route id of the model request the search serves, when known.
+   * @returns the provider the search runs through.
+   */
+  private selectSearchProvider(llmProvider: string | undefined): WebSearchProvider {
     const configuredId = this.config.searchProvider.get() ?? this.searchProviderEnv
-    const preferredId = request.llmProvider !== undefined && DEEPSEEK_MODEL_ROUTES.has(request.llmProvider)
+    const preferredId = llmProvider !== undefined && DEEPSEEK_MODEL_ROUTES.has(llmProvider)
       ? DEEPSEEK_ROUTE_SEARCH_PROVIDER
       : OTHER_ROUTE_SEARCH_PROVIDER
-    const provider = resolveProvider({
+    return resolveProvider({
       providers: this.searchProviders,
       preferredId,
       ...configuredId !== undefined ? { configuredId } : {},
     })
-    const result = await provider.search(request, signal)
-    return capSources(result, request.maxResults)
   }
 
   /**
@@ -177,18 +241,58 @@ export class WebRuntime extends Service {
    * @returns the retrieval outcome; non-2xx responses resolve descriptively.
    */
   async fetch(request: WebFetchRequest, signal?: AbortSignal): Promise<WebFetchResult> {
+    return await this.selectFetchProvider().fetch(request, signal)
+  }
+
+  /**
+   * Whether the provider `fetch()` would select can authenticate a fetch made for a
+   * model request on the `llmProvider` chat route. Asks only that provider's `ready()`;
+   * one without `ready()` counts as ready. Makes no network calls. A selection failure
+   * answers true, because `fetch()` reports that failure as a structured `WebError`.
+   * @param llmProvider - the provider route id of the model request, when known.
+   * @returns false only when the selected provider reports that it cannot authenticate.
+   */
+  async fetchReady(llmProvider?: string): Promise<boolean> {
+    return await selectedProviderReady(() => this.selectFetchProvider(), llmProvider)
+  }
+
+  /** Select the fetch provider with the rules above, throwing the matching {@link WebError}. */
+  private selectFetchProvider(): WebFetchProvider {
     const configuredId = this.config.fetchProvider.get() ?? this.fetchProviderEnv
-    const provider = resolveProvider({
+    return resolveProvider({
       providers: this.fetchProviders,
       ...configuredId !== undefined ? { configuredId } : {},
     })
-    return provider.fetch(request, signal)
+  }
+}
+
+/** Project one provider to its picker entry, omitting an absent title or description. */
+function providerInfo(provider: WebSearchProvider | WebFetchProvider): WebProviderInfo {
+  return {
+    id: provider.id,
+    ...provider.title === undefined ? {} : { title: provider.title },
+    ...provider.description === undefined ? {} : { description: provider.description },
   }
 }
 
 interface ResolvableProvider {
   readonly id: string
   available(): boolean
+  ready?(llmProvider: string | undefined): Promise<boolean>
+}
+
+/**
+ * Ask the provider an operation selects whether it can authenticate for one chat route.
+ * @param select - the operation's selection; throws its {@link WebError} when no provider qualifies.
+ * @param llmProvider - the provider route id of the model request, when known.
+ * @returns the provider's answer; true when it has no `ready()` or selection fails, because the
+ *   operation reports that failure itself.
+ */
+async function selectedProviderReady(select: () => ResolvableProvider, llmProvider: string | undefined): Promise<boolean> {
+  let provider: ResolvableProvider
+  try { provider = select() }
+  catch (_selectionFailure) { return true /* The operation surfaces the same failure when called. */ }
+  return await provider.ready?.(llmProvider) ?? true
 }
 
 /** Resolve the selected provider or throw the matching {@link WebError}. */

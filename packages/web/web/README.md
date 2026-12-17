@@ -37,7 +37,7 @@ Load the service and let a single mounted backend auto-select, or pin a provider
 
 ```yaml
 - name: '@qilin-agent/web'
-- name: '@qilin-agent/web-search-exa'
+- name: '@qilin-agent/web-search-deepseek'
 - name: '@qilin-agent/web-fetch-http'
 ```
 
@@ -77,6 +77,8 @@ Each call resolves its provider at execution time, and registration or load orde
 | no id, multiple usable providers | `WEB_PROVIDER_AMBIGUOUS` |
 
 A provider's availability is a cheap local check — for example whether its API key is present — and never makes network calls, so selection stays fast and deterministic.
+
+`listProviders()` projects every registered provider as `{ id, title, description }` for pickers (Remote `web/listProviders`), and each registration or disposal emits `web/providers-changed`. `searchReady(llmProvider?)` / `fetchReady(llmProvider?)` ask the selected provider's `ready()` — a credential-presence check that reads no value and contacts no endpoint; a provider without `ready()` and a failed selection both answer ready.
 
 ### Failures and recovery
 

@@ -1568,6 +1568,9 @@ importers:
       '@qilin-agent/user-questions':
         specifier: workspace:*
         version: link:../../interaction/user-questions
+      '@qilin-agent/web':
+        specifier: workspace:*
+        version: link:../../web/web
       zod:
         specifier: 4.4.3
         version: 4.4.3
@@ -2982,6 +2985,9 @@ importers:
       '@qilin-agent/client-ui-settings-unarchive-sessions':
         specifier: workspace:*
         version: link:../../client/ui-settings-unarchive-sessions
+      '@qilin-agent/client-ui-settings-web-search':
+        specifier: workspace:*
+        version: link:../../client/ui-settings-web-search
       '@qilin-agent/client-ui-shortcuts':
         specifier: workspace:*
         version: link:../../client/ui-shortcuts
@@ -6144,6 +6150,57 @@ importers:
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-settings-web-search:
+    devDependencies:
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../locale
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../store
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../ui-plugin-manager
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@qilin-agent/client-ui-settings':
+        specifier: workspace:*
+        version: link:../ui-settings
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -17486,6 +17543,9 @@ importers:
       '@qilin-agent/client-ui-settings-unarchive-sessions':
         specifier: workspace:*
         version: link:../../client/ui-settings-unarchive-sessions
+      '@qilin-agent/client-ui-settings-web-search':
+        specifier: workspace:*
+        version: link:../../client/ui-settings-web-search
       '@qilin-agent/client-ui-sidebar':
         specifier: workspace:*
         version: link:../../client/ui-sidebar
@@ -18071,6 +18131,9 @@ importers:
       '@joplin/turndown-plugin-gfm':
         specifier: ^1.0.67
         version: 1.0.67
+      '@qilin-agent/output-retention':
+        specifier: workspace:*
+        version: link:../../util/output-retention
       '@qilin-agent/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -18114,21 +18177,30 @@ importers:
       '@qilin-agent/web':
         specifier: workspace:*
         version: link:../web
+      '@qilin-agent/web-deepseek-api':
+        specifier: workspace:*
+        version: link:../web-deepseek-api
       '@qilin-agent/web-fetch-http':
         specifier: workspace:*
         version: link:../web-fetch-http
-      '@qilin-agent/web-search-exa':
-        specifier: workspace:*
-        version: link:../web-search-exa
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
 
   packages/web/web:
     dependencies:
+      '@qilin-agent/package-manifest':
+        specifier: workspace:*
+        version: link:../../util/package-manifest
       '@qilin-agent/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      zod:
+        specifier: ^4.4.3
+        version: 4.6.6
     devDependencies:
       '@qilin-agent/kylin':
         specifier: workspace:~
@@ -18223,44 +18295,6 @@ importers:
       '@qilin-agent/settings':
         specifier: workspace:*
         version: link:../../settings/settings
-      '@qilin-agent/web':
-        specifier: workspace:*
-        version: link:../web
-
-  packages/web/web-search-exa:
-    dependencies:
-      '@qilin-agent/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@qilin-agent/http-proxy':
-        specifier: workspace:*
-        version: link:../../util/http-proxy
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/launch-environment':
-        specifier: workspace:*
-        version: link:../../util/launch-environment
-      '@qilin-agent/web':
-        specifier: workspace:*
-        version: link:../web
-
-  packages/web/web-search-perplexity:
-    dependencies:
-      '@qilin-agent/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@qilin-agent/http-proxy':
-        specifier: workspace:*
-        version: link:../../util/http-proxy
-      '@qilin-agent/kylin':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@qilin-agent/launch-environment':
-        specifier: workspace:*
-        version: link:../../util/launch-environment
       '@qilin-agent/web':
         specifier: workspace:*
         version: link:../web
@@ -18861,12 +18895,6 @@ importers:
       '@qilin-agent/web-search-deepseek':
         specifier: workspace:^
         version: link:../../packages/web/web-search-deepseek
-      '@qilin-agent/web-search-exa':
-        specifier: workspace:^
-        version: link:../../packages/web/web-search-exa
-      '@qilin-agent/web-search-perplexity':
-        specifier: workspace:^
-        version: link:../../packages/web/web-search-perplexity
       '@qilin-agent/workflow':
         specifier: workspace:^
         version: link:../../packages/workflow/workflow

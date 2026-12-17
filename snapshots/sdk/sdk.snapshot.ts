@@ -29,6 +29,7 @@ import {
   normalizedToolSchemas,
   parseSnapshotManifest,
   parseToolSchemasSnapshot,
+  REPLAY_CREDENTIAL_ENV,
   redactSessionSnapshotIds,
   refreshFixtureReplacements,
   restorePinnedToolSchemas,
@@ -906,6 +907,7 @@ async function runScenario(scenario: CorpusScenario): Promise<{
   const actions = sdkActions(primaryFixture, assertions.replayStandaloneCommands === true)
   const env: Record<string, string> = {
     ...Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== undefined)) as Record<string, string>,
+    ...recording ? {} : REPLAY_CREDENTIAL_ENV,
     QILIN_SNAPSHOT: mode,
     QILIN_SNAPSHOT_PROVIDER: route.provider,
     QILIN_SNAPSHOT_MODEL: route.model,

@@ -39,6 +39,9 @@
       "path": "../../schedule/schedule"
     },
     {
+      "path": "../../web/web"
+    },
+    {
       "path": "../../preset/agent-presets"
     },
     {

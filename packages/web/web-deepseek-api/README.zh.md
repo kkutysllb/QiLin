@@ -24,7 +24,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-把插件与 `qilin-web` 一起挂载并选择它的提供方。随包部署挂载它，同时仍选择 Messages 搜索与本地 HTTP 抓取。在 **Plugins > Built-in plugin settings > Web search** 打开 **启用新版 Web 搜索 API** 并保存，会同时选中本包的两个提供方；关闭后恢复随包选择。保存的选择作用于下一次操作。
+把插件与 `qilin-web` 一起挂载，并在 **Plugins > Built-in plugin settings > Web search and fetch** 独立选择两个能力的提供方；保存的选择作用于下一次操作。本包每次操作都读取同一份实时设置，每个能力先解析自己的端点与凭据引用，再回落到共享值。两个提供方都声明本地化选择器描述与 `ready()` 凭据存在性检查，检查不读取密钥值，也不发送请求。
 
 ```yaml
 - name: '@qilin-agent/web'
@@ -33,19 +33,26 @@ kind: "package-reference"
     fetchProvider: deepseek-fetch-api
 - name: '@qilin-agent/web-deepseek-api'
   config:
-    apiKeyEnv: DEEPSEEK_API_KEY
+    searchBaseURL: https://gateway.internal/api/v1/tools
+    searchApiKeyEnv: DEEPSEEK_API_KEY
+    fetchBaseURL: https://gateway.internal/api/v1/tools
+    fetchApiKeyEnv: DEEPSEEK_API_KEY
 ```
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
 | `apiKey` | 省略 | 字面 API Key；优先使用凭据引用 |
-| `apiKeyEnv` | `DEEPSEEK_API_KEY` | 每次操作解析的凭据引用 |
-| `baseURL` | `https://api.deepseek.com/v1/tools` | Search 与 Fetch API 的基础地址（含部署的路径前缀）；程序追加 `/search` 或 `/fetch` |
+| `apiKeyEnv` | `DEEPSEEK_API_KEY` | 能力未单独配置凭据引用时，每次操作解析的共享凭据引用 |
+| `baseURL` | `https://api.deepseek.com/v1/tools` | Search 与 Fetch API 的共享基础地址（含部署的路径前缀）；程序追加 `/search` 或 `/fetch` |
+| `searchBaseURL` | 共享 `baseURL` | Search API 基础地址（含部署的路径前缀）；程序追加 `/search` |
+| `searchApiKeyEnv` | 共享 `apiKeyEnv` | 配置后 Search 使用的凭据引用 |
+| `fetchBaseURL` | 共享 `baseURL` | Fetch API 基础地址（含部署的路径前缀）；程序追加 `/fetch` |
+| `fetchApiKeyEnv` | 共享 `apiKeyEnv` | 配置后 Fetch 使用的凭据引用 |
 | `count` | `10` | 每次搜索的 Search API 结果数，1 到 50 的整数；请求上更小的 `maxResults` 优先 |
 | `searchRequestsPerSecond` | `5` | 本插件实例在任意一秒窗口内发起的 Search 请求上限；后续搜索会等待，等待计入调用方超时 |
 | `sendOriginalQuestion` | `true` | 把触发搜索的用户提示词截断到 128 个字符后作为 Search API 的 `ori_question` 发送 |
 
-`baseURL` 必须填写完整 API 基础地址：包含路径前缀、不含操作名。默认值会请求 `https://api.deepseek.com/v1/tools/search` 与 `https://api.deepseek.com/v1/tools/fetch`；使用其他前缀（例如 `/api/v1/tools`）的部署需要填写自己的完整地址。
+`searchBaseURL` 或 `fetchBaseURL`（或共享 `baseURL`）必须填写完整 API 基础地址：包含路径前缀、不含操作名。默认值会请求 `https://api.deepseek.com/v1/tools/search` 与 `https://api.deepseek.com/v1/tools/fetch`；使用其他前缀（例如 `/api/v1/tools`）的部署需要填写自己的完整地址。只设置 `*BaseURL` 的能力使用共享凭据引用，只设置 `*ApiKeyEnv` 的能力使用共享基础地址。
 
 未配置搜索提供方时，除 DeepSeek 路由之外的模型路由以及不在模型请求中的搜索都用本提供方（`deepseek-search-api`）；DeepSeek 模型路由上的会话默认改用 Messages API 搜索提供方（`deepseek-official`）。显式 `searchProvider` 配置会覆盖这两种默认。同一插件实例的 Search 请求按配置的每秒上限间隔发送；同一账号上的其他进程与客户端会共享服务端限额且不做协调。
 
@@ -59,7 +66,7 @@ kind: "package-reference"
 
 Search API 接收 `query`、`count`（配置的条数，或请求上更小的 `maxResults`）、`need_content: false`，以及 `ori_question`（`sendOriginalQuestion` 关闭时省略）：发起 Session 最近一条人类提示词的文本，空白折叠后截断到 128 个字符。不在 Session 内或没有此类提示词时省略。提供方直接映射 `results[].snippet`，把可为 null 的 `date` 映射为可选 `publishedAt`。结果数组为空视为成功。Fetch 发送 `url`，把原始 Markdown 作为文本主体返回，状态码为 HTTP 200，因为目标没有可用内容时 API 会以错误状态应答。其 URL 就是请求的 URL：API 不报告最终重定向地址。
 
-`baseURL` 为空或不可解析会使两个提供方不可用；`count` 超出 1 到 50 会使搜索不可用。凭据缺失以 `WEB_PROVIDER_CREDENTIAL_MISSING` 失败；取消使用 `WEB_ABORTED`；传输、HTTP 与畸形响应失败使用 `WEB_PROVIDER_ERROR`。重定向会在接触目标之前被拒绝。Fetch API 的非成功状态是检索失败，不是目标页面的状态。请求发出后的失败会指出端点与 `baseURL` 设置字段。不进行自动重试，也不回落到其他提供方。
+能力的基础地址（或共享基础地址）为空或不可解析会使该提供方不可用；`count` 超出 1 到 50 会使搜索不可用。凭据缺失以 `WEB_PROVIDER_CREDENTIAL_MISSING` 失败；取消使用 `WEB_ABORTED`；传输、HTTP 与畸形响应失败使用 `WEB_PROVIDER_ERROR`。重定向会在接触目标之前被拒绝。Fetch API 的非成功状态是检索失败，不是目标页面的状态。请求发出后的失败会指出端点与能力的 `searchBaseURL` 或 `fetchBaseURL` 设置字段（共享时指出 `baseURL`）。不进行自动重试，也不回落到其他提供方。
 
 -----
 

@@ -4,7 +4,7 @@ import WebRuntime from '@qilin-agent/web'
 import { DeepSeekFetchApiProvider, type DeepSeekFetchApiOptions } from '@qilin-agent/web-deepseek-api'
 import * as webApiPlugin from '@qilin-agent/web-deepseek-api'
 const fetchProvider = (options: DeepSeekFetchApiOptions) => new DeepSeekFetchApiProvider(() => options)
-const options = { apiKey: 'ds-key', baseURL: 'https://api.deepseek.test/api/v1/tools' }
+const options = { auth: { apiKey: 'ds-key' }, baseURL: 'https://api.deepseek.test/api/v1/tools' }
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' }, ...init })
 }
@@ -47,13 +47,13 @@ describe('DeepSeek Fetch API', () => {
         + 'The web request used endpoint "https://api.deepseek.test/api/v1/tools/fetch". '
         + 'Fetch endpoint configuration is separate from chat. If that endpoint is not intended, '
         + 'guide the user to Plugins > Built-in plugin settings > Web search, where they can '
-        + 'change and save Search / Fetch API base URL. If that settings page is unavailable, the user can set '
-        + 'web-deepseek-api.baseURL to a trusted DeepSeek endpoint. Only the user should choose or change the endpoint.',
+        + 'change and save Fetch API base URL. If that settings page is unavailable, the user can set '
+        + 'web-deepseek-api.fetchBaseURL to a trusted DeepSeek endpoint. Only the user should choose or change the endpoint.',
     })
   })
   it('is available only with a credential source and a parseable base', () => {
     expect(fetchProvider(options).available()).toBe(true)
-    expect(fetchProvider({ ...options, apiKey: '' }).available()).toBe(false)
+    expect(fetchProvider({ ...options, auth: {} }).available()).toBe(false)
     expect(fetchProvider({ ...options, baseURL: 'not a url' }).available()).toBe(false)
   })
   it('unregisters both providers with its plugin fiber', async () => {

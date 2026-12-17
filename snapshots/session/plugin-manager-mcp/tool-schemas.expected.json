@@ -274,7 +274,7 @@
     },
     {
       "name": "plugin_manager",
-      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. Live profiles apply changes immediately: install_bundle replaces an installed dependency whose spec it names, so one call upgrades it without remove_bundle, and resolves to upToDate when the same version is already saved. A change result that is not applied carries nextStep, which says what to do or tell the user. Incompatible qilin peer dependencies block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+      "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. Live profiles apply changes immediately: install_bundle replaces an installed dependency whose spec it names, so one call upgrades it without remove_bundle, and resolves to upToDate when the same version is already saved. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Incompatible qilin peer dependencies block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -587,13 +587,13 @@
     },
     {
       "name": "web_search",
-      "description": "Search the web for current information. Provide 1–4 queries in the required queries array. Returns an optional summary answer and a list of source URLs.",
+      "description": "Search the web for current information. Returns an optional summary answer and a list of source URLs.",
       "parameters": {
         "type": "object",
         "properties": {
           "queries": {
             "type": "array",
-            "description": "Required search queries; accepts 1–4 items and merges their results.",
+            "description": "1–10 search queries; their results are merged.",
             "items": {
               "type": "string"
             }
@@ -1054,7 +1054,7 @@
       },
       {
         "name": "plugin_manager",
-        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. Live profiles apply changes immediately: install_bundle replaces an installed dependency whose spec it names, so one call upgrades it without remove_bundle, and resolves to upToDate when the same version is already saved. A change result that is not applied carries nextStep, which says what to do or tell the user. Incompatible qilin peer dependencies block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
+        "description": "List plugins or bundles in the current profile, enable or disable them, install a bundle, or remove an installed bundle. Every action requires danger-full-access permission or approval for this call. Approval does not change the session permission mode. Changes affect every session in this profile. List first to obtain exact identifiers. Package installation can execute allowed build scripts. Live profiles apply changes immediately: install_bundle replaces an installed dependency whose spec it names, so one call upgrades it without remove_bundle, and resolves to upToDate when the same version is already saved. The application field of a change result is authoritative: applied means the change is in effect and needs no restart; any other value carries nextStep, which says what to do or tell the user. Incompatible qilin peer dependencies block installation and activation. Version exemptions risk crashes and data loss: warn the user and obtain explicit permission for the exact plugin and runtime versions before granting one.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -1388,13 +1388,13 @@
       },
       {
         "name": "web_search",
-        "description": "Search the web for current information. Provide 1–4 queries in the required queries array. Returns an optional summary answer and a list of source URLs.",
+        "description": "Search the web for current information. Returns an optional summary answer and a list of source URLs.",
         "parameters": {
           "type": "object",
           "properties": {
             "queries": {
               "type": "array",
-              "description": "Required search queries; accepts 1–4 items and merges their results.",
+              "description": "1–10 search queries; their results are merged.",
               "items": {
                 "type": "string"
               }

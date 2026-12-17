@@ -12,6 +12,7 @@ import type {} from '@qilin-agent/schedule/client'
 import type {} from '@qilin-agent/permission-presets/types'
 import type {} from '@qilin-agent/plugin-manager/types'
 import type {} from '@qilin-agent/plugin-market/types'
+import type {} from '@qilin-agent/web/types'
 import type { TypertForwardableEventEntry } from '@qilin-agent/typert-protocol'
 
 /**
@@ -50,5 +51,6 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'plugin-market/changed', mode: 'emit' },
   { event: 'settings/document-updated', mode: 'emit' },
   { event: 'schedule/changed', mode: 'emit' },
+  { event: 'web/providers-changed', mode: 'emit' },
   { event: 'user-questions/request', mode: 'waterfall' },
 ] as const satisfies readonly TypertForwardableEventEntry[]

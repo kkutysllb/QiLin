@@ -626,3 +626,14 @@ describe('web-fetch-http plugin registration', () => {
     await fiber.dispose()
   })
 })
+
+describe('HttpFetchProvider picker description', () => {
+  it('declares a localized description with every supported language', () => {
+    const provider = new HttpFetchProvider(limits)
+    const description = provider.description
+    expect(typeof description === 'object' ? description.en : description).toContain('Free')
+    for (const locale of ['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+      expect(typeof (typeof description === 'object' ? description[locale] : undefined)).toBe('string')
+    }
+  })
+})

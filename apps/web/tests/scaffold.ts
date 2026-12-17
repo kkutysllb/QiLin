@@ -331,7 +331,7 @@ export interface LaunchOptions {
    * the scaffold's hermetic test patches, matching the launcher's `--patch`
    * ordering.
    */
-  extraOverlayPath?: string
+  extraOverlayPath?: string | readonly string[]
   /**
    * Additional package manifests whose dependency closures supply experimental
    * profile layers named by {@link extraOverlayPath}.
@@ -435,17 +435,17 @@ export interface LaunchOptions {
     apiKeyEnv: string
   }
   /**
-   * Patch the shipped DeepSeek Search and Fetch API row to a deterministic
-   * endpoint and credential reference, optionally selecting both providers as
-   * the settings switch does.
+   * Give both sections of the shipped DeepSeek Search and Fetch API row their
+   * own credential reference and, when given, endpoint, so neither follows the
+   * conversation's DeepSeek credential. Browser search scenarios keep the real
+   * providers and credentials seam while avoiding external search traffic and
+   * ambient keys.
    */
   deepSeekWebApi?: {
-    /** Search and Fetch API base URL; the providers append `/search` or `/fetch`. */
-    baseURL: string
-    /** Credential reference resolved by both providers. */
+    /** Base URL of both sections; omitted uses the official base. The providers append `/search` or `/fetch`. */
+    baseURL?: string
+    /** Credential reference of both sections. */
     apiKeyEnv: string
-    /** Select `deepseek-search-api` and `deepseek-fetch-api` in place of the shipped selection. */
-    select?: boolean
   }
   /**
    * Replace the roster row the scaffold pins by default (no configured roots,
@@ -589,7 +589,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   const surfacePatches = loadOverlayPatches('web e2e scaffold', WEB_PATCH_PATH)
   const extraOverlayPatches = options.extraOverlayPath === undefined
     ? []
-    : loadOverlayPatches('web e2e scaffold', options.extraOverlayPath)
+    : (typeof options.extraOverlayPath === 'string' ? [options.extraOverlayPath] : options.extraOverlayPath)
+      .flatMap(path => loadOverlayPatches('web e2e scaffold', path))
   const composedRows = composeEntries([basePatches, surfacePatches, extraOverlayPatches])
   const webRuntimeConfig = composedRows.find(row => row.id === 'web-runtime')?.config as {
     surfaceContext?: boolean
@@ -721,10 +722,16 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...options.deepSeekWebApi === undefined
       ? []
       : [
-        { id: 'web-deepseek-api', config: { apiKeyEnv: options.deepSeekWebApi.apiKeyEnv, baseURL: options.deepSeekWebApi.baseURL } },
-        ...options.deepSeekWebApi.select === true
-          ? [{ id: 'web', config: { searchProvider: 'deepseek-search-api', fetchProvider: 'deepseek-fetch-api' } }]
-          : [],
+        {
+          id: 'web-deepseek-api',
+          config: {
+            searchApiKeyEnv: options.deepSeekWebApi.apiKeyEnv,
+            fetchApiKeyEnv: options.deepSeekWebApi.apiKeyEnv,
+            ...options.deepSeekWebApi.baseURL === undefined ? {} : {
+              searchBaseURL: options.deepSeekWebApi.baseURL, fetchBaseURL: options.deepSeekWebApi.baseURL,
+            },
+          },
+        },
       ],
     ...maskDeepSeekCredential && !messages ? [] : [
       { id: 'llm-deepseek', disabled: mode !== 'record' && !maskDeepSeekCredential },

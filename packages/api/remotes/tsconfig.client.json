@@ -45,6 +45,9 @@
       "path": "../../schedule/schedule"
     },
     {
+      "path": "../../web/web"
+    },
+    {
       "path": "../../feedback/message-feedback"
     },
     {
@@ -106,6 +109,9 @@
     },
     {
       "path": "../../document/office-to-pdf"
+    },
+    {
+      "path": "../../web/web"
     }
   ]
 }

@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-从导航打开**插件**页。其官方分组为本部署组装的每个插件列出一张卡片，包括 DeepSeek 搜索提供方（`web-search-deepseek`）、agent loop 的工具调用并行度（`agent-loop`）、shell 执行器（`bash`）和工作区 Git 服务的二进制与限额（`workspace-git`）；点开卡片就是该插件带表单的页面。页面由 [ui-plugin-manager](../ui-plugin-manager/README.zh.md) 绘制。子智能体设置页（[ui-settings-subagent](../ui-settings-subagent/README.zh.md)）是独立包，拥有自己的表单与保存流程。
+从导航打开**插件**页。其官方分组为本部署组装的每个插件列出一张卡片，包括 agent loop 的工具调用并行度（`agent-loop`）、shell 执行器（`bash`）和工作区 Git 服务的二进制与限额（`workspace-git`）；点开卡片就是该插件带表单的页面。页面由 [ui-plugin-manager](../ui-plugin-manager/README.zh.md) 绘制。子智能体设置页（[ui-settings-subagent](../ui-settings-subagent/README.zh.md)）与网页搜索与获取设置页（[ui-settings-web-search](../ui-settings-web-search/README.zh.md)）是独立包，拥有自己的表单与保存流程。
 
 ### 这里会出现什么
 

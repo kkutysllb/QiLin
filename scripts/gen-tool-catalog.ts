@@ -32,7 +32,7 @@ import type { ImageAttachmentLimits, ImageAttachmentRef, SaveImageAttachment, St
 import UserQuestionService from '@qilin-agent/user-questions'
 import PlanModeController from '@qilin-agent/plan-mode'
 import WebRuntime from '@qilin-agent/web'
-import * as WebSearchExa from '@qilin-agent/web-search-exa'
+import type { WebSearchProvider } from '@qilin-agent/web'
 import * as WebFetchLocal from '@qilin-agent/web-fetch-http'
 import SubagentRuntime from '@qilin-agent/subagent'
 import type { SubagentProvider } from '@qilin-agent/subagent'
@@ -748,7 +748,10 @@ const TOOL_PACKAGES: ToolPackage[] = [
       // Mount search and fetch providers so both tools register. Their schemas
       // do not depend on provider identity or availability.
       await ctx.plugin(WebRuntime)
-      await ctx.plugin(WebSearchExa)
+      ctx.web.registerSearchProvider({
+        id: 'catalog-search', available: () => true, ready: () => Promise.resolve(true),
+        search: () => Promise.resolve({ sources: [], truncated: false }),
+      } satisfies WebSearchProvider)
       await ctx.plugin(WebFetchLocal)
       await ctx.plugin(ToolWeb)
     },

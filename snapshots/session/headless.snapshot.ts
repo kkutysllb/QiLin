@@ -29,6 +29,7 @@ import {
   normalizedToolSchemas,
   parseSnapshotManifest,
   parseToolSchemasSnapshot,
+  REPLAY_CREDENTIAL_ENV,
   redactSessionSnapshotIds,
   refreshFixtureReplacements,
   restorePinnedToolSchemas,
@@ -742,6 +743,7 @@ async function verifyProviderCwdResume(
   expect(primary?.header.cwd).not.toBe(cwd)
   const otherHostCwd = await mkdtemp(join(tmpdir(), 'qilin-provider-resume-'))
   const env = {
+    ...REPLAY_CREDENTIAL_ENV,
     QILIN_HOME: join(cwd, '.qilin'),
     QILIN_SNAPSHOT: 'replay',
     QILIN_SNAPSHOT_FILE: fixture,
@@ -1145,6 +1147,7 @@ describe('headless recorded-session snapshots', () => {
             ? 0
             : 1,
           env: {
+            ...(replaying ? REPLAY_CREDENTIAL_ENV : {}),
             QILIN_SNAPSHOT: replaying ? 'replay' : 'record',
             QILIN_SNAPSHOT_PROVIDER: model.provider,
             QILIN_SNAPSHOT_MODEL: model.model,

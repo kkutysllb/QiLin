@@ -24,7 +24,7 @@ Search and fetch the web through the DeepSeek Search and Fetch APIs: one direct 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the plugin alongside `qilin-web` and select its providers. Shipped profiles mount it while selecting Messages search and local HTTP fetch. Turning on **Use the new Web Search API** in **Plugins > Built-in plugin settings > Web search** and saving selects both providers of this package; turning it off restores the shipped selection. A saved selection applies to the next operation.
+Mount the plugin alongside `qilin-web` and select its providers independently on **Plugins > Built-in plugin settings > Web search and fetch**; a saved selection applies to the next operation. The package reads one live settings section per operation, and each capability resolves its own endpoint and credential reference before falling back to the shared values. Both providers declare localized picker descriptions and a `ready()` check that only inspects credential presence, without reading the key or sending a request.
 
 ```yaml
 - name: '@qilin-agent/web'
@@ -33,19 +33,26 @@ Mount the plugin alongside `qilin-web` and select its providers. Shipped profile
     fetchProvider: deepseek-fetch-api
 - name: '@qilin-agent/web-deepseek-api'
   config:
-    apiKeyEnv: DEEPSEEK_API_KEY
+    searchBaseURL: https://gateway.internal/api/v1/tools
+    searchApiKeyEnv: DEEPSEEK_API_KEY
+    fetchBaseURL: https://gateway.internal/api/v1/tools
+    fetchApiKeyEnv: DEEPSEEK_API_KEY
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
 | `apiKey` | omitted | Literal API key; prefer a credential reference |
-| `apiKeyEnv` | `DEEPSEEK_API_KEY` | Credential reference resolved for each operation |
-| `baseURL` | `https://api.deepseek.com/v1/tools` | Search and Fetch API base including its deployment path prefix; append `/search` or `/fetch` |
+| `apiKeyEnv` | `DEEPSEEK_API_KEY` | Shared credential reference resolved for each operation when the capability has no own reference |
+| `baseURL` | `https://api.deepseek.com/v1/tools` | Shared Search and Fetch API base including its deployment path prefix; append `/search` or `/fetch` |
+| `searchBaseURL` | shared `baseURL` | Search API base including its deployment path prefix; `/search` is appended |
+| `searchApiKeyEnv` | shared `apiKeyEnv` | Credential reference resolved for Search when set |
+| `fetchBaseURL` | shared `baseURL` | Fetch API base including its deployment path prefix; `/fetch` is appended |
+| `fetchApiKeyEnv` | shared `apiKeyEnv` | Credential reference resolved for Fetch when set |
 | `count` | `10` | Search API results per search, an integer from 1 to 50; a smaller `maxResults` on the request wins |
 | `searchRequestsPerSecond` | `5` | Most Search requests this plugin instance starts in any one-second window; later searches wait and the wait counts against the caller's timeout |
 | `sendOriginalQuestion` | `true` | Send the triggering human prompt, cut to 128 characters, as the Search API's `ori_question` |
 
-Fill `baseURL` with the complete API base, including its path prefix and excluding the operation name. The default reaches `https://api.deepseek.com/v1/tools/search` and `https://api.deepseek.com/v1/tools/fetch`; a deployment with another prefix, such as `/api/v1/tools`, needs its complete base.
+Fill `searchBaseURL` or `fetchBaseURL` (or the shared `baseURL`) with the complete API base, including its path prefix and excluding the operation name. The default reaches `https://api.deepseek.com/v1/tools/search` and `https://api.deepseek.com/v1/tools/fetch`; a deployment with another prefix, such as `/api/v1/tools`, needs its complete base. A capability with only its `*BaseURL` set uses the shared credential reference, and one with only its `*ApiKeyEnv` set uses the shared base.
 
 While no search provider is configured, `web_search` selects this provider (`deepseek-search-api`) on every model route except the DeepSeek ones, and outside a model request; conversations on the DeepSeek model routes default to the Messages-API search provider (`deepseek-official`) instead. An explicit `searchProvider` setting overrides either default. Search requests from one plugin instance are spaced to the configured per-second limit; other processes and clients on the same account share the service limit without coordination.
 
@@ -59,7 +66,7 @@ A non-empty literal `apiKey` wins over `apiKeyEnv`; the reference resolves throu
 
 The Search API receives `query`, `count` (the configured count, or the request's smaller `maxResults`), `need_content: false`, and, unless `sendOriginalQuestion` is off, `ori_question`: the text of the initiating Session's latest human prompt with whitespace collapsed and cut to 128 characters. A search outside a Session or without such a prompt omits it. The provider maps `results[].snippet` directly and maps nullable `date` to optional `publishedAt`. An empty results array is successful. Fetch sends `url` and returns the original Markdown as a text body with HTTP status 200, because the API answers with an error status when the target yields no usable content. Its URL is the requested URL: the API reports no final redirected URL.
 
-A blank or unparseable `baseURL` makes both providers unavailable, and a `count` outside 1 to 50 makes Search unavailable. Missing credentials fail with `WEB_PROVIDER_CREDENTIAL_MISSING`; cancellation uses `WEB_ABORTED`; transport, HTTP, and malformed response failures use `WEB_PROVIDER_ERROR`. Redirects are rejected before contacting their target. Non-success Fetch API statuses are retrieval failures, not target-page statuses. Dispatch failures identify the endpoint and the `baseURL` settings field. No automatic retry or provider fallback occurs.
+A blank or unparseable capability base (or the shared base) makes that provider unavailable, and a `count` outside 1 to 50 makes Search unavailable. Missing credentials fail with `WEB_PROVIDER_CREDENTIAL_MISSING`; cancellation uses `WEB_ABORTED`; transport, HTTP, and malformed response failures use `WEB_PROVIDER_ERROR`. Redirects are rejected before contacting their target. Non-success Fetch API statuses are retrieval failures, not target-page statuses. Dispatch failures identify the endpoint and the capability’s `searchBaseURL` or `fetchBaseURL` settings field (or `baseURL` when shared). No automatic retry or provider fallback occurs.
 
 -----
 

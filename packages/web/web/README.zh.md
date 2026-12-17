@@ -37,7 +37,7 @@ kind: "package-reference"
 
 ```yaml
 - name: '@qilin-agent/web'
-- name: '@qilin-agent/web-search-exa'
+- name: '@qilin-agent/web-search-deepseek'
 - name: '@qilin-agent/web-fetch-http'
 ```
 
@@ -77,6 +77,8 @@ const page = await ctx.web.fetch({ url: 'https://example.com' })
 | 无 id，多个可用提供方 | `WEB_PROVIDER_AMBIGUOUS` |
 
 提供方的可用性是一项廉价的局部检查——例如其 API 密钥是否存在——并且从不发起网络调用，因此选择保持快速且确定。
+
+`listProviders()` 把每个已注册提供方投影为 `{ id, title, description }` 供选择器使用（Remote `web/listProviders`）；每次注册或释放都会发出 `web/providers-changed`。`searchReady(llmProvider?)` / `fetchReady(llmProvider?)` 询问所选提供方的 `ready()`——只检查凭据是否存在，不读取值也不访问端点；没有 `ready()` 的提供方与选择失败都视为就绪。
 
 ### 失败与恢复
 

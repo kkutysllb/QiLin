@@ -22,6 +22,7 @@ export {
 } from './identity.ts'
 export {
   runScenario,
+  REPLAY_CREDENTIAL_ENV,
   snapshotSpillRoot,
   type HarvestedLog,
   type InputScript,

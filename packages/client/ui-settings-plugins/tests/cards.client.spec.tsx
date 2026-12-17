@@ -16,9 +16,6 @@ import { GitCard } from '../src/client/GitCard.tsx'
 import type { GitCardProps } from '../src/client/GitCard.tsx'
 import type { GitCardState } from '../src/client/git-card-controller.ts'
 import { PluginConfigForm } from '../src/client/PluginConfigForm.tsx'
-import { WebSearchCard } from '../src/client/WebSearchCard.tsx'
-import type { WebSearchCardProps } from '../src/client/WebSearchCard.tsx'
-import type { WebSearchCardState } from '../src/client/web-search-card-controller.ts'
 import { en, zh } from '../src/client/locales.ts'
 
 afterEach(() => { cleanup() })
@@ -197,70 +194,6 @@ describe('AgentLoopCard', () => {
     expect(face.edit).toHaveBeenCalledWith('maxParallelToolCalls', '8')
     fireEvent.click(screen.getByRole('button', { name: en.reset }))
     expect(face.resetField).toHaveBeenCalledWith('maxParallelToolCalls')
-  })
-})
-
-describe('WebSearchCard', () => {
-  function state(overrides: Partial<WebSearchCardState> = {}): WebSearchCardState {
-    return {
-      ...shell({ dirty: true }),
-      apiSwitchAvailable: true, apiSwitchBlocked: false, useSearchApi: false,
-      baseURL: field('https://example.test', { overridden: true }), maxUses: field('5', { overridden: true }),
-      count: field('10', { overridden: true }),
-      apiKey: field(''), apiKeyConfigured: false, apiKeyWritable: true, ...overrides,
-    }
-  }
-
-  function mount(overrides: Partial<WebSearchCardState> = {}, view: 'summary' | 'page' = 'page') {
-    const face = { ...actions(), setSearchApi: vi.fn() }
-    const store = createSnapshotStore(state(overrides))
-    const props = { view, t, ...face, useWebSearchCard: bindSnapshotSelector(store), ...seats } as unknown as WebSearchCardProps
-    return { ...render(<WebSearchCard {...props} />), face }
-  }
-
-  it('summarises the page', () => {
-    mount({}, 'summary')
-    expect(screen.getByText(en.webSearchDescription)).toBeTruthy()
-  })
-
-  it('explains automatic selection while the switch is off and per-search billing while it is on', () => {
-    const off = mount()
-    expect(off.container.textContent).toContain(en.webSearchAutoHint)
-    off.unmount()
-    const on = mount({ useSearchApi: true })
-    expect(on.container.textContent).toContain(en.webSearchUseApiHint)
-  })
-
-  it('stages the key, endpoint, and Messages uses while the API switch is off', () => {
-    const { face } = mount()
-    fireEvent.click(screen.getByRole('switch', { name: en.webSearchUseApi }))
-    expect(face.setSearchApi).toHaveBeenCalledWith(true)
-    type(en.webSearchApiKey, 'sk-test')
-    expect(face.edit).toHaveBeenCalledWith('apiKey', 'sk-test')
-    type(en.webSearchBaseUrl, 'https://cfg.test')
-    expect(face.edit).toHaveBeenCalledWith('baseURL', 'https://cfg.test')
-    type(en.webSearchMaxUses, '3')
-    expect(face.edit).toHaveBeenCalledWith('maxUses', '3')
-    for (const button of screen.getAllByRole('button', { name: en.reset })) fireEvent.click(button)
-    expect(face.resetField).toHaveBeenCalledWith('baseURL')
-    expect(face.resetField).toHaveBeenCalledWith('maxUses')
-  })
-
-  it('edits the Search API endpoint and result count when the switch is on', () => {
-    const { face } = mount({ useSearchApi: true, apiKeyConfigured: true, apiKeyWritable: false })
-    type(en.webSearchSearchApiBaseUrl, 'https://api.test')
-    expect(face.edit).toHaveBeenCalledWith('baseURL', 'https://api.test')
-    type(en.webSearchCount, '20')
-    expect(face.edit).toHaveBeenCalledWith('count', '20')
-    for (const button of screen.getAllByRole('button', { name: en.reset })) fireEvent.click(button)
-    expect(face.resetField).toHaveBeenCalledWith('baseURL')
-    expect(face.resetField).toHaveBeenCalledWith('count')
-  })
-
-  it('keeps the endpoint and count fields off a deployment without the API selection', () => {
-    mount({ apiSwitchAvailable: false })
-    expect(screen.queryByRole('switch', { name: en.webSearchUseApi })).toBeNull()
-    expect(screen.getByLabelText(en.webSearchBaseUrl)).toBeTruthy()
   })
 })
 

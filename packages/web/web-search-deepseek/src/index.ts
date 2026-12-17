@@ -121,10 +121,45 @@ function resolveOptions(
   }
 }
 
-/** Register the DeepSeek search provider with `ctx.web`. */
+/**
+ * Whether the search a model request on the route would make has a credential, checked in the
+ * order the search resolves them: the literal `apiKey`, then the credential service behind
+ * `apiKeyEnv`, then the launching environment. Only presence is checked: no value is read and
+ * no endpoint is contacted, so a wrong key still counts as configured. QiLin has no account
+ * route, so `llmProvider` does not change the answer. A failed read answers false, because
+ * the search fails there too.
+ * @param ctx - plugin context supplying the credential and environment planes.
+ * @param apiKey - the section's literal key, when set.
+ * @param apiKeyEnv - the section's credential reference name.
+ * @returns whether a credential would be available to the next search.
+ */
+async function searchConfigured(ctx: Context, apiKey: string | undefined, apiKeyEnv: string): Promise<boolean> {
+  if (apiKey !== undefined && apiKey.length > 0) return true
+  const reference = credentialRef(apiKeyEnv)
+  try {
+    const credentials = ctx.get('credentials')
+    if (credentials !== undefined) return (await credentials.describe(reference)).configured
+    // Without the seam the environment is the whole credential plane.
+    const ambient = launchEnvironmentOf(ctx).get(reference)
+    return ambient !== undefined && ambient.value.length > 0
+  } catch (_unreadableCredential) { return false }
+}
+
+/**
+ * Register the DeepSeek search provider with `ctx.web`. Its `ready()` answers whether
+ * a search for a model request on the given route would have a credential to send.
+ */
 export function apply(ctx: Context, config: Config): void {
-  ctx.web.registerSearchProvider(new DeepSeekSearchProvider(() => resolveOptions(ctx, {
+  const options = () => resolveOptions(ctx, {
     apiKey: config.apiKey.get(), apiKeyEnv: config.apiKeyEnv.get(), baseURL: config.baseURL.get(), model: config.model.get(),
     apiVersion: config.apiVersion.get(), maxTokens: config.maxTokens.get(), maxUses: config.maxUses.get(),
-  })))
+  })
+  const provider = new DeepSeekSearchProvider(options)
+  ctx.web.registerSearchProvider({
+    id: provider.id,
+    description: provider.description,
+    available: () => provider.available(),
+    ready: () => searchConfigured(ctx, config.apiKey.get(), config.apiKeyEnv.get()),
+    search: (request, signal) => provider.search(request, signal),
+  })
 }

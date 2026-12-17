@@ -1,10 +1,10 @@
 /**
  * Integration: the real fetch backend (`qilin-web-fetch-http`) + a real search provider
- * (`qilin-web-search-exa`) + the real seam (`qilin-web`) + the model tool (`qilin-tool-web`) + the
+ * (`qilin-web-deepseek-api`) + the real seam (`qilin-web`) + the model tool (`qilin-tool-web`) + the
  * tool-call timeout policy (`qilin-tool-call-timeout-policy`), exercised through `ctx.tools.execute()` —
  * nothing bypasses the tool registry. Fetch verifies world effects against loopback HTTP with
- * public-address resolution replaced by the fixture address; search uses the real Exa provider
- * with only its network boundary stubbed.
+ * public-address resolution replaced by the fixture address; search uses the real DeepSeek
+ * Search API provider with only its network boundary stubbed.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,11 +12,12 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { AddressInfo } from 'node:net'
 import { Context } from '@qilin-agent/kylin'
 import { ToolCallId } from '@qilin-agent/llm'
+import type { Agent } from '@qilin-agent/agent'
 import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime, { type ToolExecutionResult } from '@qilin-agent/tools'
 import WebRuntime from '@qilin-agent/web'
 import * as WebFetchLocal from '@qilin-agent/web-fetch-http'
-import * as WebSearchExa from '@qilin-agent/web-search-exa'
+import * as WebDeepseekApi from '@qilin-agent/web-deepseek-api'
 import * as ToolWeb from '@qilin-agent/tool-web'
 import * as TimeoutPolicy from '@qilin-agent/tool-call-timeout-policy'
 import { publicHttpNetwork } from '../../web-fetch-http/src/network.ts'
@@ -31,6 +32,9 @@ let handler: Handler
 let ctx: Context
 let fiber: Awaited<ReturnType<Context['plugin']>>
 
+/** Minimal calling Agent stub with no recorded route. */
+const stubAgent = { session: { requestContext: () => undefined } } as unknown as Agent
+
 beforeEach(async () => {
   vi.spyOn(publicHttpNetwork, 'resolve').mockResolvedValue([{ address: '127.0.0.1', family: 4 }])
   handler = (_req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>Hello</h1><p>World</p>') }
@@ -41,9 +45,11 @@ beforeEach(async () => {
   ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(WebRuntime, { searchProvider: WebSearchExa.EXA_PROVIDER_ID, fetchProvider: WebFetchLocal.LOCAL_FETCH_PROVIDER_ID })
+  await ctx.plugin(WebRuntime, {
+    searchProvider: WebDeepseekApi.DEEPSEEK_SEARCH_API_PROVIDER_ID, fetchProvider: WebFetchLocal.LOCAL_FETCH_PROVIDER_ID,
+  })
   await ctx.plugin(WebFetchLocal, {})
-  await ctx.plugin(WebSearchExa, { apiKey: 'exa-key', baseURL: 'https://api.exa.test' })
+  await ctx.plugin(WebDeepseekApi, { apiKey: 'ds-key', baseURL: 'https://api.deepseek.test/api/v1/tools' })
   // The shipped deployment shape: the tool-call budget is declared by tool-web
   // config (default 30s, attached as ToolDefinition.timeoutMs) and enforced by
   // the zero-config timeout-policy plugin, set above the provider backstop so the
@@ -61,7 +67,7 @@ afterEach(async () => {
 
 let counter = 0
 function call(name: string, args: unknown): Promise<ToolExecutionResult> {
-  return ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args })
+  return ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args, agent: stubAgent })
 }
 
 describe('web_fetch integration over the real backend', () => {
@@ -95,10 +101,10 @@ describe('web_fetch integration over the real backend', () => {
   })
 })
 
-describe('web_search integration over the real Exa provider', () => {
+describe('web_search integration over the real DeepSeek Search API provider', () => {
   it('runs web_search end-to-end and formats the provider result', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(
-      JSON.stringify({ results: [{ url: 'https://result.test', title: 'Result', highlights: ['a highlight'] }] }),
+      JSON.stringify({ results: [{ url: 'https://result.test', title: 'Result', snippet: 'a highlight', date: null }] }),
       { status: 200, headers: { 'content-type': 'application/json' } },
     )))
     const out = await call('web_search', { queries: ['deepseek-official'] })
@@ -153,7 +159,7 @@ describe('tool-call timeout returns TOOL_TIMEOUT (deadline wins over a slow fetc
   })
 
   it('returns a structured TOOL_TIMEOUT (not the provider WEB_FETCH_TIMEOUT) when the tool-call budget wins', async () => {
-    const out = await tctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('slow-1'), name: 'web_fetch', arguments: { url: slowBase } })
+    const out = await tctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('slow-1'), name: 'web_fetch', arguments: { url: slowBase }, agent: stubAgent })
     expect(out.isError).toBe(true)
     // The outer tool-call deadline won: TOOL_TIMEOUT, owned by qilin-tool-call-timeout-policy,
     // NOT the provider's own WEB_FETCH_TIMEOUT (its 30s backstop never fired).

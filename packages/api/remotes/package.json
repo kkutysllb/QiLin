@@ -94,6 +94,7 @@
     "@qilin-agent/plugin-manager": "workspace:*",
     "@qilin-agent/plugin-market": "workspace:*",
     "@qilin-agent/schedule": "workspace:*",
+    "@qilin-agent/web": "workspace:*",
     "@qilin-agent/scope": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-reference": "workspace:*",
