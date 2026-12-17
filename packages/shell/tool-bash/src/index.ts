@@ -43,7 +43,8 @@ export const Config: z<Config> = z.object({
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
 interface BashToolArgs {
   command: string
-  description: string
+  /** The model schema requires this label, but execution accepts its omission. */
+  description?: string
   timeoutMs?: number
   workdir?: string
   run_in_background?: boolean
@@ -56,7 +57,7 @@ function validateBashArgs(args: BashToolArgs, effectiveMode: SandboxMode | undef
   if (args.command.trim().length === 0) {
     throw new Error('invalid command: expected a non-empty string')
   }
-  if (args.description.trim().length === 0) {
+  if (args.description?.trim().length === 0) {
     throw new Error('invalid description: expected a non-empty string')
   }
   if (args.timeoutMs !== undefined && (!Number.isFinite(args.timeoutMs) || args.timeoutMs <= 0)) {
@@ -101,22 +102,20 @@ function bashDescription(backgroundEnabled: boolean, escalationModes: readonly S
  * The command remains the title on both paths; foreground cwd is passed through
  * for the bridge to resolve, while background descriptions remain card content.
  */
-type BashCallArgs = { command: string; description: string; workdir?: string; run_in_background?: boolean }
-
-function presentBashCall(args: BashCallArgs): GenericCallView | TerminalCallView {
+function presentBashCall(args: BashToolArgs): GenericCallView | TerminalCallView {
   if (args.run_in_background === true) {
     return {
       card: 'generic',
       title: args.command,
       kind: 'execute',
       rawInput: args.command,
-      content: [{ type: 'text', text: args.description }],
+      ...args.description !== undefined ? { content: [{ type: 'text' as const, text: args.description }] } : {},
     }
   }
   return {
     card: 'terminal',
     title: args.command,
-    description: args.description,
+    ...args.description !== undefined ? { description: args.description } : {},
     ...args.workdir !== undefined ? { cwd: args.workdir } : {},
   }
 }
@@ -160,13 +159,14 @@ function resolveWorkdir(
 }
 
 /** Detach the executor DTO from readonly Service Definition types into plain JSON data. */
-function canonicalBashResult(result: ShellRunResult) {
+function canonicalBashResult(result: ShellRunResult, cwd: string) {
   const output = (stream: ShellRunResult['stdout']) => ({
     text: stream.text,
     truncated: stream.truncated,
     ...stream.spillPath !== undefined ? { spillPath: stream.spillPath } : {},
   })
   return {
+    cwd,
     exitCode: result.exitCode,
     signal: result.signal,
     timedOut: result.timedOut,
@@ -189,6 +189,7 @@ function canonicalBashResult(result: ShellRunResult) {
 const BACKGROUND_OUTPUT_PROPERTIES = {
   kind: { type: 'string', required: true, const: 'background' },
   jobId: { type: 'string', required: true },
+  cwd: { type: 'string', required: true },
 } as const
 
 export function apply(ctx: Context, config: Config = {}): void {
@@ -243,14 +244,13 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: 'Check the [exit code: N] marker on every bash result; investigate failures before moving on.',
   })
 
-  ctx.tools.register(defineTool({
+  const tool = defineTool({
     name: 'bash',
     description: bashDescription(backgroundEnabled, escalationModes),
     parameters: {
       command: { type: 'string', required: true, description: 'The bash command to execute.' },
       description: {
         type: 'string',
-        required: true,
         description: 'Clear, concise description of what this command does in active voice, '
           + '5-10 words (shown in the UI). Examples: "ls" → "List files in current directory"; '
           + '"git status" → "Show working tree status"; "npm install" → "Install package dependencies".',
@@ -286,6 +286,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             additionalProperties: false,
             properties: {
               kind: { type: 'string', required: true, const: 'foreground' },
+              cwd: { type: 'string', required: true },
               exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
               signal: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
               timedOut: { type: 'boolean', required: true },
@@ -331,6 +332,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           ? `started background job ${value.jobId}`
           : renderResult(value as { kind: 'foreground' } & ShellRunResult, escalationModes),
       }],
+      presentationMeta: (args, value) => args.description === undefined ? { cwd: value.cwd } : undefined,
     },
     async execute(args: BashToolArgs, exec) {
       // Description is display metadata; workdir defaults to the caller's session.
@@ -367,6 +369,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           throw error
         }
         // Task preflight finishes before the starter can spawn a process.
+        const spec = ctx.shell.resolve(request)
         let proc: ShellProcess | undefined
         const id = jobs.start({
           kind: 'bash',
@@ -376,26 +379,32 @@ export function apply(ctx: Context, config: Config = {}): void {
           output: processSources(() => proc, escalationModes),
           run: () => processJob(
             async (signal) => {
-              proc = await ctx.shell.start(ctx.shell.resolve({ ...request, signal }))
+              proc = await ctx.shell.start({ ...spec, signal })
               return proc
             },
             started => processOutcome(started, escalationModes),
           ),
         })
-        return { kind: 'background' as const, jobId: id }
+        return { kind: 'background' as const, jobId: id, cwd: spec.workdir }
       }
-      const result = await ctx.shell.run(ctx.shell.resolve({
+      const spec = ctx.shell.resolve({
         ...request,
         signal: exec.signal,
-      }))
+      })
+      const result = await ctx.shell.run(spec)
       if (result.aborted) {
         const error = new HarnessError('tool call aborted', TOOL_ABORTED)
         error.name = 'AbortError'
         throw error
       }
-      return { kind: 'foreground' as const, ...canonicalBashResult(result) }
+      return { kind: 'foreground' as const, ...canonicalBashResult(result, spec.workdir) }
     },
     presentCall: presentBashCall,
     presentResult: presentBashResult,
-  }))
+  })
+  // Keep the model's required fields separate from the schema defineTool uses for execution and replay.
+  ctx.tools.register({
+    ...tool,
+    parameters: { ...tool.parameters, required: ['command', 'description'] },
+  })
 }

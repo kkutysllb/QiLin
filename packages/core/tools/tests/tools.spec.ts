@@ -158,6 +158,24 @@ describe('ToolRuntime', () => {
     expect('meta' in result).toBe(false)
   })
 
+  it('omits meta when presentationMeta returns undefined for this result', async () => {
+    const ctx = await setup()
+    ctx.tools.register({
+      ...echoTool,
+      name: 'conditional-meta-tool',
+      output: {
+        ...echoTool.output,
+        presentationMeta: (_args, value) => value === 'ok' ? undefined : { value },
+      },
+      async execute() {
+        return 'ok'
+      },
+    })
+    const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('conditional-meta'), name: 'conditional-meta-tool', arguments: {} })
+    expect(result).toEqual({ content: [{ type: 'text', text: 'ok' }], isError: false, value: 'ok' })
+    expect('meta' in result).toBe(false)
+  })
+
   it('normalizes a contract-violating non-cloneable result before final notification', async () => {
     const ctx = await setup()
     let observedError: boolean | undefined

@@ -162,8 +162,8 @@ describe('terminalCardModel', () => {
       call: { name: 'bash', argsRaw: shellArgs({ workdir: 'packages/ui' }) },
     }))?.card.cwd).toBe('packages/ui')
     expect(terminalCardModel(settled())?.card.cwd).toBeUndefined()
-    // The running arm resolves identically.
-    expect(terminalCardModel(running(), '/w/app')?.card.cwd).toBe('/w/app')
+    // An omitted running workdir has no recorded operation-time directory yet.
+    expect(terminalCardModel(running(), '/w/app')?.card.cwd).toBeUndefined()
   })
 
   it('normalizes a relative workdir so the label names the directory actually used', () => {
@@ -184,6 +184,21 @@ describe('terminalCardModel', () => {
     expect(terminalCardModel(settled({ call: { name: 'bash', argsRaw: shellArgs({ workdir: '../elsewhere' }) } }))?.card.cwd).toBe('../elsewhere')
   })
 
+  it('uses the recorded command directory after the Session changes again', () => {
+    for (const name of ['bash', 'pwsh']) {
+      const block = settled({ call: { name, argsRaw: shellArgs({ workdir: 'nested' }) }, meta: { cwd: '/b/nested' } })
+      expect(terminalCardModel(block, '/a')?.card.cwd).toBe('/b/nested')
+      expect(terminalCardModel(block, '/c')?.card.cwd).toBe('/b/nested')
+      expect(terminalCardModel({ ...block, parentCallId: 'outer' }, '/a')?.card.cwd).toBe('/b/nested')
+      expect(terminalCardModel({ ...block, parentCallId: 'outer' }, '/c')?.card.cwd).toBe('/b/nested')
+      expect(terminalCardModel(settled({ ...block, meta: { cwd: 'relative' } }), '/a')?.card.cwd).toBe('/a/nested')
+      expect(terminalCardModel(settled({ ...block, meta: { cwd: 'C:\\b\\nested' } }), '/a')?.card.cwd).toBe('C:\\b\\nested')
+    }
+    expect(terminalCardModel(running({ argsRaw: shellArgs({ workdir: 'nested' }) }), '/a')?.card.cwd).toBeUndefined()
+    expect(terminalCardModel(settled({ parentCallId: 'outer' }), '/a')?.card.cwd).toBeUndefined()
+    expect(terminalCardModel(running({ argsRaw: shellArgs({ workdir: '/absolute' }) }), '/a')?.card.cwd).toBe('/absolute')
+  })
+
   it('keeps a UNC server and share as an unpoppable root', () => {
     // Windows cannot climb above a share, so `..` from the share root stays put.
     expect(terminalCardModel(settled({ call: { name: 'bash', argsRaw: shellArgs({ workdir: '..' }) } }), '\\\\server\\share')?.card.cwd).toBe('\\\\server\\share')
@@ -198,7 +213,7 @@ describe('terminalCardModel', () => {
     const run = running({ name: 'terminal_send', argsRaw })
     expect(terminalCardModel(run, '/w/app')).toMatchObject({
       copy: { kind: 'terminal-send', text: 'make', sessionId: 'pty-3' },
-      card: { cwd: '/w/app', running: true },
+      card: { cwd: undefined, running: true },
     })
     const done = settled({ call: { name: 'terminal_send', argsRaw }, content: [{ type: 'text', text: 'ok' }] })
     expect(localizeTerminalCardModel(terminalCardModel(done)!, enT)).toMatchObject({
@@ -220,6 +235,26 @@ describe('terminalCardModel', () => {
     })
     expect(terminalCardModel(settled({ call: { name: 'bash', argsRaw: persistent } }))).toBeNull()
     expect(terminalCardModel(settled({ call: { name: 'pwsh', argsRaw: persistent } }))).toBeNull()
+  })
+
+  it('recognizes a one-shot Bash result without a description by its recorded cwd', () => {
+    const argsRaw = JSON.stringify({ command: 'exit 3' })
+    const block = settled({
+      call: { name: 'bash', argsRaw }, meta: { cwd: '/work' },
+      content: [{ type: 'text', text: 'failed\n[exit code: 3]' }],
+    })
+    expect(terminalCardModel(block)?.card).toMatchObject({ cwd: '/work', output: 'failed', exitCode: 3 })
+    expect(terminalCardModel({ ...block, parentCallId: 'parent' })?.card.exitCode).toBe(3)
+    expect(terminalCardModel({ ...block, meta: { cwd: 'relative' } })).toBeNull()
+  })
+
+  it('shows a background Bash result without a description as a job acknowledgement', () => {
+    const argsRaw = JSON.stringify({ command: 'pwd', run_in_background: true })
+    const block = settled({
+      call: { name: 'bash', argsRaw }, meta: { cwd: '/work' },
+      content: [{ type: 'text', text: 'started background job bash-1' }],
+    })
+    expect(terminalCardModel(block)?.card).toEqual({ cwd: '/work', running: false, background: true })
   })
 
   it('derives the standard pwsh card from the same raw status markers', () => {
@@ -316,6 +351,8 @@ describe('terminalCardModel', () => {
   })
 
   it.each([
+    ['description type', { description: null }],
+    ['blank description', { description: ' ' }],
     ['timeout type', { timeoutMs: '1000' }],
     ['timeout value', { timeoutMs: 0 }],
     ['workdir type', { workdir: 7 }],
@@ -528,14 +565,18 @@ describe('BashRow terminal card', () => {
     expect(runStateOf(settledView.container)).toBe('done')
   })
 
-  it('a failing exit status surfaces as the collapsed row\'s error state', () => {
+  it.each([
+    [ARGS, 'List files'],
+    [JSON.stringify({ command: 'ls -la' }), 'ls -la'],
+  ])('shows a failing exit status next to the summary for %s', (argsRaw, summary) => {
     const view = render(<BashRow {...rowProps(settled({
+      call: { name: 'bash', argsRaw }, meta: { cwd: '/work' },
       content: [{ type: 'text', text: 'boom\n[exit code: 2]' }],
     }))} />)
     expect(view.container.querySelector('[data-variant="bash"]')?.getAttribute('data-state')).toBe('error')
     expect(view.container.querySelector('[class*="_errorSummary_"]')).toBeNull()
     expect(view.getByText('退出码 2')).toBeTruthy()
-    expect(view.getByText('List files')).toBeTruthy()
+    expect(view.getByText(summary)).toBeTruthy()
     fireEvent.click(view.container.querySelector('[data-expandable]')!)
     expect(view.getAllByText('退出码 2')).toHaveLength(2)
     expect(view.getByText('boom', RAW)).toBeTruthy()

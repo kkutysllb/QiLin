@@ -79,6 +79,8 @@ Recorded tool details cover goal and schedule tools, Cordis inspection, workflow
 Expanded status dots and labels use static semantic colors. Receipt and job-output headers keep neutral text and omit the status while expanded. An interruption receipt confirms only that interruption was requested.
 
 The terminal model uses `hasSpillNotice` from the browser-safe `@qilin-agent/spill-policy/notice` entry, not an independent UI pattern. The [spill-policy README](../../spill/spill-policy/README.md#shared-notice-ownership) owns notice formatting and recognition. This check conservatively selects generic output; matching text cannot authenticate its source, and replay leaves recorded result bytes untouched.
+
+Terminal prompt labels prefer a recorded result `cwd`. When a Bash call omits `description`, an absolute `cwd` in its result identifies a one-shot command; without it, the result stays generic to avoid inferring an exit status for a persistent shell. A successful root shell call without recorded metadata falls back to its original workspace and authored workdir; nested and running calls show a directory only when their workdir is absolute. Terminal sends do not infer a process directory from the Session.
 </details>
 
 -----
