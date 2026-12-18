@@ -74,6 +74,7 @@
     "@qilin-agent/permission-presets": "workspace:*",
     "@qilin-agent/plan-mode": "workspace:*",
     "@qilin-agent/plugin-manager": "workspace:*",
+    "@qilin-agent/plugin-market": "workspace:*",
     "@qilin-agent/plugin-package-inventory-deepseek": "workspace:*",
     "@qilin-agent/pwsh-sandbox": "workspace:*",
     "@qilin-agent/repeat-tool-reminder": "workspace:*",

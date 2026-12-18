@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/develop/practice/dynamic-kylin.md
 /configure-persistent-plugins-from-a-prompt:
-  en: e79819983c45b8f6
-  zh: 63f64b458b35038c
+  en: f63618cfb787393c
+  zh: bdb34259b40d9729
 /configure-persistent-plugins-from-a-prompt/connect-an-mcp-server:
-  en: 29f4dbdeaa1804b3
-  zh: 2a2316f95bde8feb
+  en: 9c0d1bd9815dd651
+  zh: 47ed91e8dd5098e1

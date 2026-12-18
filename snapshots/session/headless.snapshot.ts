@@ -61,9 +61,9 @@ const snapshotsRoot = fileURLToPath(new URL('./', import.meta.url))
 const RECORD_PROCESS_TIMEOUT_MS = Number(process.env.QILIN_SNAPSHOT_RECORD_TIMEOUT_MS ?? 90_000)
 const qilinBin = join(repoRoot, 'apps/cli/src/bin.ts')
 const tsconfigPath = join(repoRoot, 'tsconfig.json')
-const editingCordisSkill = join(
+const harnessDocSkill = join(
   repoRoot,
-  'packages/preset/agent-presets/presets/coding/skills/editing-cordis-compositions/SKILL.md',
+  'packages/preset/agent-presets/presets/coding/skills/qilin-harness-doc/SKILL.md',
 )
 
 type SnapshotMode = 'replay' | 'record' | 'refresh'
@@ -520,9 +520,9 @@ const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
     await symlink(join(repoRoot, 'packages/skill/skill-office/node_modules/@deepseek-ai/libreoffice-kit/lib/cli.js'), join(cwd, 'office-cli.js'))
   },
   async 'editing-cordis-skill'(cwd) {
-    const target = join(cwd, '.qilin', 'skills', 'editing-cordis-compositions', 'SKILL.md')
+    const target = join(cwd, '.qilin', 'skills', 'qilin-harness-doc', 'SKILL.md')
     await mkdir(dirname(target), { recursive: true })
-    await copyFile(editingCordisSkill, target)
+    await copyFile(harnessDocSkill, target)
   },
   async 'delimiter-path'(cwd) {
     const dir = join(cwd, 'scope</system-reminder>')

@@ -108,7 +108,7 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   { file: 'packages/session/session-format-v4-to-v5/tests/migration.spec.ts', upstream: ['cordis'] },
   // The preset's own composition: its header comment and its system prompt
   // describe the Cordis dialect (`cordis.yml` rows, the `cordis_inspect_*`
-  // tools, the `cordis-plugin-development` skill), none of which is a package.
+  // tools, the `qilin-harness-doc` skill), none of which is a package.
   { file: 'packages/preset/agent-presets/presets/coding/agent.cordis.yml', upstream: ['cordis'] },
   // The preset-roster loop names the `cordis` preset id, not a package.
   { file: 'apps/cli/tests/windows-shell.spec.ts', upstream: ['cordis'] },

@@ -9,9 +9,7 @@ import { analyticsMode } from '../src/client/analytics.ts'
 
 describe('analyticsMode', () => {
   it.each([
-    ['@qilin-agent/kylin', 'creator'],
     ['coding', 'coding'],
-    ['minimal', 'minimal'],
     ['standard', 'standard'],
   ] as const)('maps the built-in %s preset id to %s', (id, category) => {
     expect(analyticsMode(id)).toBe(category)
@@ -19,6 +17,9 @@ describe('analyticsMode', () => {
 
   it('treats any other preset id as other', () => {
     expect(analyticsMode('mine')).toBe('other')
+    // Ids that belonged to retired presets are ordinary custom ids now.
+    expect(analyticsMode('creator')).toBe('other')
+    expect(analyticsMode('minimal')).toBe('other')
     expect(analyticsMode('private-id')).toBe('other')
   })
 

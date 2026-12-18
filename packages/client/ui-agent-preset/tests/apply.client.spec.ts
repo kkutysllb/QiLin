@@ -624,7 +624,7 @@ describe('ui-agent-preset apply', () => {
     expect(calls.filter(call => call === 'select:minimal')).toHaveLength(spent)
   })
 
-  it('stages the creator preset and starts a session from the section', async () => {
+  it('stages the coding preset and starts a session from the section', async () => {
     const { ctx, slots } = await bench()
     declareRoot(slots)
     const conversation = declareConversation(slots)
@@ -659,7 +659,7 @@ describe('ui-agent-preset apply', () => {
     conversation()
   })
 
-  it('applies the creator preset to an existing blank main Session', async () => {
+  it('applies the coding preset to an existing blank Main Session', async () => {
     const { ctx, slots, calls } = await bench()
     declareRoot(slots)
     const conversation = declareConversation(slots)
@@ -687,7 +687,7 @@ describe('ui-agent-preset apply', () => {
     conversation()
   })
 
-  it('leaves a blank main Session already listing the creator preset unstaged', async () => {
+  it('leaves a blank main Session already listing the coding preset unstaged', async () => {
     const { ctx, slots, calls } = await bench()
     declareRoot(slots)
     const conversation = declareConversation(slots)
@@ -839,7 +839,7 @@ describe('AgentPresetSeatController reconciliation', () => {
     await section.load()
     await face.load()
     face.startCreatorDraft()
-    // The menu item stages the shipped creator preset and begins exactly one
+    // The menu item stages the shipped coding preset and begins exactly one
     // new-session flow, the same entry the settings section offers.
     expect(uiWorkspace.starts).toHaveLength(1)
 

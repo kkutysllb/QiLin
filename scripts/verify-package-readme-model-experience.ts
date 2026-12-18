@@ -51,7 +51,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-entry-customization': { kind: 'none', reason: 'Controls browser launchers and prepares a reviewable Creator draft without submitting model input.' },
   'packages/telemetry/otel': { kind: 'none', reason: 'The service delivers caller-selected records without changing model context.' },
   'packages/settings/config-editor': { kind: 'indirect', reason: 'Persisted configuration values reach models through the plugins that read them; the editor itself owns no model-visible output.' },
-  'packages/experimental/plugin-market-bundle': { kind: 'indirect', reason: 'With the bundle on, the Creator preset gains the read-only plugin_market tool; the bundle itself adds no prompts.' },
+  'packages/experimental/plugin-market-bundle': { kind: 'indirect', reason: 'With the bundle on, the coding preset gains the read-only plugin_market tool; the bundle itself adds no prompts.' },
   'packages/experimental/client-ui-forge': { kind: 'indirect', reason: 'A Session that starts in a worktree receives the directory notice through the working-directory service, and Create change request sends a user message; the panel itself adds no prompt or tool.' },
   'packages/experimental/forge-bundle': { kind: 'indirect', reason: 'The bundle mounts the panel and worktree rows; the worktree notice reaches the model through the working-directory service, and the bundle adds no prompt or tool of its own.' },
   'packages/session/usage-report': { kind: 'none', reason: 'It reads settled Turns and reports them to the deployment, adding no prompt, tool, or model-visible output.' },

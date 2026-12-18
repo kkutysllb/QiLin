@@ -49,8 +49,9 @@ describe('the shipped creator skills', () => {
   })
 
   it('keep whole-file plugin references below the pruner threshold with read line numbers', () => {
-    const references = join(skills, 'cordis-plugin-development', 'references')
-    for (const file of readdirSync(references)) {
+    const references = join(skills, 'qilin-harness-doc', 'references')
+    // packages.md is the generated whole-catalog table; its bounded projection is tested elsewhere.
+    for (const file of readdirSync(references).filter(name => name !== 'packages.md')) {
       const lines = readFileSync(join(references, file), 'utf8').split('\n')
       // The read tool renders each line as `${number}: ${text}`.
       const numbered = lines.map((text, index) => `${String(index + 1)}: ${text}`).join('\n')
@@ -59,7 +60,7 @@ describe('the shipped creator skills', () => {
   })
 
   it('ship templates whose manifest, patch, and JavaScript parse', () => {
-    const templates = join(skills, 'cordis-plugin-development', 'templates')
+    const templates = join(skills, 'qilin-harness-doc', 'templates')
     for (const name of readdirSync(templates)) {
       const dir = join(templates, name)
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { qilin: { bundle: { patch: string } } }
@@ -84,7 +85,7 @@ describe('the shipped creator skills', () => {
   })
 
   it('ships discoverable, exported, packaged display resources with every plugin template', () => {
-    const templates = join(skills, 'cordis-plugin-development', 'templates')
+    const templates = join(skills, 'qilin-harness-doc', 'templates')
     for (const name of readdirSync(templates)) {
       const dir = join(templates, name)
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
@@ -107,7 +108,7 @@ describe('the shipped creator skills', () => {
         ...locales, manifest.qilin.bundle.patch])
       for (const resource of resources) {
         const file = resource.replace(/^\.\//u, '')
-        expect(body('cordis-plugin-development'), file).toContain(`\`templates/${name}/${file}\``)
+        expect(body('qilin-harness-doc'), file).toContain(`\`templates/${name}/${file}\``)
         expect(statSync(join(dir, file)).isFile(), file).toBe(true)
         if (file !== 'package.json') expect(manifest.files.some(pattern => matchesGlob(file, pattern)), file).toBe(true)
       }

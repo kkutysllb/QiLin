@@ -1,5 +1,6 @@
 import { Context } from '@qilin-agent/kylin'
 import { CordisInspectRegistryService } from '@qilin-agent/kylin-host-runner'
+import { ToolCallId } from '@qilin-agent/llm'
 import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRegistry from '@qilin-agent/tools'
 import { describe, expect, it } from 'vitest'
@@ -42,6 +43,31 @@ describe('the cordis inspect tools', () => {
     await fiber
     expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({})).toBe(true)
     expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({ query: { platform: 'host', provider: 'Service', method: 'listService' } })).toBe(true)
+    await fiber.dispose()
+  })
+
+  it('adds no system prompt section of its own', () => {
+    // The model-facing inspection and plugin-authoring guidance lives in the
+    // coding preset's qilin-harness-doc skill, not in a registered prompt section.
+    expect(CordisInspectTools.inject).toEqual(['tools', 'cordisInspect'])
+  })
+
+  it('reports a calling-agent requirement when executed without an Agent', async () => {
+    const ctx = await host()
+    const fiber = ctx.plugin(CordisInspectTools)
+    await fiber
+    const outcome = await ctx.tools.execute({
+      signal: new AbortController().signal, callId: ToolCallId('no-agent'), name: 'cordis_inspect', arguments: {},
+    })
+    // The tool needs the initiating Agent only when a query runs; the provider
+    // directory itself is Agent-free, so this call lists providers.
+    expect(outcome.isError).toBe(false)
+    const queried = await ctx.tools.execute({
+      signal: new AbortController().signal, callId: ToolCallId('no-agent-query'), name: 'cordis_inspect',
+      arguments: { query: { platform: 'host', provider: 'Service', method: 'listService' } },
+    })
+    expect(queried.isError).toBe(true)
+    expect(queried.error?.info?.code).toBe('TOOL_CONTEXT_UNAVAILABLE')
     await fiber.dispose()
   })
 })

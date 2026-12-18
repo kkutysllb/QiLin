@@ -35,7 +35,7 @@ const PRESET_CONTRACT_FILES: readonly string[] = [
   'apps/cli/tests/github-webhook-real.e2e.ts',
   'docs/user/guide/github-review.md',
   'docs/user/guide/github-review.zh.md',
-  'packages/preset/agent-presets/presets/coding/skills/editing-cordis-compositions/SKILL.md',
+  'packages/preset/agent-presets/presets/coding/skills/qilin-harness-doc/SKILL.md',
 ]
 
 /** A line that talks about presets at all. */
@@ -44,7 +44,7 @@ const NAMES_PRESETS = /\bpresets?\b|agentPreset/u
 /**
  * A retired preset id that names a preset, on a line that talks about presets:
  * next to the word, or as an `agentPreset` value. The id must not run into a
- * longer name, so `cordis.patch.yml` and `cordis-composition-reference` are
+ * longer name, so `cordis.patch.yml` and `qilin-harness-doc` are
  * other things.
  */
 const RETIRED_ID = String.raw`\b(?:cordis|minimal|ptc)\b(?![-.\w])`

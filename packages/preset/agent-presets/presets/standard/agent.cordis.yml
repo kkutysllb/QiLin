@@ -249,7 +249,7 @@
   name: '@qilin-agent/tool-present'
 
 # Persistent, profile-wide plugin installation is a creation capability: this
-# preset keeps the row off, and the `ptc` preset enables it.
+# preset keeps the row off, and the `coding` preset enables it.
 - id: tool-plugin-manager
   name: '@qilin-agent/plugin-manager/tools'
   disabled: true

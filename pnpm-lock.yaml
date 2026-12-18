@@ -520,6 +520,9 @@ importers:
       '@qilin-agent/plugin-manager':
         specifier: workspace:*
         version: link:../../packages/boot/plugin-manager
+      '@qilin-agent/plugin-market':
+        specifier: workspace:*
+        version: link:../../packages/boot/plugin-market
       '@qilin-agent/pwsh-local':
         specifier: workspace:*
         version: link:../../packages/shell/pwsh-local
@@ -2409,6 +2412,9 @@ importers:
       '@qilin-agent/plugin-manager':
         specifier: workspace:*
         version: link:../../boot/plugin-manager
+      '@qilin-agent/plugin-market':
+        specifier: workspace:*
+        version: link:../../boot/plugin-market
       '@qilin-agent/plugin-package-inventory-deepseek':
         specifier: workspace:*
         version: link:../../llm/plugin-package-inventory-deepseek

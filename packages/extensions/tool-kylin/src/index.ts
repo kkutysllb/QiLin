@@ -5,16 +5,15 @@
 import type { Context } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
 import type { JsonValue } from '@qilin-agent/util-values'
-import { defineTool } from '@qilin-agent/tools'
+import { defineTool, ToolContextUnavailableError } from '@qilin-agent/tools'
 import type { ToolExecution } from '@qilin-agent/tools'
 import { presentInspectCall } from './present.ts'
-import { CORDIS_SYSTEM_PROMPT } from './prompt.ts'
 
 export const name = 'tool-kylin'
-export const inject = ['tools', 'systemPrompt', 'cordisInspect']
+export const inject = ['tools', 'cordisInspect']
 
 function requireAgent(exec: ToolExecution): Agent {
-  if (exec.agent === undefined) throw new Error('Kylin inspection requires an Agent-backed session')
+  if (exec.agent === undefined) throw new ToolContextUnavailableError('cordis_inspect requires a calling agent')
   return exec.agent
 }
 
@@ -23,7 +22,6 @@ function requireAgent(exec: ToolExecution): Agent {
  * @param ctx Agent-scoped registration context.
  */
 export function apply(ctx: Context): void {
-  ctx.systemPrompt.section({ name: 'tool:cordis', order: ctx.systemPrompt.getSectionOrder('TOOL_CORDIS'), text: CORDIS_SYSTEM_PROMPT })
   ctx.tools.register(defineTool({
     name: 'cordis_inspect',
     description: 'Inspect runtime APIs before writing or configuring plugins. Omit query to discover providers, methods, and input schemas; '

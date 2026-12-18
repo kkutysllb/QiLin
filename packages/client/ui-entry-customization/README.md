@@ -11,7 +11,7 @@ Desktop product events use the optional [product analytics service](../../api/pr
 
 ## Summary
 
-Fill the More menu of the left sidebar, the Conversation View tab row, and the right-sidebar guide: unpinned panel launchers with a pin control, folded Views, plugin browsing, and a reviewable Creator draft. The Web app loads this package by default. Each region draws its own More button; this package stores nothing.
+Fill the More menu of the left sidebar, the Conversation View tab row, and the right-sidebar guide: unpinned panel launchers with a pin control, folded Views, plugin browsing, and a reviewable plugin-creation draft. The Web app loads this package by default. Each region draws its own More button; this package stores nothing.
 
 ## Table of Contents
 
@@ -32,7 +32,7 @@ The left sidebar's More menu lists the panel launchers the person unpinned, in r
 
 The Conversation View tab row's More menu lists the folded Views and marks the active one; it has no pin controls. The right-sidebar guide's More menu lists neither entries nor pins.
 
-**Browse other plugins** opens the Plugins main list without opening an installation dialog; the row appears only while the Plugins page provides its optional `pluginNavigation` service. **Create your plugin** opens a new or reusable blank Session with the Creator preset and adds a short localized request for a plugin in that region to its draft: an empty draft takes the request as its text, and an existing draft keeps its text, references, and attachments with the request appended as a new paragraph. It never sends a message. Review and send the draft yourself. A separator appears above browsing only when entries precede it.
+**Browse other plugins** opens the Plugins main list without opening an installation dialog; the row appears only while the Plugins page provides its optional `pluginNavigation` service. **Create your plugin** opens a new or reusable blank Session with the coding preset (which carries the runtime-authoring surface) and adds a short localized request for a plugin in that region to its draft: an empty draft takes the request as its text, and an existing draft keeps its text, references, and attachments with the request appended as a new paragraph. It never sends a message. Review and send the draft yourself. A separator appears above browsing only when entries precede it.
 
 On Desktop, **Browse other plugins** and **Create your plugin** report `more_menu_item_click` before they act, with `action=browse_plugins` or `action=create_plugin` and the menu's `region`: `sidebar`, `conversation`, or `rightbar`. The menu reports no exposure events. Without the analytics service, both actions behave the same and report nothing.
 
@@ -67,7 +67,7 @@ None; the package neither assembles nor sends model requests.
 
 - The More menu provides no visibility controls; plugin reload restores defaults.
 - Legacy pin values in localStorage are neither read nor written.
-- **Create your plugin** does not check whether the Creator preset exists. Without it, Session creation fails, the Workspace shows its creation-failure notice, and no draft is prepared. Draft preparation also requires a resolvable Workspace; without one, the existing flow reports that a Workspace is required.
+- **Create your plugin** does not check whether the coding preset exists. Without it, Session creation fails, the Workspace shows its creation-failure notice, and no draft is prepared. Draft preparation also requires a resolvable Workspace; without one, the existing flow reports that a Workspace is required.
 - Conversation owns the estimated tab split; the menu provides no sorting.
 - Conversation controls follow the existing nonblank-Session header and Coding Tools eligibility. Right-sidebar controls require a selected Session and appear on its guide page.
 - The menus do not list plugins; use the browsing action to open the Plugins page.
