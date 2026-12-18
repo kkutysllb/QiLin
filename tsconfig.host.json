@@ -82,6 +82,7 @@
     "apps/web/tests/conversation-column-overflow.e2e.ts",
     "apps/web/tests/context-view.e2e.ts",
     "apps/web/tests/agent-team-pulse.e2e.ts",
+    "apps/web/tests/trajectory-workbench.e2e.ts",
     "apps/web/tests/ptc-round.e2e.ts",
     "apps/web/tests/ptc-escalation.e2e.ts",
     "apps/web/tests/present.e2e.ts",

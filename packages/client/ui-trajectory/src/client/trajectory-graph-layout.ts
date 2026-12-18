@@ -53,7 +53,7 @@ const DEFAULTS = {
 } as const
 
 /** Widest canvas the lanes stretch to; a wider pane centers the canvas instead. */
-const WIDTH_MAX = 720
+const WIDTH_MAX = 2400
 
 /** Geometry overrides for one layout pass. */
 export interface TrajectoryGraphLayoutOptions {
@@ -93,6 +93,10 @@ export interface LaidOutGraphEdge {
   readonly to: string
   /** SVG path data, also usable as the motion path of a flowing packet. */
   readonly d: string
+  /** X of the cubic's midpoint, where the handoff label sits. */
+  readonly labelX: number
+  /** Y of the cubic's midpoint. */
+  readonly labelY: number
 }
 
 /** One placed turn band. */
@@ -185,26 +189,52 @@ function subCallDepthOf(graph: TrajectoryGraph): (id: string) => number {
   return id => walk(id, new Set())
 }
 
+/** One cubic edge: its SVG path plus the midpoint where its handoff label sits. */
+interface EdgeGeometry {
+  readonly d: string
+  readonly labelX: number
+  readonly labelY: number
+}
+
 /** Route one edge as a cubic, splitting on the vertical and the horizontal gap. */
-function edgePath(kind: TrajectoryGraphEdgeKind, x1: number, y1: number, x2: number, y2: number): string {
+function edgePath(kind: TrajectoryGraphEdgeKind, x1: number, y1: number, x2: number, y2: number): EdgeGeometry {
   const dy = y2 - y1
   const dx = x2 - x1
+  let c1x = x1
+  let c1y = y1
+  let c2x = x2
+  let c2y = y2
   if (dy <= 4) {
     // Same row, or a backwards link: sweep out to the right and back in.
     const rail = Math.max(x1, x2) + 28
-    return `M ${x1} ${y1} C ${rail} ${y1 + 24}, ${rail} ${y2 - 24}, ${x2} ${y2}`
+    c1x = rail
+    c1y = y1 + 24
+    c2x = rail
+    c2y = y2 - 24
+  } else if (Math.abs(dx) < 2) {
+    c1y = y1 + dy * 0.4
+    c2y = y2 - dy * 0.4
+  } else {
+    const k = clamp(dy * 0.45, 10, 64)
+    if (kind === 'loop') {
+      // The agent loop: leave the tool lane, ride a rail to the right, then cut
+      // back into the model lane.
+      const rail = 26
+      c1x = x1 + rail
+      c1y = y1 + k
+      c2x = x2 + rail * 1.4
+      c2y = y2 - k
+    } else {
+      c1y = y1 + k
+      c2y = y2 - k
+    }
   }
-  if (Math.abs(dx) < 2) {
-    return `M ${x1} ${y1} C ${x1} ${y1 + dy * 0.4}, ${x2} ${y2 - dy * 0.4}, ${x2} ${y2}`
+  return {
+    d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`,
+    // Cubic Bernstein at t = 0.5.
+    labelX: (x1 + 3 * c1x + 3 * c2x + x2) / 8,
+    labelY: (y1 + 3 * c1y + 3 * c2y + y2) / 8,
   }
-  const k = clamp(dy * 0.45, 10, 64)
-  if (kind === 'loop') {
-    // The agent loop: leave the tool lane, ride a rail to the right, then cut
-    // back into the model lane.
-    const rail = 26
-    return `M ${x1} ${y1} C ${x1 + rail} ${y1 + k}, ${x2 + rail * 1.4} ${y2 - k}, ${x2} ${y2}`
-  }
-  return `M ${x1} ${y1} C ${x1} ${y1 + k}, ${x2} ${y2 - k}, ${x2} ${y2}`
 }
 
 /**
@@ -277,19 +307,22 @@ export function layoutTrajectoryGraph(
     if (from === undefined || to === undefined) continue
     // Attach to the source's bottom edge and the target's top edge, so a packet
     // visibly leaves one record and lands on the next.
+    const geometry = edgePath(
+      edge.kind,
+      from.x + from.w / 2,
+      from.y + from.h,
+      to.x + to.w / 2,
+      to.y,
+    )
     edges.push({
       id: edge.id,
       kind: edge.kind,
       live: edge.live,
       from: edge.from,
       to: edge.to,
-      d: edgePath(
-        edge.kind,
-        from.x + from.w / 2,
-        from.y + from.h,
-        to.x + to.w / 2,
-        to.y,
-      ),
+      d: geometry.d,
+      labelX: geometry.labelX,
+      labelY: geometry.labelY,
     })
   }
 

@@ -1,5 +1,11 @@
 /* Full-bleed host for the trajectory graph canvas. */
 .root {
+  /* The graph paints edge to edge with its own controls; keep them above the
+     conversation's gutter width handles so every toolbar and rail click lands. */
+  position: relative;
+  z-index: 1;
+  container-type: inline-size;
+  container-name: trajectory-page;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -111,6 +117,58 @@
 
 .laneTool {
   --graph-lane: var(--qilin-alias-state-business-primary);
+}
+
+/* Canvas column plus the record inspector; the inspector keeps its own scroll
+   so selecting a record never takes height away from the canvas. */
+.workspace {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Empty-selection guidance floats over the canvas instead of reserving a column. */
+.hintOverlay {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  padding: 5px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 999px;
+  background: var(--qilin-alias-bg-layer-1);
+  box-shadow: var(--qilin-elevation-stroke);
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Faint alternating lane columns give the wide canvas a readable grid. */
+.laneColumn {
+  fill: color-mix(in srgb, var(--qilin-alias-bg-layer-2) 28%, transparent);
+  pointer-events: none;
+}
+
+.laneColumnAlt {
+  fill: color-mix(in srgb, var(--qilin-alias-bg-layer-2) 52%, transparent);
 }
 
 .canvas {
@@ -275,13 +333,21 @@
 
 .nodeLabel {
   fill: var(--qilin-alias-label-primary);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nodeMeta {
+  fill: var(--qilin-alias-label-tertiary);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
 }
 
 .nodeBadge {
   fill: var(--qilin-alias-label-tertiary);
   font-size: 9px;
+  font-variant-numeric: tabular-nums;
 }
 
 .nodeLive .nodeRect {
@@ -291,6 +357,12 @@
 .nodeHot .nodeRect {
   stroke: var(--qilin-alias-brand-primary);
   stroke-width: 1.6;
+}
+
+.nodeSelected .nodeRect {
+  fill: color-mix(in srgb, var(--qilin-alias-brand-primary) 7%, var(--qilin-alias-bg-layer-2));
+  stroke: var(--qilin-alias-brand-primary);
+  stroke-width: 2;
 }
 
 /* Records the replay cursor has not reached yet, or that an active search
@@ -354,6 +426,33 @@
   }
 }
 
+/* Handoff delay pills sit at each edge's midpoint; the toggle in the toolbar hides them. */
+.edgeLatency {
+  pointer-events: none;
+}
+
+.edgeLatencyRect {
+  fill: var(--qilin-alias-bg-layer-1);
+  stroke: var(--qilin-alias-border-l3);
+  stroke-width: 0.8;
+  opacity: 0.95;
+}
+
+.edgeLatencyText {
+  fill: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.edgeLatencyHot .edgeLatencyRect {
+  stroke: var(--qilin-alias-brand-primary);
+}
+
+.edgeLatencyHot .edgeLatencyText {
+  fill: var(--qilin-alias-label-primary);
+}
+
 .note {
   flex: none;
   padding: 4px 10px;
@@ -371,18 +470,114 @@
 }
 
 .inspector {
+  display: flex;
   flex: none;
-  max-height: 40%;
-  overflow: auto;
-  padding: 8px 10px;
-  border-top: 1px solid var(--qilin-alias-border-l2);
+  flex-direction: column;
+  width: clamp(336px, 30vw, 420px);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--qilin-alias-border-l2);
   background: var(--qilin-alias-bg-layer-2);
 }
 
 .inspectorHead {
   display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 8px 7px 12px;
+  border-bottom: 1px solid var(--qilin-alias-border-l2);
+}
+
+.inspectorPosition {
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inspectorScroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px 18px;
+}
+
+/* Incoming and outgoing chain-of-data links with their recorded handoffs. */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 9px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 8px;
+  background: var(--qilin-alias-bg-layer-1);
+}
+
+.flowTitle {
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.flowList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.flowLink {
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--qilin-alias-label-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flowLink:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+}
+
+.flowArrow {
+  flex: none;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.flowText {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.flowOffset {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 999px;
+  background: var(--qilin-alias-bg-layer-2);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 9.5px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .inspectorKind {
@@ -409,9 +604,10 @@
 }
 
 .inspectorMeta {
-  margin-top: 4px;
   font-size: var(--qilin-font-xxxs-11-font-size);
+  line-height: 1.55;
   color: var(--qilin-alias-label-secondary);
+  overflow-wrap: anywhere;
 }
 
 .inspectorSection {
@@ -706,4 +902,24 @@
 
 .toolResult .inspectorBody[data-error='true'] {
   color: var(--qilin-alias-state-error-primary);
+}
+
+/* Narrow panes stack the inspector under the canvas so neither column collapses. */
+@container trajectory-page (max-width: 980px) {
+  .workspace {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .stage {
+    flex: 1 1 auto;
+    min-height: 300px;
+  }
+
+  .inspector {
+    width: auto;
+    max-height: 46%;
+    border-top: 1px solid var(--qilin-alias-border-l2);
+    border-left: 0;
+  }
 }

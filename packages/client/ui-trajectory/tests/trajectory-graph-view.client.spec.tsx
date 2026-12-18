@@ -395,14 +395,14 @@ describe('TrajectoryGraphView canvas adaptivity', () => {
       Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 900 })
       const observer = FakeGraphResizeObserver.all.at(-1)!
       act(() => { observer.trigger() })
-      // The 900px pane clamps at the layout maximum.
-      expect(Number(svgOf(view.container).getAttribute('width'))).toBe(720)
+      // The 900px pane spreads the sheet across its full measured width.
+      expect(Number(svgOf(view.container).getAttribute('width'))).toBe(900)
       // One dotted rail per swimlane; the user chip centers in the spread input lane.
       expect(view.container.querySelectorAll('[class*="laneRail"]')).toHaveLength(3)
       const transform = svgOf(view.container).querySelector('g[data-kind="user"]')?.getAttribute('transform') ?? ''
       const x = Number(/translate\(([\d.]+)/.exec(transform)?.[1] ?? NaN)
-      // Input lane center 720 / 6 = 120 minus half the chip grown at half rate.
-      expect(x).toBeCloseTo(120 - (108 * (1 + (720 / 372 - 1) / 2)) / 2, 5)
+      // Input lane center 900 / 6 = 150 minus half the chip grown at half rate.
+      expect(x).toBeCloseTo(150 - (108 * (1 + (900 / 372 - 1) / 2)) / 2, 5)
       // One arrowhead marker per edge kind; the three routed edges carry theirs.
       expect(view.container.querySelectorAll('marker')).toHaveLength(5)
       expect(svgOf(view.container).querySelectorAll('path[marker-end]')).toHaveLength(3)
@@ -907,5 +907,72 @@ describe('TrajectoryGraphView render window', () => {
     }))
     expect(screen.getByText('400 nodes')).toBeTruthy()
     expect(screen.getByText('Showing the 5 most recent records')).toBeTruthy()
+  })
+})
+
+describe('TrajectoryGraphView workbench timing', () => {
+  it('shows node clock and duration and toggles edge handoff labels', () => {
+    const { view } = mountGraph(staticSnapshot())
+    const request = screen.getAllByRole('button', { name: 'Model request node: Model request' })[0]!
+    expect(request.getAttribute('data-time')).toBe('1000')
+    expect(request.getAttribute('data-duration-ms')).toBe('2500')
+    expect(request.textContent).toContain('2.5 s')
+    const tool = screen.getByRole('button', { name: 'Tool node: read' })
+    expect(tool.getAttribute('data-time')).toBe('5000')
+    expect(tool.getAttribute('data-duration-ms')).toBeNull()
+    // Request (1.0 s + 2.5 s) hands off to the assistant at 4.0 s: +500 ms.
+    const badges = view.container.querySelectorAll('[data-edge-latency]')
+    expect(badges.length).toBeGreaterThan(0)
+    expect([...badges].some(badge => badge.getAttribute('data-handoff-ms') === '500')).toBe(true)
+    const toggle = screen.getByRole('button', { name: 'Show flow timing' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(view.container.querySelectorAll('[data-edge-latency]')).toHaveLength(0)
+    fireEvent.click(toggle)
+    expect(view.container.querySelectorAll('[data-edge-latency]').length).toBeGreaterThan(0)
+  })
+
+  it('docks details in a right-hand inspector with flow links and previous/next navigation', () => {
+    const { view } = mountGraph(staticSnapshot())
+    const tool = screen.getByRole('button', { name: 'Tool node: read' })
+    fireEvent.click(tool)
+    const inspector = view.container.querySelector('[data-trajectory-inspector]') as HTMLElement
+    expect(inspector.tagName).toBe('ASIDE')
+    expect(inspector.getAttribute('aria-label')).toBe('Record details')
+    expect(inspector.textContent).toContain('5 / 6')
+    expect(screen.getByText('Flow')).toBeTruthy()
+    const links = inspector.querySelectorAll('[data-flow-link]')
+    expect(links.length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Previous record' })).toBeTruthy()
+    // The tool record hands the loop back to the second request; its flow link selects it.
+    fireEvent.click(links[0] as HTMLElement)
+    expect(inspector.textContent).toContain('Seq 30')
+    expect(inspector.textContent).toContain('6 / 6')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next record' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Previous record' }))
+    expect(inspector.textContent).toContain('Seq 5')
+    expect(inspector.textContent).toContain('5 / 6')
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.getByText('Select a node to read its arguments and result')).toBeTruthy()
+    expect(view.container.querySelector('[data-trajectory-inspector]')).toBeNull()
+  })
+
+  it('lists incoming flow with its handoff and jumps to the selected rail marker', () => {
+    const { view } = mountGraph(staticSnapshot())
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant message node: Answer' }))
+    const inspector = view.container.querySelector('[data-trajectory-inspector]') as HTMLElement
+    const incoming = inspector.querySelector('[data-flow-link][data-flow-direction="in"]') as HTMLElement
+    expect(incoming).not.toBeNull()
+    expect(incoming.textContent).toContain('From Model request · Model request')
+    expect(incoming.textContent).toContain('+500 ms')
+    // A rail marker selects its record and reveals the inspector.
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.getByText('Select a node to read its arguments and result')).toBeTruthy()
+    const markers = screen.getAllByRole('button', { name: /^Jump to / })
+    expect(markers).toHaveLength(6)
+    fireEvent.click(markers[0]!)
+    expect(markers[0]!.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText('Select a node to read its arguments and result')).toBeNull()
   })
 })

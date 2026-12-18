@@ -23,7 +23,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState,
   type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
-  IconChevronDownOutlineMedium, IconCloseOutlineRegular, IconFullscreenOutlineRegular,
+  IconChevronDownOutlineMedium, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
+  IconCloseOutlineRegular, IconFullscreenOutlineRegular,
   IconGaugeOutlineRegular, IconPaperclipOutlineRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconStopFillRegular,
   ImageLightbox, MarkdownText,
 } from '@qilin-agent/client-ui-primitives'
@@ -37,6 +38,11 @@ import {
 } from './trajectory-graph-canvas.ts'
 import { attachmentPresentation, prettyJson } from './trajectory-graph-inspector.ts'
 import { ellipsize, layoutTrajectoryGraph, type LaidOutGraphNode } from './trajectory-graph-layout.ts'
+import { clockLabel, durationLabel, offsetLabel } from './trajectory-format.ts'
+import {
+  handoffMsOf, incomingFlowOf, outgoingFlowOf, recordedDurationOf,
+} from './trajectory-flow.ts'
+import { TrajectoryTimeRail } from './TrajectoryTimeRail.tsx'
 import {
   buildTrajectoryGraph, searchTrajectoryNodes, slowestTools, windowTrajectoryGraph,
   type TrajectoryAttachment, type TrajectoryGraphEdgeKind,
@@ -128,20 +134,6 @@ const PROMPT_CHANGE_KEY: Readonly<Record<NonNullable<TrajectoryGraphNode['prompt
 /** Join the class names that are present; an absent sheet class joins as nothing. */
 function cx(...parts: readonly (string | undefined | false)[]): string {
   return parts.filter((part): part is string => typeof part === 'string' && part !== '').join(' ')
-}
-
-/** Clock label of one record, in the reader's local time. */
-function clockLabel(ms: number): string {
-  const date = new Date(ms)
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
-}
-
-/** Duration label, in the unit the value reads best in. */
-function durationLabel(ms: number, t: TrajectoryTranslate): string {
-  return ms < 1000
-    ? t('unit.milliseconds', { value: Math.round(ms) })
-    : t('unit.seconds', { value: (ms / 1000).toFixed(1) })
 }
 
 /** Turn band label: the turn number plus its opening clock, when recorded. */
@@ -286,6 +278,7 @@ export function TrajectoryGraphView(
   const [matchIndex, setMatchIndex] = useState(0)
   const [pinnedEdgeKind, setPinnedEdgeKind] = useState<TrajectoryGraphEdgeKind | null>(null)
   const [hoverEdgeKind, setHoverEdgeKind] = useState<TrajectoryGraphEdgeKind | null>(null)
+  const [showTiming, setShowTiming] = useState(true)
   const [imageUrls, setImageUrls] = useState<Record<string, string | undefined>>({})
   const urlCacheRef = useRef<Record<string, string | undefined>>({})
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null)
@@ -327,6 +320,11 @@ export function TrajectoryGraphView(
   const selectedEdgeId = selected === undefined
     ? null
     : windowed.graph.timeline.find(step => step.nodeId === selected.id)?.edgeId ?? null
+  /** Position of the selection in the ledger-order replay timeline. */
+  const recordIndex = selected === undefined ? -1 : timeline.findIndex(step => step.nodeId === selected.id)
+  /** Edges into and out of the selection, with their recorded handoff delays. */
+  const incomingFlow = selected === undefined ? [] : incomingFlowOf(windowed.graph, selected.id)
+  const outgoingFlow = selected === undefined ? [] : outgoingFlowOf(windowed.graph, selected.id)
 
   // Search: match model over the windowed graph; Enter cycles the matches
   // (a new query resets the cursor to the first hit).
@@ -514,6 +512,26 @@ export function TrajectoryGraphView(
     setSelectedId(current => (current === id ? null : id))
   }
 
+  /** Select one record from a rail marker or a flow link, revealing it in the canvas. */
+  const selectAndCenter = (id: string): void => {
+    setSelectedId(id)
+    setFollow(false)
+    const at = timeline.findIndex(step => step.nodeId === id)
+    setReplay(current => (current === null
+      ? null
+      : { ...current, playing: false, index: at < 0 ? current.index : Math.max(1, at + 1) }))
+    const element = canvasRef.current
+    const laid = laidById.get(id)
+    if (element !== null && laid !== undefined) centerInView(element, laid, scale)
+  }
+
+  /** Move the inspector selection one ledger record back or forward. */
+  const stepRecord = (delta: number): void => {
+    if (recordIndex < 0) return
+    const nextId = timeline[recordIndex + delta]?.nodeId
+    if (nextId !== undefined) selectAndCenter(nextId)
+  }
+
   const selectionMeta = selected === undefined
     ? []
     : [
@@ -591,7 +609,7 @@ export function TrajectoryGraphView(
       const laid = laidById.get(node.id)
       if (element !== null && laid !== undefined) centerInView(element, laid, scale)
     }
-    completeFocus?.()
+    completeFocus()
   }, [focusRequest, completeFocus, windowed, laidById, scale])
 
   return (
@@ -689,6 +707,16 @@ export function TrajectoryGraphView(
         >
           <IconGaugeOutlineRegular size={14} />
         </button>
+        <button
+          type="button"
+          className={css.tool}
+          aria-pressed={showTiming}
+          aria-label={t('graph.timing.toggle')}
+          title={t('graph.timing.toggle')}
+          onClick={() => { setShowTiming(value => !value) }}
+        >
+          <span className={css.glyph} aria-hidden="true">{t('graph.timing.glyph')}</span>
+        </button>
         <span className={css.spacer} />
         <span className={css.stat}>{t('graph.stats.nodes', { count: windowed.graph.stats.nodes })}</span>
         <span className={css.stat}>{t('graph.stats.edges', { count: windowed.graph.stats.edges })}</span>
@@ -778,242 +806,410 @@ export function TrajectoryGraphView(
       {!hasNodes
         ? <div className={css.empty}>{t('graph.empty')}</div>
         : (
-          <>
-            <div ref={canvasRef} className={cx(css.canvas, dragging && css.canvasDragging)} onPointerDown={onPointerDown}>
-              <svg
-                className={css.svg}
-                width={Math.round(layout.width * scale)}
-                height={Math.round(layout.height * scale)}
-                viewBox={`0 0 ${layout.width} ${layout.height}`}
-                role="img"
-                aria-label={t('graph.canvas')}
-              >
-                <defs>
-                  {EDGE_KINDS.map(kind => (
-                    <marker
-                      key={kind}
-                      id={`qtg-edge-arrow-${kind}`}
-                      viewBox="0 0 8 8"
-                      refX={7}
-                      refY={4}
-                      markerWidth={5}
-                      markerHeight={5}
-                      markerUnits="userSpaceOnUse"
-                      orient="auto"
-                    >
-                      <path className={css.edgeArrowBody} data-kind={kind} d="M0 0 L8 4 L0 8 Z" />
-                    </marker>
-                  ))}
-                </defs>
-                {/* Dotted rails under everything: the swimlanes the chips sit in. */}
-                {layout.laneCenters.map((cx, index) => (
-                  <line
-                    key={`rail:${LANES[index]}`}
-                    className={css.laneRail}
-                    x1={cx}
-                    x2={cx}
-                    y1={6}
-                    y2={layout.height - 6}
-                  />
-                ))}
-                {layout.bands.map(band => (band.turn === null ? null : (
-                  <g key={`band:${band.turn}:${band.from}`}>
-                    <rect
-                      className={css.band}
-                      x={0}
-                      y={band.y}
-                      width={layout.width}
-                      height={band.height}
-                      rx={8}
-                    />
-                    <text className={css.bandLabel} x={8} y={band.y + 14}>
-                      {bandClock(band.turn, windowed.graph.nodes[band.from]?.time ?? 0, t)}
-                    </text>
-                  </g>
-                )))}
-                {layout.edges.map((edge) => {
-                  const from = laidById.get(edge.from)
-                  const replayHidden = replay !== null && from !== undefined && from.index >= replay.index
-                  const hot = hoverId !== null && (edge.from === hoverId || edge.to === hoverId)
-                  // A pinned or hovered kind keeps its edges and dims every other one.
-                  const kindFocused = focusEdgeKind === edge.kind
-                  const kindDimmed = focusEdgeKind !== null && !kindFocused
-                  return (
-                    <g key={edge.id}>
-                      <path
-                        className={css.edgeHit}
-                        d={edge.d}
-                        onMouseEnter={() => { setHoverEdgeKind(edge.kind) }}
-                        onMouseLeave={() => {
-                          setHoverEdgeKind(current => (current === edge.kind ? null : current))
-                        }}
-                      />
-                      <path
-                        className={cx(
-                          css.edge,
-                          EDGE_CLASS[edge.kind],
-                          edge.live && css.edgeLive,
-                          (replayHidden || kindDimmed) && css.edgeDim,
-                          hot && css.edgeHot,
-                          kindFocused && css.edgeKindHot,
-                          edge.id === selectedEdgeId && css.edgeSelected,
-                        )}
-                        d={edge.d}
-                        markerEnd={`url(#qtg-edge-arrow-${edge.kind})`}
-                      />
-                    </g>
-                  )
-                })}
-                {layout.nodes.map((laid) => {
-                  const node = laid.node
-                  const badge = node.badge
-                  const replayHidden = replay !== null && laid.index >= replay.index
-                  // An active query dims every non-matching record.
-                  const searchDimmed = query.trim() !== '' && !matchIds.has(node.id)
-                  const hot = hoverId === node.id || selectedId === node.id
-                  return (
-                    <g
-                      key={node.id}
-                      className={cx(
-                        css.node,
-                        node.live && css.nodeLive,
-                        (replayHidden || searchDimmed) && css.nodeDim,
-                        hot && css.nodeHot,
-                      )}
-                      data-kind={node.kind}
-                      transform={`translate(${laid.x} ${laid.y})`}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={t('graph.nodeAria', {
-                        kind: t(KIND_KEY[node.kind]),
-                        label: node.label,
-                      })}
-                      onClick={() => { select(node.id) }}
-                      onKeyDown={(event) => {
-                        if (event.key !== 'Enter' && event.key !== ' ') return
-                        event.preventDefault()
-                        select(node.id)
-                      }}
-                      onMouseEnter={() => { setHoverId(node.id) }}
-                      onMouseLeave={() => { setHoverId(current => (current === node.id ? null : current)) }}
-                      onFocus={() => { setHoverId(node.id) }}
-                      onBlur={() => { setHoverId(current => (current === node.id ? null : current)) }}
-                    >
-                      <rect className={css.nodeRect} width={laid.w} height={laid.h} rx={9} />
-                      <rect className={css.nodeAccent} width={3} height={laid.h} rx={1.5} />
-                      <text
-                        className={css.nodeLabel}
-                        x={10}
-                        y={badge === undefined ? laid.h / 2 + 4 : laid.h / 2 - 1}
+          <div className={css.workspace}>
+            <div className={css.stage}>
+              {windowed.hidden > 0 && (
+                <div className={css.note}>{t('graph.windowed', { count: windowed.hidden })}</div>
+              )}
+              <TrajectoryTimeRail
+                nodes={windowed.graph.nodes}
+                selectedId={selectedId}
+                onSelect={selectAndCenter}
+                t={t}
+              />
+              <div ref={canvasRef} className={cx(css.canvas, dragging && css.canvasDragging)} onPointerDown={onPointerDown}>
+                <svg
+                  className={css.svg}
+                  width={Math.round(layout.width * scale)}
+                  height={Math.round(layout.height * scale)}
+                  viewBox={`0 0 ${layout.width} ${layout.height}`}
+                  role="img"
+                  aria-label={t('graph.canvas')}
+                >
+                  <defs>
+                    {EDGE_KINDS.map(kind => (
+                      <marker
+                        key={kind}
+                        id={`qtg-edge-arrow-${kind}`}
+                        viewBox="0 0 8 8"
+                        refX={7}
+                        refY={4}
+                        markerWidth={5}
+                        markerHeight={5}
+                        markerUnits="userSpaceOnUse"
+                        orient="auto"
                       >
-                        {ellipsize(node.label, laid.w - 18, 11)}
-                      </text>
-                      {badge !== undefined && (
-                        <text className={css.nodeBadge} x={10} y={laid.h / 2 + 11}>
-                          {ellipsize(badge, laid.w - 18, 9)}
-                        </text>
-                      )}
-                      {node.attachments !== undefined && node.attachments.length > 0
-                        && attachmentCountPills(node.attachments, laid.w, t)}
-                    </g>
-                  )
-                })}
-                {/* The replay's current hop: one packet, flying once per record. */}
-                {replay !== null && replay.index > 0 && (() => {
-                  const step = timeline[replay.index - 1]
-                  const edge = step?.edgeId === null || step?.edgeId === undefined
-                    ? undefined
-                    : edgeById.get(step.edgeId)
-                  if (step === undefined || edge === undefined) return null
-                  return (
-                    <circle key={`hop:${replay.index}`} className={css.packetHot} r={3.2} aria-hidden="true">
-                      <animateMotion
-                        dur={`${Math.max(0.12, hopDelay(timeline, replay.index - 1, replay.speed) / 1000)}s`}
-                        repeatCount="1"
-                        fill="freeze"
-                        path={edge.d}
+                        <path className={css.edgeArrowBody} data-kind={kind} d="M0 0 L8 4 L0 8 Z" />
+                      </marker>
+                    ))}
+                  </defs>
+                  {/* Lane columns and dotted rails under everything: the swimlanes the chips sit in. */}
+                  {layout.laneCenters.map((center, index) => (
+                    <rect
+                      key={`lane:${LANES[index]}`}
+                      className={cx(css.laneColumn, index % 2 === 1 && css.laneColumnAlt)}
+                      x={center - layout.width / 6}
+                      y={0}
+                      width={layout.width / 3}
+                      height={layout.height}
+                    />
+                  ))}
+                  {layout.laneCenters.map((cx, index) => (
+                    <line
+                      key={`rail:${LANES[index]}`}
+                      className={css.laneRail}
+                      x1={cx}
+                      x2={cx}
+                      y1={6}
+                      y2={layout.height - 6}
+                    />
+                  ))}
+                  {layout.bands.map(band => (band.turn === null ? null : (
+                    <g key={`band:${band.turn}:${band.from}`}>
+                      <rect
+                        className={css.band}
+                        x={0}
+                        y={band.y}
+                        width={layout.width}
+                        height={band.height}
+                        rx={8}
                       />
-                    </circle>
-                  )
-                })()}
-              </svg>
-            </div>
-            {windowed.hidden > 0 && (
-              <div className={css.note}>{t('graph.windowed', { count: windowed.hidden })}</div>
-            )}
-            {selected === undefined ? (
-              <div className={css.note}>{t('graph.hint')}</div>
-            ) : (
-              <div className={css.inspector}>
-                <div className={css.inspectorHead}>
-                  <span className={css.inspectorKind}>{t(KIND_KEY[selected.kind])}</span>
-                  <span className={css.inspectorLane}>{t(LANE_KEY[selected.lane])}</span>
-                  <span className={css.inspectorStatus} data-status={selected.status}>
-                    {t(STATUS_KEY[selected.status])}
-                  </span>
-                  {selected.live && <span className={css.liveDot} aria-hidden="true" />}
-                  <span className={css.spacer} />
-                  <button
-                    type="button"
-                    className={css.tool}
-                    aria-label={t('graph.closeDetails')}
-                    title={t('graph.closeDetails')}
-                    onClick={() => { setSelectedId(null) }}
-                  >
-                    <IconCloseOutlineRegular size={14} />
-                  </button>
-                </div>
-                <div className={css.inspectorMeta}>{selectionMeta.join(' · ')}</div>
-                {selected.attachments === undefined || selected.attachments.length === 0 ? null : (
-                  <div className={css.attachments}>
-                    {selected.attachments.map((attachment, index) => {
-                      const presentation = attachmentPresentation(attachment, index + 1, t)
-                      const url = attachment.kind === 'image' ? imageUrls[attachment.attachmentId] : undefined
-                      return (
-                        <div
-                          key={`${attachment.attachmentId}:${index}`}
-                          className={css.attachment}
-                        >
-                          {attachment.kind === 'image'
-                            ? (url === undefined
-                              ? <span className={css.attachmentIcon} aria-hidden="true"><IconPaperclipOutlineRegular size={14} /></span>
-                              : (
-                                <button
-                                  type="button"
-                                  className={css.attachmentThumb}
-                                  aria-label={t('graph.attachment.view')}
-                                  title={t('graph.attachment.view')}
-                                  onClick={() => { setLightbox({ url, name: presentation.name }) }}
-                                >
-                                  <img src={url} alt={presentation.name} loading="lazy" onError={() => { reloadImage(attachment.attachmentId) }} />
-                                </button>
-                              ))
-                            : <span className={css.attachmentIcon} aria-hidden="true"><IconPaperclipOutlineRegular size={14} /></span>}
-                          <span className={css.attachmentText}>
-                            <span className={css.attachmentName} title={presentation.name}>{presentation.name}</span>
-                            {presentation.meta === ''
-                              ? null
-                              : <span className={css.attachmentMeta}>{presentation.meta}</span>}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-                {selected.toolDetail !== undefined
-                  ? <ToolInspectorBody tool={selected.toolDetail} t={t} />
-                  : selected.detail === undefined || selected.detail === ''
-                    ? null
-                    : selected.kind === 'assistant'
-                      ? (
-                        <div className={css.inspectorMarkdown}>
-                          <MarkdownText text={selected.detail} labels={markdownLabels} />
-                        </div>
-                      )
-                      : <pre className={css.inspectorBody}>{selected.detail}</pre>}
+                      <text className={css.bandLabel} x={8} y={band.y + 14}>
+                        {bandClock(band.turn, windowed.graph.nodes[band.from]?.time ?? 0, t)}
+                      </text>
+                    </g>
+                  )))}
+                  {layout.edges.map((edge) => {
+                    const from = laidById.get(edge.from)
+                    const replayHidden = replay !== null && from !== undefined && from.index >= replay.index
+                    const hot = hoverId !== null && (edge.from === hoverId || edge.to === hoverId)
+                    // A pinned or hovered kind keeps its edges and dims every other one.
+                    const kindFocused = focusEdgeKind === edge.kind
+                    const kindDimmed = focusEdgeKind !== null && !kindFocused
+                    const fromNode = modelById.get(edge.from)
+                    const toNode = modelById.get(edge.to)
+                    const handoff = fromNode === undefined || toNode === undefined
+                      ? undefined
+                      : handoffMsOf(fromNode, toNode)
+                    const latency = showTiming && handoff !== undefined && !replayHidden && !kindDimmed
+                      ? offsetLabel(handoff, t)
+                      : undefined
+                    const latencyWidth = latency === undefined ? 0 : Math.max(32, latency.length * 5.8 + 12)
+                    const edgeSelected = edge.id === selectedEdgeId
+                      || (selectedId !== null && (edge.from === selectedId || edge.to === selectedId))
+                    return (
+                      <g key={edge.id}>
+                        <path
+                          className={css.edgeHit}
+                          d={edge.d}
+                          onMouseEnter={() => { setHoverEdgeKind(edge.kind) }}
+                          onMouseLeave={() => {
+                            setHoverEdgeKind(current => (current === edge.kind ? null : current))
+                          }}
+                        />
+                        <path
+                          className={cx(
+                            css.edge,
+                            EDGE_CLASS[edge.kind],
+                            edge.live && css.edgeLive,
+                            (replayHidden || kindDimmed) && css.edgeDim,
+                            hot && css.edgeHot,
+                            kindFocused && css.edgeKindHot,
+                            edgeSelected && css.edgeSelected,
+                          )}
+                          d={edge.d}
+                          markerEnd={`url(#qtg-edge-arrow-${edge.kind})`}
+                        />
+                        {latency !== undefined && fromNode !== undefined && toNode !== undefined && (
+                          <g
+                            className={cx(css.edgeLatency, (hot || kindFocused || edgeSelected) && css.edgeLatencyHot)}
+                            transform={`translate(${edge.labelX} ${edge.labelY})`}
+                            data-edge-latency={edge.id}
+                            data-handoff-ms={Math.round(handoff ?? 0)}
+                            aria-hidden="true"
+                          >
+                            <title>
+                              {t('graph.edge.latencyAria', {
+                                from: t(KIND_KEY[fromNode.kind]),
+                                to: t(KIND_KEY[toNode.kind]),
+                                offset: latency,
+                              })}
+                            </title>
+                            <rect
+                              className={css.edgeLatencyRect}
+                              x={-latencyWidth / 2}
+                              y={-8}
+                              width={latencyWidth}
+                              height={16}
+                              rx={8}
+                            />
+                            <text className={css.edgeLatencyText} textAnchor="middle" y={3.4}>{latency}</text>
+                          </g>
+                        )}
+                      </g>
+                    )
+                  })}
+                  {layout.nodes.map((laid) => {
+                    const node = laid.node
+                    const badge = node.badge
+                    const replayHidden = replay !== null && laid.index >= replay.index
+                    // An active query dims every non-matching record.
+                    const searchDimmed = query.trim() !== '' && !matchIds.has(node.id)
+                    const hot = hoverId === node.id || selectedId === node.id
+                    const selectedNode = selectedId === node.id
+                    const duration = recordedDurationOf(node)
+                    const timing = node.time > 0
+                      ? [clockLabel(node.time), ...(duration === undefined ? [] : [durationLabel(duration, t)])].join(' · ')
+                      : undefined
+                    const hasSecondLine = timing !== undefined || badge !== undefined
+                    const labelY = hasSecondLine ? laid.h / 2 - 3 : laid.h / 2 + 4
+                    const pillReserve = node.attachments !== undefined && node.attachments.length > 0 ? 32 : 0
+                    const badgeWidth = Math.max(72, laid.w * 0.42)
+                    const badgeText = badge === undefined || badge === '' ? undefined : ellipsize(badge, badgeWidth, 9)
+                    return (
+                      <g
+                        key={node.id}
+                        className={cx(
+                          css.node,
+                          node.live && css.nodeLive,
+                          (replayHidden || searchDimmed) && css.nodeDim,
+                          hot && css.nodeHot,
+                          selectedNode && css.nodeSelected,
+                        )}
+                        data-kind={node.kind}
+                        data-time={node.time > 0 ? node.time : undefined}
+                        data-duration-ms={duration}
+                        transform={`translate(${laid.x} ${laid.y})`}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('graph.nodeAria', {
+                          kind: t(KIND_KEY[node.kind]),
+                          label: node.label,
+                        })}
+                        onClick={() => { select(node.id) }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter' && event.key !== ' ') return
+                          event.preventDefault()
+                          select(node.id)
+                        }}
+                        onMouseEnter={() => { setHoverId(node.id) }}
+                        onMouseLeave={() => { setHoverId(current => (current === node.id ? null : current)) }}
+                        onFocus={() => { setHoverId(node.id) }}
+                        onBlur={() => { setHoverId(current => (current === node.id ? null : current)) }}
+                      >
+                        <rect className={css.nodeRect} width={laid.w} height={laid.h} rx={9} />
+                        <rect className={css.nodeAccent} width={3} height={laid.h} rx={1.5} />
+                        <text className={css.nodeLabel} x={10} y={labelY}>
+                          {ellipsize(node.label, laid.w - 18 - pillReserve, 11)}
+                        </text>
+                        {timing !== undefined && (
+                          <text className={css.nodeMeta} x={10} y={laid.h / 2 + 11}>
+                            {ellipsize(timing, laid.w - 18 - (badgeText === undefined ? 0 : badgeWidth), 9)}
+                          </text>
+                        )}
+                        {badgeText !== undefined && (
+                          <text
+                            className={css.nodeBadge}
+                            x={timing === undefined ? 10 : laid.w - 9}
+                            y={laid.h / 2 + 11}
+                            textAnchor={timing === undefined ? undefined : 'end'}
+                          >
+                            {badgeText}
+                          </text>
+                        )}
+                        {node.attachments !== undefined && node.attachments.length > 0
+                        && attachmentCountPills(node.attachments, laid.w, t)}
+                      </g>
+                    )
+                  })}
+                  {/* The replay's current hop: one packet, flying once per record. */}
+                  {replay !== null && replay.index > 0 && (() => {
+                    const step = timeline[replay.index - 1]
+                    const edge = step?.edgeId === null || step?.edgeId === undefined
+                      ? undefined
+                      : edgeById.get(step.edgeId)
+                    if (step === undefined || edge === undefined) return null
+                    return (
+                      <circle key={`hop:${replay.index}`} className={css.packetHot} r={3.2} aria-hidden="true">
+                        <animateMotion
+                          dur={`${Math.max(0.12, hopDelay(timeline, replay.index - 1, replay.speed) / 1000)}s`}
+                          repeatCount="1"
+                          fill="freeze"
+                          path={edge.d}
+                        />
+                      </circle>
+                    )
+                  })()}
+                </svg>
               </div>
+              {selected === undefined && (
+                <div className={css.hintOverlay}>{t('graph.hint')}</div>
+              )}
+            </div>
+            {selected !== undefined && (
+              <aside className={css.inspector} aria-label={t('graph.inspector.title')} data-trajectory-inspector>
+                <>
+                  <div className={css.inspectorHead}>
+                    <span className={css.inspectorKind}>{t(KIND_KEY[selected.kind])}</span>
+                    {t(LANE_KEY[selected.lane]) !== t(KIND_KEY[selected.kind]) && (
+                      <span className={css.inspectorLane}>{t(LANE_KEY[selected.lane])}</span>
+                    )}
+                    <span className={css.inspectorStatus} data-status={selected.status}>
+                      {t(STATUS_KEY[selected.status])}
+                    </span>
+                    {selected.live && <span className={css.liveDot} aria-hidden="true" />}
+                    <span className={css.spacer} />
+                    <span className={css.inspectorPosition}>
+                      {t('graph.inspector.position', {
+                        index: String(recordIndex >= 0 ? recordIndex + 1 : 0),
+                        total: String(timeline.length),
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className={css.tool}
+                      aria-label={t('graph.prev')}
+                      title={t('graph.prev')}
+                      disabled={recordIndex <= 0}
+                      onClick={() => { stepRecord(-1) }}
+                    >
+                      <IconChevronLeftOutlineRegular size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className={css.tool}
+                      aria-label={t('graph.next')}
+                      title={t('graph.next')}
+                      disabled={recordIndex < 0 || recordIndex >= timeline.length - 1}
+                      onClick={() => { stepRecord(1) }}
+                    >
+                      <IconChevronRightOutlineRegular size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className={css.tool}
+                      aria-label={t('graph.closeDetails')}
+                      title={t('graph.closeDetails')}
+                      onClick={() => { setSelectedId(null) }}
+                    >
+                      <IconCloseOutlineRegular size={14} />
+                    </button>
+                  </div>
+                  <div className={css.inspectorScroll}>
+                    <div className={css.inspectorMeta}>{selectionMeta.join(' · ')}</div>
+                    {(incomingFlow.length > 0 || outgoingFlow.length > 0) && (
+                      <section className={css.flow} aria-label={t('graph.flow.title')}>
+                        <div className={css.flowTitle}>{t('graph.flow.title')}</div>
+                        <div className={css.flowList}>
+                          {incomingFlow.map(link => (
+                            <button
+                              key={`in:${link.edge.id}`}
+                              type="button"
+                              className={css.flowLink}
+                              data-flow-link={link.other.id}
+                              data-flow-direction="in"
+                              data-edge-kind={link.edge.kind}
+                              onClick={() => { selectAndCenter(link.other.id) }}
+                            >
+                              <span className={css.flowArrow} aria-hidden="true">←</span>
+                              <span className={css.flowText}>
+                                {t('graph.flow.incoming', {
+                                  kind: t(KIND_KEY[link.other.kind]),
+                                  label: link.other.label,
+                                })}
+                              </span>
+                              {link.handoffMs !== undefined && (
+                                <span
+                                  className={css.flowOffset}
+                                  title={t('graph.flow.handoff', { offset: offsetLabel(link.handoffMs, t) })}
+                                >
+                                  {offsetLabel(link.handoffMs, t)}
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                          {outgoingFlow.map(link => (
+                            <button
+                              key={`out:${link.edge.id}`}
+                              type="button"
+                              className={css.flowLink}
+                              data-flow-link={link.other.id}
+                              data-flow-direction="out"
+                              data-edge-kind={link.edge.kind}
+                              onClick={() => { selectAndCenter(link.other.id) }}
+                            >
+                              <span className={css.flowArrow} aria-hidden="true">→</span>
+                              <span className={css.flowText}>
+                                {t('graph.flow.outgoing', {
+                                  kind: t(KIND_KEY[link.other.kind]),
+                                  label: link.other.label,
+                                })}
+                              </span>
+                              {link.handoffMs !== undefined && (
+                                <span
+                                  className={css.flowOffset}
+                                  title={t('graph.flow.handoff', { offset: offsetLabel(link.handoffMs, t) })}
+                                >
+                                  {offsetLabel(link.handoffMs, t)}
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                    {selected.attachments === undefined || selected.attachments.length === 0 ? null : (
+                      <div className={css.attachments}>
+                        {selected.attachments.map((attachment, index) => {
+                          const presentation = attachmentPresentation(attachment, index + 1, t)
+                          const url = attachment.kind === 'image' ? imageUrls[attachment.attachmentId] : undefined
+                          return (
+                            <div
+                              key={`${attachment.attachmentId}:${index}`}
+                              className={css.attachment}
+                            >
+                              {attachment.kind === 'image'
+                                ? (url === undefined
+                                  ? <span className={css.attachmentIcon} aria-hidden="true"><IconPaperclipOutlineRegular size={14} /></span>
+                                  : (
+                                    <button
+                                      type="button"
+                                      className={css.attachmentThumb}
+                                      aria-label={t('graph.attachment.view')}
+                                      title={t('graph.attachment.view')}
+                                      onClick={() => { setLightbox({ url, name: presentation.name }) }}
+                                    >
+                                      <img src={url} alt={presentation.name} loading="lazy" onError={() => { reloadImage(attachment.attachmentId) }} />
+                                    </button>
+                                  ))
+                                : <span className={css.attachmentIcon} aria-hidden="true"><IconPaperclipOutlineRegular size={14} /></span>}
+                              <span className={css.attachmentText}>
+                                <span className={css.attachmentName} title={presentation.name}>{presentation.name}</span>
+                                {presentation.meta === ''
+                                  ? null
+                                  : <span className={css.attachmentMeta}>{presentation.meta}</span>}
+                              </span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                    {selected.toolDetail !== undefined
+                      ? <ToolInspectorBody tool={selected.toolDetail} t={t} />
+                      : selected.detail === undefined || selected.detail === ''
+                        ? null
+                        : selected.kind === 'assistant'
+                          ? (
+                            <div className={css.inspectorMarkdown}>
+                              <MarkdownText text={selected.detail} labels={markdownLabels} />
+                            </div>
+                          )
+                          : <pre className={css.inspectorBody}>{selected.detail}</pre>}
+                  </div>
+                </>
+              </aside>
             )}
-          </>
+          </div>
         )}
       {lightbox !== null && (
         <ImageLightbox
@@ -1073,5 +1269,10 @@ function centerInView(element: HTMLDivElement, laid: LaidOutGraphNode, scale: nu
   const bottom = (laid.y + laid.h) * scale
   if (top < element.scrollTop || bottom > element.scrollTop + element.clientHeight) {
     element.scrollTop = Math.max(0, top - element.clientHeight / 2)
+  }
+  const left = laid.x * scale
+  const right = (laid.x + laid.w) * scale
+  if (element.clientWidth > 0 && (left < element.scrollLeft || right > element.scrollLeft + element.clientWidth)) {
+    element.scrollLeft = Math.max(0, left - (element.clientWidth - laid.w * scale) / 2)
   }
 }

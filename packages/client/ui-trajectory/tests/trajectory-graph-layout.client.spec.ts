@@ -72,7 +72,7 @@ describe('layoutTrajectoryGraph lanes and rows', () => {
   })
 
   it('clamps the layout width into the tuned bounds', () => {
-    expect(layoutTrajectoryGraph(graph([]), { width: 9999 }).width).toBe(720)
+    expect(layoutTrajectoryGraph(graph([]), { width: 9999 }).width).toBe(2400)
     expect(layoutTrajectoryGraph(graph([]), { width: 10 }).width).toBe(372)
   })
 })
@@ -137,6 +137,9 @@ describe('layoutTrajectoryGraph edge routing', () => {
     const laid = layoutTrajectoryGraph(graph([r, a], [edge('r', 'a', 'result')]))
     // From r's bottom (186, 47) to a's top (186, 61): k clamps up to 10.
     expectPath(laid.edges[0]!.d, [186, 47, 186, 52.6, 186, 55.4, 186, 61])
+    // The handoff label sits at the cubic midpoint (t = 0.5): y = (47 + 3·52.6 + 3·55.4 + 61) / 8.
+    expect(laid.edges[0]!.labelX).toBeCloseTo(186, 6)
+    expect(laid.edges[0]!.labelY).toBeCloseTo(54, 6)
   })
 
   it('routes a prompt as the default cubic with the unclamped elbow', () => {
