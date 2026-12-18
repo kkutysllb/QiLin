@@ -191,3 +191,81 @@ describe('ArchivedSessionsSection', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 })
+
+/** Forty-five archived sessions, archived oldest first so the highest index shows first. */
+function manyArchived(count: number): ArchivedSessionsSectionProps {
+  const ids = Array.from({ length: count }, (_, index) => `s-${index}`)
+  const now = Date.now()
+  return props({
+    sessions: sessionState(ids.map((id, index) => summary(id, `Session ${index}`, now - index * DAY))),
+    workspaces: snapshot(ids, [workspace('Project', ids)]),
+  })
+}
+
+describe('ArchivedSessionsSection pagination', () => {
+  it('shows twenty rows per page with range, page position, and prev/next controls', () => {
+    render(<ArchivedSessionsSection {...manyArchived(45)} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(20)
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Session 44')
+    expect(screen.getAllByRole('listitem')[19]?.textContent).toContain('Session 25')
+    expect(screen.getByText('45 archived')).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: en.pagination })).toBeTruthy()
+    expect(screen.getByText('1–20 of 45')).toBeTruthy()
+    expect(screen.getByText('Page 1 / 3')).toBeTruthy()
+    const previous = screen.getByRole<HTMLButtonElement>('button', { name: en.pagePrevious })
+    const next = screen.getByRole<HTMLButtonElement>('button', { name: en.pageNext })
+    expect(previous.disabled).toBe(true)
+    expect(next.disabled).toBe(false)
+
+    fireEvent.click(next)
+    expect(screen.getAllByRole('listitem')).toHaveLength(20)
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Session 24')
+    expect(screen.getAllByRole('listitem')[19]?.textContent).toContain('Session 5')
+    expect(screen.getByText('21–40 of 45')).toBeTruthy()
+    expect(screen.getByText('Page 2 / 3')).toBeTruthy()
+
+    fireEvent.click(next)
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Session 4')
+    expect(screen.getAllByRole('listitem')[4]?.textContent).toContain('Session 0')
+    expect(screen.getByText('41–45 of 45')).toBeTruthy()
+    expect(screen.getByText('Page 3 / 3')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: en.pageNext }).disabled).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: en.pagePrevious }))
+    expect(screen.getByText('Page 2 / 3')).toBeTruthy()
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Session 24')
+  })
+
+  it('returns to the first page when the search changes', () => {
+    render(<ArchivedSessionsSection {...manyArchived(45)} />)
+    fireEvent.click(screen.getByRole('button', { name: en.pageNext }))
+    expect(screen.getByText('Page 2 / 3')).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: en.search }), { target: { value: 'Session 4' } })
+    const filtered = screen.getAllByRole('listitem')
+    expect(filtered).toHaveLength(6)
+    expect(filtered.slice(0, 5).map(row => row.textContent?.slice(0, 10))).toEqual(
+      ['Session 44', 'Session 43', 'Session 42', 'Session 41', 'Session 40'],
+    )
+    expect(filtered[5]?.textContent).toContain('Session 4')
+    expect(screen.getByText('45 archived')).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: en.pagination })).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox', { name: en.search }), { target: { value: 'absent' } })
+    expect(screen.getByText(en.emptySearch)).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: en.pagination })).toBeNull()
+  })
+
+  it('clamps the page when archive changes shrink the list, and omits controls for one page', () => {
+    const view = render(<ArchivedSessionsSection {...manyArchived(41)} />)
+    fireEvent.click(screen.getByRole('button', { name: en.pageNext }))
+    fireEvent.click(screen.getByRole('button', { name: en.pageNext }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText('Page 3 / 3')).toBeTruthy()
+    view.rerender(<ArchivedSessionsSection {...manyArchived(20)} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(20)
+    expect(screen.queryByRole('navigation', { name: en.pagination })).toBeNull()
+    cleanup()
+    render(<ArchivedSessionsSection {...twoRows()} />)
+    expect(screen.queryByRole('navigation', { name: en.pagination })).toBeNull()
+  })
+})

@@ -151,6 +151,30 @@
   color: var(--qilin-alias-label-error);
 }
 
+/* Pagination footer: the visible slice on the left, previous/page/next on the right. */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qilin-space-3);
+  flex-wrap: wrap;
+}
+
+.pageRange,
+.pageInfo {
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qilin-alias-label-tertiary);
+  white-space: nowrap;
+}
+
+.pageControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qilin-space-2);
+}
+
 .failure {
   margin: 0;
   font-size: 13px;

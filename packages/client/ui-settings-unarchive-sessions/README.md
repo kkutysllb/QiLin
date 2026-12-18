@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The **Archived sessions** Settings page is the restore point for sessions hidden from Workspace navigation. It lists each archived session with its owning Workspace and last activity, newest archive first, with Unarchive and permanent-delete actions per row. A search box filters by session title or Workspace name, and a count reports the list size. Rows join the archive set with the loaded Session summaries, so an entry whose session record is gone has no row. Every restore and deletion goes through the shared Workspace commands.
+The **Archived sessions** Settings page is the restore point for sessions hidden from Workspace navigation. It lists each archived session with its owning Workspace and last activity, newest archive first, with Unarchive and permanent-delete actions per row. A search box filters by session title or Workspace name, and a count reports the list size. Rows are paged at 20 per page with previous/next controls, the visible range, and the page position. Rows join the archive set with the loaded Session summaries, so an entry whose session record is gone has no row. Every restore and deletion goes through the shared Workspace commands.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ Open Settings and select **Archived sessions** to see the sessions currently hid
 
 ### Reading a row
 
-Each row shows the session's display title, the title of the Workspace that accounts for it or the ungrouped label, and its last activity as a compact relative time. The page lists the most recently archived session first, the reverse of the durable archive order. The page waits for the Session list before rendering rows; while that list loads it shows a reading status instead of an empty archive. An empty archive, an archive whose entries have no loaded Session to restore, and a query matching no row report three different messages, so neither a search nor an unaddressable entry ever looks like an empty archive.
+Each row shows the session's display title, the title of the Workspace that accounts for it or the ungrouped label, and its last activity as a compact relative time. The page lists the most recently archived session first, the reverse of the durable archive order. The page waits for the Session list before rendering rows; while that list loads it shows a reading status instead of an empty archive. Rows are paged at 20 per page: the footer's previous and next controls move between pages, the visible range and page position stay beside them, and a new search returns to the first page. When restoring or deleting shrinks the archive under a later page, the shown page clamps to the last non-empty page without an extra render. An empty archive, an archive whose entries have no loaded Session to restore, and a query matching no row report three different messages, so neither a search nor an unaddressable entry ever looks like an empty archive.
 
 ### Restoring a session
 

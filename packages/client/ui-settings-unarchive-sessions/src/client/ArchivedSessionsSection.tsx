@@ -7,7 +7,8 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  Button, IconSearchOutlineRegular, IconTrashOutlineRegular, RiskConfirmation, relativeTime,
+  Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconSearchOutlineRegular,
+  IconTrashOutlineRegular, RiskConfirmation, relativeTime,
 } from '@qilin-agent/client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -43,6 +44,9 @@ export type ArchivedSessionsSectionProps =
   & InjectFace<ArchivedSessionsSectionInjected>
 
 type Translate = ArchivedSessionsSectionProps['t']
+
+/** Archived sessions shown on one page. */
+const PAGE_SIZE = 20
 
 /** One archived Session as the page renders it. */
 interface ArchivedRow {
@@ -95,6 +99,7 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
   const workspaces = useWorkspaces(state => state.items)
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds)
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
   const [target, setTarget] = useState<ArchivedRow | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -126,6 +131,13 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
   const now = Date.now()
   const visible = rows.filter(row => matches(row, query.trim().toLowerCase()))
   const archived = archivedSessionIds.length > 0
+  // Searches, unarchives, and deletes can shrink the list under a later page;
+  // clamping on read keeps the shown slice non-empty without a state effect.
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const pageRows = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const firstOnPage = (currentPage - 1) * PAGE_SIZE + 1
+  const lastOnPage = firstOnPage + pageRows.length - 1
 
   const openDelete = (row: ArchivedRow): void => {
     setFailure(null)
@@ -169,7 +181,7 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
             value={query}
             placeholder={t('search')}
             aria-label={t('search')}
-            onChange={(event) => { setQuery(event.currentTarget.value) }}
+            onChange={(event) => { setQuery(event.currentTarget.value); setPage(1) }}
           />
         </div>
         {archived ? <span className={css.count}>{t('count', { n: String(rows.length) })}</span> : null}
@@ -177,9 +189,9 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
       {!archived ? <p className={css.status}>{t('empty')}</p> : null}
       {archived && rows.length === 0 ? <p className={css.status}>{t('unavailable')}</p> : null}
       {rows.length > 0 && visible.length === 0 ? <p className={css.status}>{t('emptySearch')}</p> : null}
-      {visible.length > 0 ? (
+      {pageRows.length > 0 ? (
         <ul className={css.list}>
-          {visible.map(row => (
+          {pageRows.map(row => (
             <li key={row.id} className={css.row}>
               <span className={css.identity}>
                 <span className={css.title} title={row.title}>{row.title}</span>
@@ -213,6 +225,34 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
             </li>
           ))}
         </ul>
+      ) : null}
+      {visible.length > 0 && pageCount > 1 ? (
+        <nav className={css.pagination} aria-label={t('pagination')}>
+          <span className={css.pageRange}>
+            {t('pageRange', { from: String(firstOnPage), to: String(lastOnPage), total: String(visible.length) })}
+          </span>
+          <span className={css.pageControls}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={currentPage <= 1}
+              icon={<IconChevronLeftOutlineRegular aria-hidden="true" />}
+              onClick={() => { setPage(Math.max(1, currentPage - 1)) }}
+            >
+              {t('pagePrevious')}
+            </Button>
+            <span className={css.pageInfo}>{t('pageInfo', { page: String(currentPage), pages: String(pageCount) })}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={currentPage >= pageCount}
+              icon={<IconChevronRightOutlineRegular aria-hidden="true" />}
+              onClick={() => { setPage(Math.min(pageCount, currentPage + 1)) }}
+            >
+              {t('pageNext')}
+            </Button>
+          </span>
+        </nav>
       ) : null}
       {failure !== null ? <p className={css.failure} role="status">{t(failure)}</p> : null}
       <RiskConfirmation
