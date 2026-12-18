@@ -60,6 +60,8 @@ target package 通过 declaration merge 扩展 snapshot 与 Location data map，
 
 View 选择规则固定：有效且已注册的持久化选择优先，其次是已注册的 `chat`，否则不渲染 View；绝不选择第一个已注册 View。`ctx.configForms.developerTools` 关闭时，roster 隐藏 `trajectory` View，并跟随该偏好，在开发者工具重新打开时让标签页回来。跨包调用方通过 `uiConversation.openView(sessionId, view)` 切换 View：已挂载会话的请求立即生效，发往其他会话的请求排队，在该会话的 shell 挂载时先于持久偏好生效；两种路径都由 shell 内部解析名册。Shell phase 只组合 Session lifecycle 与 active-target set，不读取任何 target-specific 快照。
 
+只有 Chat 显示停靠的输入框。其余 View——轨迹图、上下文、智能体团队以及后续的非 Chat View——铺满滚动区域且不显示输入框：shell 在视图容器上标记当前 View，常驻的输入框席位仍挂载以保留草稿连续性，但从布局、焦点顺序与无障碍树中移除。选择固定 Chat `views` 位置的嵌入式 occurrence 不渲染 View 标记，因此保留输入框。
+
 root 作用域的 `conversation.session.header.views.actions` list 有注册项时，View 标签之后出现**更多会话视图**按钮。它打开的菜单以该 list 的注册项为行；每个注册项接收 `entries`（头部之外的 View，含 `id`、`label`、`pinned` 与 `active`；不含 Chat）、`onOpen(id)`、`onPinnedChange(id, pinned)` 与 `onDismiss()`。头部为所有 Session 保存同一份内存已收起列表，把已注册的 Chat 放在首位，并在其余 View 全部收起时仍保留标签栏与更多按钮；当 action list 有注册项时，即使只注册了 Chat，也会渲染标签栏，让原生 Chat 显示自己的标签与更多按钮；插件重载重置选择，不读取旧存储值。头部按行宽预算分配（更多按钮与内边距 48px，每标签 120px），用一个 ResizeObserver 观察标签行；环境没有该观察器时按初始宽度计算。长标题截断并附全名提示；当前 View 被折叠时启动按钮高亮并在提示中显示其名称。
 
 Session 首次绑定或缓存的 Session 成为 current 时，shell 会在渲染前读取持久化 View 偏好，激活已注册的偏好 View 或 Chat fallback，并在后续 tab 或 focus 选择写入 store 前先激活对应 target。blank Session 仍不渲染 `conversation.view` slot；未选中的 target 不会激活。

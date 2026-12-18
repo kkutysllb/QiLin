@@ -177,6 +177,15 @@ describe('web e2e: Agent Team Mission Pulse page', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-team-pulse'))
     await page.locator('[role="treeitem"]').nth(1).click()
     await page.locator('[data-composer-input]').first().waitFor({ timeout: 30_000 })
+    // Chat keeps its composer; the three analysis views show no composer seat.
+    const seat = page.locator('[data-composer-seat]').first()
+    expect(await seat.isVisible()).toBe(true)
+    for (const tab of ['Context', 'Trajectory graph', 'Agent Team']) {
+      await page.getByRole('tab', { name: tab, exact: true }).click()
+      await expect.poll(() => seat.isVisible(), { timeout: 5_000 }).toBe(false)
+    }
+    await page.getByRole('tab', { name: 'Chat', exact: true }).click()
+    await expect.poll(() => seat.isVisible(), { timeout: 5_000 }).toBe(true)
     await page.getByRole('tab', { name: 'Agent Team', exact: true }).click()
     await page.getByRole('heading', { level: 2, name: 'Multi-Agent Fleet' }).waitFor({ timeout: 15_000 })
     const center = page.locator('[class*="centerCol"]').first()

@@ -278,6 +278,15 @@
   min-height: 0;
 }
 
+/* Chat is the only View with a composer. Trajectory, Context, Agent Team and
+   any later analysis View fill the scrollport without one: the composer stays
+   mounted (drafts survive switching tabs) but leaves layout, focus order, and
+   the accessibility tree. Embedded hosts use fixed Chat views and never render
+   this marker, so their composer is untouched. */
+.scrollBody:has(.viewArea[data-conversation-view]:not([data-conversation-view='chat'])) .composerSeat {
+  display: none;
+}
+
 /* Width handles: 10px col-resize strips beside the transcript, absolute in
    .body (NOT the scrollport: an absolute strip there would extend the
    scrollable range; NOT .root: a strip from the column top would paint its

@@ -41,6 +41,16 @@ describe('docked composer seat styles', () => {
   it('keeps scroll anchoring off composer content', () => {
     expect(seat).toMatch(/overflow-anchor:\s*none;/)
   })
+
+  it('hides the composer seat only for non-Chat Views', () => {
+    const hiding = rule(
+      conversationCss,
+      ".scrollBody:has(.viewArea[data-conversation-view]:not([data-conversation-view='chat'])) .composerSeat",
+    )
+    expect(hiding).toMatch(/display:\s*none;/)
+    // Chat and embedded hosts (no view marker) keep the seat visible.
+    expect(conversationCss).not.toMatch(/\n\.composerSeat\s*\{[^}]*display:\s*none;/)
+  })
 })
 
 describe('composer statistics row styles', () => {

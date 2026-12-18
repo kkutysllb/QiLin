@@ -31,7 +31,7 @@ export function DefaultConversationViews({
   if (session.blank && conversationPhase(session, conversation) === 'blank') return null
   const viewId = view ?? active?.id
   return (
-    <div className={css.viewArea}>
+    <div className={css.viewArea} data-conversation-view={viewId}>
       {viewId !== undefined && renderSlot('conversation.view', {
         viewRequest,
         openView,
