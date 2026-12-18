@@ -34,14 +34,14 @@ The View reads the loaded Session snapshot through framework hooks. The Context 
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The package registers one `conversation.view` entry and its `context` locale dictionary; both ride effect wrappers so disposal removes them. The component receives `useTrajectory`, `useProjection`, `t`, and `sessionId` through derived slot props and never holds a transport subscription of its own. `context-model.ts` is a pure fold over `TrajectorySnapshot` and `contextPressure`; SVG rings, bars, and the timeline live in `ContextCharts.tsx`. The node half `src/index.ts` is an empty Loader entry.
+The package registers one `conversation.view` entry and its `context` locale dictionary; both ride effect wrappers so disposal removes them. The component receives `useTrajectory`, `useProjection`, `t`, and `sessionId` through derived slot props and never holds a transport subscription of its own. `context-model.ts` is a pure fold over `TrajectorySnapshot` and `contextPressure`; the SVG ring and horizontal bar primitives, plus the scrolling stacked-column timeline, live in `ContextCharts.tsx`. The node half `src/index.ts` is an empty Loader entry.
 
 | File | Role |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Client plugin entry: dictionaries and the `conversation.view` registration |
 | [`src/client/ContextView.tsx`](src/client/ContextView.tsx) | Read-only dashboard sections, browser controls, and timeline mode state |
 | [`src/client/context-model.ts`](src/client/context-model.ts) | Pure counts, token and timing attribution, browser groups, timeline, and current composition |
-| [`src/client/ContextCharts.tsx`](src/client/ContextCharts.tsx) | Donut, stacked bar, and timeline SVG components |
+| [`src/client/ContextCharts.tsx`](src/client/ContextCharts.tsx) | Donut and stacked-bar primitives, plus the scrolling stacked-column timeline |
 | [`src/client/locales.ts`](src/client/locales.ts) | `context` namespace dictionaries (zh source of truth, en) |
 
 </details>

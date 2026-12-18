@@ -52,3 +52,30 @@
 - 功能断点：空会话、无用量、仅输出用量、运行中请求、无配置模型、压缩请求、单点/多点时间线、正负增量、无窗口容量、超多工具/命令折叠为 Other 均有实现与测试。
 - 接线遗漏：web-app 默认挂载行、web-app/package.json 依赖、client-runtime devDependency、tsconfig base/client/host、apps/web tsconfig exclude、host tsconfig include（e2e）、slot-catalog、module-graph、config-catalog、plugin-packages、README 双语配对、model-experience allowlist 均已更新。
 - 业务逻辑断点：当前上下文锚定 pressure/projected 并归一化分类桶；无窗口时不伪造百分比；压缩请求没有 prompt 快照时仅按已加载事件估算且不虚构 system/tools 份额；时间线点击与浏览器联动、前一步/下一步/当前按钮状态一致。
+
+
+## 6. 真实会话图表溢出修复（2026-12-18 复审）
+
+### 根因
+
+- 原时间线使用 SVG 堆叠面积图（`overflow: visible`），纵轴分母取 `request.inputTokens`，但堆叠高度使用 `composition.buckets` 的累计值；当某请求未上报 prompt 用量（如仅有输出 token 的请求）时，`composition.total` 回退为启发式 `rawInput`，两套总量不一致。真实长会话里该桶累计值远超 `maxInput`，坐标落到 viewBox 之外并被 `overflow: visible` 放大到整张卡片之外，造成截图中的巨型三角覆盖其他卡片。
+- 对照 `dsh-context` 的 `timelineChart.tsx` / `timelineChart.css` / `timelineModel.ts`：它使用固定宽度（14px、gap 2px）的 HTML/CSS 横向滚动堆叠柱、112px 绘图区、左侧 5 档刻度、轮次标签带、增量正负堆叠，并对每个分段做高度限制；时间线总量与分类分段使用同一份 `RequestRecord.total`。
+
+### 修复
+
+- `context-model.ts`：时间线的点总量改用 `composition.total`（与堆叠桶同源），`delta` 与 `maxTotal` 同步按同一总量计算，消除两套分母。
+- `ContextCharts.tsx`：重写 `TimelineChart` 为横向滚动的 HTML/CSS 堆叠柱时间线：
+  - 固定 14px 柱宽 / 2px 间隔，112px 绘图区，5 条网格线与左侧刻度（总览：max/¾/½/¼/0；增量：+maxUp/+/0/-/-maxDown）。
+  - 柱体与分类分段使用百分比高度并限制 ≤100%，彻底消除 SVG 坐标越界；超长会话横向滚动。
+  - 每个柱是可聚焦的 `button`（aria-label、aria-pressed、title、hover/focus 高亮、选中描边），点击选中请求并联动上下文浏览器。
+  - 按连续轮次渲染轮次标签带（宽度不足时显示 `#轮次`，title 保留完整“第 N 轮 · M 步”），增量模式正增量向上堆叠、负增量向下以降低透明度显示。
+  - 新增溢出回归测试：构造桶值 500K+ 而 inputTokens=1 的请求，断言所有柱体高度 ≤100%。
+- `ContextView.module.css`：移除旧 SVG 面积图/坐标/溢出样式，新增柱体、网格、轮次带与横向滚动样式；仅使用主题 token。
+- 移除调试截图分支；刷新 `snapshots/web/context-view/ui.expected.md`，replay 通过。
+
+### 验证（修复后）
+
+- `packages/client/ui-context/tests`：40 测试通过，覆盖率 100%（语句/分支/函数/行）。
+- `oxlint packages/client/ui-context apps/web/tests/context-view.e2e.ts`：0 错。
+- `pnpm run build` 通过；`context-view.e2e.ts` replay 3/3 通过。
+- README 双语更新并重录 pairing。

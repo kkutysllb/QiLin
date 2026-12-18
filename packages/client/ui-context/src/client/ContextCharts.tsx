@@ -1,4 +1,4 @@
-/** SVG legends, rings, bars, and the per-request context timeline. */
+/** Chart primitives and the per-request context timeline. */
 import { useState, type ReactNode } from 'react'
 import {
   CONTEXT_TOKEN_CATEGORIES,
@@ -116,18 +116,76 @@ export function StackedBar({ segments, ariaLabel }: {
   )
 }
 
-const CHART_WIDTH = 720
-const CHART_HEIGHT = 220
-const PAD_LEFT = 10
-const PAD_RIGHT = 10
-const PAD_TOP = 16
-const PAD_BOTTOM = 16
+const BAR_WIDTH = 14
+const BAR_GAP = 2
 
-function bucketValue(point: ContextTimelinePoint, category: ContextTokenCategory): number {
-  return point.buckets.find(bucket => bucket.category === category)?.tokens ?? 0
+/** One category's positive or negative change for a delta bar. */
+interface DeltaSlice {
+  readonly category: ContextTokenCategory
+  readonly value: number
 }
 
-/** Per-request context timeline with an absolute stacked overview and a delta view. */
+interface TimelineBar {
+  readonly point: ContextTimelinePoint
+  readonly total: number
+  readonly lookup: ReadonlyMap<ContextTokenCategory, number>
+  readonly positive: readonly DeltaSlice[]
+  readonly negative: readonly DeltaSlice[]
+}
+
+function bucketLookup(point: ContextTimelinePoint): Map<ContextTokenCategory, number> {
+  return new Map(point.buckets.map(bucket => [bucket.category, bucket.tokens]))
+}
+
+function totalOf(point: ContextTimelinePoint): number {
+  return point.buckets.reduce((sum, bucket) => sum + Math.max(0, bucket.tokens), 0)
+}
+
+interface TurnRun {
+  readonly key: string
+  readonly turn: number | null
+  readonly count: number
+  readonly from: number
+  readonly to: number
+}
+
+function turnRunsOf(points: readonly ContextTimelinePoint[]): TurnRun[] {
+  const runs: TurnRun[] = []
+  for (const [index, point] of points.entries()) {
+    const last = runs.at(-1)
+    if (last !== undefined && point.turn !== null && last.turn === point.turn) {
+      runs[runs.length - 1] = { ...last, count: last.count + 1, to: index }
+    } else {
+      runs.push({ key: `${point.startSeq}:${index}`, turn: point.turn, count: 1, from: index, to: index })
+    }
+  }
+  return runs
+}
+
+function barsOf(points: readonly ContextTimelinePoint[]): TimelineBar[] {
+  const bars: TimelineBar[] = []
+  let previous: ReadonlyMap<ContextTokenCategory, number> = new Map()
+  for (const point of points) {
+    const lookup = bucketLookup(point)
+    const positive: DeltaSlice[] = []
+    const negative: DeltaSlice[] = []
+    for (const category of CONTEXT_TOKEN_CATEGORIES) {
+      const difference = (lookup.get(category) ?? 0) - (previous.get(category) ?? 0)
+      if (difference > 0) positive.push({ category, value: difference })
+      else if (difference < 0) negative.push({ category, value: -difference })
+    }
+    bars.push({ point, total: Math.max(1, totalOf(point), point.inputTokens), lookup, positive, negative })
+    previous = lookup
+  }
+  return bars
+}
+
+function hasDeltaSlice(row: TimelineBar, category: ContextTokenCategory): boolean {
+  return row.positive.some(slice => slice.category === category)
+    || row.negative.some(slice => slice.category === category)
+}
+
+/** Per-request stacked bars with a horizontally scrolling step timeline, turn labels, and a delta mode. */
 export function TimelineChart({ points, mode, t, selectedSeq, onSelect }: {
   points: readonly ContextTimelinePoint[]
   mode: 'absolute' | 'delta'
@@ -135,23 +193,16 @@ export function TimelineChart({ points, mode, t, selectedSeq, onSelect }: {
   selectedSeq?: number | null | undefined
   onSelect?: (startSeq: number) => void
 }): ReactNode {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null)
-  const count = points.length
-  const plotWidth = CHART_WIDTH - PAD_LEFT - PAD_RIGHT
-  const plotHeight = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM
-  const columnWidth = plotWidth / count
-  const xOf = (index: number): number => PAD_LEFT + (index + 0.5) * columnWidth
-  const categories = CONTEXT_TOKEN_CATEGORIES.filter(category =>
-    points.some(point => bucketValue(point, category) > 0))
-  const maxInput = Math.max(1, ...points.map(point => point.inputTokens))
-  const maxAbsDelta = Math.max(1, ...points.map(point => Math.abs(point.delta)))
-  const yOfInput = (value: number): number => PAD_TOP + plotHeight - Math.max(0, value) / maxInput * plotHeight
-  const middleY = PAD_TOP + plotHeight / 2
-  const yOfDelta = (value: number): number => middleY - value / maxAbsDelta * (plotHeight / 2)
+  const [hoverSeq, setHoverSeq] = useState<number | null>(null)
+  const bars = barsOf(points)
+  const maxTotal = Math.max(1, ...bars.map(bar => bar.total))
+  const maxUp = Math.max(1, ...bars.map(bar => bar.positive.reduce((sum, slice) => sum + slice.value, 0)))
+  const maxDown = Math.max(1, ...bars.map(bar => bar.negative.reduce((sum, slice) => sum + slice.value, 0)))
   const selectedIndex = selectedSeq === undefined || selectedSeq === null
-    ? null
+    ? -1
     : points.findIndex(point => point.startSeq === selectedSeq)
-  const infoIndex = hoverIndex ?? (selectedIndex !== null && selectedIndex >= 0 ? selectedIndex : count - 1)
+  const hoveredIndex = hoverSeq === null ? -1 : points.findIndex(point => point.startSeq === hoverSeq)
+  const infoIndex = hoveredIndex >= 0 ? hoveredIndex : selectedIndex >= 0 ? selectedIndex : points.length - 1
   const info = points[infoIndex]
   /* v8 ignore next -- the parent renders the chart only for a non-empty timeline */
   if (info === undefined) return null
@@ -160,6 +211,25 @@ export function TimelineChart({ points, mode, t, selectedSeq, onSelect }: {
     : info.turn === null
       ? t('timeline.request', { index: infoIndex + 1 })
       : t('timeline.point', { turn: info.turn, step: info.step })
+  const runs = turnRunsOf(points)
+  const legendCategories = CONTEXT_TOKEN_CATEGORIES.filter(category =>
+    bars.some(bar => (bar.lookup.get(category) ?? 0) > 0) || (mode === 'delta' && bars.some(bar => hasDeltaSlice(bar, category))))
+  const axisLabels = mode === 'absolute'
+    ? [
+      formatTokens(maxTotal, t),
+      formatTokens(Math.round(maxTotal * 3 / 4), t),
+      formatTokens(Math.round(maxTotal / 2), t),
+      formatTokens(Math.round(maxTotal / 4), t),
+      '0',
+    ]
+    : [
+      formatDelta(maxUp, t),
+      formatDelta(Math.round(maxUp / 2), t),
+      '0',
+      formatDelta(-Math.round(maxDown / 2), t),
+      formatDelta(-maxDown, t),
+    ]
+  const activeSeq = hoverSeq ?? selectedSeq ?? null
 
   return (
     <>
@@ -169,136 +239,137 @@ export function TimelineChart({ points, mode, t, selectedSeq, onSelect }: {
         <span>{t('timeline.change', { value: formatDelta(info.delta, t) })}</span>
         <span>{t('timeline.hint')}</span>
       </div>
-      <svg
-        className={css.timelineSvg}
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        role="img"
-        aria-label={t('timeline.aria')}
-      >
-        {mode === 'absolute' && (
-          <>
-            <line
-              className={css.axisLine}
-              x1={PAD_LEFT}
-              x2={CHART_WIDTH - PAD_RIGHT}
-              y1={PAD_TOP + plotHeight}
-              y2={PAD_TOP + plotHeight}
-            />
-            <text className={css.axisLabel} x={PAD_LEFT} y={PAD_TOP - 5}>
-              {t('timeline.axisMax', { value: formatTokens(maxInput, t) })}
-            </text>
-            {count === 1 ? (
-              (() => {
-                let cumulative = 0
-                const firstPoint = points[0]
-                /* v8 ignore next -- the single-point branch is gated on count === 1 */
-                if (firstPoint === undefined) return null
-                return categories.map((category) => {
-                  const value = bucketValue(firstPoint, category)
-                  const height = value / maxInput * plotHeight
-                  const y = PAD_TOP + plotHeight - cumulative - height
-                  cumulative += height
+      <div className={css.timelineBody}>
+        <div className={css.axisTicks} aria-hidden>
+          {axisLabels.map((label, index) => (
+            <span key={index} className={css.axisTick}>{label}</span>
+          ))}
+        </div>
+        <div className={css.chartScroll}>
+          <div className={css.chartCanvas}>
+            <div className={css.chartsPlot}>
+              {[0, 25, 50, 75, 100].map(percent => (
+                <div
+                  key={percent}
+                  className={cx(css.gridLine, percent === 100 && css.gridLineBase, mode === 'delta' && percent === 50 && css.gridLineZero)}
+                  style={{ top: `${percent}%` }}
+                  aria-hidden
+                />
+              ))}
+              <div className={css.barsRow} role="group" aria-label={t('timeline.aria')}>
+                {bars.map((bar, index) => {
+                  const { point, total, positive, negative } = bar
+                  const selected = point.startSeq === selectedSeq
+                  const hovered = point.startSeq === hoverSeq
+                  const up = positive.reduce((sum, slice) => sum + slice.value, 0)
+                  const down = negative.reduce((sum, slice) => sum + slice.value, 0)
+                  const label = point.purpose === 'compaction'
+                    ? t('timeline.compaction')
+                    : point.turn === null
+                      ? t('timeline.request', { index: index + 1 })
+                      : t('timeline.point', { turn: point.turn, step: point.step })
+                  const tokensLabel = t('timeline.tokens', { value: formatTokens(point.inputTokens, t) })
+                  const aria = `${label} · ${tokensLabel} · ${formatDelta(point.delta, t)}`
                   return (
-                    <rect
-                      key={category}
-                      x={CHART_WIDTH / 2 - 24}
-                      y={y}
-                      width={48}
-                      height={Math.max(0, height)}
-                      className={cx(css.fill, TOKEN_TONE[category])}
-                      data-category={category}
-                    />
+                    <button
+                      key={point.startSeq}
+                      type="button"
+                      className={cx(css.barButton, selected && css.barButtonSelected, hovered && css.barButtonHovered)}
+                      style={{ width: `${BAR_WIDTH}px` }}
+                      data-start-seq={point.startSeq}
+                      aria-label={aria}
+                      aria-pressed={selected}
+                      title={aria}
+                      onMouseEnter={() => { setHoverSeq(point.startSeq) }}
+                      onMouseLeave={() => { setHoverSeq(null) }}
+                      onFocus={() => { setHoverSeq(point.startSeq) }}
+                      onBlur={() => { setHoverSeq(null) }}
+                      onClick={() => { onSelect?.(point.startSeq) }}
+                    >
+                      {mode === 'absolute'
+                        ? (
+                          <span
+                            className={css.barStack}
+                            style={{ height: `${Math.min(100, total / maxTotal * 100)}%` }}
+                          >
+                            {point.buckets.filter(bucket => bucket.tokens > 0).map(bucket => (
+                              <span
+                                key={bucket.category}
+                                className={cx(css.columnSegment, TOKEN_TONE[bucket.category])}
+                                style={{ height: `${bucket.tokens / total * 100}%` }}
+                                data-category={bucket.category}
+                              />
+                            ))}
+                          </span>
+                        )
+                        : (
+                          <>
+                            <span
+                              className={css.barStackUp}
+                              style={{ height: `${Math.min(50, up / maxUp * 50)}%` }}
+                            >
+                              {positive.map(slice => (
+                                <span
+                                  key={slice.category}
+                                  className={cx(css.columnSegment, TOKEN_TONE[slice.category])}
+                                  style={{ height: `${slice.value / Math.max(1, up) * 100}%` }}
+                                  data-category={slice.category}
+                                />
+                              ))}
+                            </span>
+                            <span
+                              className={css.barStackDown}
+                              style={{ height: `${Math.min(50, down / maxDown * 50)}%` }}
+                            >
+                              {negative.map(slice => (
+                                <span
+                                  key={slice.category}
+                                  className={cx(css.columnSegment, css.columnSegmentDown, TOKEN_TONE[slice.category])}
+                                  style={{ height: `${slice.value / Math.max(1, down) * 100}%` }}
+                                  data-category={slice.category}
+                                />
+                              ))}
+                            </span>
+                          </>
+                        )}
+                    </button>
                   )
-                })
-              })()
-            ) : categories.map((category) => {
-              const upper: string[] = []
-              const lower: string[] = []
-              let running = 0
-              for (const [index, point] of points.entries()) {
-                running += bucketValue(point, category)
-                upper.push(`${index === 0 ? 'M' : 'L'} ${xOf(index).toFixed(2)} ${yOfInput(running).toFixed(2)}`)
-              }
-              let lowerRunning = 0
-              for (const [offset, point] of [...points].reverse().entries()) {
-                const index = count - 1 - offset
-                lower.push(`L ${xOf(index).toFixed(2)} ${yOfInput(lowerRunning).toFixed(2)}`)
-                lowerRunning += bucketValue(point, category)
-              }
-              return (
-                <path
-                  key={category}
-                  d={`${upper.join(' ')} ${lower.join(' ')} Z`}
-                  className={cx(css.area, TOKEN_TONE[category])}
-                  data-category={category}
-                />
-              )
-            })}
-          </>
-        )}
-        {mode === 'delta' && (
-          <>
-            <line
-              className={css.zeroLine}
-              x1={PAD_LEFT}
-              x2={CHART_WIDTH - PAD_RIGHT}
-              y1={middleY}
-              y2={middleY}
-            />
-            <text className={css.axisLabel} x={PAD_LEFT} y={PAD_TOP - 5}>
-              {formatDelta(maxAbsDelta, t)}
-            </text>
-            <text className={css.axisLabel} x={PAD_LEFT} y={CHART_HEIGHT - 3}>
-              {formatDelta(-maxAbsDelta, t)}
-            </text>
-            {points.map((point, index) => {
-              if (point.delta === 0) return null
-              const barWidth = count === 1 ? 48 : Math.max(4, Math.min(26, columnWidth * 0.6))
-              const y = yOfDelta(point.delta)
-              const top = Math.min(middleY, y)
-              const height = Math.abs(y - middleY)
-              return (
-                <rect
-                  key={point.startSeq}
-                  x={xOf(index) - barWidth / 2}
-                  y={top}
-                  width={barWidth}
-                  height={Math.max(1, height)}
-                  className={point.delta >= 0 ? css.deltaBarPositive : css.deltaBarNegative}
-                />
-              )
-            })}
-          </>
-        )}
-        {points.map((point, index) => {
-          const label = point.purpose === 'compaction'
-            ? t('timeline.compaction')
-            : point.turn === null
-              ? t('timeline.request', { index: index + 1 })
-              : t('timeline.point', { turn: point.turn, step: point.step })
-          const tokensLabel = t('timeline.tokens', { value: formatTokens(point.inputTokens, t) })
-          const title = `${label} · ${tokensLabel} · ${formatDelta(point.delta, t)}`
-          return (
-            <rect
-              key={point.startSeq}
-              className={cx(css.columnHit, hoverIndex === index && css.columnHover)}
-              x={PAD_LEFT + index * columnWidth}
-              y={PAD_TOP}
-              width={columnWidth}
-              height={plotHeight}
-              data-start-seq={point.startSeq}
-              onMouseEnter={() => { setHoverIndex(index) }}
-              onMouseLeave={() => { setHoverIndex(null) }}
-              onClick={() => { onSelect?.(point.startSeq) }}
-            >
-              <title>{title}</title>
-            </rect>
-          )
-        })}
-      </svg>
-      {mode === 'absolute' && categories.length > 0 && (
+                })}
+              </div>
+            </div>
+            <div className={css.turnsRow}>
+              {runs.map((run) => {
+                const width = run.count * BAR_WIDTH + (run.count - 1) * BAR_GAP
+                const fullLabel = run.turn === null
+                  ? t('timeline.compaction')
+                  : run.count > 1
+                    ? t('timeline.turnSteps', { turn: String(run.turn), count: String(run.count) })
+                    : t('timeline.turn', { turn: String(run.turn) })
+                const label = run.turn === null
+                  ? t('timeline.compaction')
+                  : width < 30
+                    ? t('timeline.turnShort', { turn: String(run.turn) })
+                    : t('timeline.turn', { turn: String(run.turn) })
+                const active = runs.some(entry => entry.key === run.key
+                  && points.slice(entry.from, entry.to + 1).some(point => point.startSeq === activeSeq))
+                return (
+                  <span
+                    key={run.key}
+                    className={cx(css.turnLabel, active && css.turnLabelActive)}
+                    style={{ width: `${width}px` }}
+                    title={fullLabel}
+                  >
+                    {label}
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+      {legendCategories.length > 0 && (
         <ul className={css.timelineLegend}>
-          {categories.map(category => (
+          {legendCategories.map(category => (
             <li key={category} className={css.legendRow}>
               <span className={cx(css.swatch, TOKEN_TONE[category])} aria-hidden />
               <span className={css.legendName}>{t(`token.${category}`)}</span>

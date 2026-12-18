@@ -34,14 +34,14 @@ web-app 组合包默认以 `ui-context` 行挂载本包，用户无需安装或�
 <details>
 <summary>实现细节 — 点击展开</summary>
 
-本包注册一个 `conversation.view` 条目及 `context` 语言字典，两者都由 effect 包装，释放时一并移除。组件通过派生的 slot props 接收 `useTrajectory`、`useProjection`、`t` 与 `sessionId`，自身不持有传输订阅。`context-model.ts` 是对 `TrajectorySnapshot` 与 `contextPressure` 的纯折叠；SVG 圆环、条形与时间线在 `ContextCharts.tsx`。节点半边 `src/index.ts` 是空 Loader 条目。
+本包注册一个 `conversation.view` 条目及 `context` 语言字典，两者都由 effect 包装，释放时一并移除。组件通过派生的 slot props 接收 `useTrajectory`、`useProjection`、`t` 与 `sessionId`，自身不持有传输订阅。`context-model.ts` 是对 `TrajectorySnapshot` 与 `contextPressure` 的纯折叠；SVG 圆环与横向堆叠条原语，以及可横向滚动的堆叠柱时间线在 `ContextCharts.tsx`。节点半边 `src/index.ts` 是空 Loader 条目。
 
 | 文件 | 职责 |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | 客户端插件入口：字典与 `conversation.view` 注册 |
 | [`src/client/ContextView.tsx`](src/client/ContextView.tsx) | 只读仪表盘分栏、浏览器控件与时间线模式状态 |
 | [`src/client/context-model.ts`](src/client/context-model.ts) | 纯计数、Token 与耗时归因、浏览器分组、时间线与当前组成 |
-| [`src/client/ContextCharts.tsx`](src/client/ContextCharts.tsx) | 圆环、堆叠条与时间线 SVG 组件 |
+| [`src/client/ContextCharts.tsx`](src/client/ContextCharts.tsx) | 圆环与堆叠条原语，以及可横向滚动的堆叠柱时间线 |
 | [`src/client/locales.ts`](src/client/locales.ts) | `context` 命名空间字典（zh 为键集来源，en 对应） |
 
 </details>

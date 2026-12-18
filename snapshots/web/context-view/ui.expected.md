@@ -51,7 +51,10 @@
   - button "Overview" [pressed]
   - button "Delta"
   - text: Turn 1 · Step 2 180 tokens +80 vs previous request Hover the chart for request details
-  - img "Context timeline chart": Max 180
+  - group "Context timeline chart":
+    - button "Turn 1 · Step 1 · 100 tokens · +100"
+    - button "Turn 1 · Step 2 · 180 tokens · +80" [pressed]
+  - text: Turn 1
   - list:
     - listitem: System prompt
     - listitem: User messages

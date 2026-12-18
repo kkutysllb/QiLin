@@ -644,19 +644,23 @@ export function buildContextModel(
       categoryTotals.reasoning += split.reasoning
       categoryTotals.toolCalls += split.toolArgs
       categoryTotals.reply += split.reply
+      // Timeline bars stack the same scaled buckets the denominator uses, so
+      // a request without reported prompt usage still plots its estimated size
+      // instead of pairing a zero total with sizable category segments.
+      const timelineTotal = composition.total
       timeline.push({
         startSeq: request.startSeq,
         turn: request.purpose === 'assistant' ? request.turn : null,
         step: request.step,
         purpose: request.purpose,
         startedAt: request.startedAt,
-        inputTokens: inputTotal,
+        inputTokens: timelineTotal,
         outputTokens: outputTotal,
-        delta: previousInput === null ? inputTotal : inputTotal - previousInput,
+        delta: previousInput === null ? timelineTotal : timelineTotal - previousInput,
         buckets: composition.buckets,
         model,
       })
-      previousInput = inputTotal
+      previousInput = timelineTotal
     }
     if (request.purpose === 'assistant' && request.completedAt !== null) {
       const matching = assistantNodes.find(node => node.seq === request.resultSeq

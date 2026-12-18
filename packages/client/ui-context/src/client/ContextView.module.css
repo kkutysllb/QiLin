@@ -278,17 +278,8 @@
   stroke-linecap: butt;
 }
 
-.fill {
-  fill: var(--ctx-tone);
-}
-
 .stroke {
   stroke: var(--ctx-tone);
-}
-
-.area {
-  fill: var(--ctx-tone);
-  opacity: 0.92;
 }
 
 .swatch {
@@ -475,45 +466,185 @@
   font-weight: 600;
 }
 
-.timelineSvg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
+.timelineBody {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
 }
 
-.axisLine {
-  stroke: var(--qilin-alias-border-l3);
-  stroke-width: 1;
+.axisTicks {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 52px;
+  height: 112px;
+  box-sizing: border-box;
+  padding: 0 4px 0 0;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-.axisLabel {
-  fill: var(--qilin-alias-label-tertiary);
-  font-size: 9px;
+.axisTick {
+  white-space: nowrap;
 }
 
-.zeroLine {
-  stroke: var(--qilin-alias-border-l2);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
+.chartScroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
 }
 
-.columnHit {
-  fill: transparent;
+.chartCanvas {
+  width: max-content;
+  min-width: 100%;
+}
+
+.chartsPlot {
+  position: relative;
+  min-width: 100%;
+  height: 112px;
+}
+
+.gridLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--qilin-alias-border-l2);
+  pointer-events: none;
+}
+
+.gridLineBase {
+  border-top-style: solid;
+  border-top-color: var(--qilin-alias-border-l3);
+}
+
+.gridLineZero {
+  border-top-style: solid;
+  border-top-color: var(--qilin-alias-label-tertiary);
+}
+
+.barsRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 112px;
+  min-width: 100%;
+  width: max-content;
+}
+
+.barButton {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
   cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: 1px;
 }
 
-.columnHover {
-  fill: var(--qilin-alias-interactive-bg-hover);
-  opacity: 0.55;
+.barButton:hover {
+  outline-color: var(--qilin-alias-brand-primary);
 }
 
-.deltaBarPositive {
-  fill: var(--qilin-alias-state-success-primary);
+.barButton:focus-visible {
+  outline: 2px solid var(--qilin-alias-brand-primary);
+  outline-offset: 1px;
 }
 
-.deltaBarNegative {
-  fill: var(--qilin-alias-state-error-primary);
+.barButtonHovered {
+  outline-color: var(--qilin-alias-brand-primary);
+}
+
+.barButtonSelected {
+  outline: 2px solid var(--qilin-alias-label-primary);
+  outline-offset: 1px;
+}
+
+.barStack {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+}
+
+.barStackUp,
+.barStackDown {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  overflow: hidden;
+}
+
+.barStackUp {
+  bottom: 50%;
+  flex-direction: column-reverse;
+  border-radius: 2px 2px 0 0;
+}
+
+.barStackDown {
+  top: 50%;
+  flex-direction: column;
+  border-radius: 0 0 2px 2px;
+}
+
+.columnSegment {
+  display: block;
+  flex: none;
+  width: 100%;
+  min-height: 1px;
+  background: var(--ctx-tone);
+}
+
+.columnSegmentDown {
+  opacity: 0.45;
+}
+
+.turnsRow {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.turnLabel {
+  flex: none;
+  display: block;
+  overflow: hidden;
+  box-sizing: border-box;
+  height: 16px;
+  border-radius: 3px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turnLabelActive {
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-primary);
 }
 
 .empty {
