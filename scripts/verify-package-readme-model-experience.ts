@@ -59,6 +59,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-usage': { kind: 'none', reason: 'The page reads a ledger and draws it, adding no prompt, tool, or model-visible output.' },
   'packages/client/ui-file-actions': { kind: 'none', reason: 'Explicit user file and clipboard operations do not construct model input.' },
   'packages/client/ui-context-menu': { kind: 'none', reason: 'Client menu presentation and contributed callbacks add no model input.' },
+  'packages/client/ui-context': { kind: 'none', reason: 'The built-in Context dashboard only reads the loaded Session snapshot and projections for a human; it adds no prompt, tool, or Session event.' },
   'packages/api/product-analytics': { kind: 'none', reason: 'It publishes the event map the desktop reports against; collection and its Session sources are not part of this package.' },
   'packages/experimental/speech-to-text': { kind: 'none', reason: 'Routes transient recognition without adding model requests or Session events.' },
   'packages/util/text-search': { kind: 'none', reason: 'Filters caller-owned lists for browser search boxes and registers nothing model-facing.' },

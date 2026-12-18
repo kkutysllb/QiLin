@@ -1,0 +1,7 @@
+version: 1
+scenario: context-view
+profile: web
+composition: default
+recording: authored
+session:
+  source: ../../session/skill-load/session.v8.jsonl

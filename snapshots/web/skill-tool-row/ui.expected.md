@@ -7,6 +7,7 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory graph"
+    - tab "Context"
   - button "More conversation views"
 - text: Load the qilin-harness-doc skill with the skill tool, then reply DONE. {{date}} {{clock}}
 - button "Copy"

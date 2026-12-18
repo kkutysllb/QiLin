@@ -2895,6 +2895,9 @@ importers:
       '@qilin-agent/client-ui-connector-account':
         specifier: workspace:*
         version: link:../../client/ui-connector-account
+      '@qilin-agent/client-ui-context':
+        specifier: workspace:*
+        version: link:../../client/ui-context
       '@qilin-agent/client-ui-context-menu':
         specifier: workspace:*
         version: link:../../client/ui-context-menu
@@ -4121,6 +4124,57 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-context:
+    devDependencies:
+      '@qilin-agent/api-session-controller':
+        specifier: workspace:*
+        version: link:../../api/session-controller
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../locale
+      '@qilin-agent/client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@qilin-agent/client-ui-conversation':
+        specifier: workspace:*
+        version: link:../ui-conversation
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@qilin-agent/client-ui-session':
+        specifier: workspace:*
+        version: link:../ui-session
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@qilin-agent/client-ui-trajectory':
+        specifier: workspace:*
+        version: link:../ui-trajectory
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/token-meter':
+        specifier: workspace:*
+        version: link:../../llm/token-meter
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
@@ -17474,6 +17528,9 @@ importers:
       '@qilin-agent/client-ui-commands':
         specifier: workspace:*
         version: link:../../client/ui-commands
+      '@qilin-agent/client-ui-context':
+        specifier: workspace:*
+        version: link:../../client/ui-context
       '@qilin-agent/client-ui-context-menu':
         specifier: workspace:*
         version: link:../../client/ui-context-menu

@@ -1,0 +1,104 @@
+- banner:
+  - navigation "Session hierarchy":
+    - button "Load the qilin-harness-doc skill with" [disabled]
+  - button "Session panel" [disabled]
+  - button "More session actions"
+  - button "Open right sidebar"
+  - tablist:
+    - tab "Chat"
+    - tab "Trajectory graph"
+    - tab "Context" [selected]
+  - button "More conversation views"
+- banner:
+  - heading "Context" [level=1]
+  - paragraph: Replay context, tokens, and timing from the session log
+- region "Context stats":
+  - heading "Context stats" [level=2]
+  - paragraph: Turns, steps, skills, and tool activity in this session
+  - text: 1 Turns 2 Steps 1 Skill loads 2 Model replies Context events Injections
+  - strong: "2"
+  - text: Compactions
+  - strong: "0"
+  - text: Input and output User 1 Reads 0 Writes 0 Tool calls 1 skill 1 Commands 0
+- region "Token stats":
+  - heading "Token stats" [level=2]
+  - paragraph: Input and output attributed from model-reported usage
+  - text: Cache hit 0%
+  - img "Token composition": 310 Token usage
+  - list "Token composition":
+    - listitem: System prompt 101 32.6%
+    - listitem: User messages 2 0.65%
+    - listitem: Injected content 44 14.2%
+    - listitem: Skill injections 131 42.3%
+    - listitem: Tool calls 16 5.16%
+    - listitem: Model thinking 10 3.23%
+    - listitem: Model replies 6 1.94%
+- region "Current context":
+  - heading "Current context" [level=2]
+  - paragraph: Occupancy and composition of the most recent request
+  - text: deepseek-official · deepseek-v4-flash ≈198 tokens
+  - img "Current context composition"
+  - list:
+    - listitem: System prompt 1 0.51%
+    - listitem: User messages 2 1.01%
+    - listitem: Injected content 48 24.2%
+    - listitem: Skill injections 145 73.2%
+    - listitem: Tool calls 1 0.51%
+    - listitem: Model thinking 1 0.51%
+- region "Context timeline":
+  - heading "Context timeline" [level=2]
+  - paragraph: Context size and change per request
+  - button "Overview" [pressed]
+  - button "Delta"
+  - text: Turn 1 · Step 2 180 tokens +80 vs previous request Hover the chart for request details
+  - img "Context timeline chart": Max 180
+  - list:
+    - listitem: System prompt
+    - listitem: User messages
+    - listitem: Injected content
+    - listitem: Skill injections
+    - listitem: Tool calls
+    - listitem: Model thinking
+- region "Timing stats":
+  - heading "Timing stats" [level=2]
+  - paragraph: Time across model waiting, generation, and tool execution
+  - img "Timing composition": {{duration}} Active time
+  - list:
+    - listitem: Model wait {{duration}} 69.2%
+    - listitem: Model thinking {{duration}} 0%
+    - listitem: Model reply {{duration}} 0%
+    - listitem: Tool arguments {{duration}} 0%
+    - listitem: Tool execution {{duration}} 7.69%
+    - listitem: Other overhead {{duration}} 23.1%
+  - img "Timing composition"
+- region "Context browser":
+  - heading "Context browser" [level=2]
+  - paragraph: Inspect what each request actually sent to the model
+  - group "Context request selection":
+    - button "Previous"
+    - button "Current"
+    - button "Next" [disabled]
+  - text: Request 2 / 2 ≈180 tokens
+  - list "Context groups":
+    - listitem:
+      - button "System prompt 1 items ≈1 0.56%"
+    - listitem:
+      - button "Tool definitions 0 items ≈0 0%" [disabled]
+    - listitem:
+      - button "User messages 1 items ≈2 1.11%"
+    - listitem:
+      - button "Injected content 2 items ≈43 23.9%"
+    - listitem:
+      - button "Skill injections 1 items ≈130 72.2%"
+    - listitem:
+      - button "Assistant messages 1 items ≈3 1.67%"
+    - listitem:
+      - button "Tool results 0 items ≈0 0%" [disabled]
+- paragraph: ≈ marks character-density estimates attributed to model-reported usage; these are not billing line items.
+- textbox "Message or run a task, / commands, @ files or sessions"
+- button "Add files or run commands"
+- 'button "Access mode, current: Full access"': Full access
+- button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
+- button "Send message" [disabled]
+- button "1 turns 2 steps"
+- button "310 tok · Cache hit 0%": 310 tokCache hit 0%

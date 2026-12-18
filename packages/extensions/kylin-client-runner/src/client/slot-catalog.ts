@@ -2976,6 +2976,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-agent-team TeamBody',
       'client-ui-chat ChatView id \'chat\'',
+      'client-ui-context ContextView id \'context\'',
       'client-ui-trajectory TrajectoryGraphView',
     ],
     replaceRisk: 'none',

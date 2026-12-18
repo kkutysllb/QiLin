@@ -467,6 +467,10 @@
     - id: ui-trajectory
       name: '@qilin-agent/client-ui-trajectory'
 
+    # Context dashboard: a read-only Conversation View directly after Trajectory.
+    - id: ui-context
+      name: '@qilin-agent/client-ui-context'
+
 # ── the agent plane moves behind agent presets ─────────────────────────────
 #
 # Every row below composes what ONE agent contributes to the host registries:

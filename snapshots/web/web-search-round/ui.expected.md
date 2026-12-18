@@ -7,6 +7,7 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory graph"
+    - tab "Context"
   - button "More conversation views"
 - text: Use web_search once with queries ["QiLin snapshot search","QiLin multi-query search"]. Then reply exactly SEARCH_DONE and stop. {{clock}}
 - button "Copy"

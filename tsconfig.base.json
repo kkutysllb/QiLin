@@ -323,6 +323,7 @@
       "@qilin-agent/client-ui-schedule/client": ["./packages/client/ui-schedule/src/client/index.ts"],
       "@qilin-agent/client-ui-plan": ["./packages/client/ui-plan/src"],
       "@qilin-agent/client-ui-user-questions": ["./packages/client/ui-user-questions/src"],
+      "@qilin-agent/client-ui-context": ["./packages/client/ui-context/src"],
       "@qilin-agent/client-ui-trajectory": ["./packages/client/ui-trajectory/src"],
       "@qilin-agent/client-ui-workspace": ["./packages/client/ui-workspace/src"],
       "@qilin-agent/client-ui-theme": ["./packages/client/ui-theme/src"],

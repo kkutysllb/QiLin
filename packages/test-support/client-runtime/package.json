@@ -86,6 +86,7 @@
     "@qilin-agent/client-ui-commands": "workspace:*",
     "@qilin-agent/client-ui-context-menu": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
+    "@qilin-agent/client-ui-context": "workspace:*",
     "@qilin-agent/client-ui-deliverables": "workspace:*",
     "@qilin-agent/client-ui-goal": "workspace:*",
     "@qilin-agent/client-ui-input-trigger": "workspace:*",

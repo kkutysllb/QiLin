@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-context/README.md
+/:
+  en: b771586e7b08c488
+  zh: cfa08ed1423684dd
+/qilin-agent-client-ui-context:
+  en: 88c1e002f7759808
+  zh: ecb5bd8f281f4957
+/qilin-agent-client-ui-context/summary:
+  en: c2926514acd83b6f
+  zh: 605e185325e3cb67
+/qilin-agent-client-ui-context/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-client-ui-context/use-this-package:
+  en: 8a64ee00794b3bf8
+  zh: 27d8bd23834045a7
+/qilin-agent-client-ui-context/understand-the-implementation:
+  en: 8d9cce8db4a90ae9
+  zh: 3e8ceb478983a9d6
+/qilin-agent-client-ui-context/further-exploration:
+  en: 27d47b4d0438e0da
+  zh: 82abba346f23e514
+/qilin-agent-client-ui-context/model-experience:
+  en: 49c73c72a25dbc0c
+  zh: d859e2058646be32
+/qilin-agent-client-ui-context/model-experience/kv-cache-effect:
+  en: d3a55456ee5144dc
+  zh: f7d4971152b00577
+/qilin-agent-client-ui-context/known-limitations-and-deferred-work:
+  en: 7ad2c06766acab31
+  zh: f326a38b93a52893
+/qilin-agent-client-ui-context/known-limitations-and-deferred-work/dev-note:
+  en: 80c275e14cfd768c
+  zh: 699ff7b9ce7bd030
