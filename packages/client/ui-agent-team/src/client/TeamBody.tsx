@@ -1,52 +1,46 @@
 import type {} from '@qilin-agent/client-ui-session-status/client'
 /**
- * The `agent-team` conversation View: roster, shared-task board, and the
- * create/edit forms on the main window's tab strip, driven by the `agentTeams`
- * write bridge.
+ * The `agent-team` conversation View: the Mission Pulse page over one
+ * conversation family — summary header, Agent Network, cross-agent lanes,
+ * Teamwork Tasks, Event Inspection, the roster, and the task write forms.
  *
- * The board reads the Lead Session's `agentTeam` projection through the
- * shared Session store — every committed write arrives as a projection push,
- * so the page keeps no board copy of its own. The component never awaits:
- * button and form commits call the injected write face, and the face records
- * each outcome in the page store this body reads. A form closes when its
- * write settles without a notice and stays open beside the notice otherwise.
+ * The page reads the lead Session's `agentTeam` projection through the shared
+ * Session store and the family's live Session/status seats; every committed
+ * write arrives as a projection push, so the page keeps no board copy of its
+ * own. The write face records each outcome in the page store this body reads.
  */
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import type { SessionId } from '@qilin-agent/session/types'
 import type { TeamMemberProjection, TeamTaskView as TeamTask } from '@qilin-agent/agent-team/client'
 import type {} from '@qilin-agent/api-session-controller/client'
 import {
-  IconCloseOutlineRegular,
-  IconPlusOutlineRegular,
-  IconRefreshOutlineMedium,
-  IconTrashOutlineRegular,
-  IconUserOutlineRegular,
-  StateDot,
+  IconChecklistOutlineRegular, IconCloseOutlineRegular, IconPlusOutlineRegular,
+  IconRefreshOutlineMedium, IconSearchOutlineRegular, IconTrashOutlineRegular, IconUserOutlineRegular,
+  IconUsersOutlineRegular, StateDot,
 } from '@qilin-agent/client-ui-primitives'
 import type {
-  InjectFace,
-  PropsLocale,
-  PropsRuntime,
-  PropsStore,
-  TranslateNS,
+  InjectFace, PropsLocale, PropsRuntime, PropsStore, TranslateNS,
 } from '@qilin-agent/client-ui-slots'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import {
-  emptyTeamDraft,
-  isTeamDraftCommittable,
-  memberDotState,
-  memberStatusKey,
-  taskDotState,
-  teamDraftOf,
-  teamFormFieldsOf,
+  emptyTeamDraft, isTeamDraftCommittable, memberDotState, memberStatusKey,
+  teamDraftOf, teamFormFieldsOf,
   type TeamDraft,
 } from './team-model.ts'
 import { useMemberFacts } from './member-facts.ts'
 import { SquadFormation } from './SquadFormation.tsx'
-import { SquadTimeline } from './SquadTimeline.tsx'
+import { SquadLanes } from './SquadLanes.tsx'
+import { PulseEvents } from './PulseEvents.tsx'
 import { TaskCardHead, TaskFacts } from './TaskCardParts.tsx'
+import {
+  agentHueOf, dependencyChainOf, filterTeamTasks, groupTasksByOwner, messageCountOf, ownerHueOf,
+  taskBadgeOf, taskFilterCounts, workItemsOf,
+  type TeamTaskFilter,
+} from './pulse-model.ts'
+import { collaborationEvents, type CollaborationEvent } from './squad-model.ts'
+import { useFormation } from './use-formation.ts'
 import type { createTeamPageStore } from './team-page-store.ts'
 import type { TeamPageInjected } from './team-writes.ts'
 import { NS } from './locales.ts'
@@ -131,24 +125,37 @@ function OwnerSelect({
   )
 }
 
-/** One board card: status, full description, meta line, owner select, and actions. */
+/** One task card: badge, subject/status, description, facts, and the board controls. */
 function TaskCard({
-  task, members, sessionId, busy, openEdit, transitionTask, reassignTask, highlighted, onHoverOwner, t,
+  task, members, sessionId, busy, openEdit, transitionTask, reassignTask, highlighted, onHoverOwner,
+  hue, focused, chainMember, t,
 }: PagePartProps
   & { task: TeamTask; members: readonly TeamMemberProjection[]; openEdit: (task: TeamTask) => void }
-  & { highlighted: boolean; onHoverOwner: (name: string | undefined) => void }
+  & { highlighted: boolean; onHoverOwner: (name: string | undefined) => void; hue: string; focused: boolean; chainMember: boolean }
   & Pick<TeamPageInjected, 'transitionTask' | 'reassignTask'>): ReactNode {
   const [armed, setArmed] = useState(false)
   return (
     <article
-      className={highlighted ? `${css.task} ${css.taskLinked}` : css.task}
+      className={[
+        css.task,
+        highlighted && css.taskLinked,
+        focused && css.taskFocused,
+        chainMember && css.taskInChain,
+      ].filter(Boolean).join(' ')}
+      style={{ '--task-hue': hue } as CSSProperties}
       data-team-task={task.id}
+      data-squad-task={task.id}
       data-team-task-linked={highlighted ? '' : undefined}
       onMouseEnter={() => { onHoverOwner(task.ownerName) }}
       onMouseLeave={() => { onHoverOwner(undefined) }}
     >
-      <TaskCardHead task={task} styles={css} t={t} />
-      <p className={css.taskDescription}>{task.description}</p>
+      <div className={css.taskHeadRow}>
+        <span className={css.taskBadge} title={task.id}>{taskBadgeOf(task.id)}</span>
+        <TaskCardHead task={task} styles={css} t={t} />
+      </div>
+      {task.description !== '' && (
+        <p className={css.taskDescription} title={task.description}>{task.description}</p>
+      )}
       <div className={css.meta}>
         <span>{task.id}</span>
         <TaskFacts task={task} styles={css} t={t} />
@@ -262,8 +269,16 @@ function TaskForm({
   )
 }
 
+/** Status tabs in the Teamwork Tasks card, with counts. */
+const FILTERS: readonly { readonly key: TeamTaskFilter; readonly label: 'squad.tasks.all' | 'squad.tasks.inProgress' | 'squad.tasks.pending' | 'squad.tasks.completed' }[] = [
+  { key: 'all', label: 'squad.tasks.all' },
+  { key: 'in_progress', label: 'squad.tasks.inProgress' },
+  { key: 'pending', label: 'squad.tasks.pending' },
+  { key: 'completed', label: 'squad.tasks.completed' },
+]
+
 /**
- * Render the Team page: notices, toolbar, roster, board, and the open form.
+ * Render the Mission Pulse Team page.
  * @param props - the tab's shares, the page store, the write face, and the copy.
  * @returns the page.
  */
@@ -276,17 +291,37 @@ export function TeamBody({
   const [hoveredOwner, setHoveredOwner] = useState<string | undefined>(undefined)
   /** A commit awaiting its settlement: the form closes when the store stays notice-free. */
   const [closingForm, setClosingForm] = useState(false)
+  const [selectedAgentId, setSelectedAgentId] = useState<SessionId | null>(null)
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  const [taskFilter, setTaskFilter] = useState<TeamTaskFilter>('all')
+  const [taskQuery, setTaskQuery] = useState('')
   const busy = useStore(state => state.busy)
   const notice = useStore(state => state.notice)
   const leadSessionId = useSession(snapshot => snapshot.subagent?.address.parentSessionId) ?? sessionId
   const team = useSessions(state => state.projectionsBySession[leadSessionId]?.values.agentTeam)
   const opening = useSession(snapshot => snapshot.openState === 'loading')
   const listing = useSessions(state => state.phase === 'pending')
+  const { agents, counts } = useFormation({ sessionId, useSessions, useSessionStatus })
+  const events = useMemo(() => collaborationEvents(agents), [agents])
+  const workItems = useMemo(() => workItemsOf(team, agents), [team, agents])
+  const tasks = team?.tasks ?? []
+  const selectedAgent = selectedAgentId === null ? undefined : agents.find(agent => agent.id === selectedAgentId)
+  const scopedTasks = selectedAgent === undefined ? tasks : tasks.filter(task => task.ownerName === selectedAgent.label)
+  const filterCounts = taskFilterCounts(scopedTasks)
+  const visibleTasks = filterTeamTasks(scopedTasks, taskFilter, taskQuery)
+  const taskGroups = groupTasksByOwner(visibleTasks, agents)
+  const dependencyChain = dependencyChainOf(tasks, selectedTaskId)
 
   useEffect(() => {
     setForm(null)
     setClosingForm(false)
     setHoveredOwner(undefined)
+    setSelectedAgentId(null)
+    setSelectedEventId(null)
+    setSelectedTaskId(null)
+    setTaskFilter('all')
+    setTaskQuery('')
   }, [sessionId])
 
   useEffect(() => {
@@ -295,27 +330,53 @@ export function TeamBody({
     if (notice === undefined) setForm(null)
   }, [closingForm, busy, notice])
 
+  const focusTask = (id: string | null): void => {
+    setSelectedTaskId(id)
+    if (id !== null) {
+      setTaskFilter('all')
+      setTaskQuery('')
+      setSelectedAgentId(null)
+    }
+  }
+  const selectEvent = (event: CollaborationEvent | null): void => {
+    setSelectedEventId(event === null ? null : event.id)
+    if (event !== null) setSelectedTaskId(null)
+  }
+  const groups = taskGroups
+  const totalWork = workItems.length
+  const messages = messageCountOf(agents)
+
   return (
     <div className={css.root} data-team-page>
-      <div className={css.toolbar}>
-        <span className={css.toolbarText}>{t('tasks')}</span>
-        <button type="button" className={css.actionButton} disabled={busy} onClick={() => { refresh(sessionId) }}>
-          <IconRefreshOutlineMedium size={13} />
-          {t('refresh')}
-        </button>
-        <button
-          type="button"
-          className={form?.kind === 'create' ? `${css.actionButton} ${css.toolbarActive}` : css.actionButton}
-          disabled={busy}
-          onClick={() => {
-            setClosingForm(false)
-            setForm(current => current?.kind === 'create' ? null : { kind: 'create', draft: emptyTeamDraft() })
-          }}
-        >
-          <IconPlusOutlineRegular size={13} />
-          {t('create')}
-        </button>
-      </div>
+      <header className={css.missionHeader}>
+        <div className={css.missionHeading}>
+          <div className={css.eyebrow}>{t('pulse.eyebrow')}</div>
+          <div className={css.missionTitleRow}>
+            <span className={css.beacon} aria-hidden><i /><i /><i /></span>
+            <h2>{t('pulse.title')}</h2>
+          </div>
+          <p className={css.missionSubtitle}>{t('pulse.subtitle')}</p>
+        </div>
+        <dl className={css.missionStats}>
+          <div className={css.stat}>
+            <dt>{t('pulse.agents')}</dt>
+            <dd>{counts.agents}</dd>
+          </div>
+          <div className={css.stat}>
+            <dt>{t('pulse.running')}</dt>
+            <dd>{counts.running}</dd>
+          </div>
+          <div className={css.stat}>
+            <dt>{t('pulse.workItems')}</dt>
+            <dd>{totalWork}</dd>
+          </div>
+          <div className={`${css.stat} ${css.statMessages}`}>
+            <dt>{t('pulse.messages')}</dt>
+            <dd>{messages}</dd>
+          </div>
+        </dl>
+      </header>
+
       {busy && (
         <div className={css.notice} role="status"><StateDot state="ongoing" />{t('busy')}</div>
       )}
@@ -348,9 +409,24 @@ export function TeamBody({
           <StateDot state="error" />{t('failure', { message: team.failure })}
         </div>
       )}
-      <div className={css.fleet}>
-        <section className={css.fleetMain}>
-          <h3>{t('squad.formation')}</h3>
+
+      <div className={css.pulseMain}>
+        <section className={`${css.card} ${css.networkCard}`} aria-label={t('pulse.network.title')} data-agent-network>
+          <div className={css.cardHead}>
+            <div className={css.cardHeading}>
+              <h3 className={css.cardTitle}>
+                <IconUsersOutlineRegular size={14} />
+                {t('pulse.network.title')}
+              </h3>
+              <p className={css.cardSub}>{t('pulse.network.subtitle')}</p>
+            </div>
+            <div className={css.cardTools}>
+              <button type="button" className={css.actionButton} disabled={busy} onClick={() => { refresh(sessionId) }}>
+                <IconRefreshOutlineMedium size={13} />
+                {t('refresh')}
+              </button>
+            </div>
+          </div>
           <SquadFormation
             sessionId={sessionId}
             useSessions={useSessions}
@@ -362,64 +438,97 @@ export function TeamBody({
             t={t}
           />
         </section>
-        <section className={css.fleetSide}>
-          <h3>{t('squad.timeline')}</h3>
-          <SquadTimeline
-            sessionId={sessionId}
-            useSessions={useSessions}
-            useSessionStatus={useSessionStatus}
-            t={t}
-          />
-          {team !== undefined && (
-            <>
-              <h3>{t('squad.collabTasks')}<span className={css.count}>{team.tasks.length}</span></h3>
-              {team.tasks.length === 0
-                ? <p className={css.emptyNotice}>{t('squad.tasksEmpty')}</p>
-                : (
-                  <ul className={css.taskRows} data-squad-tasks>
-                    {team.tasks.map(task => (
-                      <li key={task.id} className={css.taskRow} data-squad-task={task.id}>
-                        <StateDot state={taskDotState(task)} size={8} />
-                        <span className={css.compactTask}>
-                          <span className={css.compactSubject} title={task.subject}>{task.subject}</span>
-                          {task.description !== '' && (
-                            <span className={css.compactDescription} title={task.description}>
-                              {task.description}
-                            </span>
-                          )}
-                        </span>
-                        <span className={css.compactOwner}>{task.ownerName ?? t('unowned')}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-            </>
-          )}
-        </section>
-      </div>
-      {team !== undefined && (
-        <>
-          <section>
-            <h3>
-              {t('roster')}
-              <span className={css.count}>{team.members.length}</span>
-            </h3>
-            <div className={css.roster} data-team-roster>
-              {team.members.map(member => (
-                <MemberRow
-                  key={member.id}
-                  member={member}
-                  sessionId={sessionId}
-                  useSessions={useSessions}
-                  useSessionStatus={useSessionStatus}
-                  openTeammate={openTeammate}
-                  busy={busy}
-                  t={t}
-                />
-              ))}
+
+        <div className={css.sideCol}>
+          <section className={`${css.card} ${css.timelineCard}`} aria-label={t('squad.timeline')} data-collaboration-card>
+            <div className={css.cardHead}>
+              <div className={css.cardHeading}>
+                <h3 className={css.cardTitle}>
+                  <IconUsersOutlineRegular size={14} />
+                  {t('squad.timeline')}
+                </h3>
+                <p className={css.cardSub}>{t('squad.collabTasks')} · {tasks.length > 0 ? t('squad.tasks.groupCount', { count: String(tasks.length) }) : t('squad.tasksEmpty')}</p>
+              </div>
             </div>
+            <SquadLanes
+              agents={agents}
+              events={events}
+              tasks={tasks}
+              hoveredOwner={hoveredOwner}
+              selectedAgentId={selectedAgentId}
+              onSelectAgent={(id) => { setSelectedAgentId(id); if (id !== null) setSelectedEventId(null) }}
+              selectedEventId={selectedEventId}
+              onSelectEvent={selectEvent}
+              selectedTaskId={selectedTaskId}
+              onSelectTask={focusTask}
+              t={t}
+            />
           </section>
-          <section>
+
+          <section className={`${css.card} ${css.tasksCard}`} aria-label={t('squad.collabTasks')} data-collaboration-tasks>
+            <div className={css.cardHead}>
+              <div className={css.cardHeading}>
+                <h3 className={css.cardTitle}>
+                  <IconChecklistOutlineRegular size={14} />
+                  {t('squad.collabTasks')}
+                </h3>
+              </div>
+              <div className={css.cardTools}>
+                <span className={css.cardSub}>
+                  {t('squad.tasks.count', { shown: String(visibleTasks.length), total: String(totalWork) })}
+                </span>
+                <button
+                  type="button"
+                  className={form?.kind === 'create' ? `${css.actionButton} ${css.toolbarActive}` : css.actionButton}
+                  disabled={busy}
+                  onClick={() => {
+                    setClosingForm(false)
+                    setForm(current => current?.kind === 'create' ? null : { kind: 'create', draft: emptyTeamDraft() })
+                  }}
+                >
+                  <IconPlusOutlineRegular size={13} />
+                  {t('create')}
+                </button>
+              </div>
+            </div>
+            <div className={css.tasksToolbar}>
+              <div className={css.filterTabs} role="group" aria-label={t('squad.tasks.filterLabel')}>
+                {FILTERS.map(filter => (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    className={taskFilter === filter.key ? css.filterTabActive : css.filterTab}
+                    aria-pressed={taskFilter === filter.key}
+                    onClick={() => { setTaskFilter(filter.key) }}
+                  >
+                    {t(filter.label, { count: String(filterCounts[filter.key]) })}
+                  </button>
+                ))}
+              </div>
+              <label className={css.taskSearch}>
+                <IconSearchOutlineRegular size={13} />
+                <input
+                  type="search"
+                  value={taskQuery}
+                  placeholder={t('squad.tasks.search')}
+                  aria-label={t('squad.tasks.search')}
+                  onChange={(event) => { setTaskQuery(event.target.value) }}
+                />
+              </label>
+              {selectedAgent !== undefined && (
+                <button
+                  type="button"
+                  className={css.agentFilter}
+                  aria-label={t('squad.events.clearAgent', { name: selectedAgent.label })}
+                  onClick={() => { setSelectedAgentId(null) }}
+                >
+                  <span className={css.agentFilterDot} style={{ '--lane-hue': agentHueOf(selectedAgent) } as CSSProperties} aria-hidden />
+                  {selectedAgent.label}
+                  <IconCloseOutlineRegular size={11} />
+                </button>
+              )}
+            </div>
+
             {form?.kind === 'create' && (
               <TaskForm
                 title={t('create')}
@@ -448,40 +557,110 @@ export function TeamBody({
                 t={t}
               />
             )}
-          </section>
-          <section>
-            {team.tasks.length === 0
+
+            {team !== undefined && tasks.length === 0
               ? <p className={css.emptyNotice}>{t('empty')}</p>
-              : (
-                <>
-                  <h3>
-                    {t('tasks')}
-                    <span className={css.count}>{team.tasks.length}</span>
-                  </h3>
-                  <div className={css.tasks} data-team-tasks>
-                    {team.tasks.map(task => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        members={team.members}
-                        sessionId={sessionId}
-                        busy={busy}
-                        openEdit={(task2) => {
-                          setClosingForm(false)
-                          setForm({ kind: 'edit', task: task2, draft: teamDraftOf(task2) })
-                        }}
-                        transitionTask={transitionTask}
-                        reassignTask={reassignTask}
-                        highlighted={hoveredOwner !== undefined && task.ownerName === hoveredOwner}
-                        onHoverOwner={setHoveredOwner}
-                        t={t}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
+              : team === undefined
+                ? null
+                : visibleTasks.length === 0
+                  ? <p className={css.emptyNotice}>{t('squad.tasks.noMatch')}</p>
+                  : (
+                    <div className={css.taskGroups} data-team-tasks data-squad-tasks>
+                      {groups.map((group) => {
+                        const owner = group.owner
+                        const ownerName = group.ownerName
+                        const hue = ownerHueOf(agents, ownerName)
+                        const status = owner === undefined
+                          ? undefined
+                          : owner.activity === 'running'
+                            ? t('squad.activity.running')
+                            : owner.activity === 'done' ? t('squad.tasks.ownerActivity.done') : t('squad.activity.idle')
+                        const dot = owner === undefined ? 'idle' : owner.activity === 'running' ? 'ongoing' : owner.activity === 'done' ? 'done' : 'idle'
+                        return (
+                          <div key={ownerName ?? '__unowned__'} className={css.taskGroup} data-task-group={ownerName ?? 'unowned'}>
+                            <div className={css.taskGroupHead}>
+                              <span className={css.taskGroupAvatar} style={{ '--task-hue': hue } as CSSProperties} aria-hidden>
+                                {owner === undefined ? (ownerName === undefined ? '–' : ownerName.slice(0, 1).toUpperCase()) : owner.isLead ? t('squad.role.leadGlyph') : owner.ordinal}
+                              </span>
+                              <span className={css.taskGroupInfo}>
+                                <span className={css.taskGroupName}>{ownerName ?? t('unowned')}</span>
+                                {status !== undefined && (
+                                  <span className={css.taskGroupStatus}><StateDot state={dot} size={7} />{status}</span>
+                                )}
+                              </span>
+                              <span className={css.taskGroupCount}>{t('squad.tasks.groupCount', { count: String(group.tasks.length) })}</span>
+                            </div>
+                            <div className={css.tasks}>
+                              {group.tasks.map(task => (
+                                <TaskCard
+                                  key={task.id}
+                                  task={task}
+                                  members={team.members}
+                                  sessionId={sessionId}
+                                  busy={busy}
+                                  openEdit={(task2) => {
+                                    setClosingForm(false)
+                                    setForm({ kind: 'edit', task: task2, draft: teamDraftOf(task2) })
+                                  }}
+                                  transitionTask={transitionTask}
+                                  reassignTask={reassignTask}
+                                  highlighted={hoveredOwner !== undefined && task.ownerName === hoveredOwner}
+                                  onHoverOwner={setHoveredOwner}
+                                  hue={ownerHueOf(agents, task.ownerName)}
+                                  focused={selectedTaskId === task.id}
+                                  chainMember={selectedTaskId !== null && dependencyChain.has(task.id) && selectedTaskId !== task.id}
+                                  t={t}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
           </section>
-        </>
+        </div>
+      </div>
+
+      <section className={`${css.card} ${css.eventsCard}`} aria-label={t('squad.events.title')} data-event-inspection>
+        <PulseEvents
+          sessionId={sessionId}
+          agents={agents}
+          events={events}
+          selectedAgentId={selectedAgentId}
+          onSelectAgent={(id) => { setSelectedAgentId(id); if (id !== null) setSelectedTaskId(null) }}
+          selectedEventId={selectedEventId}
+          onSelectEvent={selectEvent}
+          openAgent={openAgent}
+          openTeammate={openTeammate}
+          t={t}
+        />
+      </section>
+
+      {team !== undefined && (
+        <section className={css.card} aria-label={t('roster')}>
+          <div className={css.cardHead}>
+            <h3 className={css.cardTitle}>
+              <IconUsersOutlineRegular size={14} />
+              {t('roster')}
+              <span className={css.count}>{team.members.length}</span>
+            </h3>
+          </div>
+          <div className={css.roster} data-team-roster>
+            {team.members.map(member => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                sessionId={sessionId}
+                useSessions={useSessions}
+                useSessionStatus={useSessionStatus}
+                openTeammate={openTeammate}
+                busy={busy}
+                t={t}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   )

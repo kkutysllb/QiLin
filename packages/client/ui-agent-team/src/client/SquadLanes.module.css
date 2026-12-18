@@ -1,0 +1,383 @@
+/* Cross-Agent Collaboration: lane labels, task chips, and the shared time track. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.meta {
+  flex: 1 1 auto;
+  min-width: 120px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 150px;
+  min-width: 96px;
+  padding: 3px 7px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 6px;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--qilin-alias-label-primary);
+  font: inherit;
+  font-size: 11px;
+}
+
+.search input::placeholder {
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.orderGroup {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 6px;
+  background: var(--qilin-alias-bg-layer-1);
+}
+
+.orderButton,
+.orderButtonActive {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.orderButton:hover {
+  color: var(--qilin-alias-label-primary);
+}
+
+.orderButtonActive {
+  background: var(--qilin-alias-label-primary);
+  color: var(--qilin-alias-bg-layer-1);
+  font-weight: 600;
+}
+
+.taskStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--qilin-alias-border-l2);
+  border-bottom: 1px solid var(--qilin-alias-border-l2);
+}
+
+.taskChip,
+.taskChipActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--lane-hue) 42%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--lane-hue) 12%, var(--qilin-alias-bg-layer-1));
+  color: var(--qilin-alias-label-primary);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.taskChip:hover {
+  background: color-mix(in srgb, var(--lane-hue) 20%, var(--qilin-alias-bg-layer-1));
+}
+
+.taskChipActive {
+  outline: 2px solid var(--qilin-alias-label-primary);
+  outline-offset: 1px;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px 4px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.lanesBody {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.laneLabels {
+  flex: none;
+  width: 166px;
+  display: flex;
+  flex-direction: column;
+  padding-right: 6px;
+  border-right: 1px solid var(--qilin-alias-border-l2);
+  min-width: 0;
+}
+
+.laneLabel,
+.laneLabelHover,
+.laneLabelSelected {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--qilin-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.laneLabel:hover,
+.laneLabelHover {
+  background: var(--qilin-alias-interactive-bg-hover);
+}
+
+.laneLabelSelected {
+  background: color-mix(in srgb, var(--lane-hue) 9%, transparent);
+  box-shadow: inset 2px 0 0 var(--lane-hue);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--lane-hue) 44%, transparent);
+  background: color-mix(in srgb, var(--lane-hue) 15%, transparent);
+  color: var(--qilin-alias-label-primary);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.laneInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.laneName {
+  overflow: hidden;
+  color: var(--qilin-alias-label-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.laneSub,
+.laneMeta {
+  overflow: hidden;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.laneMeta {
+  color: var(--qilin-alias-label-secondary);
+}
+
+.laneTrackArea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
+}
+
+.laneCanvas {
+  position: relative;
+  min-width: 320px;
+  width: 100%;
+}
+
+.arrowLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arrow {
+  stroke-width: 1.25;
+  opacity: 0.5;
+}
+
+.laneTrack,
+.laneTrackHover,
+.laneTrackSelected {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.laneTrack::before,
+.laneTrackHover::before,
+.laneTrackSelected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed var(--qilin-alias-border-l2);
+  pointer-events: none;
+}
+
+.laneTrackHover {
+  background: var(--qilin-alias-interactive-bg-hover);
+}
+
+.laneTrackSelected {
+  background: color-mix(in srgb, var(--qilin-alias-brand-primary) 6%, transparent);
+}
+
+.eventPoint {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 14px;
+  height: 18px;
+  padding: 0 4px;
+  transform: translate(-50%, -50%);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--qilin-alias-label-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pointAgent {
+  background: color-mix(in srgb, var(--from-hue, var(--lane-hue)) 18%, var(--qilin-alias-bg-layer-2));
+  border-color: color-mix(in srgb, var(--from-hue, var(--lane-hue)) 55%, transparent);
+}
+
+.pointTeam {
+  background: color-mix(in srgb, var(--qilin-static-violet-400) 18%, var(--qilin-alias-bg-layer-2));
+  border-color: color-mix(in srgb, var(--qilin-static-violet-400) 55%, transparent);
+}
+
+.pointDelegation {
+  background: color-mix(in srgb, var(--lane-hue) 16%, var(--qilin-alias-bg-layer-2));
+  border-color: color-mix(in srgb, var(--lane-hue) 65%, transparent);
+}
+
+.pointDelegationGlyph {
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--qilin-alias-label-primary);
+}
+
+.pointSelected {
+  z-index: 3;
+  outline: 2px solid var(--qilin-alias-label-primary);
+  outline-offset: 1px;
+}
+
+.eventPoint:hover {
+  z-index: 3;
+  filter: brightness(1.05);
+}
+
+.quietRow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 10.5px;
+}
+
+.quietToggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.quietToggle:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-primary);
+}
+
+.quietChevronUp {
+  transform: rotate(180deg);
+}
+
+@container team-page (max-width: 620px) {
+  .laneLabels {
+    width: 118px;
+  }
+
+  .laneSub {
+    display: none;
+  }
+}

@@ -133,7 +133,7 @@ async function bodyBench(options: BenchOptions = {}): Promise<Mounted> {
   }
   const projectionValues = options.dropTeam === true
     ? {}
-    : { agentTeam: options.team ?? FULL_TEAM, ...options.memberValues }
+    : { agentTeam: options.team ?? FULL_TEAM, ...options.memberValues?.[SESSION] }
   const byIdEntries: Record<SessionId, SessionSummary> = Object.fromEntries(
     [SESSION, WORKER, OTHER].map(id => [id, summary(id)]),
   )
@@ -289,10 +289,12 @@ describe('TeamBody formation', () => {
       memberValues: { [WORKER]: { turnStats: { turns: 1, steps: 7 } } },
     })
     expect(screen.getByText('跨 Agent 协作')).toBeDefined()
-    const row = document.querySelector('[data-squad-target="worker-id"]') as HTMLElement
-    expect(row).not.toBeNull()
-    expect(row.textContent).toContain('lead 委派 worker-id')
-    expect(row.textContent).toContain('7 步')
+    const lane = document.querySelector('[data-squad-lane="worker-id"]') as HTMLElement
+    expect(lane).not.toBeNull()
+    expect(lane.textContent).toContain('7 步')
+    const point = document.querySelector('[data-squad-target="worker-id"][data-record="delegation"]') as HTMLElement
+    expect(point).not.toBeNull()
+    expect(point.getAttribute('aria-label')).toContain('lead 委派 worker-id')
   })
 
   it('opens an agent conversation from its own formation card', async () => {
@@ -367,12 +369,12 @@ describe('TeamBody board', () => {
       running: { [WORKER]: true },
       memberValues: { [WORKER]: { modelSelection: { next: { model: 'deepseek-chat' } } } },
     })
-    expect(screen.getByText('运行中')).toBeDefined()
-    expect(screen.getByText(/模型: deepseek-chat/u)).toBeDefined()
+    const roster = within(document.querySelector('[data-team-roster]') as HTMLElement)
+    expect(roster.getByText('运行中')).toBeDefined()
+    expect(roster.getByText(/模型: deepseek-chat/u)).toBeDefined()
     expect(screen.getByText('准备中')).toBeDefined()
     expect(screen.getByText('失败')).toBeDefined()
     expect(screen.getByText('spawn failed')).toBeDefined()
-    const roster = within(document.querySelector('[data-team-roster]') as HTMLElement)
     const prepRow = roster.getByRole('button', { name: /prep/u }) as HTMLButtonElement
     const brokenRow = roster.getByRole('button', { name: /broken/u }) as HTMLButtonElement
     expect(prepRow.disabled).toBe(true)
@@ -557,5 +559,142 @@ describe('TeamBody busy state', () => {
     await act(async () => { release({ ok: true, value: TASK_1_VIEW }) })
     await settle()
     expect(screen.queryByText('正在提交…')).toBeNull()
+  })
+})
+
+describe('TeamBody pulse interactions', () => {
+  it('filters tasks by an agent chosen from the lanes and clears the filter chip', async () => {
+    const team: TeamProjection = {
+      mode: 'on',
+      members: [LEAD_MEMBER, WORKER_MEMBER],
+      tasks: [TASK_1_VIEW, { ...TASK_2_VIEW, ownerName: 'worker-id' }],
+    }
+    await bodyBench({ parented: true, team })
+    fireEvent.click(document.querySelector('[data-squad-lane="lead"]') as HTMLElement)
+    expect(document.querySelector('[data-team-task="task-1"]')).not.toBeNull()
+    expect(document.querySelector('[data-team-task="task-2"]')).toBeNull()
+    const chips = screen.getAllByRole('button', { name: '清除 lead 筛选' })
+    fireEvent.click(chips[0] as HTMLElement)
+    expect(document.querySelector('[data-team-task="task-2"]')).not.toBeNull()
+    expect(screen.queryAllByRole('button', { name: '清除 lead 筛选' })).toHaveLength(0)
+  })
+
+  it('focuses a task from its lane chip, resets filters, and lights its dependency chain', async () => {
+    await bodyBench({ parented: true })
+    fireEvent.click(screen.getByRole('button', { name: '已完成 1' }))
+    expect(document.querySelector('[data-team-task="task-1"]')).toBeNull()
+    expect(document.querySelector('[data-team-task="task-2"]')).not.toBeNull()
+    const chip = document.querySelector('[data-squad-task-strip] [data-task-chip="task-1"]') as HTMLElement
+    fireEvent.click(chip)
+    expect(screen.getByRole('button', { name: '全部 2' })).toBeTruthy()
+    expect(document.querySelector('[data-team-task="task-1"]')?.className).toContain('taskFocused')
+    expect(document.querySelector('[data-team-task="task-2"]')?.className).toContain('taskInChain')
+    expect(document.querySelector('[data-team-task="task-1"]')?.className).not.toContain('taskInChain')
+    fireEvent.click(chip)
+    expect(document.querySelector('[data-team-task="task-1"]')?.className).not.toContain('taskFocused')
+  })
+
+  it('searches work items, filters by status, and groups by owner activity', async () => {
+    const team: TeamProjection = {
+      mode: 'on',
+      members: [LEAD_MEMBER, WORKER_MEMBER],
+      tasks: [
+        TASK_1_VIEW,
+        { ...TASK_2_VIEW, ownerName: 'worker-id' },
+        { ...TASK_2_VIEW, id: 'task-3' as TeamTaskId, subject: 'Ghost task', ownerName: 'ghost', status: 'pending' },
+        { ...TASK_2_VIEW, id: 'task-4' as TeamTaskId, subject: 'Unowned task', status: 'pending' },
+      ],
+    }
+    await bodyBench({ parented: true, team, running: { [WORKER]: true } })
+    const groupNames = Array.from(document.querySelectorAll('[data-task-group]')).map(node => node.getAttribute('data-task-group'))
+    expect(groupNames).toEqual(['lead', 'worker-id', 'ghost', 'unowned'])
+    const leadGroup = document.querySelector('[data-task-group="lead"]') as HTMLElement
+    expect(leadGroup.textContent).toContain('空闲')
+    const workerGroup = document.querySelector('[data-task-group="worker-id"]') as HTMLElement
+    expect(workerGroup.textContent).toContain('运行中')
+    const ghostGroup = document.querySelector('[data-task-group="ghost"]') as HTMLElement
+    expect(ghostGroup.textContent).toContain('G')
+    const unownedGroup = document.querySelector('[data-task-group="unowned"]') as HTMLElement
+    expect(unownedGroup.textContent).toContain('–')
+    fireEvent.click(screen.getByRole('button', { name: '待处理 2' }))
+    expect(document.querySelectorAll('[data-team-task]')).toHaveLength(2)
+    const search = screen.getByRole('searchbox', { name: '搜索工作项…' })
+    fireEvent.change(search, { target: { value: 'ghost' } })
+    expect(document.querySelectorAll('[data-team-task]')).toHaveLength(1)
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.getByText('没有匹配的工作项')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'unowned' } })
+    expect(document.querySelectorAll('[data-team-task]')).toHaveLength(1)
+    fireEvent.change(search, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '全部 4' }))
+    expect(document.querySelectorAll('[data-team-task]')).toHaveLength(4)
+  })
+
+  it('opens an event from a lane point, filters by its agent, and opens the conversation', async () => {
+    const b = await bodyBench({ parented: true })
+    const point = document.querySelector('[data-squad-target="worker-id"][data-record="delegation"]') as HTMLElement
+    expect(point).not.toBeNull()
+    fireEvent.click(point)
+    const detail = document.querySelector('[data-pulse-event-detail]') as HTMLElement
+    expect(detail).not.toBeNull()
+    expect(detail.textContent).toContain('lead 委派 worker-id')
+    fireEvent.click(screen.getByRole('button', { name: '筛选 worker-id' }))
+    expect(screen.getAllByRole('button', { name: '清除 worker-id 筛选' }).length).toBeGreaterThanOrEqual(1)
+    fireEvent.click(screen.getByRole('button', { name: '打开会话' }))
+    expect(b.opened).toEqual([{ parentSessionId: SESSION, childSessionId: WORKER, mode: 'continuable' }])
+  })
+
+  it('opens the lead conversation from a message detail and closes events', async () => {
+    const b = await bodyBench({
+      parented: true,
+      memberValues: {
+        [SESSION]: {
+          agentMessages: {
+            messages: [{ id: 'm1', time: 9, kind: 'team-message', senderId: WORKER, senderName: 'worker-id', text: 'status ping' }],
+          },
+        },
+      },
+    })
+    const point = document.querySelector('[data-squad-target="lead"][data-record="message"]') as HTMLElement
+    expect(point).not.toBeNull()
+    fireEvent.click(point)
+    const detail = document.querySelector('[data-pulse-event-detail]') as HTMLElement
+    expect(detail).not.toBeNull()
+    expect(detail.textContent).toContain('status ping')
+    fireEvent.click(screen.getByRole('button', { name: '关闭事件详情' }))
+    expect(document.querySelector('[data-pulse-event-detail]')).toBeNull()
+    fireEvent.click(point)
+    fireEvent.click(screen.getByRole('button', { name: '打开会话' }))
+    expect(b.opened).toEqual([SESSION])
+  })
+
+  it('clears the agent filter from the event inspector and resets pulses when switching sessions', async () => {
+    await bodyBench({ parented: true, team: { mode: 'on', members: [LEAD_MEMBER, WORKER_MEMBER], tasks: [TASK_1_VIEW] } })
+    fireEvent.click(document.querySelector('[data-squad-lane="worker-id"]') as HTMLElement)
+    expect(screen.getAllByRole('button', { name: '清除 worker-id 筛选' }).length).toBeGreaterThanOrEqual(1)
+    const inspector = document.querySelector('[data-pulse-events]') as HTMLElement
+    const clearButtons = within(inspector).getAllByRole('button', { name: '清除 worker-id 筛选' })
+    fireEvent.click(clearButtons[0] as HTMLElement)
+    expect(screen.queryByRole('button', { name: '清除 worker-id 筛选' })).toBeNull()
+    const lane = document.querySelector('[data-squad-lane="worker-id"]') as HTMLElement
+    fireEvent.click(lane)
+    expect(screen.getAllByRole('button', { name: '清除 worker-id 筛选' }).length).toBeGreaterThanOrEqual(1)
+    fireEvent.click(document.querySelector('[data-squad-lane="worker-id"]') as HTMLElement)
+    expect(screen.queryByRole('button', { name: '清除 worker-id 筛选' })).toBeNull()
+  })
+
+  it('marks a completed child owner group as latest turn complete', async () => {
+    const team: TeamProjection = {
+      mode: 'on',
+      members: [LEAD_MEMBER, WORKER_MEMBER],
+      tasks: [{ ...TASK_2_VIEW, ownerName: 'worker-id' }],
+    }
+    await bodyBench({
+      parented: true,
+      team,
+      memberValues: { [WORKER]: { subagentTiming: { settledMs: 0, lastTurnCompleted: true } } },
+    })
+    const workerGroup = document.querySelector('[data-task-group="worker-id"]') as HTMLElement
+    expect(workerGroup.textContent).toContain('最近回合完成')
   })
 })

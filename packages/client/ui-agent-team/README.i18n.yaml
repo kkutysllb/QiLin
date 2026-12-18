@@ -23,21 +23,24 @@
 /qilin-agent-client-ui-agent-team/use-this-package/turn-collaboration-on-per-conversation:
   en: b4c78dac44c8dd6b
   zh: 721eab76b242e89b
-/qilin-agent-client-ui-agent-team/use-this-package/read-the-formation:
-  en: f92b3973cafe8723
-  zh: 0dce4a9ea359ec7d
+/qilin-agent-client-ui-agent-team/use-this-package/read-the-mission-pulse-page:
+  en: 99aa89c87753c410
+  zh: e6c60c946f1c3c2c
+/qilin-agent-client-ui-agent-team/use-this-package/inspect-collaboration-events:
+  en: 39a7354f13e0e957
+  zh: 868ca2621a2dfc4e
 /qilin-agent-client-ui-agent-team/use-this-package/inspect-and-navigate-the-roster:
-  en: 2db29c17dc432663
-  zh: 2ead2362bb4ff128
+  en: 28cf0a82e98f0ba3
+  zh: 3e1ac2462cd2cfe3
 /qilin-agent-client-ui-agent-team/use-this-package/inspect-the-task-board:
-  en: 37d849f52e57f322
-  zh: a7dbc5bf58b5ba28
+  en: 91027578140d6b3e
+  zh: 71d495997cd143e0
 /qilin-agent-client-ui-agent-team/use-this-package/edit-tasks-from-the-browser:
   en: 9a8d5dfd48fdd8e4
   zh: a230d33942b8e6a2
 /qilin-agent-client-ui-agent-team/understand-the-implementation:
-  en: 8234cacb41c7c763
-  zh: fb98b119881d99b1
+  en: 858927ffeaf7f822
+  zh: d9a85b39143a274a
 /qilin-agent-client-ui-agent-team/further-exploration:
   en: ec9d61bb03075e16
   zh: 8a14ff600dc1e786
@@ -48,8 +51,8 @@
   en: b51b320f5e4dacfc
   zh: 6695947c3f9fed28
 /qilin-agent-client-ui-agent-team/known-limitations-and-deferred-work:
-  en: a33b26d0c8a6fd1a
-  zh: e222e0c554282e83
+  en: 84eddd152af0dcec
+  zh: 1be172f941276237
 /qilin-agent-client-ui-agent-team/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

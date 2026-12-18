@@ -1455,7 +1455,7 @@ export async function seedSession(
   fixtureText: string,
   id: string,
   agentPreset?: string,
-  options: { readonly createdAt?: number } = {},
+  options: { readonly createdAt?: number; readonly parentSession?: SessionId } = {},
 ): Promise<SessionId> {
   const decoded = parseSeedFixture(realizeSeedFixture(scaffold, fixtureText, id))
   const events = decoded.events
@@ -1471,7 +1471,8 @@ export async function seedSession(
     createdAt,
     isSeeded: false,
     cwd: scaffold.workspaceCwd,
-    delegationDepth: 0,
+    delegationDepth: options.parentSession === undefined ? 0 : 1,
+    ...options.parentSession === undefined ? {} : { parentSession: options.parentSession, origin: 'subagent' as const },
     ...agentPreset === undefined ? {} : { agentPreset },
   }
   const fixtureCreatedAt = decoded.header.createdAt

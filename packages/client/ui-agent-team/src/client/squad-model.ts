@@ -126,7 +126,7 @@ export type CollaborationEvent = {
   readonly target: SquadAgent
 } & (
   | { readonly kind: 'delegation' }
-  | { readonly kind: 'message'; readonly text: string }
+  | { readonly kind: 'message'; readonly text: string; readonly messageKind: 'agent-message' | 'team-message' }
 )
 
 /** One share of a card's occupancy bar. */
@@ -451,6 +451,7 @@ export function collaborationEvents(agents: readonly SquadAgent[]): readonly Col
         senderLabel: message.senderName ?? labelOf.get(message.senderId) ?? message.senderId,
         target: agent,
         text: message.text,
+        messageKind: message.kind,
       })
     }
   }

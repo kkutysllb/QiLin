@@ -35,23 +35,23 @@ Team 页是对话 View 页签，切换在主窗口页签条上「对话」与「
 
 协作开关位于 composer 的模型菜单。根菜单列出「智能体团队协作」并显示保存的「开启」/「关闭」状态；点进后是带 Switch 与说明的二级面板。开启或关闭会经已挂载的 `agentTeams.setEnabled` 桥为 Lead 会话写入 `team/mode`（source `user`），Team 工具与指令跟随该模式。对已经用过模型的对话执行关闭，会先弹出菜单之外的确认框再写入；写入失败时结果留在面板上可重试。已寻址或列出的 subagent 会话不显示这些控件：协作属于 Lead 对话。
 
-### 读编队
+### 阅读 Mission Pulse 页面
 
-`shared-tasks` 活动位于会话面板的子代理分栏之后、后台任务分栏之前。它列出 Lead Session 共享任务板上每个未删除的任务——待处理（被阻塞或可开始）、进行中或已完成——悬停卡片显示负责人，展开行显示描述；任务板失效时上报为一条需处理的行。队友的面板读取其 Lead 的任务板。每行末尾的控件经 `uiConversation.openView` 打开本 Team View：已挂载的会话立即切换，发往其他会话的请求等那个会话的 shell 挂载后生效。打开标签页本身不发起投影请求，除页面自身的读取；工具栏刷新会重读当前查看会话的投影。
+页面按 `dsh-context` 「编队」（Mission Pulse）页面的结构组织。顶部是摘要带：`AGENT NETWORK / TIME` eyebrow、三柱信号、标题、副标题，以及四个计数——Agents、运行中、工作项（持久团队任务加上没有对应任务的被委派 Agent）、消息（去重后的 peer 消息数）。摘要带下方沿用原有通知通道展示忙状态、冲突/拒绝与 Team 加载中、不可用或失败提示。
 
-页面以编队图开场。会话家族的每个 agent 各占一张卡片：序号头像、持久标签、活动状态、该 Session 选定的模型与创建模式、累计 token、活跃轮次耗时、已开始的步数，以及按压力着色的上下文占用百分比。这些事实之下是一条堆叠条，把已用部分拆成计量器给出的系统提示词、工具与消息构成，后面留出空闲窗口；画布上方的图例为四段与运行中连线命名。Lead 卡片带主 Agent 标记，当前所在会话带“当前”标记，运行中的卡片显示 ongoing loader。连线从父卡片落到子卡片，取子节点所属分支的颜色，运行中的子节点连线带动画。
+主区域采用左右两列等宽卡片，下方是一张通栏的「事件检查」卡片，再往下是成员名单。左侧的 **Agent 网络** 卡片把编队图收进带标题、副标题与刷新控件的卡片里。会话家族的每个 agent 各占一张卡片：序号头像、持久标签、活动状态、该 Session 选定的模型与创建模式、累计 token、活跃轮次耗时、已开始的步数，以及按压力着色的上下文占用百分比。这些事实之下是一条堆叠条，把已用部分拆成计量器给出的系统提示词、工具与消息构成，后面留出空闲窗口；画布上方的图例为四段与运行中连线命名。Lead 卡片带主 Agent 标记，当前所在会话带“当前”标记，运行中的卡片显示 ongoing loader。连线从父卡片落到子卡片，取子节点所属分支的颜色，运行中的子节点连线带动画。
 
-卡片的事实来自 Session 列表本身：每个摘要投影（用量、步数总计、耗时、模型、创建模式、邮箱消息）都随行下发，所以没打开过的 agent 也能陈述它们。上下文占用与构成属于 summary-excluded，页面因此为每个绘制出的子节点向 Host 请求它自己的 cell，每次挂载至多十六个，而不是打开该会话。
+卡片的事实来自 Session 列表本身：每个摘要投影（用量、步数总计、耗时、模型、创建模式、邮箱消息）都随行下发，所以没打开过的 agent 也能陈述它们。上下文占用与构成属于 summary-excluded，页面因此为每个绘制出的子节点向 Host 请求它自己的 cell，每次挂载至多十六个，而不是打开该会话。画布跟随实测的 stage：每次宽度变化都会重新排布，叶节点放不进一行时层级改为分带排列，而不是向两侧溢出。悬停或聚焦卡片会让该 agent、其父与子保持点亮并淡化其余；点击或按 Enter 通过其持久 subagent 地址打开该 agent 的会话。只有 Lead 的编队会说明编队将在 Lead 委派后展开。
 
-画布跟随实测的 stage：每次宽度变化都会重新排布，叶节点放不进一行时层级改为分带排列，而不是向两侧溢出。悬停或聚焦卡片会让该 agent、其父与子保持点亮并淡化其余；点击或按 Enter 通过其持久 subagent 地址打开该 agent 的会话。只有 Lead 的编队会说明编队将在 Lead 委派后展开。
+右侧的 **跨 Agent 协作** 卡片为每个 Agent 画一条泳道：圆角色块头像、持久名称、模型、tokens、活跃时长与步数、记录条数与最近时刻，随后是共享时间轨道上的记录点。委派在接收方泳道上显示“+”点，并从委派方泳道拉一条竖线；peer 消息在接收方泳道上显示消息点，并通过 `agent-message`/`team-message` 色相区分。Lead 任务板的任务编号以负责人色相排列在轨道上方的任务标记条中。卡片头部显示记录数与泳道数、搜索框（匹配 Agent 名称、发送方、接收方或消息文本）以及「最早 / 最新」排序按钮。点击泳道名称会按该负责人筛选网络相关 Agent 与任务板；点击记录点会在下方事件检查中打开详情；点击任务编号会聚焦该任务并点亮整条 blocked-by 依赖链。空闲泳道控件可以收起或恢复没有流量的泳道。
 
-图形旁是跨 Agent 协作面板，按时间倒序列出页面持有的持久流量：父节点把标签交给子节点（附子节点的创建模式与步数），以及每个 agent 收到的 peer 消息（附发送方与有界预览，读取收件人的 `agentMessages` 投影）。同一列还把共享任务汇总为只读行——状态点、主题及其描述、负责人——可编辑的任务板仍在下方。宽面板上图与时间线并排，窄面板上上下堆叠。
+### 检查协作事件
 
-下方任务板与图形共享悬停负责人：悬停卡片会给该 agent 拥有的行着色，悬停行会点亮其负责人的卡片。
+通栏的 **事件检查** 卡片默认按时间倒序列出家族持有的持久流量。头部显示可见数量与总数；标签行按 全部 / 消息 / 团队消息 / 委派 筛选并带数量，搜索框按发送方、接收方或消息文本收窄，已选 Agent 的筛选标签可清除泳道筛选。每行展示时刻、发送方头像与名称、箭头、接收方头像与名称（当前会话带“当前”标记）、有界预览和类型徽标。选中一行会固定该行并打开右侧详情列：类型徽标、完整本地日期时间、发送方与接收方标签、完整消息或委派文本，以及两个动作——把页面筛选到接收方，或打开该接收方的会话（Lead 直接打开，teammate 打开其 continuable 地址）。关闭控件清除选中状态。没有委派记录的空家族提示尚无委派；筛选无匹配也会如实说明。
 
 ### 检查并导航 roster
 
-页面从共享 Session store 展示 Lead Session 的 roster，保持打开时更新会直接出现。会话或 Session 列表正在加载时显示加载提示；加载结束后仍无 Team 值时，显示不可用提示。
+页面在事件检查下方的独立卡片中展示 Lead Session 的 roster，保持打开时更新会直接出现。会话或 Session 列表正在加载时显示加载提示；加载结束后仍无 Team 值时，显示不可用提示。
 
 Roster 行展示持久名称与阶段。provisioning 和 running 成员使用共享 ongoing loading，inactive 成员使用人物图标，failed 成员使用 error 红点。实时 Session 状态提供运行活动；共享 `modelSelection` 投影在可用时提供模型。当前会话带有“当前会话”标签且不可选择。在 teammate 会话中选择 Lead 会直接打开 Lead Session。选择 active teammate 会打开其普通 continuable 子会话地址。Host 在打开历史时校验 parent、child 与 mode；后续人类提示词使用同一 addressed-subagent 会话。
 
@@ -59,7 +59,7 @@ Roster 行展示持久名称与阶段。provisioning 和 running 成员使用共
 
 可开始的 pending 任务使用 idle 灰点，被依赖阻塞的 pending 任务使用 warning 橙点，in-progress 任务使用 ongoing loading，completed 任务使用 done 绿点。
 
-任务板展示任务标识、负责人、依赖、就绪状态、提示性写入范围与重叠警告。分区标题显示成员与任务数量；空任务板显示简短描述。当投影报告某条持久 Team 记录被拒绝时，标签页在最后有效的 roster 与任务上方显示该失败。
+**协作任务** 卡片展示 Lead 的共享任务板：工作项计数（可见 / 总数）、创建按钮、带实时计数的 全部 / 进行中 / 待处理 / 已完成 状态标签、任务搜索框以及已选 Agent 的筛选标签。任务按负责人分组并保持 roster 顺序（负责人头像、名称、实时活动行与分组计数），其后是不在 roster 中的负责人与未归属分组；每个分组的头像和卡片左边沿用负责人色相。任务卡片展示编号徽标、主题、状态、描述、依赖与就绪事实、写入范围与警告，并与网络图共享悬停联动：悬停卡片会给该 agent 拥有的行着色，悬停行会点亮其负责人的卡片。投影上报被拒绝的持久 Team 记录时，页面会在最后一个有效 roster 与任务上方显示该失败。状态筛选与搜索只收窄任务板而不隐藏总数；没有任务时显示空提示，筛选无匹配时如实说明。
 
 ### 从浏览器编辑任务
 
@@ -84,9 +84,12 @@ Client export 通过 Cordis effect 注册 locale dictionary、会话面板的 `s
 |---|---|
 | [`src/client/mount.ts`](src/client/mount.ts) | locale、View 页签、导航、slot 与 Remote namespace registration |
 | [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | 共享任务活动投影、展开的任务内容与打开 Team View 的行控件 |
-| [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | 编队图：agent 卡片、分支连线、悬停邻域与卡片导航 |
+| [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | Agent 网络卡片主体：编队图（agent 卡片、分支连线、悬停邻域与卡片导航） |
 | [`src/client/squad-model.ts`](src/client/squad-model.ts) | 图形使用的纯家族、计数、布局与格式化算术 |
-| [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | Team View 页签：roster、任务板、表单、提示与 busy 状态 |
+| [`src/client/SquadLanes.tsx`](src/client/SquadLanes.tsx) | 跨 Agent 协作泳道：共享时间轨道、任务编号、委派连线、搜索、排序与空闲泳道控件 |
+| [`src/client/PulseEvents.tsx`](src/client/PulseEvents.tsx) | 事件检查：类型标签、搜索、Agent 筛选、事件行与选中事件详情 |
+| [`src/client/pulse-model.ts`](src/client/pulse-model.ts) | 工作项、任务筛选、负责人分组、依赖链与事件筛选纯函数 |
+| [`src/client/TeamBody.tsx`](src/client/TeamBody.tsx) | Mission Pulse 页面：摘要带、网络、泳道、分组任务、事件、roster、表单、提示与 busy 状态 |
 | [`src/client/team-writes.ts`](src/client/team-writes.ts) | `agentTeams` namespace 之上的写入 face，处理冲突与拒绝 |
 | [`src/client/team-page-store.ts`](src/client/team-page-store.ts) | 页面 busy 与提示状态 |
 | [`src/client/team-model.ts`](src/client/team-model.ts) | 纯 roster、任务板与表单辅助 |
@@ -119,7 +122,7 @@ Client export 通过 Cordis effect 注册 locale dictionary、会话面板的 `s
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **没有 mailbox timeline**——投影视图只承载 roster 与任务；不显示 peer 消息。
+- **泳道读取收件人邮箱**——peer 消息来自各 Agent 的 `agentMessages` 投影，委派来自持久目录；缺少该单元的网关只展示委派行。
 - **编队只画页面已持有的内容**——自身 catalog 从未读取过的分支显示为叶节点；图形不主动请求投影。
 - **事实停在最后一次投影 cut**——页面保持打开时活跃轮次耗时与上下文占用不会自走；下一次投影推送或工具栏刷新才会推进。
 - **没有计价费用**——页面不陈述金额。宿主的 `token-meter` 带有 route 定价，费用只差一个投影；本包不读取它。
@@ -128,7 +131,7 @@ Client export 通过 Cordis effect 注册 locale dictionary、会话面板的 `s
 - **模型可用性** — 仅当共享 store 包含该成员的持久选择或请求时才显示模型。冷缓存中缺少的值会保持缺失，直到正常 Session 加载或实时更新提供它们。
 - **普通 child continuation**——导航后发送的人类消息使用稳定 addressed-subagent 提示词路径，而不是 Team peer mailbox。
 - **没有 lifecycle 或 workspace control**——页面不能 spawn、rename、delete 或 interrupt teammate，write scope 仍只是提示性 metadata。
-- **协作汇总会压缩描述**：其行在主题下只显示一行省略的描述，全文放在该行 tooltip 里；完整描述在下方任务板卡片中。
+- **任务描述只在卡片中全文显示**：泳道上的任务以编号标记出现，全文在下方协作任务卡片的描述行里。
 - **claim 与 release 仍归模型所有**——浏览器只通过编辑、完成、重新打开、删除与改派修改任务；claim 与 release 仍是 Team agent 工具操作，任务板没有拖拽排序与活动流。
 
 <a id="dev-note"></a>

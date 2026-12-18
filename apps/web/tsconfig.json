@@ -91,6 +91,7 @@
     "tests/rail-search-expand.e2e.ts",
     "tests/conversation-column-overflow.e2e.ts",
     "tests/context-view.e2e.ts",
+    "tests/agent-team-pulse.e2e.ts",
     "tests/ptc-round.e2e.ts",
     "tests/present.e2e.ts",
     "tests/present-svg.e2e.ts",
