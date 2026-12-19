@@ -33,7 +33,7 @@ Team 页是对话 View 页签，切换在主窗口页签条上「对话」与「
 
 ### 按对话开启协作
 
-协作开关位于 composer 的模型菜单。根菜单列出「智能体团队协作」并显示保存的「开启」/「关闭」状态；点进后是带 Switch 与说明的二级面板。开启或关闭会经已挂载的 `agentTeams.setEnabled` 桥为 Lead 会话写入 `team/mode`（source `user`），Team 工具与指令跟随该模式。对已经用过模型的对话执行关闭，会先弹出菜单之外的确认框再写入；写入失败时结果留在面板上可重试。已寻址或列出的 subagent 会话不显示这些控件：协作属于 Lead 对话。
+协作控件紧邻 composer 的权限控件右侧，以图标标签加 Switch 的紧凑形式呈现。开启或关闭会经已挂载的 `agentTeams.setEnabled` 桥为 Lead 会话写入 `team/mode`（source `user`），Team 工具与指令跟随该模式；下一次模型请求会收到一条 runtime-context 更新，明确告知团队协作与 Team 工具已启用。对已经用过模型的对话执行关闭，会先弹出面向该会话的确认框再写入；写入失败时控件上方显示告警，并可重试。已寻址或列出的 subagent 会话不显示这些控件：协作属于 Lead 对话。
 
 ### 阅读 Mission Pulse 页面
 
@@ -83,6 +83,7 @@ Client export 通过 Cordis effect 注册 locale dictionary、会话面板的 `s
 | 文件 | 职责 |
 |---|---|
 | [`src/client/mount.ts`](src/client/mount.ts) | locale、View 页签、导航、slot 与 Remote namespace registration |
+| [`src/client/TeamModeControl.tsx`](src/client/TeamModeControl.tsx) | composer 图标标签 Switch、Team 模式接线与关闭确认请求 |
 | [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | 共享任务活动投影、展开的任务内容与打开 Team View 的行控件 |
 | [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | Agent 网络卡片主体：编队图（agent 卡片、分支连线、悬停邻域与卡片导航） |
 | [`src/client/squad-model.ts`](src/client/squad-model.ts) | 图形使用的纯家族、计数、布局与格式化算术 |

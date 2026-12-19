@@ -129,7 +129,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-One shared system policy covers Team availability, shared-cwd safety, task coordination, Steer delivery, inbox acceptance, and the Lead’s duty to wait. All enabled schemas are identical for Leads and teammates; execution enforces Lead-only operations. Required runtime context states `You are the Team Lead named "lead".` or `You are teammate "<name>".` with `Your Team Lead is named "lead".`, plus roster and messaging instructions. Identity comes from current Team membership, survives optional-context suppression, and is restored when compaction removes its snapshot. An ordinary fork from a teammate receives its current Lead identity.
+One shared system policy covers Team availability, shared-cwd safety, task coordination, Steer delivery, inbox acceptance, and the Lead’s duty to wait. All enabled schemas are identical for Leads and teammates; execution enforces Lead-only operations. Required runtime context states `You are the Team Lead named "lead".` or `You are teammate "<name>".` with `Your Team Lead is named "lead".`, announces `Agent Teams collaboration is enabled in this session.` with the available Team tool names, and carries roster and messaging instructions. Identity and availability come from current Team membership, survive optional-context suppression, and are restored when compaction removes the snapshot. Enabling a conversation's switch therefore produces a runtime-context update on the next model request, including under the coding preset whose top-level declaration remains `run_code`. An ordinary fork from a teammate receives its current Lead identity.
 
 #### Token effect
 

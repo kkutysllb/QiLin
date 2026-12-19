@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`@qilin-agent/client-ui-context` adds the built-in Context tab directly after Trajectory in the conversation View strip. It shows session context activity, provider-anchored token usage attributed to context categories, timing attribution, current context occupancy, and a per-request context browser and timeline. It is read-only: no Host service, session event, network request, or prompt. Approximate figures marked with ≈ are character-density estimates attributed to reported usage, not billing detail.
+`@qilin-agent/client-ui-context` adds the built-in Context tab directly after Trajectory in the conversation View strip and a compact Context card to the Session panel's Environment area. Both show session context activity, provider-anchored token usage attributed to context categories, timing attribution, current context occupancy, and a per-request context browser and timeline. They are read-only: no Host service, session event, network request, or prompt. Approximate figures marked with ≈ are character-density estimates attributed to reported usage, not billing detail.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-The web-app bundle mounts this package by default as the `ui-context` row, so users need no installation or configuration. The browser half registers the Context View on `conversation.view` with id `context` and order `15`: after Chat (`0`) and Trajectory (`10`), before the Agent Team View (`20`). It is always visible in every Session and follows the active locale.
+The web-app bundle mounts this package by default as the `ui-context` row, so users need no installation or configuration. The browser half registers the Context View on `conversation.view` with id `context` and order `15`: after Chat (`0`) and Trajectory (`10`), before the Agent Team View (`20`). It also registers a `conversation.session.panel.section` entry with id `context` and order `10`, shown after the built-in Environment section. Its compact card summarizes current occupancy and composition, the recent delta bars, and tool, command, skill, and subagent counts; its summary, timeline, and count controls open the Context View with the matching focus identity. Both surfaces are always visible in every Session and follow the active locale.
 
 The View reads the loaded Session snapshot through framework hooks. The Context stats card counts turns, steps, skill loads, model replies, injections, compactions, user messages, file reads, file writes, tool calls, and shell command names. The Token stats card aggregates reported request usage into system prompt, tool definitions, user messages, injected content, skill injections, tool calls, assistant messages, model thinking, and replies, with the cache hit rate. The Timing stats card attributes active time to model waiting, thinking, replies, tool arguments, tool execution, and other overhead. Current context anchors the latest request composition to the context pressure projection and shows window capacity when the route reports it. The Context browser steps through every request and expands seven groups; the timeline plots each request's input context or its change. No plugin information, promotion, cost estimate, or external link is shown.
 
@@ -34,12 +34,13 @@ The View reads the loaded Session snapshot through framework hooks. The Context 
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The package registers one `conversation.view` entry and its `context` locale dictionary; both ride effect wrappers so disposal removes them. The component receives `useTrajectory`, `useProjection`, `t`, and `sessionId` through derived slot props and never holds a transport subscription of its own. `context-model.ts` is a pure fold over `TrajectorySnapshot` and `contextPressure`; the SVG ring and horizontal bar primitives, plus the scrolling stacked-column timeline, live in `ContextCharts.tsx`. The node half `src/index.ts` is an empty Loader entry.
+The package registers one `conversation.view` entry, one `conversation.session.panel.section` entry, and its `context` locale dictionary; all ride effect wrappers so disposal removes them. The components receive `useTrajectory`, `useProjection`, `t`, and `sessionId` through derived slot props and never hold a transport subscription of their own. The panel card's injected `openContext` calls `uiConversation.openView(sessionId, 'context', focus)` and dismisses an overlay after navigation; ContextView consumes that one-shot `viewRequest`, switches the timeline to delta mode when asked, scrolls the addressed section into view, and acknowledges it. `context-model.ts` is a pure fold over `TrajectorySnapshot` and `contextPressure`; the SVG ring and horizontal bar primitives, plus the scrolling stacked-column timeline, live in `ContextCharts.tsx`. The node half `src/index.ts` is an empty Loader entry.
 
 | File | Role |
 |---|---|
-| [`src/client/index.ts`](src/client/index.ts) | Client plugin entry: dictionaries and the `conversation.view` registration |
-| [`src/client/ContextView.tsx`](src/client/ContextView.tsx) | Read-only dashboard sections, browser controls, and timeline mode state |
+| [`src/client/index.ts`](src/client/index.ts) | Client plugin entry: dictionaries, the `conversation.view` registration, and the Session panel section registration |
+| [`src/client/ContextView.tsx`](src/client/ContextView.tsx) | Read-only dashboard sections, browser controls, timeline mode state, and one-shot focus handling |
+| [`src/client/ContextPanelCard.tsx`](src/client/ContextPanelCard.tsx) | Compact Environment-area card: occupancy, composition, delta bars, activity counts, folding, and Context View focus links |
 | [`src/client/context-model.ts`](src/client/context-model.ts) | Pure counts, token and timing attribution, browser groups, timeline, and current composition |
 | [`src/client/ContextCharts.tsx`](src/client/ContextCharts.tsx) | Donut and stacked-bar primitives, plus the scrolling stacked-column timeline |
 | [`src/client/locales.ts`](src/client/locales.ts) | `context` namespace dictionaries (zh source of truth, en) |

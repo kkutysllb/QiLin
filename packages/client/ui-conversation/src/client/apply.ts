@@ -392,12 +392,14 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       // framework-bound store actions: a queued request for this Session
       // applies ahead of the persisted preference, and the delegate serves
       // later openView calls for the mounted Session.
-      const selectShellView = (view: string): void => {
+      const selectShellView = (view: string, focus?: string): void => {
         const active = activateView(sessionId, view)
-        if (active !== null) actions.setView(active)
+        if (active === null) return
+        if (focus === undefined) actions.setView(active)
+        else actions.openView(active, focus)
       }
       const queued = uiConversation.takeViewSelection(sessionId)
-      if (queued !== null) selectShellView(queued)
+      if (queued !== null) selectShellView(queued.view, queued.focus)
       uiConversation.attachViewSelection({ sessionId, select: selectShellView })
       return {
         hooks: { conversationViews },
@@ -450,6 +452,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.input.attachments': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.overlay': { kind: 'list', scope: 'session' },
       'conversation.input.permission': { kind: 'single', scope: 'session' },
+      'conversation.input.team': { kind: 'single', scope: 'session' },
       'conversation.input.left': { kind: 'list', scope: 'session' },
       'conversation.input.plan': { kind: 'single', scope: 'session' },
       'conversation.input.right': { kind: 'list', scope: 'session' },

@@ -11,12 +11,14 @@ import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
+import type {} from '@qilin-agent/client-ui-session-panel/client'
 import type {} from '@qilin-agent/client-ui-trajectory/client'
+import { ContextPanelCard, type ContextPanelCardInjected } from './ContextPanelCard.tsx'
 import { ContextView } from './ContextView.tsx'
 import { en, NS, zh } from './locales.ts'
 
-/** Required Client services: the slot registry and the locale service. */
-export const inject = ['slots', 'locale']
+/** Required Client services: the slot registry, locale, and Conversation View switcher. */
+export const inject = ['slots', 'locale', 'uiConversation']
 
 /**
  * Client plugin body: register the Context dictionaries and its Conversation
@@ -34,4 +36,15 @@ export function apply(ctx: Context): void {
     label: () => t('view.context'),
     locale: NS,
   }, ContextView)), 'ui-context: conversation view')
+  // After the built-in Environment section (order 0).
+  ctx.effect(() => ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register({
+    name: 'conversation.session.panel.section',
+    id: 'context',
+    order: 10,
+    label: () => t('view.context'),
+    locale: NS,
+    inject: (sessionId): ContextPanelCardInjected => ({
+      openContext: (focus) => { ctx.uiConversation.openView(sessionId, 'context', focus) },
+    }),
+  }, ContextPanelCard)), 'ui-context: session panel section')
 }

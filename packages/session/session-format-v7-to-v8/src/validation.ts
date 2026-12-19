@@ -34,7 +34,7 @@ function validateTeamMode(event: SessionFormatEvent, current: TeamMode): TeamMod
   for (const key of Object.keys(data)) {
     if (key !== 'mode' && key !== 'source') throw new SessionFormatError(`format v8 team/mode has unexpected field ${JSON.stringify(key)}`)
   }
-  if (data['source'] !== undefined && data['source'] !== 'composition') {
+  if (data['source'] !== undefined && data['source'] !== 'composition' && data['source'] !== 'user') {
     throw new SessionFormatError('format v8 team/mode has an unsupported source')
   }
   const mode = data['mode']

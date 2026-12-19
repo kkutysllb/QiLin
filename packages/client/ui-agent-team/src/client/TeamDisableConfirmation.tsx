@@ -1,4 +1,4 @@
-/** Session-targeted confirmation that outlives the model menu which opened it. */
+/** Session-targeted confirmation that outlives the composer control which opened it. */
 import { useCallback, useState } from 'react'
 import { Button, Modal } from '@qilin-agent/client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
@@ -18,12 +18,12 @@ export interface TeamDisableConfirmationInjected {
   disableTeam: (sessionId: SessionId) => Promise<string | null>
 }
 
-/** Overlay props, independent of the model menu lifetime. */
+/** Overlay props, independent of the composer control lifetime. */
 export type TeamDisableConfirmationProps = PropsRuntime<'conversation.input.overlay'>
   & InjectFace<TeamDisableConfirmationInjected> & PropsLocale<typeof NS>
 
 /**
- * Render the requested confirmation outside the model menu.
+ * Render the requested confirmation outside the composer control.
  * @param props - request observation, command callbacks, and localized text.
  * @returns the confirmation, or nothing when no request is pending.
  */

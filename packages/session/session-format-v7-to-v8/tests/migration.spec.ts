@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SessionFormatEventCollector } from '@qilin-agent/session-format'
 import type { SessionFormatEvent, SessionFormatHeader } from '@qilin-agent/session-format'
-import { releasedV7SessionFormatCodec, releasedV8SessionFormatCodec, sessionFormatV7ToV8 } from '../src/index.ts'
+import { releasedV7SessionFormatCodec, releasedV8SessionFormatCodec, restoreReleasedV8Artifact, sessionFormatV7ToV8 } from '../src/index.ts'
 
 const header: SessionFormatHeader = { version: 7, id: 'identity', createdAt: 1, isSeeded: false, delegationDepth: 0 }
 const fact: SessionFormatEvent = { type: 'feedback/record', seq: 0, time: 2, data: { text: 'retained' } }
@@ -65,6 +65,20 @@ describe('V7 to V8 event migration', () => {
 
   it('refuses a seeded source without an inherited end-seed marker', () => {
     expect(() => migrate([fact], { ...header, isSeeded: true })).toThrow('no inherited end-seed marker')
+  })
+})
+
+describe('V8 Team mode validation', () => {
+  it('admits user-authored Team mode transitions and their source label', () => {
+    const v8Header = sessionFormatV7ToV8.migrateHeader(header)
+    const events: SessionFormatEvent[] = [
+      { type: 'team/mode', seq: 0, time: 2, data: { mode: 'on', source: 'user' } },
+      { type: 'team/mode', seq: 1, time: 3, data: { mode: 'off', source: 'user' } },
+    ]
+    expect(restoreReleasedV8Artifact(
+      { header: v8Header, inheritedEventCount: 0, events },
+      new Set(['team/mode']),
+    ).events).toEqual(events)
   })
 })
 

@@ -222,9 +222,12 @@ describe('Conversation inject API', () => {
     // Mounting the shell installs the service's selection delegate for this Session.
     b.conversationApi(ROOT)
 
-    // A request for the mounted Session applies at once through the delegate.
+    // A request for the mounted Session applies at once through the delegate,
+    // including an optional one-shot focus identity for the target View.
     b.runtime.ctx.uiConversation.openView(ROOT, 'trajectory')
     expect(b.headerApi(ROOT).instance.store.getSnapshot().view).toBe('trajectory')
+    b.runtime.ctx.uiConversation.openView(ROOT, 'trajectory', 'record-42')
+    expect(b.headerApi(ROOT).instance.store.getSnapshot().viewRequest).toEqual({ view: 'trajectory', focus: 'record-42' })
 
     // A request for another bound Session queues while ROOT stays the
     // displayed shell; that Session's mount consumes it. An unknown Session
@@ -236,7 +239,7 @@ describe('Conversation inject API', () => {
     // ROOT stays the displayed shell: the delegate is ROOT's, so the request
     // for `other` queues instead of writing the mounted Session's store.
     b.conversationApi(ROOT)
-    b.runtime.ctx.uiConversation.openView(other, 'chat')
+    b.runtime.ctx.uiConversation.openView(other, 'chat', 'focus-other')
     expect(otherInstance.store.getSnapshot().view).toBeNull()
     // `other`'s shell mount consumes the queue ahead of the persisted
     // preference, writes its own store, and drains it.
@@ -246,6 +249,7 @@ describe('Conversation inject API', () => {
       actions: ConversationActions,
     ) => ConversationSessionInjected)(other, otherInstance.actions)
     expect(otherInstance.store.getSnapshot().view).toBe('chat')
+    expect(otherInstance.store.getSnapshot().viewRequest).toEqual({ view: 'chat', focus: 'focus-other' })
     expect(b.runtime.ctx.uiConversation.takeViewSelection(other)).toBeNull()
     expect(() => { b.runtime.ctx.uiConversation.openView('missing' as SessionId, 'chat') }).not.toThrow()
     expect(b.runtime.ctx.uiConversation.takeViewSelection('missing' as SessionId)).toBeNull()

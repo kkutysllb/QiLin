@@ -33,7 +33,7 @@ The Team page is a conversation View tab, so switching happens on the main windo
 
 ### Turn collaboration on per conversation
 
-The collaboration switch is in the composer's model menu. The root menu lists `智能体团队协作` with the saved `开启`/`关闭` state; selecting it opens a detail pane holding a Switch and its explanation. Turning the mode on or off writes `team/mode` (source `user`) for the Lead Session through the mounted `agentTeams.setEnabled` bridge, and the Team tools and guidance follow that mode. Disabling a conversation that has already used a model asks for confirmation in a dialog outside the menu before the write; a rejected write stays visible for retry. Addressed and listed subagent Sessions show none of these controls: collaboration belongs to the Lead conversation.
+The collaboration control sits immediately right of the composer's permission control as a compact icon label with a Switch. Turning the mode on or off writes `team/mode` (source `user`) for the Lead Session through the mounted `agentTeams.setEnabled` bridge, and the Team tools and guidance follow that mode; the next model request receives a runtime-context update announcing that Team collaboration and its tools are enabled. Disabling a conversation that has already used a model asks for confirmation in a Session-targeted dialog before the write; a rejected write appears as an alert above the control and remains retryable. Addressed and listed subagent Sessions show none of these controls: collaboration belongs to the Lead conversation.
 
 ### Read the Mission Pulse page
 
@@ -83,6 +83,7 @@ The graph reads the standing `useSessions` and `useSessionStatus` seats only. `s
 | File | Role |
 |---|---|
 | [`src/client/mount.ts`](src/client/mount.ts) | Locale, View-tab, navigation, slot, and Remote-namespace registrations |
+| [`src/client/TeamModeControl.tsx`](src/client/TeamModeControl.tsx) | Composer icon-label Switch, Team mode wiring, and disable-confirmation request |
 | [`src/client/TeamBoard.tsx`](src/client/TeamBoard.tsx) | Shared-tasks activity projection, expanded task content, and the row control opening the Team View |
 | [`src/client/SquadFormation.tsx`](src/client/SquadFormation.tsx) | Agent Network card body: formation graph with agent cards, branch edges, hover neighbourhood, and card navigation |
 | [`src/client/squad-model.ts`](src/client/squad-model.ts) | Pure family, count, layout, and formatting arithmetic for the graph |

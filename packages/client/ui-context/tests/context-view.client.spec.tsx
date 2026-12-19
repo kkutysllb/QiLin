@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Context View presentation: sections, empty states, browser controls, and timeline modes. */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeTranslate } from '@qilin-agent/client-test-runtime'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -102,6 +102,16 @@ describe('ContextView', () => {
     expect(screen.getByRole('button', { name: en['browser.next'] }).hasAttribute('disabled')).toBe(true)
   })
 
+  it('applies a one-shot focus request from the Session panel', async () => {
+    const completeViewRequest = vi.fn()
+    render(<ContextView
+      {...props(SNAPSHOT, { projectedTokens: 900, contextWindow: 1000 })}
+      viewRequest={{ view: 'context', focus: 'timeline' }}
+      completeViewRequest={completeViewRequest}
+    />)
+    await waitFor(() => { expect(completeViewRequest).toHaveBeenCalledTimes(1) })
+    expect(screen.getByRole('button', { name: en['timeline.delta'] }).getAttribute('aria-pressed')).toBe('true')
+  })
   it('switches the timeline to delta mode and selects a request from a column', () => {
     render(<ContextView {...props(SNAPSHOT)} />)
     const delta = screen.getByRole('button', { name: en['timeline.delta'] })

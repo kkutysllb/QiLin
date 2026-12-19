@@ -4151,12 +4151,18 @@ importers:
       '@qilin-agent/client-ui-conversation':
         specifier: workspace:*
         version: link:../ui-conversation
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
       '@qilin-agent/client-ui-renderer':
         specifier: workspace:*
         version: link:../ui-renderer
       '@qilin-agent/client-ui-session':
         specifier: workspace:*
         version: link:../ui-session
+      '@qilin-agent/client-ui-session-panel':
+        specifier: workspace:*
+        version: link:../ui-session-panel
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../ui-slots

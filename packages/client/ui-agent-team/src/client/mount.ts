@@ -12,10 +12,9 @@ import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-workspace/client'
 import type {} from '@qilin-agent/agent-team/remote'
 import type {} from '@qilin-agent/client-ui-conversation/client'
-import type {} from '@qilin-agent/client-ui-model-selection/src/client/slots.ts'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import { TeamDisableConfirmation, type TeamDisableConfirmationInjected, type TeamDisableRequest } from './TeamDisableConfirmation.tsx'
-import { TeamModePane, TeamModeToggle, type TeamModePaneInjected } from './TeamModeToggle.tsx'
+import { TeamModeControl, type TeamModeControlInjected } from './TeamModeControl.tsx'
 import { TeamBody } from './TeamBody.tsx'
 import { createTeamPageStore } from './team-page-store.ts'
 import { teamWritesFace, type TeamWriteDeps } from './team-writes.ts'
@@ -73,29 +72,23 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
     mainViewCount: (sessionId: SessionId) => sessions.retainInfo(sessionId).getSnapshot().retainedBy.mainView ?? 0,
     openSession: (target) => { ctx.uiWorkspace.openSession(target) },
   }
-  // The model-menu Team controls write the conversation-level `team/mode`
+  // The composer Team control writes the conversation-level `team/mode`
   // through the same mounted `agentTeams` namespace the page uses. The
-  // disable confirmation outlives the menu: its request store and the wire
-  // call live here, in the plugin fiber, not in the menu component.
+  // disable confirmation outlives the control: its request store and the wire
+  // call live here, in the plugin fiber, not in the control component.
   const disableRequest = createSnapshotStore<TeamDisableRequest | null>(null)
   const selectTeamMode = async (sessionId: SessionId, enabled: boolean): Promise<string | null> => {
     const response = await ctx.remote.agentTeams.setEnabled(sessionId, enabled)
     return response.ok ? null : response.error.message
   }
-  ctx.effect(() => ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({
-    name: 'conversation.input.model.options',
-    id: 'agent-team',
+  ctx.effect(() => ctx.slots.inject('conversation.input.team', () => ctx.slots.register({
+    name: 'conversation.input.team',
     locale: NS,
-  }, TeamModeToggle)), 'client-ui-agent-team: model-menu summary row')
-  ctx.effect(() => ctx.slots.inject('conversation.input.model.pane', () => ctx.slots.register({
-    name: 'conversation.input.model.pane',
-    key: 'agent-team',
-    locale: NS,
-    inject: (sessionId): TeamModePaneInjected => ({
+    inject: (sessionId): TeamModeControlInjected => ({
       selectTeamMode: enabled => selectTeamMode(sessionId, enabled),
       requestDisableConfirmation: () => { disableRequest.set({ sessionId }) },
     }),
-  }, TeamModePane)), 'client-ui-agent-team: model-menu settings pane')
+  }, TeamModeControl)), 'client-ui-agent-team: composer Team control')
   ctx.effect(() => ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
     name: 'conversation.input.overlay',
     id: 'agent-team.disable',

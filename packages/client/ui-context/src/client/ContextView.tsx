@@ -1,5 +1,5 @@
 /** Built-in Context View: read-only dashboard over the loaded Session's Trajectory snapshot. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 // Type-only contract imports pull the slot, standard-props, and projection declarations.
 import type {} from '@qilin-agent/client-ui-conversation/client'
@@ -38,12 +38,34 @@ export function ContextView(props: ContextViewProps): ReactNode {
   const [browserIndex, setBrowserIndex] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<ContextBrowserGroupKey | null>(null)
   const [timelineMode, setTimelineMode] = useState<'absolute' | 'delta'>('absolute')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const focusRequest = props.viewRequest ?? null
+  const completeViewRequest = props.completeViewRequest
 
   useEffect(() => {
     setBrowserIndex(null)
     setExpandedGroup(null)
     setTimelineMode('absolute')
   }, [sessionId])
+
+  // Cross-view links from the Session panel open this View with one opaque
+  // focus identity: switch the timeline to its delta presentation and bring
+  // the addressed card into view, then acknowledge the one-shot request.
+  useEffect(() => {
+    if (focusRequest === null || focusRequest.view !== 'context') return
+    const focus = focusRequest.focus
+    if (focus === 'timeline') setTimelineMode('delta')
+    const section = focus === 'timeline' ? 'timeline'
+      : focus === 'tokens' ? 'tokens'
+        : focus === 'browser' ? 'browser'
+          : focus === 'current' ? 'current' : 'stats'
+    const frame = requestAnimationFrame(() => {
+      const target = rootRef.current?.querySelector<HTMLElement>(`[data-context-section="${section}"]`)
+      target?.scrollIntoView?.({ block: 'start' })
+      completeViewRequest?.()
+    })
+    return () => { cancelAnimationFrame(frame) }
+  }, [completeViewRequest, focusRequest, sessionId])
 
   const browser = model.browser
   const selectedIndex = browserIndex !== null && browserIndex >= 0 && browserIndex < browser.length
@@ -65,7 +87,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
   }
 
   return (
-    <div className={css.root}>
+    <div ref={rootRef} className={css.root}>
       <div className={css.page}>
         <header className={css.header}>
           <h1 className={css.title}>{t('view.context')}</h1>
@@ -77,7 +99,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
           : (
             <div className={css.grid}>
               <div className={css.col}>
-                <section className={css.card} aria-label={t('stats.title')}>
+                <section className={css.card} data-context-section="stats" aria-label={t('stats.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('stats.title')}</h2>
@@ -169,7 +191,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
                   </div>
                 </section>
 
-                <section className={css.card} aria-label={t('tokens.title')}>
+                <section className={css.card} data-context-section="tokens" aria-label={t('tokens.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('tokens.title')}</h2>
@@ -211,7 +233,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
                     )}
                 </section>
 
-                <section className={css.card} aria-label={t('current.title')}>
+                <section className={css.card} data-context-section="current" aria-label={t('current.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('current.title')}</h2>
@@ -262,7 +284,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
                     )}
                 </section>
 
-                <section className={css.card} aria-label={t('timeline.title')}>
+                <section className={css.card} data-context-section="timeline" aria-label={t('timeline.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('timeline.title')}</h2>
@@ -302,7 +324,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
               </div>
 
               <div className={css.col}>
-                <section className={css.card} aria-label={t('timing.title')}>
+                <section className={css.card} data-context-section="timing" aria-label={t('timing.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('timing.title')}</h2>
@@ -347,7 +369,7 @@ export function ContextView(props: ContextViewProps): ReactNode {
                     )}
                 </section>
 
-                <section className={css.card} aria-label={t('browser.title')}>
+                <section className={css.card} data-context-section="browser" aria-label={t('browser.title')}>
                   <div className={css.cardHead}>
                     <div>
                       <h2 className={css.cardTitle}>{t('browser.title')}</h2>

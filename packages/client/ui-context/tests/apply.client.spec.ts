@@ -1,6 +1,7 @@
 /** Context plugin registration and dictionary parity over a minimal Client context. */
 import { describe, expect, it } from 'vitest'
 import type { Context } from '@qilin-agent/kylin'
+import { ContextPanelCard } from '../src/client/ContextPanelCard.tsx'
 import { ContextView } from '../src/client/ContextView.tsx'
 import { apply as nodeApply } from '../src/index.ts'
 import { apply, inject } from '../src/client/index.ts'
@@ -10,7 +11,13 @@ function fakeContext() {
   const disposers: (() => void)[] = []
   const dictionaries: { ns: string; dicts: unknown }[] = []
   const views: { options: Record<string, unknown>; component: unknown }[] = []
+  const opened: { sessionId: string; view: string; focus: string | undefined }[] = []
   const ctx = {
+    uiConversation: {
+      openView(sessionId: string, view: string, focus?: string) {
+        opened.push({ sessionId, view, focus })
+      },
+    },
     effect(callback: () => (() => void) | undefined) {
       const dispose = callback()
       return typeof dispose === 'function' ? dispose : () => {}
@@ -36,19 +43,25 @@ function fakeContext() {
       },
     },
   }
-  return { ctx: ctx as unknown as Context, disposers, dictionaries, views }
+  return { ctx: ctx as unknown as Context, disposers, dictionaries, views, opened }
 }
 
 describe('ui-context plugin', () => {
-  it('declares only the slot and locale services it reads', () => {
-    expect(inject).toEqual(['slots', 'locale'])
+  it('declares the slot, locale, and Conversation services it reads', () => {
+    expect(inject).toEqual(['slots', 'locale', 'uiConversation'])
   })
 
-  it('registers the Context dictionaries and the View after Trajectory', () => {
-    const { ctx, dictionaries, views } = fakeContext()
+  it('registers the Context dictionaries, the View after Trajectory, and the Environment section', () => {
+    const { ctx, dictionaries, views, opened } = fakeContext()
     apply(ctx)
     expect(dictionaries).toEqual([{ ns: NS, dicts: { zh, en } }])
-    expect(views).toHaveLength(1)
+    expect(views).toHaveLength(2)
+    const section = views[1]!
+    expect(section.component).toBe(ContextPanelCard)
+    expect(section.options).toMatchObject({ name: 'conversation.session.panel.section', id: 'context', order: 10, locale: NS })
+    const face = (section.options.inject as (sessionId: string) => { openContext: (focus: string) => void })('s1')
+    face.openContext('timeline')
+    expect(opened).toEqual([{ sessionId: 's1', view: 'context', focus: 'timeline' }])
     const view = views[0]!
     expect(view.component).toBe(ContextView)
     expect(view.options).toMatchObject({ name: 'conversation.view', id: 'context', order: 15, locale: NS })

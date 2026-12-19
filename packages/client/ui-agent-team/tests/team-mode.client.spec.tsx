@@ -5,7 +5,7 @@ import { createSnapshotStore } from '@qilin-agent/client-store'
 import { bindSnapshotSelector } from '@qilin-agent/client-test-runtime'
 import { SessionId } from '@qilin-agent/session/types'
 import type { ComponentProps } from 'react'
-import { TeamModePane, TeamModeToggle } from '../src/client/TeamModeToggle.tsx'
+import { TeamModeControl } from '../src/client/TeamModeControl.tsx'
 import { TeamDisableConfirmation, type TeamDisableRequest } from '../src/client/TeamDisableConfirmation.tsx'
 import { zh } from '../src/client/locales.ts'
 
@@ -16,7 +16,7 @@ const t = ((key: string, params?: Record<string, string>) => {
   return params === undefined
     ? template
     : template.replace(/\{(\w+)\}/g, (match, name: string) => name in params ? String(params[name]) : match)
-}) as ComponentProps<typeof TeamModeToggle>['t']
+}) as ComponentProps<typeof TeamModeControl>['t']
 
 /** Mutable fixture store the stub hooks read on every render. */
 function fixture(options: {
@@ -51,113 +51,99 @@ function fixture(options: {
 
 afterEach(cleanup)
 
-describe('TeamModeToggle row', () => {
-  function renderRow(options?: Parameters<typeof fixture>[0]) {
+describe('TeamModeControl', () => {
+  function renderControl(options?: Parameters<typeof fixture>[0] & { locked?: boolean }) {
     const fx = fixture(options)
-    const openPane = vi.fn()
-    render(<TeamModeToggle
-      {...({ sessionId, t, locked: false, openPane, dismiss: vi.fn(), reportFailure: vi.fn(),
-        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeToggle>)}
-    />)
-    return { openPane }
-  }
-
-  it('shows the saved mode and opens the pane under the agent-team key', () => {
-    const { openPane } = renderRow({ mode: 'on' })
-    const row = screen.getByRole('menuitem', { name: /智能体团队协作\s*开启/ })
-    expect(row.getAttribute('data-model-menu-pane')).toBe('agent-team')
-    fireEvent.click(row)
-    expect(openPane).toHaveBeenCalledWith({ key: 'agent-team', title: '智能体团队协作' })
-  })
-
-  it('reads the off mode through the same localized states', () => {
-    renderRow({ mode: 'off' })
-    expect(screen.getByRole('menuitem', { name: /智能体团队协作\s*关闭/ })).toBeTruthy()
-  })
-
-  it('renders nothing for an addressed subagent session', () => {
-    renderRow({ mode: 'on', subagentSnapshot: true })
-    expect(screen.queryByRole('menuitem')).toBeNull()
-  })
-
-  it('renders nothing for a session listed as a subagent', () => {
-    renderRow({ mode: 'on', listedSubagent: true })
-    expect(screen.queryByRole('menuitem')).toBeNull()
-  })
-
-  it('renders nothing before the Host projects the Team mode', () => {
-    renderRow({})
-    expect(screen.queryByRole('menuitem')).toBeNull()
-  })
-})
-
-describe('TeamModePane switch', () => {
-  function renderPane(options?: Parameters<typeof fixture>[0]) {
-    const fx = fixture(options)
-    const dismiss = vi.fn()
-    const reportFailure = vi.fn()
     const selectTeamMode = vi.fn(async (_enabled: boolean) => null as string | null)
     const requestDisableConfirmation = vi.fn()
-    render(<TeamModePane
-      {...({ sessionId, t, locked: false, dismiss, reportFailure, selectTeamMode, requestDisableConfirmation,
-        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModePane>)}
+    const { container } = render(<TeamModeControl
+      {...({ sessionId, t, locked: options?.locked ?? false, selectTeamMode, requestDisableConfirmation,
+        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
     />)
-    return { dismiss, reportFailure, selectTeamMode, requestDisableConfirmation }
+    return { selectTeamMode, requestDisableConfirmation, container }
   }
 
   const theSwitch = () => screen.getByRole('switch', { name: '开启智能体团队协作' })
 
-  it('renders the mode, the explanation, and enables direct submission', async () => {
-    const { selectTeamMode } = renderPane({ mode: 'on' })
-    expect(screen.getByText('开启后，本会话的 Lead 可以在共享任务板上创建任务，并与成员通过消息协调推进。')).toBeTruthy()
+  it('renders an icon label and the saved on state in a switch', () => {
+    const { container } = renderControl({ mode: 'on' })
+    const group = screen.getByRole('group', { name: '智能体团队协作' })
+    expect(group.textContent).toContain('团队协作')
+    expect(group.querySelector('svg')).not.toBeNull()
     expect(theSwitch().getAttribute('aria-checked')).toBe('true')
-    expect(theSwitch().hasAttribute('disabled')).toBe(false)
+    expect(container.textContent).not.toContain('开启后，本会话')
+  })
+
+  it('reads the off state through the same switch', () => {
+    renderControl({ mode: 'off' })
+    expect(theSwitch().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('renders nothing for an addressed subagent session', () => {
+    renderControl({ mode: 'on', subagentSnapshot: true })
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('renders nothing for a session listed as a subagent', () => {
+    renderControl({ mode: 'on', listedSubagent: true })
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('renders nothing before the Host projects the Team mode', () => {
+    renderControl({})
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('enables directly through the wire and updates from pending to idle', async () => {
+    const { selectTeamMode } = renderControl({ mode: 'off' })
     fireEvent.click(theSwitch())
-    await waitFor(() => { expect(selectTeamMode).toHaveBeenCalledWith(false) })
+    expect(theSwitch().hasAttribute('disabled')).toBe(true)
+    await waitFor(() => { expect(selectTeamMode).toHaveBeenCalledWith(true) })
+    await waitFor(() => { expect(theSwitch().hasAttribute('disabled')).toBe(false) })
   })
 
   it('keeps the switch disabled without a model selection projection', () => {
     const fx = fixture({ mode: 'off' })
     delete (fx.state.sessions.projectionsBySession[sessionId]!.values as Record<string, unknown>).modelSelection
-    render(<TeamModePane
-      {...({ sessionId, t, locked: false, dismiss: vi.fn(), reportFailure: vi.fn(), selectTeamMode: vi.fn(),
-        requestDisableConfirmation: vi.fn(), useSession: fx.useSession, useSessions: fx.useSessions,
-      } as unknown as ComponentProps<typeof TeamModePane>)}
+    render(<TeamModeControl
+      {...({ sessionId, t, locked: false, selectTeamMode: vi.fn(), requestDisableConfirmation: vi.fn(),
+        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
     />)
     expect(theSwitch().hasAttribute('disabled')).toBe(true)
   })
 
   it('routes a mid-conversation disable through the confirmation instead of the wire', () => {
-    const { selectTeamMode, dismiss, requestDisableConfirmation } = renderPane({ mode: 'on', lastUsed: { provider: 'p', model: 'm' } })
+    const { selectTeamMode, requestDisableConfirmation } = renderControl({ mode: 'on', lastUsed: { provider: 'p', model: 'm' } })
     fireEvent.click(theSwitch())
     expect(selectTeamMode).not.toHaveBeenCalled()
-    expect(dismiss).toHaveBeenCalledTimes(1)
     expect(requestDisableConfirmation).toHaveBeenCalledTimes(1)
   })
 
   it('submits a disable directly before the session has used a model', async () => {
-    const { selectTeamMode, requestDisableConfirmation } = renderPane({ mode: 'on' })
+    const { selectTeamMode, requestDisableConfirmation } = renderControl({ mode: 'on' })
     fireEvent.click(theSwitch())
     await waitFor(() => { expect(selectTeamMode).toHaveBeenCalledWith(false) })
     expect(requestDisableConfirmation).not.toHaveBeenCalled()
   })
 
-  it('reports a rejected write through the menu failure channel', async () => {
+  it('shows a rejected write in an alert and leaves retry enabled', async () => {
     const fx = fixture({ mode: 'off' })
-    const reportFailure = vi.fn()
     const selectTeamMode = vi.fn(async () => 'gateway down')
-    render(<TeamModePane
-      {...({ sessionId, t, locked: false, dismiss: vi.fn(), reportFailure, selectTeamMode,
-        requestDisableConfirmation: vi.fn(), useSession: fx.useSession, useSessions: fx.useSessions,
-      } as unknown as ComponentProps<typeof TeamModePane>)}
+    render(<TeamModeControl
+      {...({ sessionId, t, locked: false, selectTeamMode, requestDisableConfirmation: vi.fn(),
+        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
     />)
-    fireEvent.click(screen.getByRole('switch', { name: '开启智能体团队协作' }))
-    await waitFor(() => {
-      expect(reportFailure).toHaveBeenCalledWith('无法确认智能体团队协作设置已保存，请重试：gateway down')
-    })
+    fireEvent.click(theSwitch())
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('无法确认智能体团队协作设置已保存，请重试：gateway down')
+    expect(theSwitch().hasAttribute('disabled')).toBe(false)
+  })
+
+  it('stays disabled while the composer is locked', () => {
+    renderControl({ mode: 'on', locked: true })
+    expect(theSwitch().hasAttribute('disabled')).toBe(true)
   })
 })
-
 describe('TeamDisableConfirmation', () => {
   function renderConfirmation(options: {
     request?: TeamDisableRequest | null

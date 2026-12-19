@@ -219,7 +219,6 @@ These limits describe what a team cannot do yet or what needs special operationa
 - **Flat immutable roster** — only the Lead creates direct teammates; there is no nested Team, rename, deletion, or name reuse.
 - **No automatic ownership release** — inactivity, interruption, process exit, and failed work do not release a task owner.
 - **No send retry guarantee** — Team does not retain or deduplicate new attempts; concurrent processes over one Team are unsupported. Historical queued messages that never reached their target are not delivered.
-- **Team mode has no per-Session switch yet** — composition enables the domain, so only `{ mode: 'on', source: 'composition' }` is written. A Session that leaves Team mode records `off`, which readers already admit.
 
 <a id="dev-note"></a>
 ### Dev Note

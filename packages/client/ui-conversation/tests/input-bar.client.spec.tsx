@@ -65,6 +65,7 @@ interface BenchOptions {
   goal?: { phase: 'active'; objective: string }
   modelEntry?: React.ReactNode
   permissionEntry?: React.ReactNode
+  teamEntry?: React.ReactNode
   /** Hot text-ref lexicon (injects a minimal slash stub exposing only lexicon()). */
   lexicon?: ReadonlyMap<'/' | '@', readonly string[]>
   /** The `imageLimits` projection value (absent = no attachment service). */
@@ -168,6 +169,7 @@ function bench(over?: BenchOptions) {
     if (key === 'conversation.composer.dock') return over?.footer ?? null
     if (key === 'conversation.input.plan') return over?.planEntry ?? null
     if (key === 'conversation.input.permission') return over?.permissionEntry ?? null
+    if (key === 'conversation.input.team') return over?.teamEntry ?? null
     if (key === 'conversation.input.model') return over?.modelEntry ?? null
     if (key === 'conversation.input.activity') return over?.activityEntry?.(owner as InputActivityOwnerProps) ?? null
     return null
@@ -1794,7 +1796,7 @@ describe('command launcher chrome and control seats', () => {
     // seat set is the contract).
     expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
       'conversation.input.overlay', 'conversation.input.attachments',
-      'conversation.input.permission', 'conversation.input.plan', 'conversation.input.left',
+      'conversation.input.permission', 'conversation.input.team', 'conversation.input.plan', 'conversation.input.left',
       'conversation.input.right', 'conversation.input.model', 'conversation.input.activity',
       'conversation.composer.dock',
     ])
@@ -1831,14 +1833,18 @@ describe('command launcher chrome and control seats', () => {
       disabled: true,
       planEntry: <i data-testid="plan-entry" />,
       permissionEntry: <i data-testid="permission-entry" />,
+      teamEntry: <i data-testid="team-entry" />,
       modelEntry: <i data-testid="model-entry" />,
     })
     expect(view.getByTestId('plan-entry')).toBeTruthy()
     expect(view.getByTestId('permission-entry')).toBeTruthy()
+    expect(view.getByTestId('team-entry')).toBeTruthy()
     expect(view.getByTestId('model-entry')).toBeTruthy()
+    expect(view.getByTestId('permission-entry').compareDocumentPosition(view.getByTestId('team-entry')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(view.getByTestId('team-entry').compareDocumentPosition(view.getByTestId('plan-entry')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The bar hands its chrome disable state to the filling entry.
     const controlKeys = new Set([
-      'conversation.input.permission', 'conversation.input.plan', 'conversation.input.model',
+      'conversation.input.permission', 'conversation.input.team', 'conversation.input.plan', 'conversation.input.model',
     ])
     const controls = slotCalls.filter(call => controlKeys.has(call.key))
     expect(controls.every(c => (c.owner as { locked: boolean }).locked)).toBe(true)

@@ -195,8 +195,9 @@ export interface ConversationViewSelection {
   /**
    * Resolve one View against the roster and write the shell's selection.
    * @param view - the preferred View id; the roster resolves the fallback.
+   * @param focus - optional one-shot target-owned focus identity for the resolved View.
    */
-  select(view: string): void
+  select(view: string, focus?: string): void
 }
 /** Root service owning Conversation registries and per-Session bindings. */
 export class UiConversation extends Service {
@@ -209,7 +210,7 @@ export class UiConversation extends Service {
   private readonly bindings = new WeakMapWithValues<SessionBinding, BindingRecord>()
   private readonly images: HistoricalImageCache
   private viewSelection: ConversationViewSelection | undefined
-  private pendingView: { sessionId: SessionId; view: string } | undefined
+  private pendingView: { sessionId: SessionId; view: string; focus?: string } | undefined
 
   /**
    * @param ctx - owning Client context.
@@ -272,15 +273,16 @@ export class UiConversation extends Service {
    * for one Session wins. A Session without a binding ignores the request.
    * @param sessionId - the Session whose View switches.
    * @param view - the preferred View id; the roster resolves the fallback.
+   * @param focus - optional one-shot target-owned focus identity for the resolved View.
    */
-  openView(sessionId: SessionId, view: string): void {
+  openView(sessionId: SessionId, view: string, focus?: string): void {
     if (this.sessions.binding(sessionId) === undefined) return
     if (this.viewSelection?.sessionId === sessionId) {
       this.pendingView = undefined
-      this.viewSelection.select(view)
+      this.viewSelection.select(view, focus)
       return
     }
-    this.pendingView = { sessionId, view }
+    this.pendingView = { sessionId, view, ...focus === undefined ? {} : { focus } }
   }
 
   /**
@@ -288,13 +290,13 @@ export class UiConversation extends Service {
    * store apply runs the returned preference at mount, ahead of the persisted
    * one. A Session with no queued request reads null.
    * @param sessionId - the Session whose shell is mounting.
-   * @returns the queued View preference, or null.
+   * @returns the queued View preference and optional focus, or null.
    */
-  takeViewSelection(sessionId: SessionId): string | null {
+  takeViewSelection(sessionId: SessionId): { view: string; focus?: string } | null {
     if (this.pendingView === undefined || this.pendingView.sessionId !== sessionId) return null
-    const view = this.pendingView.view
+    const selection = this.pendingView
     this.pendingView = undefined
-    return view
+    return { view: selection.view, ...selection.focus === undefined ? {} : { focus: selection.focus } }
   }
 
   /**

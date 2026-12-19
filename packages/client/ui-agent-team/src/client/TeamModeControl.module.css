@@ -1,0 +1,72 @@
+.control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border-radius: 24px;
+  color: var(--qilin-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.control:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toggle {
+  flex: none;
+}
+
+.error {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 8px;
+  border: 1px solid var(--qilin-alias-border-l3);
+  border-radius: var(--qilin-radius-md);
+  background: var(--qilin-alias-bg-layer-2);
+  color: var(--qilin-alias-label-error);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: normal;
+  box-shadow: 0 4px 16px var(--qilin-alias-border-l1);
+}
+
+/* Narrow composers collapse the text label to keep the row usable; the switch
+   keeps its accessible name and the icon distinguishes the control. */
+@container (max-width: 560px) {
+  .text {
+    display: none;
+  }
+}

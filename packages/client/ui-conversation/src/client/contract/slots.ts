@@ -250,6 +250,9 @@ declare module '@qilin-agent/client-ui-slots' {
     /** Current-session permission control inside the composer tool row;
     /** fixed overlays must portal to the document body because the docked composer contains them. */
     'conversation.input.permission': { kind: 'single'; scope: 'session'; owner: InputControlOwnerProps }
+    /** Current-session collaboration control immediately right of the permission control;
+     * fixed overlays must portal to the document body because the docked composer contains them. */
+    'conversation.input.team': { kind: 'single'; scope: 'session'; owner: InputControlOwnerProps }
     /**
      * Model selector inside the composer tool row. When expanded controls cannot
      * share a line, the row sets --dsh-composer-model-text-display to none and
@@ -541,7 +544,7 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
  */
 export type ComposerBarProps<K extends keyof SlotMap & string =
   | 'conversation.input.attachments' | 'conversation.input.overlay'
-  | 'conversation.input.permission'
+  | 'conversation.input.permission' | 'conversation.input.team'
   | 'conversation.input.left' | 'conversation.input.plan'
   | 'conversation.input.right' | 'conversation.input.model' | 'conversation.input.activity'
   | 'conversation.composer.dock'> =

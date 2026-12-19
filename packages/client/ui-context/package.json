@@ -34,8 +34,10 @@
         "@qilin-agent/api-session-controller",
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-conversation",
+        "@qilin-agent/client-ui-primitives",
         "@qilin-agent/client-ui-renderer",
         "@qilin-agent/client-ui-session",
+        "@qilin-agent/client-ui-session-panel",
         "@qilin-agent/client-ui-trajectory"
       ],
       "platform": "web"
@@ -54,8 +56,10 @@
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
+    "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/client-ui-trajectory": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",

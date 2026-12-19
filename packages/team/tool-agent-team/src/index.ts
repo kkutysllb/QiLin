@@ -214,11 +214,17 @@ function install(agent: Agent, ctx: Context, config: Required<Config>): () => vo
       required: true,
       text: () => {
         const { role, name } = ctx.agentTeams.membership(agent)
-        return `${role === 'lead'
-          ? 'You are the Team Lead named "lead".'
-          : `You are teammate "${name}".\nYour Team Lead is named "lead".\nTo message your Team Lead, use send_message({ target: "lead", message: "..." }).`}
+        const tools = [
+          'spawn_teammate', 'send_message', 'list_agents', 'wait_agent',
+          ...(config.interrupt ? ['interrupt_agent'] : []),
+          'team_task_create', 'team_task_list', 'team_task_get', 'team_task_update',
+        ].join(', ')
+        const lead = role === 'lead'
+        return `${lead ? 'You are the Team Lead named "lead".' : `You are teammate "${name}".\nYour Team Lead is named "lead".`}
+Agent Teams collaboration is enabled in this session. Team tools are now available: ${tools}.
+Use the Team tools for delegation, messaging, and shared-task coordination instead of the ordinary subagent tools.${lead ? ' The Lead must wait for required teammates before giving the final answer.' : ''}
 Use list_agents({}) to find your teammates and their names.
-To message another teammate, use send_message({ target: "<teammate name>", message: "..." }).`
+To message ${lead ? 'another teammate' : 'your Team Lead, use send_message({ target: "lead", message: "..." }); to message another teammate'}, use send_message({ target: "<target>", message: "..." }).`
       },
     }))
 
@@ -471,12 +477,10 @@ export function apply(ctx: Context, config: Config = {}): void {
   // follow the durable `team/mode` switch in both directions.
   const syncAgent = (agent: Agent): void => {
     const enabled = ctx.agentTeams.tryMembership(agent) !== undefined && ctx.agentTeams.isEnabled(agent)
-    console.log('[dbg] sync', agent.id, 'enabled=', enabled, 'installed=', installed.has(agent))
     if (enabled) {
       if (!installed.has(agent)) installed.set(agent, install(agent, ctx, resolved))
       return
     }
-    console.log('[dbg] uninstall', agent.id, installed.has(agent))
     installed.get(agent)?.()
     installed.delete(agent)
   }

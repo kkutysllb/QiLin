@@ -129,7 +129,7 @@ member scope 上的一个 `team:policy` 段落说明共享的协作规则；策�
 
 #### 模型看到什么
 
-共享系统 policy 覆盖 Team 可用性、共享 cwd 安全、任务协调、Steer 投递、inbox 接收和 Lead 等待责任。Lead 与 teammate 使用相同的已启用 schema；执行时落实 Lead-only 操作。必需的 runtime context 声明 `You are the Team Lead named "lead".`，或 `You are teammate "<name>".` 与 `Your Team Lead is named "lead".`，并提供 roster 和消息操作说明。身份来自当前 Team membership，关闭可选 context 时仍保留，压缩移除快照后会恢复。从 teammate 创建的普通 fork 会收到当前 Lead 身份。
+共享系统 policy 覆盖 Team 可用性、共享 cwd 安全、任务协调、Steer 投递、inbox 接收和 Lead 等待责任。Lead 与 teammate 使用相同的已启用 schema；执行时落实 Lead-only 操作。必需的 runtime context 声明 `You are the Team Lead named "lead".`，或 `You are teammate "<name>".` 与 `Your Team Lead is named "lead".`，明确写出 `Agent Teams collaboration is enabled in this session.` 与可用的 Team 工具名，并提供 roster 和消息操作说明。身份与可用性来自当前 Team membership，关闭可选 context 时仍保留，压缩移除快照后会恢复。因此开启会话开关后，下一次模型请求会收到一条 runtime-context 更新；在顶层声明仍只有 `run_code` 的 coding preset 下同样如此。从 teammate 创建的普通 fork 会收到当前 Lead 身份。
 
 #### Token 影响
 

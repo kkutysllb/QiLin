@@ -13,7 +13,7 @@ import type { SessionPanelActivities } from '@qilin-agent/client-ui-session-pane
 import { mountAgentTeamUi } from '../src/client/mount.ts'
 import { TeamRowActions, type TeamRowActionsInjected, TeamTaskContent } from '../src/client/TeamBoard.tsx'
 import { TeamBody } from '../src/client/TeamBody.tsx'
-import { TeamModePane, TeamModeToggle, type TeamModePaneInjected } from '../src/client/TeamModeToggle.tsx'
+import { TeamModeControl, type TeamModeControlInjected } from '../src/client/TeamModeControl.tsx'
 import { TeamDisableConfirmation, type TeamDisableConfirmationInjected } from '../src/client/TeamDisableConfirmation.tsx'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
@@ -99,8 +99,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
       'conversation.session.panel.activity.item.content': { kind: 'keyed', scope: 'session' },
       'conversation.session.panel.activity.item.actions': { kind: 'keyed', scope: 'session', inline: true },
       'conversation.view': { kind: 'list', scope: 'session' },
-      'conversation.input.model.options': { kind: 'list', scope: 'session' },
-      'conversation.input.model.pane': { kind: 'keyed', scope: 'session' },
+      'conversation.input.team': { kind: 'single', scope: 'session' },
       'conversation.input.overlay': { kind: 'list', scope: 'session' },
     },
   } as never, () => null)
@@ -233,18 +232,15 @@ describe('ui-team browser plugin', () => {
     await b.fiber?.dispose()
   })
 
-  it('registers the model-menu Team row, settings pane, and disable confirmation', async () => {
+  it('registers the composer Team control and disable confirmation', async () => {
     const b = await bench()
-    const optionsEntry = b.ctx.slots.entries('conversation.input.model.options')
-      .find(candidate => candidate.component === TeamModeToggle)
-    expect(optionsEntry).toMatchObject({ options: { id: 'agent-team' }, locale: 'agent-team' })
-    const paneEntry = b.ctx.slots.entries('conversation.input.model.pane')
-      .find(candidate => candidate.component === TeamModePane)
-    expect(paneEntry).toMatchObject({ options: { key: 'agent-team' }, locale: 'agent-team' })
-    const paneFace = (paneEntry!.inject as unknown as (sessionId: SessionId) => TeamModePaneInjected)(SESSION)
-    await paneFace.selectTeamMode(true)
+    const controlEntry = b.ctx.slots.entries('conversation.input.team')
+      .find(candidate => candidate.component === TeamModeControl)
+    expect(controlEntry).toMatchObject({ locale: 'agent-team' })
+    const controlFace = (controlEntry!.inject as unknown as (sessionId: SessionId) => TeamModeControlInjected)(SESSION)
+    await controlFace.selectTeamMode(true)
     expect(b.setEnabled).toHaveBeenCalledWith(SESSION, true)
-    await paneFace.selectTeamMode(false)
+    await controlFace.selectTeamMode(false)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
     const overlayEntry = b.ctx.slots.entries('conversation.input.overlay')
       .find(candidate => candidate.component === TeamDisableConfirmation)
@@ -253,8 +249,7 @@ describe('ui-team browser plugin', () => {
     await overlayFace.disableTeam(SESSION)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
     await b.fiber?.dispose()
-    expect(b.ctx.slots.entries('conversation.input.model.options')).toHaveLength(0)
-    expect(b.ctx.slots.entries('conversation.input.model.pane')).toHaveLength(0)
+    expect(b.ctx.slots.entries('conversation.input.team')).toHaveLength(0)
     expect(b.ctx.slots.entries('conversation.input.overlay')).toHaveLength(0)
   })
 
