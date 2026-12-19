@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
-  IconCheckOutlineRegular, IconDarkOutlineRegular, IconDownloadOutlineRegular, IconFollowsystemOutlineRegular,
+  IconDarkOutlineRegular, IconDownloadOutlineRegular, IconFollowsystemOutlineRegular,
   IconGlobeOutlineMedium, IconLightOutlineRegular, IconLogoutOutlineRegular, IconPersonalizationOutlineRegular,
   IconRefreshOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular, Menu, Tooltip,
 } from '@qilin-agent/client-ui-primitives'
@@ -86,23 +86,6 @@ export type AccountMenuProps =
   & PropsLocale<'account'>
 
 /**
- * Wrap one option row's label with its selection marker. The primitive draws
- * the check for the top-level rows named in `selectedIds` only, so a submenu
- * row that is the active choice carries its own.
- * @param label - the row's localized text.
- * @param selected - whether this row is the active choice.
- * @returns the row label node.
- */
-function optionLabel(label: string, selected: boolean): ReactNode {
-  return (
-    <span className={css.option}>
-      <span className={css.optionText}>{label}</span>
-      {selected && <IconCheckOutlineRegular className={css.check} />}
-    </span>
-  )
-}
-
-/**
  * Render the account button and its dropdown.
  * @param props - composed slot props.
  * @returns the sidebar-footer trigger with its anchored menu.
@@ -141,15 +124,18 @@ export function AccountMenu({
   // A deployment that mounts no settings panel offers no Settings row: the row
   // is the panel's entry point, and nothing else would answer it.
   if (settingsMounted) items.push({ id: SETTINGS_ID, label: t('settings'), icon: <IconSettingsOutlineRegular /> })
+  // The Menu primitive marks every row named in `selectedIds`, submenu rows
+  // included, so the active choice is named once here and the primitive draws
+  // the single check. (An option label that carried its own check drew a second
+  // one beside the primitive's.)
   items.push({
     id: 'appearance',
     label: t('appearance'),
     icon: <IconPersonalizationOutlineRegular />,
     submenu: THEME_ROWS.map((row) => {
       const id = `${THEME_ROW_PREFIX}${row.id}`
-      const isSelected = row.id === preference
-      if (isSelected) selected.push(id)
-      return { id, label: optionLabel(t(row.labelKey), isSelected), icon: <row.Icon /> }
+      if (row.id === preference) selected.push(id)
+      return { id, label: t(row.labelKey), icon: <row.Icon /> }
     }),
   })
   items.push({
@@ -158,9 +144,8 @@ export function AccountMenu({
     icon: <IconGlobeOutlineMedium />,
     submenu: locales.map((entry) => {
       const id = `${LOCALE_ROW_PREFIX}${entry.id}`
-      const isSelected = entry.id === activeLocale
-      if (isSelected) selected.push(id)
-      return { id, label: optionLabel(entry.label, isSelected) }
+      if (entry.id === activeLocale) selected.push(id)
+      return { id, label: entry.label }
     }),
   })
   if (signOutAvailable) {

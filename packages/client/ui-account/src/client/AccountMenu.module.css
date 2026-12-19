@@ -109,24 +109,3 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Option rows draw their own check: submenu rows get no selection marker from
- * the menu primitive, which marks the top-level rows named in selectedIds. */
-.option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.optionText {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.check {
-  flex: none;
-  color: var(--qilin-alias-label-primary);
-}

@@ -244,7 +244,9 @@ describe('AccountMenu', () => {
 
     expect(rowLabels()).toContain(zh['appearance.light'])
     const dark = screen.getByRole('menuitem', { name: zh['appearance.dark'] })
-    expect(dark.querySelector('[class*="check"]')).not.toBeNull()
+    // Exactly one selection marker: the Menu primitive's. An option label that
+    // carried its own check as well drew a second one on the active row.
+    expect(dark.querySelectorAll('[class*="check"]')).toHaveLength(1)
     expect(screen.getByRole('menuitem', { name: zh['appearance.light'] }).querySelector('[class*="check"]')).toBeNull()
 
     fireEvent.click(dark)
@@ -259,7 +261,7 @@ describe('AccountMenu', () => {
     openSubmenu(zh.language)
 
     const english = screen.getByRole('menuitem', { name: 'English' })
-    expect(english.querySelector('[class*="check"]')).not.toBeNull()
+    expect(english.querySelectorAll('[class*="check"]')).toHaveLength(1)
     expect(screen.getByRole('menuitem', { name: '中文' }).querySelector('[class*="check"]')).toBeNull()
 
     fireEvent.click(screen.getByRole('menuitem', { name: '中文' }))
