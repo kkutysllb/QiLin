@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/tool-office-read",
   "description": "Model-facing office_read tool over the read-only Office document reader",
-  "version": "3.1.13",
+  "version": "3.1.14",
   "publishConfig": {
     "access": "public"
   },

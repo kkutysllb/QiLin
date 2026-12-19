@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/client-product-analytics",
   "description": "Desktop product event collection and authenticated Host reporting",
-  "version": "3.1.13",
+  "version": "3.1.14",
   "publishConfig": {
     "access": "public"
   },

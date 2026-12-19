@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-client-ui-forge",
   "description": "Session panel entries and the code review page for change requests, with a worktree option for new Sessions and its Host Remote",
-  "version": "3.1.13",
+  "version": "3.1.14",
   "publishConfig": {
     "access": "public"
   },
