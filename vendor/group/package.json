@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/kylin-plugin-group",
   "description": "Nested plugin group for cordis",
-  "version": "1.0.7",
+  "version": "1.0.8-rc.2",
   "publishConfig": {
     "access": "public"
   },

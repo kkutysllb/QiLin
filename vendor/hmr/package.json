@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/kylin-plugin-hmr",
   "description": "Hot Module Replacement Plugin for Cordis",
-  "version": "1.0.22",
+  "version": "1.0.23-rc.2",
   "publishConfig": {
     "access": "public"
   },
