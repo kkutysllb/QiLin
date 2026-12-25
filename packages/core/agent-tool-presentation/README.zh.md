@@ -1,11 +1,13 @@
 ---
-description: "面向用户与维护者的 agent（智能体）平面呈现选择器说明，用于选择、配置或调试 agent preset 的模型看到其工具的哪种形态。"
+description: "【已弃用】面向 preset 的 agent（智能体）平面呈现选择器；请改用直接注册表行 @qilin-agent/tool-registry-native 与 @qilin-agent/tool-registry-ptc。"
 kind: "package-reference"
 ---
 
 # @qilin-agent/agent-tool-presentation
 
 [English](README.md) | 中文
+
+> **已弃用。** 请改为在 preset 中直接声明注册表行：coding 行 [`@qilin-agent/tool-registry-ptc`](../tool-registry-ptc/README.zh.md)（无配置，等待 coding runtime），或惰性的 native 行 [`@qilin-agent/tool-registry-native`](../tool-registry-native/README.zh.md)。本选择器仍可正常工作，将在后续破坏性版本中移除。
 
 ## 概述
 

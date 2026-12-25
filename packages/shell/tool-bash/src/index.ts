@@ -235,9 +235,15 @@ export function apply(ctx: Context, config: Config = {}): void {
   if (defaultMode !== undefined && sandboxPolicy === undefined) {
     throw new Error('tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing')
   }
-  /** Resolve the complete standing policy for this call when a confining executor is mounted. */
+  /**
+   * Resolve the complete standing policy for this call when a confining
+   * executor is mounted. An enclosing `run_code` execution token may carry an
+   * approved escalation; the nested call inherits it rather than asking again.
+   */
   const resolveSandboxPolicy = (exec: ToolExecution): SandboxExecutionPolicy | undefined =>
-    sandboxPolicy?.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+    sandboxPolicy?.resolve(exec.agent === undefined
+      ? {}
+      : { session: exec.agent.session, ...(exec.parent !== undefined ? { parent: exec.parent } : {}) })
 
   /**
    * Resolve a sandbox-escalation request through `ctx.approval` BEFORE

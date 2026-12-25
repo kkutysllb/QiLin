@@ -897,6 +897,11 @@ describe('mapStopReason / mapUsage', () => {
       .toEqual({ kind: 'error', failure: { message: 'pi-ai stream error', code: 'PI_AI_ERROR' } })
   })
 
+  it('maps a strict-schema enforcement stop to SERVER', () => {
+    expect(mapStopReason(assistant({ stopReason: 'error', errorMessage: 'provider error: schema_enforcement_failed' })))
+      .toEqual({ kind: 'error', failure: { message: 'provider error: schema_enforcement_failed', code: 'SERVER' } })
+  })
+
   it('maps routable HTTP-ish error messages to stable codes', () => {
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage: 'HTTP 401: bad key' })))
       .toMatchObject({ kind: 'error', failure: { code: 'AUTH' } })

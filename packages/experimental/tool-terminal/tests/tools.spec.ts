@@ -199,7 +199,7 @@ describe('tool-terminal foreground API', () => {
     expect(empty).toMatchObject({ isError: false, value: [] })
   })
 
-  it('projects every terminal DTO into the generated coding mode output map', async () => {
+  it('projects every terminal DTO into a per-tool coding SDK section', async () => {
     const { ctx } = await setup(false)
     const schemas = TOOL_NAMES.map((toolName): ToolSdkSchema => {
       const definition = ctx.tools.get(toolName)
@@ -212,70 +212,51 @@ describe('tool-terminal foreground API', () => {
       }
     })
     const sdk = renderToolsSdk(schemas)
-    const outputMapStart = sdk.indexOf('interface ToolOutputMap')
-    const outputMapEnd = sdk.indexOf('\n\ntype ToolName', outputMapStart)
+    // Per-tool sections: one heading plus a tools.<name> signature per
+    // terminal tool, in lexicographic order.
+    for (const name of TOOL_NAMES) {
+      expect(sdk).toContain(`Available \`run_code\` tool \`${name}\`:`)
+    }
+    // The SDK emits tools in lexicographic name order, whatever the wire
+    // declaration order is.
+    const sortedNames = [...TOOL_NAMES].sort()
+    const offsets = sortedNames.map(n => sdk.indexOf(`Available \`run_code\` tool \`${n}\`:`))
+    expect([...offsets].sort((a, b) => a - b)).toEqual(offsets)
+    const heading = 'Available `run_code` tool `terminal_send`:'
+    const next = sdk.indexOf('Available `run_code` tool `terminal_signal`:')
+    expect(sdk.slice(sdk.indexOf(heading), next)).toMatchInlineSnapshot(`
+      "Available \`run_code\` tool \`terminal_send\`:
 
-    expect(sdk.slice(outputMapStart, outputMapEnd)).toMatchInlineSnapshot(`
-      "interface ToolOutputMap {
-        terminal_close: {
-          sessionId: string;
-          outcome: "closed" | "already-closing";
-        };
-        terminal_list: ({
-          sessionId: string;
-          name?: string;
-          type: string;
-          pid?: number;
-          status: {
-            kind: "running";
-          } | {
-            kind: "exited";
-            exitCode: number | null;
-            signal: string | null;
-          };
-        })[];
-        terminal_open: {
-          sessionId: string;
-          name?: string;
-          type: string;
-          pid?: number;
-          status: {
-            kind: "running";
-          } | {
-            kind: "exited";
-            exitCode: number | null;
-            signal: string | null;
-          };
-          motd: string;
-        };
-        terminal_read: {
-          text: string;
-          totalLines: number;
-          lineBegin: number;
-          lineEnd: number;
-          truncated: boolean;
-        };
-        terminal_send: {
-          kind: "background";
-          jobId: string;
+      Send text to a persistent terminal. By default Enter is submitted and the call waits for a prompt, stdin wait, output silence, timeout, or session exit. Background mode returns a job id for job_output/job_kill.
+      \`\`\`ts
+      tools.terminal_send: (args: {
+        /** Terminal session id returned by terminal_open or terminal_list. */
+        sessionId: string;
+        /** UTF-8 text to write to the terminal. */
+        text: string;
+        /** Submit Enter after text (default true). Set false for control characters or incomplete REPL input. */
+        submit?: boolean;
+        /** Return a job id immediately; collect with job_output or stop with job_kill. */
+        run_in_background?: boolean;
+      }) => Promise<{
+        kind: "background";
+        jobId: string;
+      } | {
+        kind: "foreground";
+        viewport: string;
+        waitReason: "stdin_read" | "inferred_idle" | "timeout" | "session_exit";
+        sessionStatus: {
+          kind: "running";
         } | {
-          kind: "foreground";
-          viewport: string;
-          waitReason: "stdin_read" | "inferred_idle" | "timeout" | "session_exit";
-          sessionStatus: {
-            kind: "running";
-          } | {
-            kind: "exited";
-            exitCode: number | null;
-            signal: string | null;
-          };
-          truncated: boolean;
+          kind: "exited";
+          exitCode: number | null;
+          signal: string | null;
         };
-        terminal_signal: {
-          delivered: true;
-          targetPgid: number;
-        };
-      }"
+        truncated: boolean;
+      }>
+      \`\`\`
+
+      "
     `)
   })
 

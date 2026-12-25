@@ -1,5 +1,6 @@
-# With 1,800 tokens of headroom, a 1,000-token output reservation lowers the
-# trigger from 8,240 to 7,500, between the history and its condensed replacement.
+# The 24,000-token headroom keeps the proactive trigger below the evidence
+# block's size, and the 38,000-token window keeps the unshrunk summary
+# request inside it, so the premise stays in the summarization input.
 
 - id: llm-deepseek
   disabled: true
@@ -14,8 +15,8 @@
   name: '@qilin-agent/compaction-basic'
   config:
     thresholdRatio: 0.8
-    headroomTokens: 1800
-    retainTokens: 20
+    headroomTokens: 24000
+    quoteTokens: 20
     maxTokens: 1024
 
 - insert:
@@ -27,5 +28,5 @@
             name: DeepSeek
             models:
               - id: deepseek-v4-flash
-                contextWindow: 16000
+                contextWindow: 38000
                 defaultMaxTokens: 1000

@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/core/agent-tool-presentation/README.md
 /:
-  en: 1c67fea11cb4a325
-  zh: 7dc1256148273b02
+  en: 666224f69efa2d6c
+  zh: af77743372667d68
 /qilin-agent-agent-tool-presentation:
-  en: cfa0b408762d247d
-  zh: 09a1f5a1a488c0c5
+  en: f28f7781bd8e3d50
+  zh: 6edf4e66f03e93a6
 /qilin-agent-agent-tool-presentation/summary:
   en: 7be546339686be95
   zh: df3e98b25426e55f

@@ -8,7 +8,7 @@
 # mode: it selects the coding-mode presentation and adds the runtime-authoring surface,
 # so a session that reads, extends, or authors the harness runs here. The
 # general purpose `workflow` tool stays off — coding uses `run_code` as its
-# model-authored composition surface — and the `tool-presentation` row turns
+# model-authored composition surface — and the `tool-registry-ptc` row turns
 # the remaining registry into a generated SDK, so a sequence that would be five
 # round trips becomes one.
 #
@@ -43,6 +43,9 @@
     prefix: >-
       You are a coding agent powered by the {{model}} model.
       You help the user customize QiLin itself.
+
+- id: progress-updates
+  name: '@qilin-agent/progress-updates'
 
 - id: agent-instructions
   name: '@qilin-agent/agent-instructions'
@@ -275,13 +278,13 @@
 
 # ── presentation ────────────────────────────────────────────────────────────
 
-# coding mode for this agent alone. The row waits for the host's `codingRuntime`
-# rather than assuming it: a deployment that composes no TypeScript runtime
-# fails this preset at mount, naming this id, instead of at the first request.
-- id: tool-presentation
-  name: '@qilin-agent/agent-tool-presentation'
-  config:
-    mode: coding
+# coding mode for this agent alone, declared as a direct registry row. The row
+# takes no config and waits for the host's `codingRuntime` rather than assuming
+# it: a deployment that composes no TypeScript runtime fails this preset at
+# mount, naming this id, instead of at the first request. The deprecated
+# `agent-tool-presentation` selector remains mountable for user presets.
+- id: tool-registry-ptc
+  name: '@qilin-agent/tool-registry-ptc'
 
 - id: present
   name: '@qilin-agent/tool-present'

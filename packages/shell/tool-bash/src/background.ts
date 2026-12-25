@@ -83,7 +83,7 @@ export function processSources(
   }]
 }
 
-/* jscpd:ignore-start -- deliberate twin
+/* jscpd:ignore-start -- deliberate twin */
 /**
  * Join one registry read's rendered chunks into the model-facing text: stdout
  * chunks in order, then a marked stderr section when stderr chunks exist.

@@ -161,12 +161,10 @@ function registerNamedTools(ctx: Context, names: string[]): void {
 
 /** Assert the mapped coding mode SDK includes the stable plan exit binding and test tools. */
 function expectPlanPtcSdkBindings(sdk: string): void {
-  expect(sdk).toContain('interface ToolArgsMap {')
-  expect(sdk).toContain('read: Record<string, JsonValue>;')
-  expect(sdk).toContain('write: Record<string, JsonValue>;')
-  expect(sdk).toContain('interface ToolOutputMap {')
-  expect(sdk).toContain('exit_plan_mode: {\n    approved: true;\n  };')
-  expect(sdk).toContain('[K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;')
+  expect(sdk).toContain('Available `run_code` tool `exit_plan_mode`:')
+  expect(sdk).toContain('tools.read: (args: Record<string, JsonValue>) => Promise<JsonValue[]>')
+  expect(sdk).toContain('tools.write: (args: Record<string, JsonValue>) => Promise<JsonValue[]>')
+  expect(sdk).toContain('tools.exit_plan_mode: (args: {\n  /** The complete plan, as markdown, starting with a # heading that names it. */\n  plan: string;\n}) => Promise<{\n  approved: true;\n}>')
 }
 
 let callCounter = 0

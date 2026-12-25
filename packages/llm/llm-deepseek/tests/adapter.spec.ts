@@ -498,3 +498,15 @@ it('selects the API-key credential from the actual endpoint', async () => {
 // the actual endpoint" once `@qilin-agent/deepseek-account` and the
 // `@qilin-agent/llm-deepseek-account` provider exist here; until then every endpoint
 // uses the API key and the account-token header is never sent.
+
+describe('response identifiers', () => {
+  it('records the request and trace identifiers on the finish chunk of a completed response', async () => {
+    const http = await endpoint((response) => {
+      response.setHeader('x-ds-request-id', 'req-identity-1')
+      response.setHeader('x-ds-trace-id', 'trace-identity-1')
+      response.end(sse(textEvents))
+    })
+    const result = await chunks(adapter({ baseURL: http.url }).stream(options({ messages: [user()] })))
+    expect(result.at(-1)).toMatchObject({ type: 'finish', requestId: 'req-identity-1', traceId: 'trace-identity-1' })
+  })
+})

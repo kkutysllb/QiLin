@@ -3663,7 +3663,7 @@
       "kind": "event",
       "event": "assistant/attempt",
       "surface": false,
-      "digest": "3391199b615a3894a26212960f4a90350bcbdb2c0e504b2dc96548e1aa166466",
+      "digest": "7323031df422e3c96b18399d8e6708b71cc1ed1b8e610ca45aae03973402f419",
       "schema": {
         "root": 0,
         "nodes": [
@@ -4270,6 +4270,16 @@
                 "optional": true
               },
               {
+                "name": "requestId",
+                "type": 7,
+                "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 7,
+                "optional": true
+              },
+              {
                 "name": "type",
                 "type": 64,
                 "optional": false
@@ -4335,6 +4345,11 @@
                 "name": "status",
                 "type": 2,
                 "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 7,
+                "optional": true
               }
             ],
             "indices": []
@@ -4370,6 +4385,11 @@
                 "name": "kind",
                 "type": 56,
                 "optional": false
+              },
+              {
+                "name": "maxTokens",
+                "type": 2,
+                "optional": true
               }
             ],
             "indices": []
@@ -4578,7 +4598,7 @@
       "kind": "event",
       "event": "assistant/message",
       "surface": true,
-      "digest": "525c28020c0927822a4739bdc5c45db2e29e1f5b7610667f5548b989e0c67b51",
+      "digest": "4a9b6cf68576cc86f3aca7d0d7e053ed401cee2fd418c0d06d12cda2d171dcc9",
       "schema": {
         "root": 0,
         "nodes": [
@@ -5273,6 +5293,16 @@
                 "optional": true
               },
               {
+                "name": "requestId",
+                "type": 7,
+                "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 7,
+                "optional": true
+              },
+              {
                 "name": "type",
                 "type": 69,
                 "optional": false
@@ -5338,6 +5368,11 @@
                 "name": "status",
                 "type": 11,
                 "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 7,
+                "optional": true
               }
             ],
             "indices": []
@@ -5373,6 +5408,11 @@
                 "name": "kind",
                 "type": 62,
                 "optional": false
+              },
+              {
+                "name": "maxTokens",
+                "type": 11,
+                "optional": true
               }
             ],
             "indices": []
@@ -6096,7 +6136,7 @@
       "kind": "event",
       "event": "compaction/summary",
       "surface": false,
-      "digest": "e9a96852fab5c19342b80eaad9206540bfc0b9de9199ab9e3a2306e0cb671f0a",
+      "digest": "870649c8ab0dd25e5f0824ee27e86e89fb1439a1c34a92b944c00f7e6066e25c",
       "schema": {
         "root": 0,
         "nodes": [
@@ -6125,7 +6165,7 @@
               },
               {
                 "name": "type",
-                "type": 35,
+                "type": 36,
                 "optional": false
               }
             ],
@@ -6135,7 +6175,7 @@
             "kind": "union",
             "types": [
               2,
-              34
+              35
             ]
           },
           {
@@ -6162,23 +6202,28 @@
                 "optional": false
               },
               {
+                "name": "omittedSeqs",
+                "type": 6,
+                "optional": true
+              },
+              {
                 "name": "provider",
                 "type": 3,
                 "optional": false
               },
               {
                 "name": "rawOutput",
-                "type": 6,
+                "type": 7,
                 "optional": false
               },
               {
                 "name": "shadowedRange",
-                "type": 31,
+                "type": 32,
                 "optional": false
               },
               {
                 "name": "shadowedSeqs",
-                "type": 32,
+                "type": 6,
                 "optional": false
               },
               {
@@ -6193,12 +6238,17 @@
               },
               {
                 "name": "summary",
-                "type": 6,
+                "type": 7,
                 "optional": false
               },
               {
-                "name": "usage",
+                "name": "toolResultLimits",
                 "type": 33,
+                "optional": true
+              },
+              {
+                "name": "usage",
+                "type": 34,
                 "optional": true
               }
             ],
@@ -6218,18 +6268,22 @@
           },
           {
             "kind": "array",
-            "element": 7
+            "element": 5
+          },
+          {
+            "kind": "array",
+            "element": 8
           },
           {
             "kind": "union",
             "types": [
-              8,
-              10,
-              12,
-              15,
-              17,
-              19,
-              28
+              9,
+              11,
+              13,
+              16,
+              18,
+              20,
+              29
             ]
           },
           {
@@ -6242,7 +6296,7 @@
               },
               {
                 "name": "type",
-                "type": 9,
+                "type": 10,
                 "optional": false
               }
             ],
@@ -6262,7 +6316,7 @@
               },
               {
                 "name": "type",
-                "type": 11,
+                "type": 12,
                 "optional": false
               }
             ],
@@ -6277,7 +6331,7 @@
             "properties": [
               {
                 "name": "tool",
-                "type": 13,
+                "type": 14,
                 "optional": true
               },
               {
@@ -6287,7 +6341,7 @@
               },
               {
                 "name": "type",
-                "type": 14,
+                "type": 15,
                 "optional": false
               }
             ],
@@ -6311,7 +6365,7 @@
               },
               {
                 "name": "type",
-                "type": 16,
+                "type": 17,
                 "optional": false
               }
             ],
@@ -6341,7 +6395,7 @@
               },
               {
                 "name": "type",
-                "type": 18,
+                "type": 19,
                 "optional": false
               }
             ],
@@ -6356,7 +6410,7 @@
             "properties": [
               {
                 "name": "attachment",
-                "type": 20,
+                "type": 21,
                 "optional": false
               },
               {
@@ -6366,7 +6420,7 @@
               },
               {
                 "name": "type",
-                "type": 27,
+                "type": 28,
                 "optional": false
               }
             ],
@@ -6392,7 +6446,7 @@
               },
               {
                 "name": "mediaType",
-                "type": 21,
+                "type": 22,
                 "optional": false
               },
               {
@@ -6402,7 +6456,7 @@
               },
               {
                 "name": "originalDimensions",
-                "type": 26,
+                "type": 27,
                 "optional": true
               },
               {
@@ -6416,10 +6470,10 @@
           {
             "kind": "union",
             "types": [
-              22,
               23,
               24,
-              25
+              25,
+              26
             ]
           },
           {
@@ -6463,12 +6517,12 @@
             "properties": [
               {
                 "name": "attachment",
-                "type": 29,
+                "type": 30,
                 "optional": false
               },
               {
                 "name": "type",
-                "type": 30,
+                "type": 31,
                 "optional": false
               }
             ],
@@ -6516,8 +6570,25 @@
             "indices": []
           },
           {
-            "kind": "array",
-            "element": 5
+            "kind": "object",
+            "properties": [
+              {
+                "name": "headChars",
+                "type": 5,
+                "optional": false
+              },
+              {
+                "name": "tailChars",
+                "type": 5,
+                "optional": false
+              },
+              {
+                "name": "thresholdChars",
+                "type": 5,
+                "optional": false
+              }
+            ],
+            "indices": []
           },
           {
             "kind": "object",
@@ -6574,23 +6645,28 @@
                 "optional": false
               },
               {
+                "name": "omittedSeqs",
+                "type": 6,
+                "optional": true
+              },
+              {
                 "name": "provider",
                 "type": 3,
                 "optional": false
               },
               {
                 "name": "rawOutput",
-                "type": 6,
+                "type": 7,
                 "optional": true
               },
               {
                 "name": "shadowedRange",
-                "type": 31,
+                "type": 32,
                 "optional": false
               },
               {
                 "name": "shadowedSeqs",
-                "type": 32,
+                "type": 6,
                 "optional": false
               },
               {
@@ -6605,12 +6681,17 @@
               },
               {
                 "name": "summary",
-                "type": 6,
+                "type": 7,
                 "optional": false
               },
               {
-                "name": "usage",
+                "name": "toolResultLimits",
                 "type": 33,
+                "optional": true
+              },
+              {
+                "name": "usage",
+                "type": 34,
                 "optional": true
               }
             ],
@@ -10949,7 +11030,7 @@
       "kind": "event",
       "event": "llm/retry",
       "surface": false,
-      "digest": "5091606edcdd57939448749165081c29015ebedc207baa1db7e95a3e8702d6ad",
+      "digest": "a46242b8f76249cec6462634fb4e036246a7bbfea82c3a120e1f5030a7a870a5",
       "schema": {
         "root": 0,
         "nodes": [
@@ -11082,6 +11163,11 @@
               {
                 "name": "status",
                 "type": 3,
+                "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 5,
                 "optional": true
               }
             ],
@@ -19400,7 +19486,7 @@
       "kind": "event",
       "event": "turn/end",
       "surface": false,
-      "digest": "4e75896cec18fef7578ee36658dc6f53b58eb455c298fbd2cc531f87ca13d484",
+      "digest": "34d20b20d7ac6a09b0eaceb2e8bd19eb2fe5df16f83b16390e8fedb3f51cf3f5",
       "schema": {
         "root": 0,
         "nodes": [
@@ -19585,6 +19671,11 @@
               {
                 "name": "status",
                 "type": 16,
+                "optional": true
+              },
+              {
+                "name": "traceId",
+                "type": 15,
                 "optional": true
               }
             ],
@@ -23390,7 +23481,7 @@
         "packages/jobs/jobs/src/types.ts#JobSettleCause"
       ],
       "sources": [
-        "packages/jobs/jobs/src/types.ts:247"
+        "packages/jobs/jobs/src/types.ts:253"
       ]
     },
     {
@@ -23584,7 +23675,7 @@
       "digest": "13f085f500c3a6dcd657533e78bc8a61493b0c4ebcc8a574f52c45ada2c873a4",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:499"
+        "packages/llm/llm/src/types.ts:505"
       ]
     },
     {
@@ -23641,7 +23732,7 @@
         "packages/llm/llm/src/types.ts#ToolRemovalBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:135"
+        "packages/llm/llm/src/types.ts:137"
       ]
     },
     {
@@ -23675,11 +23766,6 @@
     },
     {
       "digest": "1909d58cdcd473618ef432da807e53d1c914f776f4c32f15cde2ffe513c73881",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "19405fe6d45fb52d69e505c891e1e5faab9d09c1bfd1cc746a522d0727bce77d",
       "names": [],
       "sources": []
     },
@@ -23743,6 +23829,13 @@
       "sources": []
     },
     {
+      "digest": "1c705037d826ba4d5c608d545149f2040aa9e6e90c08e17b6e8de9f571945346",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/types.ts:510"
+      ]
+    },
+    {
       "digest": "1d389609982f42153fdab16a3a6a64d22ee7f68a401884ddc0b99293d0280baa",
       "names": [
         "packages/api/session-controller/src/types.ts#SessionRequestId",
@@ -23760,6 +23853,7 @@
         "packages/llm/llm-retry/src/brand.ts#RetryId",
         "packages/llm/llm/src/brand.ts#MessageId",
         "packages/llm/llm/src/brand.ts#ProviderRequestId",
+        "packages/llm/llm/src/brand.ts#ProviderTraceId",
         "packages/llm/llm/src/brand.ts#ReasoningEffortId",
         "packages/llm/llm/src/brand.ts#ToolCallId",
         "packages/schedule/schedule/src/types.ts#ScheduleId",
@@ -23787,7 +23881,8 @@
         "packages/llm/llm/src/brand.ts:16",
         "packages/llm/llm/src/brand.ts:31",
         "packages/llm/llm/src/brand.ts:43",
-        "packages/llm/llm/src/brand.ts:67",
+        "packages/llm/llm/src/brand.ts:58",
+        "packages/llm/llm/src/brand.ts:73",
         "packages/schedule/schedule/src/types.ts:14",
         "packages/session/session-title/src/index.ts:42",
         "packages/session/session-title/src/types.ts:17",
@@ -23873,7 +23968,7 @@
       "digest": "22555f389d6bcfa70b53f7162c2493718962a8469f852ed8eb557ddf7c51f6dc",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:501"
+        "packages/llm/llm/src/types.ts:507"
       ]
     },
     {
@@ -24039,15 +24134,6 @@
       "sources": []
     },
     {
-      "digest": "2eecaaf8b2ab3186dbc4e4c86ac6dc84b6c280c1d3e233616a8417fc77d70a59",
-      "names": [
-        "packages/llm/llm-retry/src/types.ts#LlmRetryEventData"
-      ],
-      "sources": [
-        "packages/llm/llm-retry/src/types.ts:16"
-      ]
-    },
-    {
       "digest": "2efaaa859f3c22525d3c44318a914f9d7c0e4b40577731aac527ceace92e3646",
       "names": [
         "packages/interaction/user-approval/src/index.ts#ApprovalPolicy"
@@ -24115,7 +24201,7 @@
         "packages/llm/llm/src/types.ts#SystemPromptUpdate"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:441"
+        "packages/llm/llm/src/types.ts:447"
       ]
     },
     {
@@ -24129,16 +24215,10 @@
       "sources": []
     },
     {
-      "digest": "3391199b615a3894a26212960f4a90350bcbdb2c0e504b2dc96548e1aa166466",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "341f6475ed7b23cfa5361bf487825311621d40a19306cf52ccb7b276f684fb49",
       "names": [],
       "sources": [
-        "packages/core/session/src/types.ts:215",
-        "packages/llm/llm/src/types.ts:167"
+        "packages/core/session/src/types.ts:215"
       ]
     },
     {
@@ -24153,6 +24233,11 @@
     },
     {
       "digest": "34d09d6d1981e56374b8b75613a533360d212db85e6394063b574ae3ed1ae5e3",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "34d20b20d7ac6a09b0eaceb2e8bd19eb2fe5df16f83b16390e8fedb3f51cf3f5",
       "names": [],
       "sources": []
     },
@@ -24288,7 +24373,7 @@
         "packages/llm/llm/src/types.ts#ReplayEnvelope"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:475"
+        "packages/llm/llm/src/types.ts:481"
       ]
     },
     {
@@ -24311,7 +24396,7 @@
         "packages/llm/llm/src/types.ts#TokenUsage"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:183"
+        "packages/llm/llm/src/types.ts:189"
       ]
     },
     {
@@ -24332,17 +24417,19 @@
       ]
     },
     {
+      "digest": "3f346a033ec637b344f25a025b3e5aa10778da426ffe5685f4d702ed0d2947ce",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/types.ts:173"
+      ]
+    },
+    {
       "digest": "3f6f01c3e1b9863677825517dbed5719adf9b6c955e01fa90938f054c4641e00",
       "names": [],
       "sources": []
     },
     {
       "digest": "3f71fdbd8291b0be2279d2862dd340ee4650a21ebb1b9418911d6df5a04a7dc9",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "3fa1398c809e9dfa1a6c4a261c5d4248df4f28726ccc6a8d68571b8407e9bb8d",
       "names": [],
       "sources": []
     },
@@ -24390,16 +24477,16 @@
       ]
     },
     {
+      "digest": "420690056fc9f3fa5816a03b3676c72f3b7ed651c091819a35cfab4ab73312ee",
+      "names": [],
+      "sources": [
+        "packages/core/session/src/types.ts:364"
+      ]
+    },
+    {
       "digest": "422e37db39bb87e7a1202ed6a0bd0d49e357788d0fce1a0b5e036526d16034c9",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "42f5119c954065075ca1778ad1cc26d0938192fd4d58954f7b53e39b5367da9b",
-      "names": [],
-      "sources": [
-        "packages/llm/llm-retry/src/types.ts:30"
-      ]
     },
     {
       "digest": "43014ae69a725965fd5672d026afea37b365d6e88ffc84ad886a4a3ec756c697",
@@ -24509,6 +24596,11 @@
       "sources": []
     },
     {
+      "digest": "4a9b6cf68576cc86f3aca7d0d7e053ed401cee2fd418c0d06d12cda2d171dcc9",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "4b7103b8b80225722b2f718709a04a850495a3bcdd9ba7ba6ae07f3fb10de17a",
       "names": [],
       "sources": []
@@ -24551,11 +24643,6 @@
       ]
     },
     {
-      "digest": "4e75896cec18fef7578ee36658dc6f53b58eb455c298fbd2cc531f87ca13d484",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "4ec5e51cc6c773a90af6a9afe0176c893acddf4c4c2d1ad45421d647bd1fd971",
       "names": [],
       "sources": []
@@ -24583,13 +24670,8 @@
         "packages/llm/llm/src/types.ts#ImageBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:87"
+        "packages/llm/llm/src/types.ts:89"
       ]
-    },
-    {
-      "digest": "5091606edcdd57939448749165081c29015ebedc207baa1db7e95a3e8702d6ad",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "5126bebdd739bc78ebb9d7f7adc19fcc3f012005b3360a7b7de3ede9d99989b0",
@@ -24602,11 +24684,6 @@
       "sources": [
         "packages/web/web-search-deepseek/src/provider.ts:64"
       ]
-    },
-    {
-      "digest": "525c28020c0927822a4739bdc5c45db2e29e1f5b7610667f5548b989e0c67b51",
-      "names": [],
-      "sources": []
     },
     {
       "digest": "52ef5e1d8c92bfeb6c69fc3edea3c0242b1ba5ad7389e5805a5acd6eacd0e779",
@@ -24637,6 +24714,13 @@
       "digest": "57239e5b5418499784d435c033942b0df13e80b1ad0a49ee190e119827972b0d",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "573131741d268f6089d4af6f37940ac54d389933d00d1da6642e1206e71b77e4",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/types.ts:175"
+      ]
     },
     {
       "digest": "5752c149166d1580bd627cfa8a1c904cd46b8de9c4599e132ba6e601b7e2f079",
@@ -24681,13 +24765,9 @@
       "sources": []
     },
     {
-      "digest": "59b06fa7136fcb216cbcfee15c7dc033e77b9b853efacbf11732ba75725e298a",
-      "names": [
-        "packages/llm/llm/src/types.ts#StreamChunk"
-      ],
-      "sources": [
-        "packages/llm/llm/src/types.ts:497"
-      ]
+      "digest": "598c9b76ac2a2f02d9277c409b15fb109996971d1bae87ff8c1d3a83a65f9661",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "59e418443fd9f0ffceafcc836bfa1d9558d4d93fb724beb1cd9ebbd9d2dd6a5f",
@@ -24712,7 +24792,7 @@
       "digest": "5abaeb34ee047d9d33b6d8976ccf5c7fe2a98335e360209922219d2c5fc74b16",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:165"
+        "packages/llm/llm/src/types.ts:167"
       ]
     },
     {
@@ -24720,6 +24800,13 @@
       "names": [],
       "sources": [
         "packages/core/session/src/types.ts:399"
+      ]
+    },
+    {
+      "digest": "5c0283d87b8c09f2f459f35f4d1544665250438bf7c392dccde0ede1ec208306",
+      "names": [],
+      "sources": [
+        "packages/llm/llm-retry/src/types.ts:17"
       ]
     },
     {
@@ -24760,6 +24847,13 @@
       "sources": []
     },
     {
+      "digest": "60b3e3b81e646e079460676c46561bcca65d7651a84a738ef3a4917522d7d676",
+      "names": [],
+      "sources": [
+        "packages/core/session/src/types.ts:350"
+      ]
+    },
+    {
       "digest": "6106669afa3a2ab2838b7f5a4743985f8cbffe93d2a5454b4b8f5134934735f8",
       "names": [],
       "sources": []
@@ -24777,6 +24871,15 @@
       "digest": "61840e67e19790474d10d3b1311086afa200f2be81ab6423859d1b62c97df0e8",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "622f208ccf27200100d453524fc85e9163f48795e7cacda4e635bcf6c06233f4",
+      "names": [
+        "packages/llm/llm-retry/src/types.ts#LlmRetryEventData"
+      ],
+      "sources": [
+        "packages/llm/llm-retry/src/types.ts:16"
+      ]
     },
     {
       "digest": "6358dc41ca0490a18939f4f4d4c163659d3b743b1f655fba14d6bf25ec494de0",
@@ -24874,7 +24977,7 @@
         "packages/llm/llm/src/types.ts#ContentBlockType"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:156"
+        "packages/llm/llm/src/types.ts:158"
       ]
     },
     {
@@ -24897,7 +25000,7 @@
         "packages/llm/llm/src/types.ts#ToolCallBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:113"
+        "packages/llm/llm/src/types.ts:115"
       ]
     },
     {
@@ -24958,20 +25061,13 @@
         "packages/llm/llm/src/types.ts#ToolSchema"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:518"
+        "packages/llm/llm/src/types.ts:531"
       ]
     },
     {
       "digest": "6cf928b44e869ac2d45f380e5e720077681cff1bafbff12f87111e063c5d072d",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "6d497abbcda73cd308083fd3bc2a62e9b7b8b0b64da4265630f07bf7f5238fad",
-      "names": [],
-      "sources": [
-        "packages/llm/llm-retry/src/types.ts:17"
-      ]
     },
     {
       "digest": "6d8c8e8a5594b7f1e190cbef40fadf95a9e83b843ad076849bbf4ef0441c4287",
@@ -25013,7 +25109,7 @@
         "packages/llm/llm/src/types.ts#TextBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:70",
+        "packages/llm/llm/src/types.ts:72",
         "packages/web/web-search-deepseek/src/provider.ts:66"
       ]
     },
@@ -25036,6 +25132,11 @@
     },
     {
       "digest": "72b3e1cac57d9b23110dd3565870235f8d7b119389cfe8f738a19bd7867f8dac",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "7323031df422e3c96b18399d8e6708b71cc1ed1b8e610ca45aae03973402f419",
       "names": [],
       "sources": []
     },
@@ -25069,7 +25170,7 @@
       "names": [],
       "sources": [
         "packages/compaction/compaction/src/types.ts:38",
-        "packages/compaction/compaction/src/types.ts:84"
+        "packages/compaction/compaction/src/types.ts:92"
       ]
     },
     {
@@ -25182,15 +25283,6 @@
       ]
     },
     {
-      "digest": "7b25af06fc2c64b9360dafce4db405e9291fbfd650cd918cbbf731ae6f26ba04",
-      "names": [
-        "packages/llm/llm/src/types.ts#LlmFailure"
-      ],
-      "sources": [
-        "packages/llm/llm/src/types.ts:49"
-      ]
-    },
-    {
       "digest": "7be408a61892fb62c01e60f8f8b866188f0744f5531ee42779add0676dfe6c3d",
       "names": [],
       "sources": []
@@ -25204,6 +25296,13 @@
       "digest": "7c07e889006990d508bde0388b5459145b9ca3a3129d030b959bfdc198ba1b7b",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "7c0825ad5787e84fc9cf1a46488a6c5bba9b0a8c6248a971c68844de21acfd70",
+      "names": [],
+      "sources": [
+        "packages/core/session/src/types.ts:306"
+      ]
     },
     {
       "digest": "7c217ccb0db10c43c90261d3ec17b707ab42f954effff79538f7cb7807e901f9",
@@ -25246,6 +25345,13 @@
       "sources": []
     },
     {
+      "digest": "7f8c499ce9d0de904db1a21e84cdd80c67d8cab4e6e9a31bb68ca9531746e2d3",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/assistant-stream.ts:44"
+      ]
+    },
+    {
       "digest": "7fbb4760e6103cb74d0d30b6d89b05bff8c43864a8e44a01725cca5b99556141",
       "names": [],
       "sources": []
@@ -25259,7 +25365,7 @@
       "digest": "815d7410253f6ef19e3aed6d66f99be103b8d96ace1ae011e2df745161b52c8f",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:498"
+        "packages/llm/llm/src/types.ts:504"
       ]
     },
     {
@@ -25283,13 +25389,6 @@
       "digest": "81f1a277b4a988642625e5fcb2bc24586aef0658b74c542a98df24eb651ed185",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "823eb66fb0f3c0aca80ed525ef6bc20772e443cb067b9f8db49786c8a579bbfa",
-      "names": [],
-      "sources": [
-        "packages/llm/llm/src/types.ts:504"
-      ]
     },
     {
       "digest": "8257f281e654d27479bd78781b91f7a4e85e669fa1afb3939ea97e861fa5bcec",
@@ -25318,15 +25417,6 @@
       "digest": "82964dc368680b68ec8129ba24d4503470ff20933f8b4a5a21f920ab79b1559d",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "83499398021f80de77573abc83709050d062a79e6470d964840647b48ce0876e",
-      "names": [
-        "packages/llm/llm/src/assistant-stream.ts#AssistantStreamRecord"
-      ],
-      "sources": [
-        "packages/llm/llm/src/assistant-stream.ts:20"
-      ]
     },
     {
       "digest": "83abeec3277753cb702296a3497f61047eb17dcb20e5c809cafc473d2279720e",
@@ -25396,6 +25486,11 @@
       "sources": []
     },
     {
+      "digest": "870649c8ab0dd25e5f0824ee27e86e89fb1439a1c34a92b944c00f7e6066e25c",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "8781c8bbec1565e88c15312805c85987a5eefa7d43ec416098cacde7cace6f3a",
       "names": [],
       "sources": []
@@ -25428,7 +25523,7 @@
         "packages/llm/llm/src/types.ts#FileBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:106"
+        "packages/llm/llm/src/types.ts:108"
       ]
     },
     {
@@ -25470,14 +25565,7 @@
         "packages/llm/llm/src/types.ts#ToolAdditionBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:123"
-      ]
-    },
-    {
-      "digest": "8d844290450116bd6a5ee86cf0909ecf13410ad4cede561c354872ad1fec9f26",
-      "names": [],
-      "sources": [
-        "packages/core/session/src/types.ts:350"
+        "packages/llm/llm/src/types.ts:125"
       ]
     },
     {
@@ -25633,7 +25721,7 @@
       "digest": "98c36a842a97c33134c466deae6ae87a2856bcb544a3626cf425bb095ef9a273",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:166"
+        "packages/llm/llm/src/types.ts:168"
       ]
     },
     {
@@ -25746,16 +25834,7 @@
       "digest": "9dd696c6822bc8557cc19cbcdaa089f9f50d07844db2d90defbf152013253f0f",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:500"
-      ]
-    },
-    {
-      "digest": "9e2eef8b9ec8e0afecaa3cb0df5f8f00121569f15c6f920d73b21b206067e1b2",
-      "names": [
-        "packages/core/session/src/types.ts#TurnEndReason"
-      ],
-      "sources": [
-        "packages/core/session/src/types.ts:233"
+        "packages/llm/llm/src/types.ts:506"
       ]
     },
     {
@@ -25811,11 +25890,27 @@
       "sources": []
     },
     {
+      "digest": "a166036b5958c60e51755b4004e156ff5e4e432c88df88b2d73361c7e1301c71",
+      "names": [
+        "packages/llm/llm/src/assistant-stream.ts#AssistantStreamRecord"
+      ],
+      "sources": [
+        "packages/llm/llm/src/assistant-stream.ts:20"
+      ]
+    },
+    {
       "digest": "a2138d3d5ad11cf2a9b6577309ce468cf5f44562baaf7b72c7de5bdb9d234c1f",
       "names": [],
       "sources": [
         "packages/core/session/src/types.ts:392",
         "packages/core/tools/src/types.ts:27"
+      ]
+    },
+    {
+      "digest": "a265ad7d2236cc17ce599935859e79eccebfd14ae140ab75659246e8a75dc005",
+      "names": [],
+      "sources": [
+        "packages/core/session/src/types.ts:213"
       ]
     },
     {
@@ -25841,6 +25936,11 @@
       "sources": [
         "packages/jobs/jobs/src/types.ts:40"
       ]
+    },
+    {
+      "digest": "a46242b8f76249cec6462634fb4e036246a7bbfea82c3a120e1f5030a7a870a5",
+      "names": [],
+      "sources": []
     },
     {
       "digest": "a4a63f80db1c94fd8edb0f3294ee74e977e52ec7ed27cc3429022667a383f87d",
@@ -25889,16 +25989,16 @@
       "sources": []
     },
     {
+      "digest": "a6694d9458cb661821ecb683bfba4291dec8513420d5d8744244890ec6aadbc8",
+      "names": [],
+      "sources": [
+        "packages/llm/llm-retry/src/types.ts:30"
+      ]
+    },
+    {
       "digest": "a6736424def7fd3801538181d7ad27a068c465ca96174fc34d55eb75df543ab3",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "a72cb5d07dfab4865500dfc7564cf313f018b825e5f0a11b012ff4ba9efb0421",
-      "names": [],
-      "sources": [
-        "packages/core/session/src/types.ts:364"
-      ]
     },
     {
       "digest": "a738a3ef89ea44a4c58c791ddfa27315db0929cbefe40e56db41915bfbd2ab50",
@@ -25945,7 +26045,7 @@
       "digest": "aaa7f25c9509ae6693d9c8b91d727351e8ecdc606fa6d916941c48cc585d8a01",
       "names": [],
       "sources": [
-        "packages/compaction/compaction/src/types.ts:82"
+        "packages/compaction/compaction/src/types.ts:90"
       ]
     },
     {
@@ -25958,6 +26058,11 @@
       ]
     },
     {
+      "digest": "aae205d87d396af1fb3b7224542e77fcaa6eae9b6065ff7f4b576ca339ea36ae",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "ab37b813ea89fa25cb4ff79dddedf1e6207685577e978f8862b92f0fe3eefd30",
       "names": [],
       "sources": [
@@ -25966,6 +26071,11 @@
     },
     {
       "digest": "abf706f85074e7703a0370f0ca723025c7264a707b69f14cc352a66df8b0028b",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "abf815bd54f289ac6ef7eb8b225807a68b37e06717b0f045955f0cd3016a01fa",
       "names": [],
       "sources": []
     },
@@ -26125,6 +26235,13 @@
       "sources": []
     },
     {
+      "digest": "b3ff037aeb06723740e527ab0fa8cabdc2c3b2dc6287ce33836f7c8672fee4a9",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/types.ts:174"
+      ]
+    },
+    {
       "digest": "b5a104e0b8c61ff30aa2454a0d0ebb1eeeb3f62437388a570d7f2feb3527c995",
       "names": [],
       "sources": []
@@ -26248,7 +26365,7 @@
       "digest": "bc07751e2f0d0d56356fc63613a602470a2b6227cacda25926ab8f203f91098e",
       "names": [],
       "sources": [
-        "packages/llm/llm/src/types.ts:502"
+        "packages/llm/llm/src/types.ts:508"
       ]
     },
     {
@@ -26262,23 +26379,18 @@
       "sources": []
     },
     {
-      "digest": "bd7589123b6c5a670af3e08f26156eaec77353db3b66d5c612da6c1ae539d3d9",
-      "names": [
-        "packages/llm/llm/src/types.ts#FinishReason"
-      ],
-      "sources": [
-        "packages/llm/llm/src/types.ts:173"
-      ]
-    },
-    {
-      "digest": "bdde536c60a3e40349de34d11db80ff8760ed67c2030b3e601800a22fab8d00b",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "bdfda5bc61451cc8e4d75fe6cf232cb9946958462863a25dcab3f763b58ee419",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "be8a38b9bb5b1dbde2e4330da5ee02526acd099a8b660fb9e6718fc21464c7f6",
+      "names": [
+        "packages/llm/llm/src/types.ts#LlmFailure"
+      ],
+      "sources": [
+        "packages/llm/llm/src/types.ts:49"
+      ]
     },
     {
       "digest": "be9434618aa979b81001cab68b04c472d9cf62cbc824422005805186e3ee0e23",
@@ -26324,13 +26436,6 @@
       "digest": "c263ac8c58c391f8c188a8a98afcfed13b531646202ec2deb8ec347ac3f91313",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "c2ad162365d273896eb3502e42e102534c416e418089a58e5adf02e97659e072",
-      "names": [],
-      "sources": [
-        "packages/llm/llm/src/types.ts:169"
-      ]
     },
     {
       "digest": "c2ce51abcf74e6e48facc6364e35a2e905410f52027e93daf3104b32ae57d35e",
@@ -26443,6 +26548,15 @@
       "sources": []
     },
     {
+      "digest": "caaba292a90ae528208ca4bad89a734d5e8db935f056f462e319ecd5ea55167e",
+      "names": [
+        "packages/llm/llm/src/types.ts#FinishReason"
+      ],
+      "sources": [
+        "packages/llm/llm/src/types.ts:179"
+      ]
+    },
+    {
       "digest": "cb2f88bd802f781d4edcbb53f126acb7853a675acd5f7c5d2c788ebf3be48deb",
       "names": [],
       "sources": []
@@ -26463,13 +26577,6 @@
       ],
       "sources": [
         "packages/subagent/subagent/src/catalog.ts:32"
-      ]
-    },
-    {
-      "digest": "cc927be610fca2ebc7ea1d5f5682f14d11636c8f3566813a852fdee8f4bb36a5",
-      "names": [],
-      "sources": [
-        "packages/core/session/src/types.ts:213"
       ]
     },
     {
@@ -26535,13 +26642,6 @@
       "sources": []
     },
     {
-      "digest": "d2c50bfb5771e47cd884952e891721f46d212ac896aff76db7b065b7224ede99",
-      "names": [],
-      "sources": [
-        "packages/llm/llm/src/assistant-stream.ts:44"
-      ]
-    },
-    {
       "digest": "d2f0e5cae017316500c2414bc4f6bb32cb8e937738aba1f9ccf5f27aa59e3053",
       "names": [],
       "sources": []
@@ -26584,7 +26684,7 @@
         "packages/llm/llm/src/types.ts#ReasoningBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:76"
+        "packages/llm/llm/src/types.ts:78"
       ]
     },
     {
@@ -26612,6 +26712,15 @@
       "sources": []
     },
     {
+      "digest": "d9858d1e0b48a9aa2361e8cdbcf3cee0c76106b6df9b149d6c9f9d15d6cb9317",
+      "names": [
+        "packages/core/session/src/types.ts#TurnEndReason"
+      ],
+      "sources": [
+        "packages/core/session/src/types.ts:233"
+      ]
+    },
+    {
       "digest": "db0353ae26e2fad9bcca1e4321d81d2cd18eaa4f2290009d6e95d2bb99c1505c",
       "names": [],
       "sources": []
@@ -26630,6 +26739,15 @@
       "digest": "dd137081350704ddd80d3b76cd961e8d4eebe6a9797587baf8fa4b380276141a",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "de2848181300ad3597461600b9d5cd20a8f9ec16403e7a4daae6884592e457b8",
+      "names": [
+        "packages/llm/llm/src/types.ts#StreamChunk"
+      ],
+      "sources": [
+        "packages/llm/llm/src/types.ts:503"
+      ]
     },
     {
       "digest": "df7b1ffd02c3e01583164008ea205341fa35c4a769c45c18f630dd9a50753610",
@@ -26671,26 +26789,19 @@
       "sources": []
     },
     {
-      "digest": "e25bdbb40a55047b4f3ee371dbada327c1a6c20326efa5bb1bffb48cf9887816",
-      "names": [],
-      "sources": [
-        "packages/llm/llm/src/types.ts:503"
-      ]
-    },
-    {
-      "digest": "e2dd74d0d63e44337a5859ab19dfdd22dedd41489d85b718b3fa4b05ccfed1d0",
-      "names": [],
-      "sources": [
-        "packages/core/session/src/types.ts:306"
-      ]
-    },
-    {
-      "digest": "e2deb9ada846e8cf8078e0ad51bf18e33099b2eff4890f76f2e7a30ded7565b1",
+      "digest": "e223b26c69d2611e78c15c7ec26dc25bc4b3194f7e79aee8c25e1eac45542d1a",
       "names": [],
       "sources": []
     },
     {
-      "digest": "e3036258884ad7cc987833964f64c9dd582d20a214f50ac87a529ae3ee3a2c0a",
+      "digest": "e25bdbb40a55047b4f3ee371dbada327c1a6c20326efa5bb1bffb48cf9887816",
+      "names": [],
+      "sources": [
+        "packages/llm/llm/src/types.ts:509"
+      ]
+    },
+    {
+      "digest": "e2deb9ada846e8cf8078e0ad51bf18e33099b2eff4890f76f2e7a30ded7565b1",
       "names": [],
       "sources": []
     },
@@ -26792,24 +26903,12 @@
       "sources": []
     },
     {
-      "digest": "e94f8aad0dbe8be44ca74a1c3442844a85e27b327132a74f6d8e15ca5960a58e",
-      "names": [],
-      "sources": [
-        "packages/llm/llm/src/types.ts:168"
-      ]
-    },
-    {
       "digest": "e953115e650d1c2041facfac8d7cb20560fdfc83f8814563f46566721f31f308",
       "names": [],
       "sources": []
     },
     {
       "digest": "e9a4ef66618c90850a53fed6add70ea890e472fdd4af1a51acac1c6557961327",
-      "names": [],
-      "sources": []
-    },
-    {
-      "digest": "e9a96852fab5c19342b80eaad9206540bfc0b9de9199ab9e3a2306e0cb671f0a",
       "names": [],
       "sources": []
     },
@@ -26893,7 +26992,7 @@
         "packages/llm/llm/src/types.ts#ContentBlock"
       ],
       "sources": [
-        "packages/llm/llm/src/types.ts:158"
+        "packages/llm/llm/src/types.ts:160"
       ]
     },
     {
@@ -26966,7 +27065,7 @@
       "digest": "f2c47c60e78fed4c75461ec7e103f9ee0eccd14a0cfd11c6ad43680ef6f1fa1a",
       "names": [],
       "sources": [
-        "packages/compaction/compaction/src/types.ts:72"
+        "packages/compaction/compaction/src/types.ts:80"
       ]
     },
     {
@@ -27037,6 +27136,13 @@
       "digest": "f975f17f38911e92388e0709e6ec69076eec8187233279f7a37d1700fb93e10b",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "f99ef2228e2d67bc692a68851bf512fdb4b39ce6b9c5a8df6241ded8b7f69b12",
+      "names": [],
+      "sources": [
+        "packages/compaction/compaction/src/types.ts:47"
+      ]
     },
     {
       "digest": "f9cc2b6e6bdbf0b7fcb6a4779011735c12914ce336ae7e945bc3bef9eade96fe",

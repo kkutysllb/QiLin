@@ -84,6 +84,12 @@ export interface SandboxPolicyRequest {
   session?: Session
   /** Explicit approved mode override, which outranks session policy. */
   mode?: SandboxMode
+  /**
+   * Enclosing execution token whose registered mode (see
+   * {@link SandboxPolicyService.registerExecutionMode}) this call inherits;
+   * outranks session policy, beneath an explicit approved `mode`.
+   */
+  parent?: symbol
 }
 
 /** The sandbox-mode projection's state schema (state equals the public shape). */
@@ -122,6 +128,8 @@ export class SandboxPolicyService extends Service {
   readonly defaultMode: SandboxMode
   /** The absolute `workspace-write` fallback root for calls without a session cwd. */
   readonly workspaceRoot: string
+  /** Execution-scoped escalation overrides, keyed by the owning execution token. */
+  private readonly executionModeOverrides = new Map<symbol, SandboxMode>()
   constructor(ctx: Context, config: Config) {
     super(ctx, 'sandboxPolicy')
     // schemastery (static Config) already filled `mode`; the cast records that
@@ -164,10 +172,30 @@ export class SandboxPolicyService extends Service {
   resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy {
     const { session } = request
     return {
-      mode: request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode,
+      // An approved explicit mode outranks an enclosing registered execution
+      // mode, which outranks the session's last `sandbox/mode` event, which
+      // outranks the deployment default.
+      mode: request.mode
+        ?? (request.parent === undefined ? undefined : this.executionModeOverrides.get(request.parent))
+        ?? (session === undefined ? undefined : this.overrideOf(session))
+        ?? this.defaultMode,
       workspaceRoot: resolveWorkspaceRoot(session?.header.cwd ?? this.workspaceRoot),
       ...session === undefined ? {} : { sessionId: session.id },
     }
+  }
+
+  /**
+   * Register an execution-scoped sandbox mode on one execution token so calls
+   * nested under it (their `exec.parent`) inherit the approved mode until the
+   * disposer runs. One approved escalation then covers the whole execution —
+   * the program and its nested tool calls — instead of asking again per call.
+   * @param token - the enclosing execution's correlation token (`exec.token`).
+   * @param mode - the approved mode the execution and its nested calls run under.
+   * @returns the disposer that removes the registration.
+   */
+  registerExecutionMode(token: symbol, mode: SandboxMode): () => void {
+    this.executionModeOverrides.set(token, mode)
+    return () => { this.executionModeOverrides.delete(token) }
   }
 
   /**

@@ -671,7 +671,7 @@ Execute a bash command (`bash -c`) and return its stdout/stderr. Each call runs 
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; a command still running at the expiry moves to a background job and its id is returned (collect with job_output, stop with job_kill)."
     },
     "workdir": {
       "type": "string",
@@ -758,7 +758,7 @@ Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Eac
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; a command still running at the expiry moves to a background job and its id is returned (collect with job_output, stop with job_kill)."
     },
     "workdir": {
       "type": "string",

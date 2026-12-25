@@ -11,6 +11,7 @@ import SystemPrompt, { renderPrompt } from '@qilin-agent/system-prompt'
 import { CodingInspectableValue, CodingRuntime } from '@qilin-agent/coding-runtime'
 import type { CodingRunRequest, CodingRunResult } from '@qilin-agent/coding-runtime'
 import ToolRuntime, { CodeRunFailedError, RUN_CODE_NAME, TOOL_ABORTED_BEFORE_DISPATCH, defineContentToolFixture, defineTool } from '@qilin-agent/tools'
+import type { ToolExecutionToken } from '@qilin-agent/tools'
 import type { Config, JsonSchemaNode, PostToolDecision, ToolExecutionResult } from '@qilin-agent/tools'
 import type { Agent } from '@qilin-agent/agent'
 import SessionStore, { Session, SessionId } from '@qilin-agent/session'
@@ -290,8 +291,8 @@ describe('mode-aware wire contribution', () => {
     const assembly = await systemPrompt.assemble()
     expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
     const sdk = assembly.sections.find(section => section.name === 'tools:sdk')
-    expect(sdk?.text).toContain('declare const tools: {')
-    expect(sdk?.text).toContain('echo: {')
+    expect(sdk?.text).toContain('Available `run_code` tool `echo`:')
+    expect(sdk?.text).toContain('tools.echo: (args: {')
     expect(sdk?.text).not.toContain('run_code:')
     expect(sdk?.text).not.toContain('tools.bash(')
   })
@@ -336,8 +337,7 @@ describe('mode-aware wire contribution', () => {
     const assembly = await systemPrompt.assemble()
     const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text
 
-    expect(sdk).toContain('deep_output: Record<string, JsonValue>;')
-    expect(sdk).toContain('deep_output: string | null')
+    expect(sdk).toContain('tools.deep_output: (args: Record<string, JsonValue>) => Promise<string | null')
   })
 
   it.each(['coding'] as const)('treats expert assembly output as authoritative in mode %s', async (mode) => {
@@ -370,7 +370,7 @@ describe('mode-aware wire contribution', () => {
     const scoped = await systemPrompt.assemble({ scope: agent })
     const global = await systemPrompt.assemble()
     expect(scoped.sections.find(section => section.name === 'tools:sdk')?.text).toBe('SCOPED SDK')
-    expect(global.sections.find(section => section.name === 'tools:sdk')?.text).toContain('declare const tools:')
+    expect(global.sections.find(section => section.name === 'tools:sdk')?.text).toContain('declare class ToolCallError extends Error')
   })
 
   it.each(['coding'] as const)('keeps the run_code transport outside scoped allow-list filtering in mode %s', async (mode) => {
@@ -383,8 +383,8 @@ describe('mode-aware wire contribution', () => {
     const assembly = await systemPrompt.assemble({ scope: agent })
     expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
     const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text
-    expect(sdk).toContain('echo: {')
-    expect(sdk).not.toContain('hidden:')
+    expect(sdk).toContain('Available `run_code` tool `echo`:')
+    expect(sdk).not.toContain('Available `run_code` tool `hidden`:')
 
     runtime.behavior = request => Promise.resolve({
       logs: [],
@@ -409,8 +409,8 @@ describe('mode-aware wire contribution', () => {
     const assembly = await systemPrompt.assemble({ scope: agent })
     expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
     const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text
-    expect(sdk).not.toContain('denied:')
-    expect(sdk).toContain('kept: {')
+    expect(sdk).not.toContain('Available `run_code` tool `denied`:')
+    expect(sdk).toContain('Available `run_code` tool `kept`:')
 
     runtime.behavior = request => Promise.resolve({
       logs: [],
@@ -2426,27 +2426,29 @@ describe('coding standing file policy and sandbox outcomes', () => {
   })
 })
 
+/** Mount the confined-runtime controls fixture at module scope so escalation suites share it. */
+async function controlledSetup(approval = true) {
+  const state = await setup()
+  await state.ctx.plugin(SessionStore)
+  await state.ctx.plugin(SessionProjections)
+  await state.ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+  if (approval) await state.ctx.plugin(ApprovalService, { policy: 'ask' })
+  Object.defineProperties(state.runtime, {
+    sandboxMode: { get: () => 'read-only' },
+    executionInstructions: { get: () => 'Programs start with an empty environment.' },
+    timeout: { get: () => ({ defaultMs: 120_000, maxMs: 600_000 }) },
+  })
+  const session = state.ctx.sessions.create(SessionId('program-controls'))
+  session.append('turn/start', { turn: 1 })
+  const agent = { ctx: state.ctx, session } as Agent
+  const execute = (args: Record<string, unknown>, signal = testToolSignal) => state.tools.execute({
+    callId: ToolCallId('program-controls'), name: RUN_CODE_NAME,
+    arguments: { code: 'program', description: 'Test execution controls', ...args }, agent, signal,
+  })
+  return { ...state, agent, session, execute }
+}
+
 describe('per-program execution controls', () => {
-  async function controlledSetup(approval = true) {
-    const state = await setup()
-    await state.ctx.plugin(SessionStore)
-    await state.ctx.plugin(SessionProjections)
-    await state.ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
-    if (approval) await state.ctx.plugin(ApprovalService, { policy: 'ask' })
-    Object.defineProperties(state.runtime, {
-      sandboxMode: { get: () => 'read-only' },
-      executionInstructions: { get: () => 'Programs start with an empty environment.' },
-      timeout: { get: () => ({ defaultMs: 120_000, maxMs: 600_000 }) },
-    })
-    const session = state.ctx.sessions.create(SessionId('program-controls'))
-    session.append('turn/start', { turn: 1 })
-    const agent = { ctx: state.ctx, session } as Agent
-    const execute = (args: Record<string, unknown>, signal = testToolSignal) => state.tools.execute({
-      callId: ToolCallId('program-controls'), name: RUN_CODE_NAME,
-      arguments: { code: 'program', description: 'Test execution controls', ...args }, agent, signal,
-    })
-    return { ...state, agent, session, execute }
-  }
 
   it('executes an agentless confined program without a Session execution scope', async () => {
     const { ctx, runtime } = await controlledSetup()
@@ -2474,7 +2476,7 @@ describe('per-program execution controls', () => {
       const schema = tools.schemas().find(tool => tool.name === RUN_CODE_NAME)!
       expect(JSON.stringify(schema.parameters)).toContain('Default 120000; capped at 600000')
       expect(JSON.stringify(schema.parameters)).toContain('sandbox_permissions')
-      expect(schema.description).toContain('Nested tools retain their own policies')
+      expect(schema.description).toContain('approves this complete program and its nested tool calls')
       expect(schema.description).toContain('Programs start with an empty environment.')
       expect(schema.description).toContain("Each program starts in the Session's current directory. Running programs keep their initial directory.")
     } finally { await ctx.fiber.dispose() }
@@ -2645,6 +2647,134 @@ describe('per-program execution controls', () => {
   })
 })
 
+describe('nested escalation inheritance', () => {
+  /** A tool schema shaped like the confining tool families' escalation pair. */
+  function registerEscalatingTool(ctx: Context, name = 'writer'): void {
+    ctx.tools.register(defineTool({
+      name,
+      description: 'Writes one file; escalates when denied.',
+      parameters: {
+        path: { type: 'string', required: true },
+        sandbox_permissions: {
+          type: 'string',
+          enum: ['workspace-write', 'danger-full-access'],
+          description: 'The wider sandbox mode this file operation needs.',
+        },
+        justification: { type: 'string', description: 'Why this operation needs the wider access.' },
+      },
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+      execute: () => Promise.resolve('written'),
+    }))
+  }
+
+  it('omits the canonical escalation pair from inner SDK declarations only under confinement', async () => {
+    const { ctx, systemPrompt } = await setup({ runtime: false })
+    await ctx.plugin(SessionProjections)
+    await ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+    await ctx.plugin(ConfinedFakeRuntime)
+    registerEscalatingTool(ctx)
+    try {
+      const sdk = (await systemPrompt.assemble()).sections.find(section => section.name === 'tools:sdk')?.text
+      expect(sdk).toContain('Available `run_code` tool `writer`')
+      expect(sdk).not.toContain('sandbox_permissions')
+      // The registry's outer declarations keep the pair: native tool calls
+      // still own their own escalation.
+      expect(JSON.stringify(ctx.tools.schemas().find(tool => tool.name === 'writer')?.parameters)).toContain('sandbox_permissions')
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('keeps the escalation pair in SDK declarations for a runtime without confinement', async () => {
+    const { ctx, systemPrompt } = await setup({ runtime: false })
+    await ctx.plugin(FakeRuntime)
+    registerEscalatingTool(ctx)
+    try {
+      const sdk = (await systemPrompt.assemble()).sections.find(section => section.name === 'tools:sdk')?.text
+      expect(sdk).toContain('sandbox_permissions')
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('inherits the program escalation into nested policy reads without a second approval', async () => {
+    const { ctx, runtime, execute } = await controlledSetup()
+    const ask = vi.fn((req: ApprovalRequest) => {
+      expect(req.toolName).toBe(RUN_CODE_NAME)
+      return Promise.resolve<ApprovalOutcome>('allowed-once')
+    })
+    ctx.on('approval/request', ask)
+    let nestedMode = 'never-read'
+    ctx.tools.register(defineTool({
+      name: 'probe',
+      description: 'Reports the policy mode this nested call inherits.',
+      parameters: {},
+      output: { schema: { type: 'string' }, render: () => [{ type: 'text', text: 'probed' }] },
+      execute(_args, exec) {
+        // The same resolution rule the confining tool families use: the
+        // enclosing execution token may carry an approved escalation.
+        nestedMode = ctx.sandboxPolicy.resolve({
+          session: exec.agent!.session,
+          ...(exec.parent !== undefined ? { parent: exec.parent } : {}),
+        }).mode
+        return Promise.resolve('probed')
+      },
+    }))
+    runtime.behavior = async (request) => {
+      await request.bindings[0]!.functions.probe!({})
+      return { logs: [], value: 'done' }
+    }
+    try {
+      expect(ctx.sandboxPolicy.resolve({ parent: Symbol('unregistered') }).mode).toBe('read-only')
+      const result = await execute({ sandbox_permissions: 'workspace-write', justification: 'Write generated source' })
+      expect(result.isError).toBe(false)
+      expect(nestedMode).toBe('workspace-write')
+      expect(ask).toHaveBeenCalledTimes(1)
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('resolves a nested run_code standing policy from the enclosing execution mode', async () => {
+    const { ctx, runtime, agent } = await controlledSetup()
+    try {
+      const parent = Symbol('enclosing program') as ToolExecutionToken
+      ctx.sandboxPolicy.registerExecutionMode(parent, 'workspace-write')
+      const result = await ctx.tools.execute({
+        callId: ToolCallId('nested-program'), name: RUN_CODE_NAME,
+        arguments: { code: 'program', description: 'Nested program' }, agent, parent, signal: testToolSignal,
+      })
+      expect(result.isError).toBe(false)
+      expect(runtime.lastRequest?.sandboxPolicy?.mode).toBe('workspace-write')
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('resolves the working directory before asking for or registering an escalation', async () => {
+    const { ctx, execute } = await controlledSetup()
+    const ask = vi.fn(() => Promise.resolve<ApprovalOutcome>('allowed-once'))
+    ctx.on('approval/request', ask)
+    const register = vi.spyOn(ctx.sandboxPolicy, 'registerExecutionMode')
+    ctx.set('workingDirectory', {
+      defaultDirectory: process.cwd(),
+      get: () => process.cwd(),
+      ensure: () => Promise.reject(new Error('cwd unavailable')),
+    })
+    try {
+      const result = await execute({ sandbox_permissions: 'workspace-write', justification: 'Write generated source' })
+      expect(result.isError).toBe(true)
+      expect(ask).not.toHaveBeenCalled()
+      expect(register).not.toHaveBeenCalled()
+    } finally { register.mockRestore(); await ctx.fiber.dispose() }
+  })
+
+  it('releases the approved execution mode when the program fails', async () => {
+    const { ctx, runtime, agent, execute } = await controlledSetup()
+    ctx.on('approval/request', () => Promise.resolve<ApprovalOutcome>('allowed-once'))
+    const register = vi.spyOn(ctx.sandboxPolicy, 'registerExecutionMode')
+    runtime.behavior = () => Promise.reject(new Error('program exploded'))
+    try {
+      const result = await execute({ sandbox_permissions: 'workspace-write', justification: 'Write generated source' })
+      expect(result.isError).toBe(true)
+      expect(register).toHaveBeenCalledTimes(1)
+      const token = register.mock.calls[0]![0]
+      expect(ctx.sandboxPolicy.resolve({ session: agent.session, parent: token }).mode).toBe('read-only')
+    } finally { register.mockRestore(); await ctx.fiber.dispose() }
+  })
+})
 
 describe('coding state ownership', () => {
   it.each(['function-body', 'repl'] as const)('uses one Agent owner and releases %s provider state on disposal', async (programFormat) => {

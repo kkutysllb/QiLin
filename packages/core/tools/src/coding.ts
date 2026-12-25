@@ -21,9 +21,11 @@ import { CodingInspectableValue } from '@qilin-agent/coding-runtime'
 import type { CodingBindingFunction, CodingRunResult, CodingRunSandbox, CodingRuntime } from '@qilin-agent/coding-runtime'
 import { approveEscalation, ESCALATION_TARGETS, validateEscalationArgs } from '@qilin-agent/sandbox'
 import type { SandboxExecutionPolicy } from '@qilin-agent/sandbox'
+import type { SandboxMode } from '@qilin-agent/sandbox'
 import type { ApprovalService } from '@qilin-agent/user-approval'
 import { deepFreeze, snapshotJsonValue, type JsonValue } from '@qilin-agent/util-values'
 import { defineTool, parameterSchemaSpecToJsonSchema } from './schema.ts'
+import { projectBindingSchema } from './ts-types.ts'
 import { CodingCalls } from './ptc-calls.ts'
 import { TOOL_RUNTIME_SCHEDULER } from './index.ts'
 import type { CodingDispatchLog, ToolDefinition, ToolExecutionResult, ToolRuntime, ToolRunContext } from './index.ts'
@@ -148,7 +150,7 @@ function controlParameters(runtime: CodingRuntime | undefined) {
 
 function escalationGuidance(runtime: CodingRuntime | undefined): string {
   return runtime?.sandboxMode === undefined ? ''
-    : ' A sandbox escalation approves this complete program for one execution only. Nested tools retain their own policies and approvals. Request wider access only after evidence of a denial. Earlier effects may already have completed: inspect them before explicitly retrying. Programs are never replayed automatically.'
+    : ' A sandbox escalation approves this complete program and its nested tool calls for one execution only. Request wider access only after evidence of a denial. Earlier effects may already have completed: inspect them before explicitly retrying. Programs are never replayed automatically.'
 }
 
 /**
@@ -419,6 +421,13 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
         }
         const standingPolicy = runtime.sandboxMode === undefined ? undefined : options.resolveSandboxPolicy(exec)
         let policy = standingPolicy
+        let releaseExecutionMode: (() => void) | undefined
+        /** The escalation this execution had approved; registered when the run starts. */
+        let approvedExecutionMode: SandboxMode | undefined
+        // Resolved before an escalation registers: a failure here must not leave
+        // an execution mode registered for a run that never starts.
+        const cwd = await options.resolveWorkingDirectory({ ...exec, signal: callSignal })
+        callSignal.throwIfAborted()
         if (args.sandbox_permissions !== undefined && args.justification !== undefined) {
           if (standingPolicy === undefined) throw new Error('sandbox_permissions is not available for this coding runtime')
           const approvedMode = await approveEscalation({
@@ -431,9 +440,8 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
             toolName: RUN_CODE_NAME, signal: callSignal,
           })
           policy = { ...standingPolicy, mode: approvedMode }
+          approvedExecutionMode = approvedMode
         }
-        const cwd = await options.resolveWorkingDirectory({ ...exec, signal: callSignal })
-        callSignal.throwIfAborted()
 
         // The run-scoped abort: follows the outer signal in, and fires when the
         // run settles for ANY reason, so an in-flight sub-dispatch is aborted
@@ -738,11 +746,23 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
         // restricted globals vanish) — the same view the SDK section declared,
         // so a program can bind exactly what its prompt promised; sub-dispatch
         // re-resolves per call through the same view (exec.agent threads down).
+        // Under confinement the runtime runs the whole program in its approved
+        // sandbox: nested declarations omit the canonical escalation pair so a
+        // program cannot request a second per-call escalation.
+        const confine = runtime.sandboxMode !== undefined
         for (const schema of registry.schemas(exec.agent)) {
           if (schema.name === RUN_CODE_NAME) continue
-          Object.defineProperty(functions, schema.name, { enumerable: true, value: binding(deepFreeze(schema)) })
+          const binding_ = binding(deepFreeze(projectBindingSchema(schema, confine)))
+          Object.defineProperty(functions, schema.name, { enumerable: true, value: binding_ })
         }
 
+        // Registered immediately before the run so nothing can fail between the
+        // registration and the `finally` that releases it. Nested calls inherit
+        // the approved mode through their `exec.parent` token, so a confined
+        // inner call never asks a second time.
+        if (approvedExecutionMode !== undefined) {
+          releaseExecutionMode = ctx.get('sandboxPolicy')?.registerExecutionMode(exec.token, approvedExecutionMode)
+        }
         try {
           let result: CodingRunResult
           try {
@@ -785,6 +805,7 @@ export function createRunCodeTool(registry: ToolRuntime, options: RunCodeBridgeO
             // Binding failures remain observable through their individual promises.
             runController.abort('run_code settled')
             await drainDispatches()
+            releaseExecutionMode?.()
           }
 
           if (result.error) {

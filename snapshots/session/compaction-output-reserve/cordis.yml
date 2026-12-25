@@ -4,12 +4,12 @@
   config:
     models:
       - id: deepseek-v4-flash
-        contextWindow: 16000
+        contextWindow: 38000
         maxTokens: 1000
 
 - id: compaction-basic
   config:
     thresholdRatio: 0.8
-    headroomTokens: 1800
-    retainTokens: 20
+    headroomTokens: 24000
+    quoteTokens: 20
     maxTokens: 1024

@@ -1427,7 +1427,8 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
         expect(continuationRequest.provider).toBe(initialRequest.provider)
         expect(continuationRequest.model).toBe(initialRequest.model)
         expect(continuationMessages[0]).toEqual(initialMessages[0])
-        expect(summaryMessages.slice(0, -1)).toEqual(initialMessages)
+        expect(summaryMessages.slice(0, -2)).toEqual(initialMessages)
+        expect(summaryMessages.at(-2)).toMatchObject({ role: 'assistant', content: [{ type: 'text', text: 'SDK_COMPACT_READY' }] })
         expect(summaryMessages.at(-1)).toMatchObject({ role: 'user', content: [{
           type: 'text', text: expect.stringContaining('You are now acting as a compaction engine'),
         }] })
@@ -1436,7 +1437,10 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
         const texts = continuationBlocks.flatMap(block => block.type === 'text' ? [block.text] : [])
         expect(texts).not.toContain('/compact')
         expect(texts).not.toContain(done?.data.text)
-        expect(texts).toContain('SDK_COMPACT_READY')
+        // The checkpoint replaces the whole answered history, so the previous
+        // reply survives only quoted inside <recent-messages>.
+        const checkpointMessage = continuationMessages.find((message) => (message.source as JsonObject | undefined)?.kind === 'compact-checkpoint')
+        expect(JSON.stringify(checkpointMessage?.content)).toContain('SDK_COMPACT_READY')
       }
       if (scenario.name === 'tool-scheduler-recovery') {
         expect(results).toHaveLength(2)

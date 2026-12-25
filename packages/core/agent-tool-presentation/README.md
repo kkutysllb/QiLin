@@ -1,11 +1,13 @@
 ---
-description: "The agent-plane presentation selector for users and maintainers choosing, configuring, or debugging which form of its tools an agent preset's models see."
+description: "[Deprecated] The agent-plane presentation selector for presets; prefer the direct registry rows @qilin-agent/tool-registry-native and @qilin-agent/tool-registry-ptc."
 kind: "package-reference"
 ---
 
 # @qilin-agent/agent-tool-presentation
 
 English | [中文](README.zh.md)
+
+> **Deprecated.** Prefer declaring a registry row directly in the preset: the coding row [`@qilin-agent/tool-registry-ptc`](../tool-registry-ptc/README.md) (no config, waits for the coding runtime) or the inert native row [`@qilin-agent/tool-registry-native`](../tool-registry-native/README.md). This selector keeps working and is removed only in a later breaking release.
 
 ## Summary
 

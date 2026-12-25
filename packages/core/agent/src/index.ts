@@ -181,6 +181,10 @@ export type AgentStartRequest =
     readonly kind: 'resume'
   })
 
+/**
+ * Factory the agent registry delegates session creation and resume to; one
+ * implementation owns how an agent's session source becomes a live handle.
+ */
 export interface AgentFactory {
   /**
    * Start an owned agent on exactly one Session source named by `request.kind`:

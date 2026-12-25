@@ -65,12 +65,20 @@ kind: "package-reference"
 |---|---|---|
 | `thresholdRatio` | `0.8` | `floor(min(W × thresholdRatio, W − O − headroomTokens))` 中使用的窗口比例。 |
 | `headroomTokens` | `65536` | 已路由输出预留之外的额外压力余量；非负整数。 |
-| `retainRatio` | `0.16` | 以 `W − O` 的一部分表示逐字保留的近期对话；与 `retainTokens` 互斥。 |
-| `retainTokens` | — | 逐字保留的近期对话绝对预算；与 `retainRatio` 互斥，并且必须低于已解析阈值。 |
+| `retainTail` | `false` | `true` 在检查点之后逐字保留最新消息；`false` 把最新消息与工具调用以引用文本形式记录进检查点。 |
+| `retainRatio` | `0.16` | 配合 `retainTail`：以 `W − O` 的一部分表示逐字保留的近期对话；与 `retainTokens` 互斥。 |
+| `retainTokens` | — | 配合 `retainTail`：逐字保留的近期对话绝对预算；与 `retainRatio` 互斥，并且必须低于已解析阈值。 |
+| `quoteRatio` | `0.16` | 不带 `retainTail`：限制检查点引用对话量的窗口比例；与 `quoteTokens` 取较小者。 |
+| `quoteTokens` | `32768` | 不带 `retainTail`：该引用对话的绝对上限；`0` 表示不引用。 |
+| `quoteBeforeSummary` | `false` | 不带 `retainTail`：把引用对话放在摘要之前而不是之后。 |
+| `includeFailedToolCalls` | `false` | 不带 `retainTail`：记录结果为错误的工具调用，该结果标记为 `[Tool error]`。 |
+| `minSummaryTokens` | `16384`，至多 `maxTokens` | 摘要请求发出的最小输出上限；输入留下的空间不足时先缩小输入。 |
+| `maxSummaryOmissions` | `3` | 一次压缩中，放不下的摘要请求最多丢弃最旧消息的次数；`0` 表示从不丢弃。 |
+| `summaryToolResultLimits` | `2048`/`1536`/`448` | 截断引用与放不下的摘要请求中长工具参数与结果的 `thresholdChars`/`headChars`/`tailChars` 预算。 |
+| `maxPressureFailures` | `3` | 同一路由模型上连续失败的步边界压缩次数上限，超过后各步停止请求摘要；一次放不下的摘要请求立即停止。 |
 | `summarizationProvider` | `''` | 与 `summarizationModel` 一起设置；空对使用最新已路由请求目标，再回退到 `AgentOptions` 对。 |
 | `summarizationModel` | `''` | 与 `summarizationProvider` 一起设置；空对使用最新已路由请求目标，再回退到 `AgentOptions` 对。 |
 | `maxTokens` | `headroomTokens`（`65536`） | 摘要请求的正输出上限，可包含提供方计入的推理 token。显式的按模型上限优先于显式的全局上限；否则该上限跟随已解析的余量。 |
-| `compactionRetries` | `1` | 压力仍高于阈值时，在首次压缩后进行的额外尝试次数。 |
 | `maxOverflowRetries` | `1` | 已确认上下文窗口溢出后的最大重试次数；`0` 只禁用恢复。 |
 | `modelPolicies` | `[]` | 针对个别模型路由的精确 `{ provider, model, ...partialPolicy }` 覆盖。 |
 | `auto` | `true` | 启用自动压缩与溢出恢复；设为 `false` 则仅手动执行。 |
@@ -79,7 +87,7 @@ kind: "package-reference"
 
 ### 压缩运行时会发生什么
 
-最旧的平衡范围会被替换为一条摘要消息，近期尾部保持逐字不变；对话从摘要继续。操作会报告压缩了多少历史项以及估算释放的 token 数。如果没有任何内容可以安全压缩——例如整个对话就是一个不可分单元——则不会有任何改变，也不会向会话日志写入任何内容。如果没有模型可以撰写摘要（既未配置目标，也还没有已路由请求），压缩会失败并给出清晰错误，提示你配置摘要提供方与模型，或先路由一次请求。
+检查点替换全部已应答历史——到最后一条 assistant 消息及其工具结果为止——并把最新消息以引用文本记录进自身，除非 `retainTail` 逐字保留它们；尚无响应的输入留在检查点之后。当摘要请求放不下摘要模型的窗口时，后端先截断长工具结果，再丢弃最旧的被选消息（至多 `maxSummaryOmissions` 次，并在请求开头加省略提示），且在 `maxPressureFailures` 次连续失败或一次放不下的请求后暂停步边界摘要。操作会报告压缩了多少历史项以及估算释放的 token 数。如果没有任何内容可以安全压缩——例如整个对话就是一个不可分单元——则不会有任何改变，也不会向会话日志写入任何内容。如果没有模型可以撰写摘要（未配置目标、没有已应答路由、也还没有已路由请求），压缩会失败并给出清晰错误，提示你配置摘要提供方与模型，或先路由一次请求。
 
 ### 通过 /compact 按需压缩
 
@@ -110,13 +118,13 @@ kind: "package-reference"
 
 ### 自动触发与溢出恢复
 
-当 `auto: true` 时，串行 `agent/pre-step` listener 会在请求派生前检查压力：它通过 `ctx.tokenMeter` 为最新持久路由请求 envelope 定价，当压力越过路由模型的阈值时，先剪枝，再在保留已定价近期尾部的同时摘要最旧的平衡范围。每个选定范围都从第一个不是 `system/message` 的 surface 节点开始，因此位于 surface 节点 0 的系统提示词永不会被遮蔽；由历史内提示词更新追加的后续 `system/message` 是普通历史，范围可以遮蔽它，agent loop（智能体循环）的投影随后会在二者文本不同时用当前提示词替换节点 0（[决策规则](../../core/agent-loop/README.zh.md#understand-the-implementation)）。`agent/request-error` listener 响应提供方确认的 `CONTEXT_WINDOW_EXCEEDED`：它绕过常规阈值与保留策略，尝试一次最大平衡头部缩减，并且只在表层替换 generation 前进后才授权重试。取消全程保持最终决定权。
+当 `auto: true` 时，串行 `agent/pre-step` listener 会在请求派生前检查压力：它通过 `ctx.tokenMeter` 为最新持久路由请求 envelope 定价，当压力越过路由模型的阈值时，先剪枝，再把已应答历史替换为一个检查点（按策略引用或保留最新消息）。每个选定范围都从第一个不是 `system/message` 的 surface 节点开始，因此位于 surface 节点 0 的系统提示词永不会被遮蔽；由历史内提示词更新追加的后续 `system/message` 是普通历史，范围可以遮蔽它，agent loop（智能体循环）的投影随后会在二者文本不同时用当前提示词替换节点 0（[决策规则](../../core/agent-loop/README.zh.md#understand-the-implementation)）。`agent/request-error` listener 响应提供方确认的 `CONTEXT_WINDOW_EXCEEDED`：它绕过常规阈值与保留策略，尝试一次最大平衡头部缩减，并且只在表层替换 generation 前进后才授权重试。`agent/request-succeeded` listener 响应在运行时为适配窗口而调低的输出上限处被截断的回复：它压缩一次并重发请求，即使压缩失败也照做，因为该回复会被重新生成。取消全程保持最终决定权。
 
 压力策略从拥有持久路由的适配器解析容量。容量缺失、输出加余量耗尽窗口、或保留预算不小于阈值，都会让手动压力路径抛出目标特定配置错误。自动 listener 会对该精确目标警告一次，并在其配置修正前跳过主动压缩；提供方确认的溢出恢复仍然可用。
 
 ### 摘要机制
 
-直接 `ctx.llm.stream()` 调用使用已配置的提供方／模型对与上限，回退到最新已记录请求目标，然后再回退到 `AgentOptions` 对，而不运行仅用于 agent loop 的 `agent/request` 扩展点。该调用将 surface 节点 0 处派生的 `system/message` 作为 `messages` 的首项回放，后接已遮蔽区域消息（包括位于其 surface 位置的被遮蔽历史内 `system/message`），并提供 header 的有效工具供路由特定投影使用。所选适配器必须解析回放消息中的图片引用或明确拒绝它们。调用将压缩指令作为最后一条 user 消息追加，在投影允许时保留提供方的热前缀 cache。空内容系统头节点不贡献消息，但仍处于压缩范围之外。调用将 `GenerateOptions.purpose` 设为 `compaction`；只有返回文本进入检查点，推理与工具调用都会被排除。图片输出会以 `UNSUPPORTED_CONTENT` 失败，而不是消失。替换 user 消息用 `<compacted-summary>` 标签框定摘要；原始摘要保留在 `compaction/summary` 事件上。 调用还携带 `Session.toolHistory()`，供运行时投影延迟和保留定义；若前缀缺少更新消息，则使用有效声明且不发送 developer 更新。
+直接 `ctx.llm.stream()` 调用使用已配置的提供方／模型对与上限，回退到最新 assistant 消息记录的路由，再回退到最新已记录请求目标，然后回退到 `AgentOptions` 对，而不运行仅用于 agent loop 的 `agent/request` 扩展点。该调用会把自身输出上限调低到输入在摘要模型窗口中留下的空间，并在剩余不足 `minSummaryTokens` 时拒绝发送、报告仍能放下的最大输入；区域事务随后按上文所述缩小输入。替换 user 消息用 `<compacted-summary>` 标签框定摘要、用 `<recent-messages>` 标签框定引用的近期对话；原始摘要与该请求的省略记录保留在 `compaction/summary` 事件上。该调用将 surface 节点 0 处派生的 `system/message` 作为 `messages` 的首项回放，后接已遮蔽区域消息（包括位于其 surface 位置的被遮蔽历史内 `system/message`），并提供 header 的有效工具供路由特定投影使用。所选适配器必须解析回放消息中的图片引用或明确拒绝它们。调用将压缩指令作为最后一条 user 消息追加，在投影允许时保留提供方的热前缀 cache。空内容系统头节点不贡献消息，但仍处于压缩范围之外。调用将 `GenerateOptions.purpose` 设为 `compaction`；只有返回文本进入检查点，推理与工具调用都会被排除。图片输出会以 `UNSUPPORTED_CONTENT` 失败，而不是消失。替换 user 消息用 `<compacted-summary>` 标签框定摘要；原始摘要保留在 `compaction/summary` 事件上。 调用还携带 `Session.toolHistory()`，供运行时投影延迟和保留定义；若前缀缺少更新消息，则使用有效声明且不发送 developer 更新。
 
 ### 区域事务
 
@@ -243,6 +251,7 @@ Rules:
 
 - **计量准确度取决于固定启发式规则**——可复用提供方用量缺失时，会回退到字符数加结构开销，而非精确的 token 化；只有在适配器声明了请求图片定价的路由上，图片出现处才携带提供方精确的视觉 token。
 - **溢出分类由适配器维护**——提供方措辞可能改变；两个 DeepSeek 适配器将可识别的上下文限制失败规范化为 `CONTEXT_WINDOW_EXCEEDED`。
+- **摘要请求可能省略最旧的被选消息**——裁短长工具结果后，已应答历史仍放不进摘要模型时，请求会从最旧的被选消息开始丢弃（写入 `omittedSeqs`），直到最新的消息放得下。被省略的消息不会进入检查点，只能通过引用的近期对话重新到达模型，因此当开场请求这一条消息就超过摘要输入预算时，摘要可能丢失该请求。可改用上下文窗口更大的摘要模型，或调低 `maxSummaryOmissions`，让放不下的请求直接失败并暂停步骤边界的压缩。
 - **部分不可分单元与仅 envelope 溢出仍不在表层压缩范围内**——恢复无法缩减系统／工具／前缀、拆分不可分的非工具节点，或修复不可剪枝剩余部分仍超出窗口的工具单元。可选 pruner 可以缩减原本不可分工具对内的文本型工具结果主体。
 - **`compactRegion` 要求存在未结束的轮次**——在完全关闭的会话上手动调用会抛出异常（「no open turn」），而不是执行压缩。
 - **摘要失败会保留最新持久表层**——任何替换前，自动路径会记录警告，并携带完整超预算历史继续。如果剪枝已落地，后续摘要失败会从该持久剪枝表层继续。因达到 `maxTokens` 而发生的摘要截断（隐藏推理 token 可能会耗尽该额度）遵循同一规则。

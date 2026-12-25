@@ -2,6 +2,11 @@
  * Agent-plane presentation selector: the row an agent preset carries to say
  * which form of its tools the model sees.
  *
+ * @deprecated Prefer declaring a registry row directly: the coding row
+ * `@qilin-agent/tool-registry-ptc` (no config, waits for the coding runtime)
+ * or the inert native row `@qilin-agent/tool-registry-native`. This selector
+ * keeps working and is removed only in a later breaking release.
+ *
  * The tool registry itself stays on the host plane — the agent loop's
  * scheduler, the API proxy's presenters, and every tool plugin are all its
  * consumers, so it cannot move into a preset. What a preset CAN own is the

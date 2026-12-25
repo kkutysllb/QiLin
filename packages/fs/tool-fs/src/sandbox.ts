@@ -87,7 +87,12 @@ export class FsSandboxController {
    */
   async resolvePolicy(toolName: string, args: FsEscalationArgs, exec: ToolExecution): Promise<SandboxExecutionPolicy | undefined> {
     validateEscalationArgs(args.sandbox_permissions, args.justification)
-    const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} })
+    // An enclosing `run_code` execution token may carry an approved escalation;
+    // the nested mutation inherits it rather than asking again.
+    const standingPolicy = this.policy?.resolve({
+      ...exec.agent ? { session: exec.agent.session } : {},
+      ...(exec.parent !== undefined ? { parent: exec.parent } : {}),
+    })
     if (args.sandbox_permissions === undefined || args.justification === undefined) {
       return standingPolicy
     }

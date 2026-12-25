@@ -181,9 +181,10 @@ describe('the shipped preset root', () => {
 
   it('presents the ordinary preset natively, without the authoring surface', async () => {
     const entries = await shippedEntries('standard')
-    // No `tool-presentation` row: the agent inherits the deployment's tool
+    // No registry row at all: the agent inherits the deployment's tool
     // presentation (native on the Web surface), and `run_code` never appears.
     expect(findEntry(entries, 'tool-presentation')).toBeUndefined()
+    expect(findEntry(entries, 'tool-registry-ptc')).toBeUndefined()
     expect(findEntry(entries, 'tool-kylin')).toBeUndefined()
     expect(findEntry(entries, 'tool-plugin-manager')?.disabled).toBe(true)
     expect(findEntry(entries, 'skill-filesystem')?.config).toBeUndefined()
@@ -191,6 +192,21 @@ describe('the shipped preset root', () => {
     // orchestration surface `run_code` replaces under coding.
     expect(findEntry(entries, 'tool-workflow')?.disabled).not.toBe(true)
     expect(findEntry(entries, 'workflow-coding')?.disabled).not.toBe(true)
+  })
+
+  it('declares the coding presentation through the direct tool-registry-ptc row', async () => {
+    const entries = await shippedEntries('coding')
+    expect(findEntry(entries, 'tool-registry-ptc')).toMatchObject({ name: '@qilin-agent/tool-registry-ptc' })
+    // The deprecated selector row is gone from the shipped composition; the
+    // package itself remains mountable for user presets.
+    expect(findEntry(entries, 'tool-presentation')).toBeUndefined()
+  })
+
+  it('mounts brief progress updates for both shipped presets', async () => {
+    for (const id of ['standard', 'coding']) {
+      expect(findEntry(await shippedEntries(id), 'progress-updates'), id)
+        .toMatchObject({ name: '@qilin-agent/progress-updates' })
+    }
   })
 
   it('keeps the ralph tool out of the shipped preset root', async () => {

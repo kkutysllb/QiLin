@@ -675,7 +675,7 @@ ask_user_question 会暂停工具调用，直到当前 UI 提供方返回人类�
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; a command still running at the expiry moves to a background job and its id is returned (collect with job_output, stop with job_kill)."
     },
     "workdir": {
       "type": "string",
@@ -762,7 +762,7 @@ bash 工具是 bash 执行器 seam 面向模型的消费方。使用 `run_in_bac
     },
     "timeoutMs": {
       "type": "number",
-      "description": "Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry."
+      "description": "Timeout in milliseconds. The executor applies its configured default and cap; a command still running at the expiry moves to a background job and its id is returned (collect with job_output, stop with job_kill)."
     },
     "workdir": {
       "type": "string",

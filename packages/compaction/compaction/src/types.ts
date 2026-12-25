@@ -37,6 +37,14 @@ declare module '@qilin-agent/session/types' {
       summary: ContentBlock[]
       shadowedRange: { start: SessionSeq; end: SessionSeq }
       shadowedSeqs: SessionSeq[]
+      /** Members of `shadowedSeqs` left out of the summary request; absent when the request carried all of them. */
+      omittedSeqs?: SessionSeq[]
+      /**
+       * Budgets under which the summary request carried long tool results
+       * with their middle cut; absent when it carried every result whole.
+       * The replaced nodes themselves are unchanged.
+       */
+      toolResultLimits?: { thresholdChars: number; headChars: number; tailChars: number }
       shadowedTokenCount: number
       /** The provider route that wrote the summary. */
       provider: string
@@ -115,6 +123,10 @@ export interface CompactionResult {
   shadowedRange: { start: SessionSeq; end: SessionSeq }
   /** The seqs of all shadowed surface nodes, in surface order. */
   shadowedSeqs: SessionSeq[]
+  /** Members of `shadowedSeqs` the summary request left out; absent when it carried all of them. */
+  omittedSeqs?: SessionSeq[]
+  /** Budgets under which the summary request cut long tool results; absent when it carried every result whole. */
+  toolResultLimits?: { thresholdChars: number; headChars: number; tailChars: number }
   /** Estimated token count of the shadowed content. */
   shadowedTokenCount: number
 }

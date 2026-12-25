@@ -1166,6 +1166,42 @@ Types: [LlmFailure](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md)
 
 Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
 
+<a id="agentrequest-succeeded--waterfall"></a>
+
+#### `agent/request-succeeded` — waterfall
+
+Decide on one finished model request whose stream ended in a success reason (`stop`, `tool-calls`, `max-tokens`, or a merge-extensible adapter-specific reason) before the loop settles its reply. The reply a listener retries never becomes model-visible history: it is durably recorded as an `assistant/attempt`, then the step is rebuilt and the request is sent again. A listener returns `{ kind: 'retry' }` without calling `next()` when it owns recovery, or calls `next()` to delegate; the default `undefined` lands the reply normally. Error-side finishes go to `agent/request-error` instead.
+
+```ts cordis-catalog
+/**
+ * Decide on one finished model request whose stream ended in a success
+ * reason (`stop`, `tool-calls`, `max-tokens`, or a merge-extensible
+ * adapter-specific reason) before the loop settles its reply. The reply a
+ * listener retries never becomes model-visible history: it is durably
+ * recorded as an `assistant/attempt`, then the step is rebuilt and the
+ * request is sent again. A listener returns `{ kind: 'retry' }` without
+ * calling `next()` when it owns recovery, or calls `next()` to delegate;
+ * the default `undefined` lands the reply normally. Error-side finishes go
+ * to `agent/request-error` instead.
+ * @param payload.agent - the agent whose request finished.
+ * @param payload.turn - the turn containing the finished request.
+ * @param payload.step - the step containing the finished request attempt.
+ * @param payload.config - the resolved call config the attempt ran under.
+ * @param payload.reason - the finish reason of the response; a `max-tokens`
+ *   reason carries the lowered cap the runtime sent the adapter when one applied.
+ * @param payload.usage - provider-reported usage, when the adapter emitted it.
+ * @param payload.retryPolicy - the policy of the adapter registration that served the request.
+ * @param payload.signal - the turn abort signal.
+ * Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.
+ * @mode waterfall
+ */
+'agent/request-succeeded'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; config: LlmCallConfig; reason: FinishReason; usage?: TokenUsage; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestSucceededAction>): Promise<RequestSucceededAction>
+```
+
+Types: [FinishReason](llm-streaming.md) · [LlmCallConfig](llm-streaming.md) · [ResolvedRetryPolicy](llm-streaming.md) · [Scoped](scope.md) · [TokenUsage](llm-streaming.md)
+
+Source: [`packages/core/agent/src/runtime-types.ts`](../../packages/core/agent/src/runtime-types.ts)
+
 <a id="agentstatus--emit"></a>
 
 #### `agent/status` — emit

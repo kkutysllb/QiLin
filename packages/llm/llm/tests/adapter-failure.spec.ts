@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { AttachmentError } from '@qilin-agent/attachment'
 import { normalizeLlmFailure } from '../src/adapter-failure.ts'
+import { LlmError, ProviderRequestId } from '../src/index.ts'
+import { brandString } from '@qilin-agent/brand'
+import type { ProviderTraceId } from '../src/brand.ts'
 
 describe('adapter failure normalization', () => {
   it('keeps an attachment failure code instead of collapsing to UNKNOWN', () => {
@@ -64,6 +67,26 @@ describe('adapter failure normalization', () => {
       get() { throw new Error('failure getter failed') },
     })
     expect(normalizeLlmFailure(accessorBacked)).toEqual({ message: 'provider failed', code: 'UNKNOWN' })
+  })
+
+  it('keeps a valid trace identifier beside the request identifier', () => {
+    const error = new Error('provider failed') as Error & { failure: unknown; code: string }
+    error.code = 'FOREIGN'
+    error.failure = { message: 'provider failed', code: 'FOREIGN', requestId: 'req', traceId: 'trace' }
+    expect(normalizeLlmFailure(error)).toMatchObject({ requestId: 'req', traceId: 'trace' })
+    const blank = new Error('provider failed') as Error & { failure: unknown; code: string }
+    blank.code = 'FOREIGN'
+    blank.failure = { message: 'provider failed', code: 'FOREIGN', traceId: '' }
+    // A rejected snapshot drops the carried facts entirely: the fallback neither keeps the
+    // valid fields nor invents a code from the untrusted own property.
+    const failure = normalizeLlmFailure(blank)
+    expect(failure).toMatchObject({ message: 'provider failed', code: 'UNKNOWN' })
+    expect(failure.traceId).toBeUndefined()
+  })
+
+  it('raises structured failure facts through LlmError.fromFailure', () => {
+    const error = LlmError.fromFailure({ message: 'boom', code: 'SERVER', requestId: ProviderRequestId('r1'), traceId: brandString<ProviderTraceId>('t1') })
+    expect(error.failure).toMatchObject({ message: 'boom', code: 'SERVER', requestId: 'r1', traceId: 't1' })
   })
 
   it('falls back when an Error message accessor throws', () => {

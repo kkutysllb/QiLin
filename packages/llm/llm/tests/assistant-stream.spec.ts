@@ -17,7 +17,9 @@ import {
   runFirstTokenTime,
   runFirstVisibleTime,
 } from '@qilin-agent/llm'
-import type { AssistantStreamRecord, AssistantStreamRun, StreamChunk, TimedStreamChunk } from '@qilin-agent/llm'
+import type { AssistantStreamRecord, AssistantStreamRun, ProviderTraceId, StreamChunk, TimedStreamChunk } from '@qilin-agent/llm'
+import { ProviderRequestId } from '@qilin-agent/llm'
+import { brandString } from '@qilin-agent/brand'
 
 describe('AssistantStreamAccumulator', () => {
   it('keeps delta boundaries and timestamps while compacting one attempt', () => {
@@ -63,6 +65,16 @@ describe('AssistantStreamAccumulator', () => {
       { type: 'chunk', time: 1_020, chunk: { type: 'finish', reason: { kind: 'stop' } } },
     ])
     expect(expandAssistantStream(accumulator.snapshot())).toStrictEqual(chunks)
+  })
+
+  it('keeps response identifiers and a lowered cap on a raw finish chunk through a durable round trip', () => {
+    const accumulator = new AssistantStreamAccumulator()
+    accumulator.push({ time: 1_000, chunk: { type: 'finish', reason: { kind: 'max-tokens', maxTokens: 1_024 }, requestId: ProviderRequestId('req-1'), traceId: brandString<ProviderTraceId>('trace-1') } })
+    const records = accumulator.snapshot()
+    const expanded = expandAssistantStream(records)
+    expect(expanded.at(-1)?.chunk).toEqual({
+      type: 'finish', reason: { kind: 'max-tokens', maxTokens: 1_024 }, requestId: 'req-1', traceId: 'trace-1',
+    })
   })
 
   it('snapshots each admitted chunk once and detaches earlier compact views', () => {

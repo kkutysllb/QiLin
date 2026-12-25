@@ -12,6 +12,7 @@
     "@qilin-agent/agent-loop": "workspace:^",
     "@qilin-agent/agent-presets": "workspace:^",
     "@qilin-agent/agent-tool-presentation": "workspace:^",
+    "@qilin-agent/tool-registry-ptc": "workspace:^",
     "@qilin-agent/anonymous-user-id": "workspace:^",
     "@qilin-agent/api-gateway": "workspace:^",
     "@qilin-agent/api-session-controller": "workspace:^",

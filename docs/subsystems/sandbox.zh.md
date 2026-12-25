@@ -73,6 +73,12 @@ interface SandboxPolicyRequest {
   session?: Session
   /** Explicit approved mode override, which outranks session policy. */
   mode?: SandboxMode
+  /**
+   * Enclosing execution token whose registered mode (see
+   * {@link SandboxPolicyService.registerExecutionMode}) this call inherits;
+   * outranks session policy, beneath an explicit approved `mode`.
+   */
+  parent?: symbol
 }
 ```
 
@@ -206,6 +212,17 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
  * @returns the fully resolved per-call mode and absolute workspace root.
  */
 resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
+
+/**
+ * Register an execution-scoped sandbox mode on one execution token so calls
+ * nested under it (their `exec.parent`) inherit the approved mode until the
+ * disposer runs. One approved escalation then covers the whole execution —
+ * the program and its nested tool calls — instead of asking again per call.
+ * @param token - the enclosing execution's correlation token (`exec.token`).
+ * @param mode - the approved mode the execution and its nested calls run under.
+ * @returns the disposer that removes the registration.
+ */
+registerExecutionMode(token: symbol, mode: SandboxMode): () => void
 
 /**
  * Read the session override without applying the deployment default.

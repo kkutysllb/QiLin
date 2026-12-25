@@ -45,7 +45,6 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('compaction: a long session compa
         summarizationProvider: '',
         summarizationModel: '',
         maxTokens: 1024,
-        compactionRetries: 1,
       },
       persistenceRoot: join(workdir, '.sessions'),
     })

@@ -545,6 +545,7 @@
     { "path": "./packages/mcp/mcp-client" },
     { "path": "./packages/mcp/mcp-resources" },
     { "path": "./packages/core/tool-registry-native" },
+    { "path": "./packages/core/tool-registry-ptc" },
     { "path": "./packages/test-support/tool-testkit" },
     { "path": "./packages/mcp/mcp-manager" },
     { "path": "./packages/mcp/mcp-account" },

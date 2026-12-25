@@ -8,7 +8,7 @@
 import type { Context } from '@qilin-agent/kylin'
 import type { Scoped } from '@qilin-agent/scope'
 import type {
-  LlmAttemptId, LlmCallConfig, LlmFailure, MessageId, ReasoningEffortId, ResolvedRetryPolicy, StreamChunk,
+  FinishReason, LlmAttemptId, LlmCallConfig, LlmFailure, MessageId, ReasoningEffortId, ResolvedRetryPolicy, StreamChunk, TokenUsage,
 } from '@qilin-agent/llm'
 import type { AgentCancelCause, Session, SessionSeq, UserMessage } from '@qilin-agent/session'
 export type { AgentCancelCause } from '@qilin-agent/session'
@@ -120,6 +120,9 @@ export type PreStepDecision =
 
 /** Action returned by a listener that owns model-request recovery. */
 export type RequestErrorAction = { kind: 'retry'; beforeResend?: () => Promise<void> } | undefined
+
+/** Action returned by a listener that owns recovery of one finished request's reply. */
+export type RequestSucceededAction = { kind: 'retry'; beforeResend?: () => Promise<void> } | undefined
 
 /** Why a session lifecycle began; seeded creates are `startup`, while persisted loads are `resume`. */
 export type SessionStartSource = 'startup' | 'resume' | 'clear' | 'compact'
@@ -363,6 +366,29 @@ declare module '@qilin-agent/kylin' {
      * @mode waterfall
      */
     'agent/request-error'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; provider: string; failure: LlmFailure; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestErrorAction>): Promise<RequestErrorAction>
+    /**
+     * Decide on one finished model request whose stream ended in a success
+     * reason (`stop`, `tool-calls`, `max-tokens`, or a merge-extensible
+     * adapter-specific reason) before the loop settles its reply. The reply a
+     * listener retries never becomes model-visible history: it is durably
+     * recorded as an `assistant/attempt`, then the step is rebuilt and the
+     * request is sent again. A listener returns `{ kind: 'retry' }` without
+     * calling `next()` when it owns recovery, or calls `next()` to delegate;
+     * the default `undefined` lands the reply normally. Error-side finishes go
+     * to `agent/request-error` instead.
+     * @param payload.agent - the agent whose request finished.
+     * @param payload.turn - the turn containing the finished request.
+     * @param payload.step - the step containing the finished request attempt.
+     * @param payload.config - the resolved call config the attempt ran under.
+     * @param payload.reason - the finish reason of the response; a `max-tokens`
+     *   reason carries the lowered cap the runtime sent the adapter when one applied.
+     * @param payload.usage - provider-reported usage, when the adapter emitted it.
+     * @param payload.retryPolicy - the policy of the adapter registration that served the request.
+     * @param payload.signal - the turn abort signal.
+     * Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.
+     * @mode waterfall
+     */
+    'agent/request-succeeded'(this: Scoped<Agent>, payload: { agent: Agent; turn: number; step: number; config: LlmCallConfig; reason: FinishReason; usage?: TokenUsage; retryPolicy: ResolvedRetryPolicy | undefined; signal: AbortSignal }, next: () => Promise<RequestSucceededAction>): Promise<RequestSucceededAction>
     /**
      * Process-local assistant-stream publication. Chunk frames are transient;
      * the loop appends one final v2 `assistant/message` or `assistant/attempt`

@@ -655,6 +655,7 @@
       "@qilin-agent/tool-present": ["./packages/deliverables/tool-present/src"],
       "@qilin-agent/tool-pwsh-persistent": ["./packages/shell/tool-pwsh-persistent/src"],
       "@qilin-agent/tool-registry-native": ["./packages/core/tool-registry-native/src"],
+      "@qilin-agent/tool-registry-ptc": ["./packages/core/tool-registry-ptc/src"],
       "@qilin-agent/tool-schedule": ["./packages/schedule/tool-schedule/src"],
       "@qilin-agent/tool-skill": ["./packages/skill/tool-skill/src"],
       "@qilin-agent/tool-str-replace-editor": ["./packages/fs/tool-str-replace-editor/src"],

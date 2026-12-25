@@ -29,12 +29,17 @@ function pad(indent: number): string {
   return '  '.repeat(indent)
 }
 
+/** Collapse whitespace runs into single spaces and trim outer whitespace. */
+function collapseProse(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
 /** A one-line JSDoc block for a schema `description`, or no lines when there is none. */
 function docLines(description: unknown, indent: number): string[] {
   if (typeof description !== 'string' || description.length === 0) return []
   // Collapse prose to stable one-line docs and escape comment closers so a
   // schema description cannot terminate generated JSDoc.
-  const collapsed = description.replace(/\s+/g, ' ').trim()
+  const collapsed = collapseProse(description)
   return [`${pad(indent)}/** ${collapsed.replaceAll('*/', String.raw`*\/`)} */`]
 }
 
@@ -166,10 +171,7 @@ function renderSupportedSchema(schema: JsonSchemaNode, indent: number): TypeDocu
         parts.push('\n', `${pad(frame.indent + 1)}${renderKey(name)}${required.has(name) ? '' : '?'}: `, child, ';')
       }
       parts.push('\n', `${pad(frame.indent)}}`)
-      const declared = typeDocumentFrom(parts)
-      finish(frame.node.additionalProperties === false
-        ? declared
-        : typeDocument(declared, ' & Record<string, JsonValue>'))
+      finish(typeDocumentFrom(parts))
       continue
     }
 
@@ -294,8 +296,60 @@ function renderBashExample(schemas: ToolSdkSchema[]): string {
 }
 
 /**
+ * Strip the canonical sandbox-escalation parameter pair from an inner coding
+ * tool's object schema. The pair is matched by SHAPE — a string
+ * `sandbox_permissions` carrying a mode enum beside a string `justification` —
+ * because QiLin's confining tool families (bash/pwsh, filesystem) declare the
+ * pair with family-specific descriptions instead of one shared constant; a
+ * property that merely shares a name without the paired shape is left
+ * untouched.
+ * @param parameters - Projected tool parameter schema.
+ * @returns Schema copy without the canonical `sandbox_permissions` and `justification` properties.
+ */
+export function omitSandboxParameters(parameters: Record<string, unknown>): Record<string, unknown> {
+  const raw: unknown = parameters
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return parameters
+  const properties = parameters.properties
+  if (parameters.type !== 'object' || typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
+    return parameters
+  }
+  const propRecord = properties as Record<string, unknown>
+  const permissions = propRecord.sandbox_permissions as Record<string, unknown> | undefined
+  const justification = propRecord.justification as Record<string, unknown> | undefined
+  const matches = permissions !== undefined && justification !== undefined
+    && permissions.type === 'string' && Array.isArray(permissions.enum)
+    && justification.type === 'string'
+  if (!matches) return parameters
+  const nextProperties = { ...propRecord }
+  delete nextProperties.sandbox_permissions
+  delete nextProperties.justification
+  const nextRequired = Array.isArray(parameters.required)
+    ? (parameters.required as string[]).filter(name => name !== 'sandbox_permissions' && name !== 'justification')
+    : undefined
+  const next: Record<string, unknown> = { ...parameters, properties: nextProperties }
+  if (nextRequired !== undefined && nextRequired.length > 0) next.required = nextRequired
+  else delete next.required
+  return next
+}
+
+/**
+ * Project one visible tool schema for the coding SDK, omitting the canonical
+ * per-call escalation parameters when the active coding runtime confines
+ * execution: the outer `run_code` call then owns escalation once, and nested
+ * tool declarations never advertise a second one.
+ * @param schema - The visible tool schema (model-facing parameters).
+ * @param confine - Whether the active coding runtime supports sandbox confinement.
+ * @returns Schema with the canonical escalation pair removed when confined.
+ */
+export function projectBindingSchema<S extends { parameters: Record<string, unknown> }>(schema: S, confine: boolean): S {
+  if (!confine) return schema
+  return { ...schema, parameters: omitSandboxParameters(schema.parameters) }
+}
+
+/**
  * Render the full `tools:sdk` prompt section: the fixed usage instructions
- * plus one `declare const tools` interface covering every given tool.
+ * plus one per-tool section with its description and the `tools.<name>`
+ * signature the model programs against.
  * Deterministic — tools are emitted in lexicographic name order, so an
  * unchanged tool set produces byte-identical text across assemblies. The sort
  * is not a total order on byte-equal names, so two schemas sharing a name
@@ -308,25 +362,30 @@ function renderBashExample(schemas: ToolSdkSchema[]): string {
  */
 export function renderToolsSdk(schemas: ToolSdkSchema[], programFormat: CodingProgramFormat = 'function-body'): string {
   const sorted = [...schemas].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
-  const argsMembers: string[] = []
-  const outputMembers: string[] = []
-  for (const schema of sorted) {
-    argsMembers.push(...docLines(schema.description, 1))
-    argsMembers.push(`${pad(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.parameters, 1)};`)
-    outputMembers.push(`${pad(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.output, 1)};`)
-  }
-  const argsMap = `interface ToolArgsMap {${argsMembers.length > 0 ? `\n${argsMembers.join('\n')}\n` : ''}}`
-  const outputMap = `interface ToolOutputMap {${outputMembers.length > 0 ? `\n${outputMembers.join('\n')}\n` : ''}}`
-  const declaration = [
+  const preamble = [
+    'type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }',
+    'declare class Image { private constructor(); readonly attachmentId: string; readonly path: string; readonly width: number; readonly height: number; }',
     'declare function inspect(...values: unknown[]): void;',
-    argsMap,
-    outputMap,
-    'type ToolName = keyof ToolOutputMap',
-    ['declare class ToolCallError extends Error {', '  readonly name: "ToolCallError";', '  readonly toolName: ToolName;', '}'].join('\n'),
-    ['declare const tools: {', '  [K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;', '}'].join('\n'),
+    ['declare class ToolCallError extends Error {', '  readonly name: "ToolCallError";', '  readonly toolName: string;', '}'].join('\n'),
   ].join('\n\n')
-  const jsonValue = 'type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }'
+  const toolSections = sorted.map((schema) => {
+    const binding = IDENTIFIER.test(schema.name)
+      ? `tools.${schema.name}`
+      : `tools[${JSON.stringify(schema.name)}]`
+    const params = jsonSchemaToTs(schema.parameters, 0)
+    // Image-bearing adaptations: the runtime host replaces the canonical JSON
+    // value with the Image handle for read_image, and prepends it for cua.
+    const output = schema.name === 'read_image' ? 'Image'
+      : `${schema.name === 'cua' ? 'Image | ' : ''}${jsonSchemaToTs(schema.output, 0)}`
+    const signature = `\`\`\`ts\n${binding}: (args: ${params}) => Promise<${output}>\n\`\`\``
+    const heading = `Available \`run_code\` tool \`${collapseProse(schema.name).replaceAll('`', '\\`')}\`:`
+    const description = collapseProse(schema.description).replace(/^(?:#|```)/, '\\$&')
+    return description.length > 0
+      ? `${heading}\n\n${description}\n${signature}`
+      : `${heading}\n${signature}`
+  })
   const instructions = renderSdkInstructions(programFormat)
   const programInstructions = renderSdkProgramInstructions()
-  return `${instructions}${renderBashExample(sorted)}\n\n${programInstructions}\n\n\`\`\`ts\n${jsonValue}\n\n${declaration}\n\`\`\``
+  const blocks = [`\`\`\`ts\n${preamble}\n\`\`\``, ...toolSections]
+  return `${instructions}${renderBashExample(sorted)}\n\n${programInstructions}\n\n${blocks.join('\n\n')}`
 }

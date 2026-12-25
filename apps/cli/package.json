@@ -111,6 +111,7 @@
     "@qilin-agent/tool-present": "workspace:*",
     "@qilin-agent/tool-pwsh": "workspace:*",
     "@qilin-agent/tool-pwsh-persistent": "workspace:*",
+    "@qilin-agent/tool-registry-ptc": "workspace:*",
     "@qilin-agent/tool-schedule": "workspace:*",
     "@qilin-agent/tool-skill": "workspace:*",
     "@qilin-agent/tool-str-replace-editor": "workspace:*",

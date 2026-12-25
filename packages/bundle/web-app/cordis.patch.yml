@@ -31,12 +31,12 @@
 - id: tools
   config:
     # QILIN_TOOLS_MODE (native|coding) overrides the process-wide fallback for
-    # scopes that carry no tool-presentation choice of their own. It defaults to
-    # the shipped default preset's presentation: `standard` carries no
-    # tool-presentation row and inherits this native fallback, while `coding`
-    # declares its own coding row. An unset environment therefore behaves like the
-    # composition this bundle ships. The seam stays TEMPORARY upstream: a
-    # per-session choice retires it.
+    # scopes that declare no registry row of their own. It defaults to the
+    # shipped default preset's presentation: `standard` declares no registry row
+    # and inherits this native fallback, while `coding` declares the direct
+    # `tool-registry-ptc` coding row. An unset environment therefore behaves like
+    # the composition this bundle ships. The seam stays TEMPORARY: a per-session
+    # choice retires it.
     mode: !!js process.env.QILIN_TOOLS_MODE ?? 'native'
 
 # ── web-only host rows, the transport layer, and the browser roster ─────────

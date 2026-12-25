@@ -806,7 +806,7 @@ export function assertManifestComplete(packages: ToolPackage[] = TOOL_PACKAGES, 
   // `tool-registry-native` is the inert native-registry compatibility row and
   // `tool-testkit` is test support; neither package is a Loader tool provider.
   const onDisk = globSync('packages/*/tool-*', { cwd: scanRoot })
-    .filter(p => p !== 'packages/core/tool-registry-native' && p !== 'packages/test-support/tool-testkit')
+    .filter(p => p !== 'packages/core/tool-registry-native' && p !== 'packages/core/tool-registry-ptc' && p !== 'packages/test-support/tool-testkit')
     .map(p => basename(p)).sort()
   const listed = new Set(packages.map(p => p.dir))
   const missing = onDisk.filter(dir => !listed.has(dir))

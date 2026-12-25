@@ -94,13 +94,7 @@ export function renderProcessRead(
   return `${read.delta}${read.delta.length > 0 && !read.delta.endsWith('\n') ? '\n' : ''}${notices.join('\n')}`
 }
 
-/**
- * The exit-status parse is the shared marker-contract half of the shell-tool
- * rendering story, owned by `@qilin-agent/shell` so `qilin-tool-pwsh` reuses
- * it (its renderer emits the same markers). Re-exported here to keep
- * `../src/render.ts` a single import root for bash-tool consumers.
- */
-/* jscpd:ignore-start -- deliberate twin
+/* jscpd:ignore-start -- deliberate twin */
 /**
  * Shape the one consuming registry read a foreground call embeds in its
  * result when it stops waiting: the output produced so far, plus the
@@ -151,4 +145,10 @@ export function renderPromoted(promoted: { jobId: string; timeoutMs: number; out
 
 /* jscpd:ignore-end */
 
+/**
+ * The exit-status parse is the shared marker-contract half of the shell-tool
+ * rendering story, owned by `@qilin-agent/shell` so `qilin-tool-pwsh` reuses
+ * it (its renderer emits the same markers). Re-exported here to keep
+ * `../src/render.ts` a single import root for bash-tool consumers.
+ */
 export { parseExitStatus, type ParsedExitStatus } from '@qilin-agent/shell'

@@ -121,6 +121,9 @@ describe('real Loader composition', () => {
     await context.plugin(SessionProjectionRegistry)
     await context.plugin(TokenMeter)
     await expect(context.plugin(BasicCompactionEngine, {
+      // The ratio conflict is a capacity-independent retainTail conflict; without
+      // tail retention the ratio prices the quoted dialogue and never conflicts.
+      retainTail: true,
       retainRatio: 0.2,
       modelPolicies: [{
         provider: 'test-provider',

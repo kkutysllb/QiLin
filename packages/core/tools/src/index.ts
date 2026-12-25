@@ -28,7 +28,7 @@ import { assertSupportedJsonSchema, validateJsonSchemaValue } from './json-schem
 import type { JsonSchemaNode } from './json-schema.ts'
 import { createRunCodeTool, RUN_CODE_NAME } from './coding.ts'
 import type { CodingSdkLanguage } from './coding.ts'
-import { renderToolsSdk } from './ts-types.ts'
+import { projectBindingSchema, renderToolsSdk } from './ts-types.ts'
 import type { ToolSdkSchema } from './ts-types.ts'
 import { renderToolsSdkPy } from './py-types.ts'
 
@@ -951,7 +951,11 @@ export class ToolRuntime extends Service {
         const render = SDK_RENDERERS[runtime.language]
         /* v8 ignore next -- requirePtcRuntime rejects an unknown language before this runs. */
         if (render === undefined) throw new Error(`qilin-tools: no SDK renderer for ${runtime.language}`)
-        return render(this.sdkSchemas(context.scope), runtime.programFormat)
+        // Confined runtimes own escalation once, on the outer `run_code` call:
+        // the SDK never advertises a second per-call escalation pair.
+        const schemas = this.sdkSchemas(context.scope)
+          .map(schema => projectBindingSchema(schema, runtime.sandboxMode !== undefined))
+        return render(schemas, runtime.programFormat)
       },
     }
   }
@@ -999,7 +1003,11 @@ export class ToolRuntime extends Service {
       resolveSandboxPolicy: (exec) => {
         const policy = this.ctx.get('sandboxPolicy')
         if (policy === undefined) throw new Error('qilin-tools: confined coding runtime requires sandboxPolicy')
-        return policy.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+        return policy.resolve({
+          ...exec.agent === undefined ? {} : { session: exec.agent.session },
+          // A nested program resolves under the enclosing execution's approved escalation.
+          ...exec.parent === undefined ? {} : { parent: exec.parent },
+        })
       },
       // The language-aware description/parameters getters read the runtime
       // without demanding one, so a native-default process can still project

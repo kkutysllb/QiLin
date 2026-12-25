@@ -231,9 +231,15 @@ export function apply(ctx: Context, config: Config = {}): void {
     throw new Error('tool-pwsh: the mounted bash executor confines but ctx.sandboxPolicy is missing')
   }
   /* jscpd:ignore-end */
-  /** Resolve the complete standing policy for this call when a confining executor is mounted. */
+  /**
+   * Resolve the complete standing policy for this call when a confining
+   * executor is mounted. An enclosing `run_code` execution token may carry an
+   * approved escalation; the nested call inherits it rather than asking again.
+   */
   const resolveSandboxPolicy = (exec: ToolExecution): SandboxExecutionPolicy | undefined =>
-    sandboxPolicy?.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+    sandboxPolicy?.resolve(exec.agent === undefined
+      ? {}
+      : { session: exec.agent.session, ...(exec.parent !== undefined ? { parent: exec.parent } : {}) })
 
   /* jscpd:ignore-start -- deliberate mirror of qilin-tool-bash's escalation resolver (pwsh-tool-and-executor Agent Note). */
   /**

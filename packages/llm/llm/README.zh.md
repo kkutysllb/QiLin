@@ -73,7 +73,7 @@ for await (const chunk of ctx.llm.stream({
 
 ### 失败与恢复
 
-每个流都恰好以一个终止 `finish` 分片结束：失败为 `{ kind: 'error', failure }`，取消为 `{ kind: 'aborted', failure }`。失败携带稳定 code，如 `NO_ADAPTER`、`MISSING_CREDENTIAL`、`AUTH`、`RATE_LIMIT`、`CONTEXT_WINDOW_EXCEEDED` 与 `CONTENT_REFUSED`；消费方依据 code 路由，绝不解析消息文本。`QUOTA` 表示提供方中立的额度耗尽。QiLin 账号面为自有 ui-account 包（`/api/auth` gate），上游 `deepseek-account` 栈不采，因此不存在账号专属失败 code。点名未注册提供方的请求会以 `NO_ADAPTER` 失败，格式错误的凭据会以 `INVALID_CREDENTIAL` 失败，而不是表现为不透明的 fetch 错误。本服务从不自行重跑请求：重试是 `qilin-llm-retry` 在 agent 失败步骤扩展点上的职责。
+每个流都恰好以一个终止 `finish` 分片结束：失败为 `{ kind: 'error', failure }`，取消为 `{ kind: 'aborted', failure }`。成功的 `finish` 在适配器从响应读取到时会携带该响应的不透明提供方 `requestId` 与 `traceId`；`max-tokens` 结束原因在运行时把请求输出上限调低到输入在模型上下文窗口中留下的空间后，会携带 `maxTokens`（实际发给适配器的 cap），日志中的请求 `config.maxTokens` 保持不变。失败携带稳定 code，如 `NO_ADAPTER`、`MISSING_CREDENTIAL`、`AUTH`、`RATE_LIMIT`、`CONTEXT_WINDOW_EXCEEDED` 与 `CONTENT_REFUSED`；消费方依据 code 路由，绝不解析消息文本。`QUOTA` 表示提供方中立的额度耗尽。QiLin 账号面为自有 ui-account 包（`/api/auth` gate），上游 `deepseek-account` 栈不采，因此不存在账号专属失败 code。点名未注册提供方的请求会以 `NO_ADAPTER` 失败，格式错误的凭据会以 `INVALID_CREDENTIAL` 失败，而不是表现为不透明的 fetch 错误。本服务从不自行重跑请求：重试是 `qilin-llm-retry` 在 agent 失败步骤扩展点上的职责。
 
 -----
 

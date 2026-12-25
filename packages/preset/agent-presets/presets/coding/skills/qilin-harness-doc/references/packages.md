@@ -194,6 +194,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/session` | no | Event-sourced session store for the QiLin |
 | `@qilin-agent/system-prompt` | yes | System prompt assembly registry for the QiLin |
 | `@qilin-agent/tool-registry-native` | no | Native tool registry compatibility plugin; QiLin exposes every scoped tool natively without a separate root registry. |
+| `@qilin-agent/tool-registry-ptc` | no | Coding tool registry row; presents the mounting scope through the generated coding SDK. |
 | `@qilin-agent/tools` | yes | Tool registry and execution pipeline for the QiLin |
 
 ## credentials

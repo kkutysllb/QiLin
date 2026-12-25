@@ -637,6 +637,9 @@ importers:
       '@qilin-agent/tool-pwsh-persistent':
         specifier: workspace:*
         version: link:../../packages/shell/tool-pwsh-persistent
+      '@qilin-agent/tool-registry-ptc':
+        specifier: workspace:*
+        version: link:../../packages/core/tool-registry-ptc
       '@qilin-agent/tool-schedule':
         specifier: workspace:*
         version: link:../../packages/schedule/tool-schedule
@@ -9562,6 +9565,15 @@ importers:
         version: link:../scope
 
   packages/core/tool-registry-native:
+    devDependencies:
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/tools':
+        specifier: workspace:*
+        version: link:../tools
+
+  packages/core/tool-registry-ptc:
     devDependencies:
       '@qilin-agent/kylin':
         specifier: workspace:~
@@ -18928,6 +18940,9 @@ importers:
       '@qilin-agent/tool-pwsh-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-pwsh-persistent
+      '@qilin-agent/tool-registry-ptc':
+        specifier: workspace:^
+        version: link:../../packages/core/tool-registry-ptc
       '@qilin-agent/tool-schedule':
         specifier: workspace:^
         version: link:../../packages/schedule/tool-schedule

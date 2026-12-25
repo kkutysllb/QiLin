@@ -14,6 +14,7 @@ import type {
   InboxTarget,
   PreStepDecision,
   RequestErrorAction,
+  RequestSucceededAction,
 } from '@qilin-agent/agent'
 import { agentEvents, assembleContextFor, deliverAtNextStep } from '@qilin-agent/agent'
 import type { GenerateOptions, LlmCallConfig, Message, PreparedLlmCall } from '@qilin-agent/llm'
@@ -564,6 +565,34 @@ export class ReactLoopAgent implements Agent {
       }
       try {
         const finish = live.finish
+        if (finish.kind !== 'error' && finish.kind !== 'aborted') {
+          // The reply a recovery listener retries never becomes model-visible
+          // history: the stream settles as an attempt and the request is sent
+          // again over the rebuilt surface.
+          const action = await this.dispatch.waterfall(
+            'agent/request-succeeded', {
+              turn,
+              step,
+              config,
+              reason: finish,
+              ...live.usage === undefined ? {} : { usage: live.usage },
+              retryPolicy: preparedCall?.retryPolicy,
+              signal,
+            },
+            () => Promise.resolve<RequestSucceededAction>(undefined),
+          )
+          // A reply that finished streaming is durably recorded even when
+          // cancellation lands while the decision runs; the resend is dropped
+          // when the signal is already aborted.
+          if (action?.kind === 'retry' && !signal.aborted) {
+            live.settle(
+              'assistant/attempt',
+              () => this.session.append('assistant/attempt', { turn, step, stream: live.stream }).seq,
+            )
+            if (action.beforeResend !== undefined) await action.beforeResend()
+            continue
+          }
+        }
         if (finish.kind === 'error' || finish.kind === 'aborted') {
           live.settle(
             'assistant/attempt',

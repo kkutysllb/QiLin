@@ -82,6 +82,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/shared-texture/frame-forwarding': { kind: 'none', reason: 'Frame transport carries preview textures without constructing model input.' },
   'packages/test-support/tool-testkit': { kind: 'none', reason: 'Test-only tool fixtures register no shipped model-facing behavior.' },
   'packages/core/tool-registry-native': { kind: 'none', reason: 'Compatibility no-op row; the shared ToolRuntime owns tool registration.' },
+  'packages/core/tool-registry-ptc': { kind: 'indirect', reason: 'The row only presents the scope as coding; the tools package owns the SDK text and schemas.' },
   'packages/bundle/animations-bundle': { kind: 'indirect', reason: 'The bundle mounts the shipped skill pack; the dependency owns the runtime skills and prompt notice.' },
   'packages/bundle/kylin-images-bundle': { kind: 'indirect', reason: 'The bundle mounts the shipped image plugin; the dependency owns the tools, routes, and skills.' },
   'packages/bundle/skills-bundle': { kind: 'indirect', reason: 'The bundle mounts the shipped methodology skill pack; the dependency owns every registered skill body and description.' },

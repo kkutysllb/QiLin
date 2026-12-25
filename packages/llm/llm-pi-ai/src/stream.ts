@@ -62,6 +62,8 @@ function classifyPiAiError(message: string): string {
   // pi-ai gives the same Gemini transient stop this wording when OpenRouter relays it as a completed turn without visible output.
   if (/returned an empty response/i.test(message)) return EMPTY_RESPONSE_CODE
   if (/^Throttling error:/i.test(message)) return 'RATE_LIMIT'
+  // Claude 5.6 and later end a generation that cannot match a strict schema with this stop; the request is valid.
+  if (/schema_enforcement_failed/i.test(message)) return 'SERVER'
   if (/\btime(?:d)?\s*out\b|timeout/i.test(message)) return 'TIMEOUT'
   // A stream truncated before the provider's terminal event: each pi-ai provider
   // throws its own wording when the wire closes mid-response without a terminal

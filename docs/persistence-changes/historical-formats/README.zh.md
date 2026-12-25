@@ -36,7 +36,7 @@ description: "查找从 V0 到工作区写入器版本的每个 Session 格式�
 | 5 | `qilin-v3.1.8-rc.6` | [V5](v5.zh.md) | [JSON](v5.schema.json) | 65 / 615 |
 | 6 | `qilin-v3.1.11` | [V6](v6.zh.md) | [JSON](v6.schema.json) | 65 / 615 |
 | 7 | `qilin-v3.2.0` | [V7](v7.zh.md) | [JSON](v7.schema.json) | 67 / 628 |
-| 8 | 当前工作树 | [当前目录](../../persistence-catalog.zh.md) | [JSON](../../persistence-schema.json) | 67 / 640 |
+| 8 | 当前工作树 | [当前目录](../../persistence-catalog.zh.md) | [JSON](../../persistence-schema.json) | 67 / 642 |
 
 <!-- persistence-format-index:end -->
 
