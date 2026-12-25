@@ -12,6 +12,9 @@ import { MemoryMediaPool, MemoryStorageBackend } from '../../../../storage/stora
 import SessionAutoResume, { type Config } from '../../src/index.ts'
 import { autoResumeDomain, type AutoResumeDomain, type RunReport, type RunningMarker } from '../../src/domain.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 /** The schema defaults, which the Loader would fill in. */
 export const DEFAULT_CONFIG: Config = { policy: 'resume', unsettledPolicy: 'ask', settleMs: 60_000, concurrency: 2, selectionLimit: 10 }
 
@@ -107,7 +110,7 @@ export async function harness(options: HarnessOptions = {}): Promise<HarnessRun>
     return async () => { await facility.closeAll(); unmount() }
   })
   if (options.seed !== undefined) {
-    const domain = await facility.open(autoResumeDomain) as unknown as AutoResumeDomain
+    const domain = asFixture<AutoResumeDomain>(await facility.open(autoResumeDomain))
     const running = options.seed.running ?? []
     const markers: Array<[string, RunningMarker]> = Array.isArray(running) ? running.map(id => [id, {}]) : Object.entries(running)
     for (const [id, marker] of markers) await domain.table('running').put(SessionId(id), marker)
@@ -161,7 +164,7 @@ export async function stored(pool: MemoryMediaPool): Promise<StoredState> {
   ctx.effect(() => ctx.storage.backend.register('fixture', new MemoryStorageBackend(pool)))
   const facility = new DomainFacility(ctx, { backend: 'fixture' })
   try {
-    const domain = await facility.open(autoResumeDomain) as unknown as AutoResumeDomain
+    const domain = asFixture<AutoResumeDomain>(await facility.open(autoResumeDomain))
     const markers: Record<string, RunningMarker> = Object.fromEntries(domain.table('running').entries())
     const runs: Record<string, RunReport> = Object.fromEntries(domain.table('runs').entries())
     const value = { running: Object.keys(markers), settled: domain.global.get().settled, markers, runs }

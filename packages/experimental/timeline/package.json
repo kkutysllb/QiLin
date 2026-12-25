@@ -35,11 +35,10 @@
   "files": [
     "icon.svg",
     "locale/*.json",
-    "docs",
     "lib/index.js",
     "lib/client.js",
-    "lib/types/**/*.d.ts",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts"
   ],
   "qilin": {
     "bundle": {
@@ -66,7 +65,7 @@
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/util-crypto": "workspace:*",
     "d3-time": "3.1.0",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "peerDependencies": {
     "@qilin-agent/agent": "workspace:*",

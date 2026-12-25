@@ -1,6 +1,6 @@
 ---
 description: "Reuse Computer Use application and window objects with authorized, logged platform operations."
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @qilin-agent/cua

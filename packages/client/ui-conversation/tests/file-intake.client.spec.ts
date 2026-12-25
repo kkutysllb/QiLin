@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComposerFileIntakeTarget } from '../src/client/contract/slots.ts'
 import { clipboardFiles, createComposerFileIntake } from '../src/client/input/file-intake.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
@@ -23,7 +26,7 @@ function pasteFile(origin: EventTarget = document.body, type = 'image/png'): Cli
   const file = new File([Uint8Array.of(1)], 'shot.png', { type })
   const event = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent
   Object.defineProperty(event, 'clipboardData', {
-    value: { items: [{ kind: 'file', getAsFile: () => file }], getData: () => '' } as unknown as DataTransfer,
+    value: fixture<DataTransfer>({ items: [{ kind: 'file', getAsFile: () => file }], getData: () => '' }),
   })
   origin.dispatchEvent(event)
   return event
@@ -105,13 +108,13 @@ describe('createComposerFileIntake', () => {
   })
 
   it('counts directory members reported by the entry API', () => {
-    const transfer = {
+    const transfer = fixture<DataTransfer>({
       items: [
         { kind: 'file', getAsFile: () => new File(['a'], 'dir'), webkitGetAsEntry: () => ({ isDirectory: true }) },
         { kind: 'string', getAsFile: () => null },
         { kind: 'file', getAsFile: () => null },
       ],
-    } as unknown as DataTransfer
+    })
     const { files, directories } = clipboardFiles(transfer)
     expect(files.map(file => file.name)).toEqual(['dir'])
     expect([...directories].map(file => file.name)).toEqual(['dir'])

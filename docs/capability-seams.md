@@ -298,6 +298,34 @@ flowchart LR
   pkg_kylin_host_runner["kylin-host-runner"]
   svc_dynamicCordisRunner["ctx.dynamicCordisRunner<br/>Dynamic Cordis package host runner"]
   svc_cordisInspect["ctx.cordisInspect<br/>Dynamic Cordis inspect registry"]
+  pkg_app_cast["app-cast"]
+  svc_appCastOverlays["ctx.appCastOverlays<br/>Application preview overlays"]
+  pkg_cua_animations["cua-animations"]
+  pkg_cli_account["cli-account"]
+  svc_cliAccounts["ctx.cliAccounts<br/>Vendor CLIs and accounts of CLI app plugins"]
+  pkg_client_config["client-config"]
+  svc_config["ctx.config<br/>Browser synced configuration lookup"]
+  pkg_client_ui_connector_account["client-ui-connector-account"]
+  svc_connectorAccounts["ctx.connectorAccounts<br/>Connector accounts on the Plugins page"]
+  pkg_experimental_client_ui_connectors["experimental-client-ui-connectors"]
+  svc_connectors["ctx.connectors<br/>Custom MCP servers on the Connectors tab"]
+  pkg_cua["cua"]
+  svc_cuaAccess["ctx.cuaAccess<br/>Computer Use permission controls"]
+  svc_cuaCompanionLauncher["ctx.cuaCompanionLauncher<br/>Computer Use companion launch"]
+  svc_cuaPrograms["ctx.cuaPrograms<br/>Computer Use program environments"]
+  pkg_cua_mcp["cua-mcp"]
+  pkg_mcp_account["mcp-account"]
+  svc_mcpAccounts["ctx.mcpAccounts<br/>MCP connector accounts on the Plugins page"]
+  svc_mcpClientHost["ctx.mcpClientHost<br/>MCP client host for a server manager"]
+  pkg_mcp_manager["mcp-manager"]
+  svc_mcpManager["ctx.mcpManager<br/>Settings-driven MCP server fleet"]
+  pkg_experimental_session_auto_resume["experimental-session-auto-resume"]
+  svc_sessionAutoResume["ctx.sessionAutoResume<br/>Startup Session resumption"]
+  pkg_shared_texture["shared-texture"]
+  svc_sharedTexture["ctx.sharedTexture<br/>Shared-texture presentation"]
+  pkg_frame_forwarding["frame-forwarding"]
+  pkg_upstream_skills["upstream-skills"]
+  svc_upstreamSkills["ctx.upstreamSkills<br/>Upstream skills of CLI app plugins"]
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
   pkg_agent_loop --> svc_agentLoop
@@ -317,15 +345,20 @@ flowchart LR
   pkg_api_workspace_files --> svc_workspaceFiles
   pkg_api_workspace_git --> svc_workspaceGit
   pkg_app_boot --> svc_profileContext
+  pkg_app_cast --> svc_appCastOverlays
   pkg_attachment --> svc_attachments
   pkg_attachment_local --> svc_attachments
   pkg_authorization --> svc_authorization
   pkg_bash_local --> svc_shell
   pkg_bash_sandbox --> svc_shell
   pkg_browser_use --> svc_browserUse
+  pkg_cli_account --> svc_cliAccounts
+  pkg_client_config --> svc_config
   pkg_client_connection --> svc_connection
   pkg_client_file_upload --> svc_fileUploads
   pkg_client_modules --> svc_clientModules
+  pkg_client_modules --> svc_config
+  pkg_client_ui_connector_account --> svc_connectorAccounts
   pkg_client_ui_plugin_manager --> svc_pluginRegistryProbe
   pkg_client_ui_session_status --> svc_sessionStatus
   pkg_coding_runtime --> svc_codingRuntime
@@ -340,13 +373,19 @@ flowchart LR
   pkg_config_editor --> svc_settings
   pkg_credentials --> svc_credentials
   pkg_credentials_local --> svc_credentials
+  pkg_cua --> svc_cuaAccess
+  pkg_cua --> svc_cuaCompanionLauncher
+  pkg_cua --> svc_cuaPrograms
+  pkg_cua_animations --> svc_appCastOverlays
   pkg_cua_macos --> svc_computerUse
+  pkg_cua_macos --> svc_cuaCompanionLauncher
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_experimental_api_speech_to_text --> svc_speechController
   pkg_experimental_browser_use_chrome_devtools_mcp --> svc_browserUse
   pkg_experimental_browser_use_playwright_mcp --> svc_browserUse
   pkg_experimental_browser_use_stagehand_native --> svc_browserUse
   pkg_experimental_claude_code_mods --> svc_claudeCodeMods
+  pkg_experimental_client_ui_connectors --> svc_connectors
   pkg_experimental_client_ui_cot_translation --> svc_cotTranslation
   pkg_experimental_client_ui_forge --> svc_forgePanel
   pkg_experimental_coding_runtime_python --> svc_codingRuntime
@@ -356,6 +395,7 @@ flowchart LR
   pkg_experimental_forge --> svc_forge
   pkg_experimental_forge_github --> svc_forge
   pkg_experimental_forge_session --> svc_forgeSession
+  pkg_experimental_session_auto_resume --> svc_sessionAutoResume
   pkg_experimental_speech_to_text --> svc_speechToText
   pkg_experimental_speech_to_text_sensevoice --> svc_speechToText
   pkg_experimental_translator --> svc_translator
@@ -382,7 +422,10 @@ flowchart LR
   pkg_llm_replay --> svc_llm
   pkg_lsp --> svc_lsp
   pkg_lsp_stdio --> svc_lsp
+  pkg_mcp_account --> svc_mcpAccounts
+  pkg_mcp_client --> svc_mcpClientHost
   pkg_mcp_client --> svc_mcpResources
+  pkg_mcp_manager --> svc_mcpManager
   pkg_mcp_resources --> svc_mcpResources
   pkg_message_feedback --> svc_messageFeedback
   pkg_office_to_pdf --> svc_officeToPdf
@@ -414,6 +457,7 @@ flowchart LR
   pkg_session_title_all_prompts_llm --> svc_sessionTitle
   pkg_session_title_first_prompt_llm --> svc_sessionTitle
   pkg_settings --> svc_settings
+  pkg_shared_texture --> svc_sharedTexture
   pkg_shell --> svc_shell
   pkg_shell_env --> svc_shellEnv
   pkg_sidebar_opens --> svc_sidebarOpens
@@ -444,6 +488,7 @@ flowchart LR
   pkg_tools --> svc_tools
   pkg_typert_registry --> svc_typert
   pkg_ui_theme --> svc_themeBoot
+  pkg_upstream_skills --> svc_upstreamSkills
   pkg_user_approval --> svc_approval
   pkg_user_questions --> svc_userQuestions
   pkg_web --> svc_web
@@ -464,6 +509,7 @@ flowchart LR
   svc_agentTeams --> pkg_tool_agent_team
   svc_agents --> pkg_acp
   svc_agents --> pkg_agent_loop
+  svc_appCastOverlays --> pkg_app_cast
   svc_approval --> pkg_acp
   svc_approval --> pkg_tool_bash
   svc_approval --> pkg_tools
@@ -492,6 +538,9 @@ flowchart LR
   svc_credentials --> pkg_api_settings_controller
   svc_credentials --> pkg_llm_deepseek
   svc_credentials --> pkg_llm_pi_ai
+  svc_cuaAccess --> pkg_cua
+  svc_cuaCompanionLauncher --> pkg_app_cast
+  svc_cuaPrograms --> pkg_cua_mcp
   svc_deepseekLlmApiExtensions --> pkg_llm_deepseek
   svc_directoryPicker --> pkg_api_workspace_controller
   svc_dynamicCordisRunner --> pkg_tool_kylin
@@ -507,6 +556,7 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_mcpClientHost --> pkg_mcp_manager
   svc_mcpResources --> pkg_mcp_resources
   svc_officeToPdf --> pkg_client_ui_sidebar_documentpreview
   svc_otel --> pkg_session_telemetry_otel
@@ -545,6 +595,7 @@ flowchart LR
   svc_settings --> pkg_api_settings_controller
   svc_settings --> pkg_llm_deepseek
   svc_settings --> pkg_llm_pi_ai
+  svc_sharedTexture --> pkg_frame_forwarding
   svc_shell --> pkg_hooks_claude_code
   svc_shell --> pkg_hooks_codex
   svc_shell --> pkg_tool_bash
@@ -714,5 +765,19 @@ flowchart LR
 | `ctx.lsp` | `seam` | [`lsp`](../packages/lsp/lsp) | [`lsp-stdio`](../packages/lsp/lsp-stdio) | [`tool-lsp`](../packages/lsp/tool-lsp) | - | Provider registration and selection plus normalized query execution over exactly four operations; the seam offers no protocol escape hatch, so a backend translates into the normalized request and result. |
 | `ctx.dynamicCordisRunner` | `core` | [`kylin-host-runner`](../packages/extensions/kylin-host-runner) | - | [`tool-kylin`](../packages/extensions/tool-kylin) | - | Owns the in-memory definition registry, the vm sandbox for host halves, and the request-run round trip; browser pages reach the same service over the wire through its remote namespace. |
 | `ctx.cordisInspect` | `core` | [`kylin-host-runner`](../packages/extensions/kylin-host-runner) | - | [`tool-kylin`](../packages/extensions/tool-kylin) | - | Registers host inspect providers, mirrors the client provider manifest, and routes client queries through the dynamic Cordis transport. |
+| `ctx.appCastOverlays` | `seam` | [`app-cast`](../packages/computer-use/app-cast) | [`cua-animations`](../packages/computer-use/cua-animations) | [`app-cast`](../packages/computer-use/app-cast) | - | Plugins publish independent snapshots for keyed Client overlays. The animator supplies pointer motion. |
+| `ctx.cliAccounts` | `core` | [`cli-account`](../packages/connector/cli-account) | - | - | - | Holds what each CLI app plugin registers: adds the CLI absolute path to required runtime context, runs the plugin account operations one at a time through bounded commands, and registers the account with `ctx.connectorAccounts` while that registry is loaded. |
+| `ctx.config` | `core` | [`client-config`](../packages/client/config) | [`client-modules`](../packages/client/modules) | - | - | Types-only declaration; the client-modules plugin face provides the read-only lookup of each package current synced Config. |
+| `ctx.connectorAccounts` | `core` | [`client-ui-connector-account`](../packages/client/ui-connector-account) | - | - | - | Holds the accounts CLI app plugins and MCP connectors register and serves their Host-computed displays to the Plugins page through one Remote; authorization pages and notices stay in the browser that started the operation. |
+| `ctx.connectors` | `core` | [`experimental-client-ui-connectors`](../packages/experimental/client-ui-connectors) | - | - | - | Streams the MCP server rows of the profile composition to the Connectors tab and runs each save, removal, and switch as one Host operation over the configuration editor, the plugin manager, credentials, and the MCP manager; registers the account of each OAuth server row that is on with `ctx.mcpAccounts` while that service is loaded. |
+| `ctx.cuaAccess` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua`](../packages/computer-use/cua) | - | The native provider owns application consent and cancellation; the optional Client page queries and changes those decisions through its Remote. |
+| `ctx.cuaCompanionLauncher` | `seam` | [`cua`](../packages/computer-use/cua) | [`cua-macos`](../packages/computer-use/cua-macos) | [`app-cast`](../packages/computer-use/app-cast) | - | The macOS helper application starts its bundled app-cast companion so previews use its Screen Recording grant. |
+| `ctx.cuaPrograms` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua-mcp`](../packages/computer-use/cua-mcp) | - | The provider owns the retained cua_run_code runtime; a host without a model releases one Agent environment and reads the configured screenshot request target through it. |
+| `ctx.mcpAccounts` | `core` | [`mcp-account`](../packages/mcp/mcp-account) | - | - | - | Shows the OAuth server account each MCP connector plugin registers through the connector account registry; the page operations run through the manager. |
+| `ctx.mcpClientHost` | `core` | [`mcp-client`](../packages/mcp/mcp-client) | - | [`mcp-manager`](../packages/mcp/mcp-manager) | - | The manager creates it to validate, mount, probe, and authorize servers, and reaches no other mcp-client value; its servers run below the manager. |
+| `ctx.mcpManager` | `core` | [`mcp-manager`](../packages/mcp/mcp-manager) | - | - | - | Reconciles mcp-client instances against its volatile servers configuration, aggregates their connection statuses, and serves restart and probe to management surfaces. |
+| `ctx.sessionAutoResume` | `core` | [`experimental-session-auto-resume`](../packages/experimental/session-auto-resume) | - | - | - | Resumes the Sessions the previous Host process interrupted and serves the recovery card view and decisions. |
+| `ctx.sharedTexture` | `seam` | [`shared-texture`](../packages/shared-texture/shared-texture) | - | [`frame-forwarding`](../packages/shared-texture/frame-forwarding) | - | The Desktop Host implements the exclusive Host claim that submits GPU-backed frames to Desktop; the Client half of the package provides the Desktop preload bridge as the Client service. Consumers never touch platform handles or Electron. |
+| `ctx.upstreamSkills` | `core` | [`upstream-skills`](../packages/connector/upstream-skills) | - | - | - | Holds what each CLI app plugin registers: downloads the pinned upstream files its entry skill indexes from the vendor GitHub repository, verifies and caches them, and lists the entry skill through `ctx.skills` once they are in place. |
 
 Maintenance mode: hybrid: services are discovered from Cordis declarations; interface/implementation/consumer roles are classified in `scripts/gen-doc-graphs.ts` with a completeness guard.

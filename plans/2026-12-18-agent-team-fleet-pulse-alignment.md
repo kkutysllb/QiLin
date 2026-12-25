@@ -1,6 +1,6 @@
 # 智能体团队页对齐 dsh-context 编队（Mission Pulse）计划
 
-日期：2026-12-18。QiLin 基线：`b522c5fe4d`。
+日期：2026-12-18。QiLin 基线：`v3.1.13-rc.3`+3。
 
 ## 1. 需求
 

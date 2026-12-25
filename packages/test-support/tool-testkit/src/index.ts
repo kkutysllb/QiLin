@@ -6,6 +6,7 @@ import { defineContentToolFixture, type InferArgs, type ParameterSchemaSpec, typ
 import type { DefineToolOptions } from '@qilin-agent/tools'
 
 export { defineContentToolFixture }
+/** Options for a content-returning tool fixture; the fixture supplies output and execute. */
 export type ContentToolFixtureOptions<S extends ParameterSchemaSpec> = Omit<
   DefineToolOptions<S, { type: 'array'; items: { type: 'json' } }>, 'output' | 'execute'
 > & {

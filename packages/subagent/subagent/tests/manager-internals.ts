@@ -5,6 +5,9 @@ import type { Context } from '@qilin-agent/kylin'
 import type { SessionId } from '@qilin-agent/session'
 import type SubagentManager from '../src/manager.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 /** Return the service's bound subagent manager. */
 export function subagentManager(ctx: Context): SubagentManager {
   const manager = ctx.subagents['manager']
@@ -34,7 +37,7 @@ export function dropActivation(ctx: Context, childId: SessionId): void {
  * @param root - root of the child's subagent tree.
  */
 export function bindSubagentActivation(ctx: Context, child: Agent, root: Agent, _ancestors?: readonly SessionId[]): void {
-  const resident = managerState(ctx).resident as unknown as Map<SessionId, { parent: Agent }>
+  const resident = asFixture<Map<SessionId, { parent: Agent }>>(managerState(ctx).resident)
   const activation = { kind: 'local', childId: child.id, parent: root, handle: { agent: child, dispose: async () => {} } }
   resident.set(child.id, activation as never)
   child.ctx.effect(() => () => {

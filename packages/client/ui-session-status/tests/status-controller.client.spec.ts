@@ -1,4 +1,3 @@
-import type { UiSessionStatus } from '../src/client/status.ts'
 import type {} from '@qilin-agent/client-ui-session-status/remote'
 /** Session status across the real Controller catalog, ui-session pending interactions, and the status service. */
 import { expect, onTestFinished, vi } from 'vitest'
@@ -26,7 +25,7 @@ it('reports a failed completion as an error reminder until it is read', async ({
   })
   const client = await start()
   const sessions = client.ctx.sessions
-  const status = () => (client.ctx.uiSession as unknown as { sessionStatus: UiSessionStatus }).sessionStatus.getSnapshot().get(parentId)
+  const status = () => client.ctx.uiSession.sessionStatus.getSnapshot().get(parentId)
   await sessions.refresh()
   await vi.waitFor(() => { expect(status()).toMatchObject({ completionUnread: true, completionFailed: true }) })
 
@@ -67,7 +66,7 @@ it('preserves unlisted child status through metadata updates and main view ackno
   })
   const client = await start()
   const sessions = client.ctx.sessions
-  const status = (client.ctx.uiSession as unknown as { sessionStatus: UiSessionStatus }).sessionStatus
+  const status = client.ctx.uiSession.sessionStatus
   await sessions.refresh()
   await sessions.refreshProjections(parentId)
   await client.flush()
@@ -113,7 +112,7 @@ it('preserves unlisted child status through metadata updates and main view ackno
 
 it('reports the effective ui-session pending interaction as the same request object', async ({ start }) => {
   const client = await start()
-  const status = (client.ctx.uiSession as unknown as { sessionStatus: UiSessionStatus }).sessionStatus
+  const status = client.ctx.uiSession.sessionStatus
   const publish = client.ctx.uiSession.registerPendingInteraction<SessionPendingInteractionBase>(() => 0)
   const request = { key: 'approval:1', kind: 'approval', sessionId: parentId }
   const remove = publish(request, async () => {})
@@ -130,7 +129,7 @@ it('applies ordered whole-record reading changes after the baseline', async ({ m
     stream.push({ type: 'baseline', items: [record(1, 0)] })
   })
   const client = await start()
-  const status = (client.ctx.uiSession as unknown as { sessionStatus: UiSessionStatus }).sessionStatus
+  const status = client.ctx.uiSession.sessionStatus
   await vi.waitFor(() => { expect(status.getSnapshot().get(parentId)?.completionUnread).toBe(true) })
   expect(status.readingReady.getSnapshot()).toBe(true)
   mock.streams.push('sessionStatus/follow', { type: 'changed', state: record(2, 2) })
@@ -152,7 +151,7 @@ it('retains reminders after a stream ends, replaces the reconnect baseline, and 
     else stream.fail(new RemoteError('session-status/unavailable', 'Reading storage unavailable', {}))
   })
   const client = await start()
-  const status = (client.ctx.uiSession as unknown as { sessionStatus: UiSessionStatus }).sessionStatus
+  const status = client.ctx.uiSession.sessionStatus
   await vi.waitFor(() => {
     expect(status.getSnapshot().get(parentId)).toMatchObject({ completionUnread: true, completionFailed: true })
     expect(status.readingReady.getSnapshot()).toBe(false)

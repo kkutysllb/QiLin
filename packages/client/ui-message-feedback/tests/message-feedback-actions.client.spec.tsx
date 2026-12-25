@@ -58,8 +58,9 @@ function mount(options: {
   const current = vi.fn((_id: MessageId) => options.committed ?? options.current)
   const useFeedback = (<T,>(select: (v: MessageFeedbackView) => T): T =>
     useSyncExternalStore(() => () => {}, () => select(view))) as never
-  const props = { messageId: MSG, ensure, current, retract, openDialog, useFeedback, t } as unknown as
-    Parameters<typeof MessageFeedbackActions>[0]
+  const props = {
+    messageId: MSG, ensure, current, retract, openDialog, useFeedback, t,
+  } as unknown as Parameters<typeof MessageFeedbackActions>[0]
   return { ...render(<MessageFeedbackActions {...props} />), ensure, retract, openDialog }
 }
 

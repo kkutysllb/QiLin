@@ -55,7 +55,7 @@ Check this table before writing a control in a feature package. A plugin cannot 
 | `RiskConfirmation` | Sensitive action gated behind an explicit checkbox. |
 | `OnboardingSurface` | First-run stage that holds the application root inert. |
 | `Tooltip` | Hover text on a cloned anchor, placed right, bottom, or top; `openOnClick` pins it for click readers, and `focusDelayMs` delays the keyboard raise. |
-| `HoverCard` | Hover preview the pointer can rest on and select from; optional copy button. Compact cards accept `side` (`end` default or `start`), `gap`, and `surface` (`dark` default or `theme` for the application surface). |
+| `HoverCard` | Hover preview the pointer can rest on and select from; optional copy button. Compact cards accept `side` (`end` default or `start`), `gap`, and `surface` (`dark` default or `theme` for the application surface), and their placement clamps inside the viewport. |
 | `MarqueeText`, `useHoverMarquee` | Single-line text that clips with an ellipsis at rest, and the hook that marquees it: spread the pointer handlers it returns onto the owning row, and while the pointer is on the row a clipped text travels at 30px/s to its far edge and holds there, fading the edges that still hide text; leaving returns it to the start at once. `hold` keeps the text marqueed without the pointer. Overflow of at most 8px, touch pointers, and text that fits stay put; reduced motion shows the far edge at once. |
 | `ImageLightbox` | Shared image modal with focus restoration and Escape dismissal. |
 | `Toast` | Transient top-center banner held for the owner's `holdMs`. |

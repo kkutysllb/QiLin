@@ -11,10 +11,13 @@ import { WEB_SEARCH_SUMMARY_MAX_CHARS, formatSearchOutput, parseFetchArgs } from
 import { parseSearchArgs } from '../src/search.ts'
 import { ToolArgsError } from '@qilin-agent/tools'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const testToolSignal = new AbortController().signal
 
 /** Minimal calling Agent stub with no recorded route. */
-const stubAgent = { session: { requestContext: () => undefined } } as unknown as Agent
+const stubAgent = fixture<Agent>({ session: { requestContext: () => undefined } })
 
 /** Mount the real registry, seam, and tool-web over one scripted search provider. */
 async function mount(search: WebSearchProvider, config: ToolWeb.Config = {}) {

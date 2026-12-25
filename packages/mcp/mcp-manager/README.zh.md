@@ -73,7 +73,7 @@ profile 的 `cordis.patch.yml` 会替换条目的完整 `servers` 映射。需�
 | `startupTimeoutMs` | `30,000` | 模板解析、协商、连接与初次工具发现的预算 |
 | `toolCallTimeoutMs` / `closeTimeoutMs` / `reconnect` / `toolLoading` | mcp-client 默认值 | 逐服务器覆盖；`toolLoading: on-demand` 让 agent [在需要时加载服务器的工具](../mcp-client/README.zh.md#on-demand-tool-loading) |
 
-生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-mcp-manager)是每个可接受字段的详尽出处。
+生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agentmcp-manager)是每个可接受字段的详尽出处。
 
 <a id="declaring-a-server-as-its-own-row"></a>
 ### 把服务器声明为独立的一行
@@ -121,7 +121,7 @@ profile 的 `cordis.patch.yml` 会替换条目的完整 `servers` 映射。需�
 
 Settings 写入经 ConfigEditor 持久化并检查 revision；Loader 更新 volatile 配置，无需重新挂载管理器。每次提交的配置变更都会对账编队：新的启用条目挂载，被移除的条目卸载，`enabled: false` 卸载实例但保留条目在列表中，其余任何字段变化只重建那一个实例、未变的同级继续运行。通过 Settings 可以覆盖或停用继承的服务器；删除继承的服务器会恢复其基层配置。只有用户层新增的服务器才可移除。坏条目——缺 `command`、带跨传输字段、模板写错，或使用了插件已注册的名字——在写入处被拒绝，因此文档绝不会存下管理器无法执行的服务器。
 
-`env` 值、`headers` 值、`command`、`args`、`cwd` 与 `url` 接受 `${credential:REF}` 模板。管理器将原始字符串传给 mcp-client 并启用模板展开；配置对管理界面保持可读，因此密钥值应保存在凭据提供方中。缺失值使实例进入 `waiting-credentials`；被引用凭据更新时重试解析，解析值变化时替换连接。诊断与工具失败会把每个已解析的值替换为 `[redacted]`。提供方要求与替换顺序见[运行时模板与凭据](../mcp-client/README.zh.md#runtime-templates-and-credentials)。
+`env` 值、`headers` 值、`command`、`args`、`cwd` 与 `url` 接受 `${credential:REF}` 模板。管理器将原始字符串传给 mcp-client 并启用模板展开；配置对管理界面保持可读，因此密钥值应保存在凭据提供方中。缺失值使实例进入 `waiting-credentials`；被引用凭据更新时重试解析，解析值变化时替换连接。诊断与工具失败会把每个已解析的值替换为 `[redacted]`。提供方要求与替换顺序见[运行时模板与凭据](../mcp-client/README.zh.md#oauth-authorization)。
 
 ### 从插件注册服务器
 
@@ -156,7 +156,7 @@ export function apply(ctx: Context): void {
 <a id="oauth-authorization"></a>
 ### OAuth 授权
 
-使用[客户端 OAuth 选项](../mcp-client/README.zh.md#oauth)配置或注册条目。每个条目（包括禁用条目）都需要独立且稳定的 `oauth.credentialKey`：重命名或覆盖继承条目时保留，复制条目时分配新值。管理器拒绝已被其他配置条目或注册条目占用的 key。注册 OAuth 服务器的插件使用一个固定的 key，因此重新安装的插件会复用已保存的授权。
+使用[客户端 OAuth 选项](../mcp-client/README.zh.md#oauth-authorization)配置或注册条目。每个条目（包括禁用条目）都需要独立且稳定的 `oauth.credentialKey`：重命名或覆盖继承条目时保留，复制条目时分配新值。管理器拒绝已被其他配置条目或注册条目占用的 key。注册 OAuth 服务器的插件使用一个固定的 key，因此重新安装的插件会复用已保存的授权。
 
 加载 credentials、Authorization 和 WebServer 服务后，`startAuthorization(name)` 启动授权尝试或返回当前尝试。`list()` 暴露进度与浏览器 URL；`mcp-manager/status` 也通知授权状态更新，以及清理成功后的授权视图移除。`cancelAuthorization(name, id)` 只取消指定尝试。失败或取消保留旧授权；已经获准的提交会完成。条目替换时立即退役授权所有者，因此等待中的重试无法使用旧配置启动。
 
@@ -213,7 +213,7 @@ export function apply(ctx: Context): void {
 - [Settings 包 README](../../settings/settings/README.zh.md) —— 管理器使用的 Config 表单、继承、revision 检查与 profile 写入。
 - [app-boot README](../../boot/app-boot/README.zh.md#profiles) —— 新增、编辑与关闭服务器行所用的组合层与 patch 文件。
 - [Credentials 组 README](../../credentials/README.zh.md) —— `${credential:…}` 模板解析的凭据引用。
-- [生成的配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-mcp-manager) —— 每个可接受的配置字段。
+- [生成的配置目录](../../../docs/config-catalog.zh.md#qilin-agentmcp-manager) —— 每个可接受的配置字段。
 
 -----
 

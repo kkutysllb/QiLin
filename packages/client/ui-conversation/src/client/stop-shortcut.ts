@@ -1,22 +1,15 @@
-import type {} from '@qilin-agent/client-ui-session-status/client'
-import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
+import type { UiSessionStatus } from '@qilin-agent/client-ui-session-status/client'
 /** Fixed Escape routing into the current Conversation turn's scoped cancellation. */
 import type { ISessions, SessionBinding } from '@qilin-agent/api-session-controller/client'
 import type { Shortcuts } from '@qilin-agent/client-shortcuts/client'
-import type { UiSession } from '@qilin-agent/client-ui-session/client'
+import type { UiSessionService } from '@qilin-agent/client-ui-session/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { ObservableSnapshot } from '@qilin-agent/client-store'
 import { StopSequence } from './stop-sequence.ts'
 
-/** The Session UI status service session-status installs under `uiSession`. */
-interface SessionStatusService {
-  getSnapshot(): SessionStatusSnapshot
-  subscribe(listener: () => void): () => void
-}
-
 /** Read the status service session-status installs on the Session UI service. */
-function statusOf(uiSession: UiSession): SessionStatusService {
-  return (uiSession as unknown as { sessionStatus: SessionStatusService }).sessionStatus
+function statusOf(uiSession: UiSessionService): UiSessionStatus {
+  return uiSession.sessionStatus
 }
 
 /**
@@ -24,7 +17,7 @@ function statusOf(uiSession: UiSession): SessionStatusService {
  * @param shortcuts - window keyboard arbitration and validated sequence interval.
  * @param sessions - live Session identities and lifecycle sources.
  * @param openTurn - stable current-turn source for a live Session binding.
- * @param uiSession - current pending-interaction status.
+ * @param uiSession - the Session UI service carrying the status seat.
  * @param cancel - scoped stop operation that preserves Queue and reports failures.
  * @returns disposer releasing the input subscription, pending watches and expiry timer.
  */
@@ -34,7 +27,7 @@ export function installStopShortcut(
   shortcuts: Shortcuts,
   sessions: ISessions,
   openTurn: (binding: SessionBinding) => ObservableSnapshot<number | undefined>,
-  uiSession: UiSession,
+  uiSession: UiSessionService,
   cancel: (sessionId: SessionId) => void,
 ): () => void {
   let unwatch = (): void => {}

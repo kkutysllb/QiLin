@@ -22,6 +22,9 @@ import * as ToolWeb from '@qilin-agent/tool-web'
 import * as TimeoutPolicy from '@qilin-agent/tool-call-timeout-policy'
 import { publicHttpNetwork } from '../../web-fetch-http/src/network.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 const testToolSignal = new AbortController().signal
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
@@ -33,7 +36,7 @@ let ctx: Context
 let fiber: Awaited<ReturnType<Context['plugin']>>
 
 /** Minimal calling Agent stub with no recorded route. */
-const stubAgent = { session: { requestContext: () => undefined } } as unknown as Agent
+const stubAgent = asFixture<Agent>({ session: { requestContext: () => undefined } })
 
 beforeEach(async () => {
   vi.spyOn(publicHttpNetwork, 'resolve').mockResolvedValue([{ address: '127.0.0.1', family: 4 }])

@@ -64,7 +64,7 @@ Windows x64 的 Desktop 和 npm 安装包在 `native/bin/win-x64` 下自带 help
 <a id="permission-attributes"></a>
 ### 权限属性
 
-选择应用时，向共享[授权匹配器](../cua/README.zh.md#permission-controls)提供现有授权摘要和可选的 AUMID、可执行文件路径。窗口、打包应用和 Shell 解析的 AUMID 放在同一种属性集合中，比较区分大小写；可执行文件路径放在另一种集合中，比较不区分大小写。空值或不可用值不参与匹配。名称、图标、发布者签名、安装目录和进程祖先均不参与。
+选择应用时，向共享[授权匹配器](../cua/README.zh.md#authorized-application-operations)提供现有授权摘要和可选的 AUMID、可执行文件路径。窗口、打包应用和 Shell 解析的 AUMID 放在同一种属性集合中，比较区分大小写；可执行文件路径放在另一种集合中，比较不区分大小写。空值或不可用值不参与匹配。名称、图标、发布者签名、安装目录和进程祖先均不参与。
 
 可选的 [Shell 解析器](native/entry/ApplicationResolver.cs)在 STA 线程查询所选可执行文件路径的注册快捷方式和所选应用的窗口。它使用未公开的 Windows 8+ 接口，接口可能不可用；查询失败不提供属性值，其他属性仍可使用。应用枚举和窗口归属不调用它。不维护产品特判名单。
 
@@ -94,7 +94,7 @@ inputGap:
 4. `dispatched` 只表示分派情况，不证明预期效果已经发生。继续操作前先观察结果。窗口变化、快照过期、超时或取消后，不要盲目重放输入，也不要自动切换目标窗口。
 5. 用户拒绝或撤销授权后，应停止访问该应用。重新连接后需要重新选择应用以取得新句柄。
 
-自动电脑操作插件详情页的「允许请求使用系统鼠标和键盘」默认关闭，后台窗口消息仍可使用。开启后，模型可以按[当前 profile 的授权策略](../cua/README.zh.md#permission-controls)请求系统输入。
+自动电脑操作插件详情页的「允许请求使用系统鼠标和键盘」默认关闭，后台窗口消息仍可使用。开启后，模型可以按[当前 profile 的授权策略](../cua/README.zh.md#authorized-application-operations)请求系统输入。
 
 `useSystemInput` 为一次 `mouseMove`、`toggleMouse`（`down`）、`click`、`drag`、`pressKey` 或 `sendKeyEvent` 选择投递方式。省略或传 false 通过窗口消息投递给所选窗口，不改变前台。传 true 使用系统键盘和鼠标队列，要求目标窗口位于前台；系统指针操作还会检查目标窗口。
 

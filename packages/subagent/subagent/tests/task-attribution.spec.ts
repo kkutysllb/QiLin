@@ -10,6 +10,9 @@ import SubagentRuntime from '../src/index.ts'
 import { subagentManager } from './manager-internals.ts'
 import { mountWorkingDirectoryFixture } from './working-directory-fixture.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 async function setup(): Promise<Context> {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
@@ -20,7 +23,7 @@ async function setup(): Promise<Context> {
 }
 
 function addressOf(ctx: Context) {
-  const manager = subagentManager(ctx) as unknown as { agentAddressOf(agent: Agent): string }
+  const manager = asFixture<{ agentAddressOf(agent: Agent): string }>(subagentManager(ctx))
   return (agent: Agent) => manager.agentAddressOf(agent)
 }
 

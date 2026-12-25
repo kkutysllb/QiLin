@@ -548,6 +548,14 @@ capacityOf(caller: Agent): SubagentCapacity
 async waitForChildren(parent: Agent): Promise<boolean>
 
 /**
+ * Resolve the live subagent tree root from runtime ownership, independent of creator residency.
+ * @param caller - exact live Agent selecting the subagent tree.
+ * @returns the live subagent tree root.
+ * @throws when the caller has no active runtime owner.
+ */
+rootOf(caller: Agent): Agent
+
+/**
  * Flush the settlement notices a closing host still owes one exact live parent.
  *
  * One bounded pass joins resident descendant settlement and, when notices are

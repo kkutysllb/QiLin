@@ -58,6 +58,7 @@
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
+    "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/jobs": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",

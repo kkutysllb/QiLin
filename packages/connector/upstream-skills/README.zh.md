@@ -45,7 +45,7 @@ CLI 应用插件的 Host 行注入 `upstreamSkills` 并调用一次 `register`�
 | `skillsUrls` | `['https://codeload.github.com']` | 按顺序尝试的 HTTPS 归档下载前缀，不含查询串、片段或凭据；对每个已注册的插件生效 |
 | `skillsTimeoutMs` | `120000` | 一个前缀送达完整归档的时限（整数毫秒），超时后尝试下一个；对每个已注册的插件生效 |
 
-生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-upstream-skills)是每个可接受字段的完整来源。`skillsUrls` 为空、某个前缀无法解析为这样的 URL，或 `skillsTimeoutMs` 小于 1 或大于 2147483647，都在加载时失败。
+生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agentupstream-skills)是每个可接受字段的完整来源。`skillsUrls` 为空、某个前缀无法解析为这样的 URL，或 `skillsTimeoutMs` 小于 1 或大于 2147483647，都在加载时失败。
 
 ### 注册入口技能
 

@@ -51,6 +51,16 @@ interface ToolDefinition extends ToolSchema {
    */
   finalizeContent?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>): ContentBlock[] | undefined
   /**
+   * Shared system-prompt section rendered while at least one tool carrying it is
+   * registered; see `DefineToolOptions.guidance`. Never model-visible through
+   * `schemas()` — only through the contributed system-prompt section.
+   */
+  guidance?: {
+    readonly section?: string
+    readonly order: PromptSectionOrderName
+    readonly text: () => string
+  }
+  /**
    * Cooperative tool-call timeout budget in milliseconds. Omit for no deadline.
    * Enforced by `@qilin-agent/tool-call-timeout-policy` (a `tools/execute` wrapper); it
    * is NEVER sent to the model — `schemas()` whitelists only name/description/
@@ -552,6 +562,13 @@ guard(guard: ToolGuard): () => void
  * @returns the definition the scope resolves, or undefined when none is visible.
  */
 get(name: string, scope?: ScopeKey): ToolDefinition | undefined
+
+/**
+ * List every tool definition visible in one scope.
+ * @param scope - the viewing scope (the agent); omitted = the global view.
+ * @returns visible tool definitions in registry order.
+ */
+getAll(scope?: ScopeKey): ToolDefinition[]
 
 /**
  * Project visible definitions onto the allowlisted model-facing schema fields,

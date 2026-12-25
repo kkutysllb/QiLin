@@ -1,13 +1,13 @@
 # 创造模式并入编码模式后的上游对齐与文档清理差异分析
 
 日期：2026-12-18
-QiLin 基线：`main` `58583191e3`（3.1.13-rc.3 预览版发布后，工作树干净）。
+QiLin 基线：`main` `v3.1.13-rc.3`（3.1.13-rc.3 预览版发布后，工作树干净）。
 上游取材：`/Users/libing/kk_Projects/deepseek-harness` 的 `dsh-v0.3.0-rc.4` / `master` `9e7a095561`：`packages/bundle/web-app/presets/cordis.patch.yml`（Creator/Creator 模式）、`standard.patch.yml`、`packages/preset/agent-preset/skills/{dsh-doc,dsh-upgrade-plugin}`、`packages/extensions/tool-cordis/src/index.ts`、`packages/client/ui-agent-preset/README.md` 与 `src/client/index.ts`。
 
 ## 1. 现状硬事实
 
 - QiLin 当前随仓库交付的 preset 只有 `standard`（普通模式，默认）与 `coding`（编码模式，order 2），没有独立的 `creator`/`cordis` preset。
-- 历史：`ddabbd99a4`（2026-10-11）把原 `cordis`（创造模式）preset 的运行时创作能力并入 `ptc` 并删除 `standard`/`cordis`；`d13452a6ee`（2026-10-18）恢复 `standard` 并命名两者；`1e5031a359`（2026-11-14）将 `ptc` 改名 `coding`，仅保留 `ptc → coding` 只读别名。
+- 历史：`qilin-v3.1.4-rc.1`+4（2026-10-11）把原 `cordis`（创造模式）preset 的运行时创作能力并入 `ptc` 并删除 `standard`/`cordis`；`v3.1.6-rc.2`+133（2026-10-18）恢复 `standard` 并命名两者；`v3.1.11`+75（2026-11-14）将 `ptc` 改名 `coding`，仅保留 `ptc → coding` 只读别名。
 - 客户端创造入口（设置页「让 Agent 起草自定义预设」、插件页「让 Agent 创建插件」）都 staging `SHIPPED_PRESET_ID = 'coding'`（`packages/client/ui-agent-preset/src/client/shipped-preset.ts`、`index.ts`）。
 - 旧 `coding/skills/` 携带三份旧创造技能：`cordis-plugin-development`、`cordis-composition-reference`、`editing-cordis-compositions`（19 个文件）；`gen-plugin-packages.ts` 把包清单生成到 `cordis-composition-reference/references/packages.md`。
 - `tool-kylin` 仍在使用旧版行为：注册名为 `tool:cordis` 的 system prompt 引导段、缺少 Agent 时抛普通 `Error`；上游 rc.4 `tool-cordis` 已移除 system prompt 段，使用 `ToolContextUnavailableError`，并在工具定义上声明 `host: 'independent'`。

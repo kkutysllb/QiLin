@@ -7437,7 +7437,7 @@ SHA-256: `7ebed1b27e2bbce7ab378131a06116152c79ea42fd02b0fecf26b83c06027283`
 
 SHA-256: `220edb19d52794a30c8763d5223a1d9c0071c284e3e6f0b3e42656b0efcfdef9`
 
-Sources: [`packages/experimental/session-auto-resume/src/index.ts:45`](../packages/experimental/session-auto-resume/src/index.ts)
+Sources: [`packages/experimental/session-auto-resume/src/index.ts:44`](../packages/experimental/session-auto-resume/src/index.ts)
 
 | Property | Presence | Type |
 |---|---|---|

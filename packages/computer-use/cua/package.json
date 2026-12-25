@@ -84,18 +84,10 @@
     "locale/*.json",
     "lib/index.js",
     "lib/client.js",
-    "lib/assets",
-    "lib/remote-types.js",
     "lib/api.js",
     "lib/bridge.js",
     "lib/native-client.js",
     "lib/protocol.js",
-    "lib/config.js",
-    "lib/native-schema.js",
-    "lib/native-build.js",
-    "lib/guidance.js",
-    "lib/runtime-group.js",
-    "assets",
     "lib/types/**/*.d.ts",
     "lib/typert.host.js",
     "lib/typert.host.d.ts",
@@ -131,12 +123,10 @@
     "@qilin-agent/kylin-plugin-loader": "workspace:~",
     "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/user-questions": "workspace:*",
-    "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/scope": "workspace:*",
     "@qilin-agent/coding-runtime-node": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
-    "@qilin-agent/agent": "workspace:*",
-    "@qilin-agent/agent-presets": "workspace:*"
+    "@qilin-agent/agent": "workspace:*"
   },
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
@@ -146,7 +136,7 @@
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
-    "@qilin-agent/util-values": "workspace:*"
+    "@qilin-agent/attachment": "workspace:*"
   },
   "devDependencies": {
     "@qilin-agent/computer-use": "workspace:*",
@@ -158,7 +148,6 @@
     "@qilin-agent/agent-loop": "workspace:*",
     "@qilin-agent/agent-loop-testkit": "workspace:*",
     "@qilin-agent/agent-presets": "workspace:*",
-    "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/attachment-local": "workspace:*",
     "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/session": "workspace:*",
@@ -168,7 +157,6 @@
     "@qilin-agent/subprocess": "workspace:*",
     "@qilin-agent/subprocess-local": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
-    "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/llm-deepseek": "workspace:*",
     "@qilin-agent/coding-runtime": "workspace:*",
     "@qilin-agent/coding-runtime-node": "workspace:*",
@@ -208,8 +196,6 @@
     "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-resources": "workspace:*",
     "@qilin-agent/client-shortcuts": "workspace:*",
-    "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/storage-domain": "workspace:*",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.0"
   }

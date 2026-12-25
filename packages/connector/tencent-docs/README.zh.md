@@ -63,7 +63,7 @@ bundle patch 在 profile 其他层之后插入 `tencent-docs` 行。插件需要
 | `url` | `https://docs.qq.com/openapi/mcp` | 腾讯文档服务器的 Streamable HTTP MCP 端点 |
 | `toolLoading` | `on-demand` | `on-demand` 让腾讯文档的工具在 agent 加载前对其隐藏；`eager` 在每次请求中发送全部工具定义 |
 
-生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tencent-docs)是受支持字段的完整来源。连接与授权的预算使用管理器和 mcp-client 的默认值。已保存的 grant 与 `url` 绑定，修改后需要重新连接账号。
+生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agenttencent-docs)是受支持字段的完整来源。连接与授权的预算使用管理器和 mcp-client 的默认值。已保存的 grant 与 `url` 绑定，修改后需要重新连接账号。
 
 -----
 

@@ -33,7 +33,7 @@
     "@qilin-agent/kylin": "workspace:~"
   },
   "dependencies": {
-    "undici": "^8.10.0"
+    "undici": "^8.12.2"
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~"

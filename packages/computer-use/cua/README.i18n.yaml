@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/computer-use/cua/README.md
 /:
-  en: aa3d316ef17feae7
-  zh: 5a30d743ce257d5b
+  en: ed2539c6d12f814a
+  zh: 55a6c9d7f0d21fb7
 /qilin-agent-cua:
   en: 43c74f3cb1fa40ae
   zh: bf59f9b79815dadc
@@ -25,7 +25,7 @@
   zh: b47f6f590d135f24
 /qilin-agent-cua/model-experience:
   en: 215e7ba838619b7b
-  zh: a311da3843709f90
+  zh: c21b753486df29f8
 /qilin-agent-cua/model-experience/authorized-application-operations:
   en: 0faf1e4d409d61aa
   zh: 1866dd0b702f2a26

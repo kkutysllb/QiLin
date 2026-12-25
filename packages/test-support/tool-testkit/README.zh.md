@@ -1,6 +1,6 @@
 ---
 description: "在仓库测试和基准测试中定义测试工具，并调用工具流水线或选定的根注册表。"
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @qilin-agent/tool-testkit

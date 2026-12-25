@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The **Archived sessions** Settings page is the restore point for sessions hidden from Workspace navigation. It lists each archived session with its owning Workspace and last activity, newest archive first, with Unarchive and permanent-delete actions per row. A search box filters by session title or Workspace name, and a count reports the list size. Rows are paged at 20 per page with previous/next controls, the visible range, and the page position. Rows join the archive set with the loaded Session summaries, so an entry whose session record is gone has no row. Every restore and deletion goes through the shared Workspace commands.
+The **Archived sessions** Settings page is the restore point for sessions hidden from Workspace navigation. It lists each archived session with its owning Workspace and last activity, with Unarchive and permanent-delete actions per row. A search box filters by session title or Workspace name, and a count reports the list size. Rows are paged at 20 per page with previous/next controls, the visible range, and the page position. Rows join the archive set with the loaded Session summaries, so an entry whose session record is gone has no row. Every restore and deletion goes through the shared Workspace commands.
 
 ## Table of Contents
 

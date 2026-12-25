@@ -64,7 +64,7 @@ The approval card and permission list use the shared Computer Use presentation a
 <a id="permission-attributes"></a>
 ### Permission attributes
 
-Selection supplies the existing authorization digest and optional AUMIDs and executable paths to the shared [consent matcher](../cua/README.md#permission-controls). Window, package and Shell-resolved AUMIDs occupy one attribute set and compare case-sensitively; executable paths occupy another and compare case-insensitively. Empty or unavailable values do not match. Names, icons, publisher signatures, installation directories and process ancestry do not contribute.
+Selection supplies the existing authorization digest and optional AUMIDs and executable paths to the shared [consent matcher](../cua/README.md#authorized-application-operations). Window, package and Shell-resolved AUMIDs occupy one attribute set and compare case-sensitively; executable paths occupy another and compare case-insensitively. Empty or unavailable values do not match. Names, icons, publisher signatures, installation directories and process ancestry do not contribute.
 
 The optional [Shell resolver](native/entry/ApplicationResolver.cs) queries a selected executable path's registered shortcut and selected windows on the STA thread. Its undocumented Windows 8+ interface can be unavailable; failed queries contribute no value and leave the other attributes usable. Application enumeration and window ownership never call it. There is no product-specific list.
 
@@ -94,7 +94,7 @@ A window accessibility read or screenshot starts a watch at sampling and confirm
 4. Treat `dispatched` as dispatch evidence, not confirmation of the intended effect. Observe the result before continuing. On a changed window, stale snapshot, timeout, or cancellation, do not blindly repeat input or switch to another window.
 5. Respect denial and revocation. After a reconnect, select the application again to obtain a fresh handle.
 
-In the Computer Use plugin details, **Allow requests to use the system mouse and keyboard** is off by default. Background window messages remain available. Turning it on allows explicit requests under the [profile’s system input policy](../cua/README.md#permission-controls).
+In the Computer Use plugin details, **Allow requests to use the system mouse and keyboard** is off by default. Background window messages remain available. Turning it on allows explicit requests under the [profile’s system input policy](../cua/README.md#authorized-application-operations).
 
 `useSystemInput` selects the route for one `mouseMove`, `toggleMouse` (`down`), `click`, `drag`, `pressKey`, or `sendKeyEvent`. Omitted or false posts window messages to the selected window without changing foreground. True uses the system keyboard and mouse queue and requires the intended foreground window; system pointer actions also check the target window.
 

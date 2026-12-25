@@ -36,5 +36,8 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
   }
 }

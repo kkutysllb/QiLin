@@ -29,12 +29,15 @@ import type { ContentBlock } from '@qilin-agent/llm'
 import type { ToolResult } from '@qilin-agent/tools'
 import { parseSearchArgs } from '../src/search.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const testToolSignal = new AbortController().signal
 
 const available = true
 
 /** Minimal calling Agent stub: the tools require an Agent, with no recorded route here. */
-const stubAgent = { session: { requestContext: () => undefined } } as unknown as Agent
+const stubAgent = fixture<Agent>({ session: { requestContext: () => undefined } })
 
 function searchProvider(result: WebSearchResult, isAvailable = available): WebSearchProvider {
   return { id: 'stub-search', available: () => isAvailable, search: () => Promise.resolve(result) }
@@ -539,10 +542,10 @@ describe('tool-web execution through the real registry', () => {
       },
     }
     const { fiber, call } = await mountTools({ webConfig: { searchProvider: 'stub-search' }, search: provider })
-    const agent = {
+    const agent = fixture<Agent>({
       id: SessionId('tool-web-route'),
       session: { requestContext: () => ({ provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 1 }) },
-    } as unknown as Agent
+    })
     const out = await call('web_search', { queries: ['one', 'two'] }, agent)
     expect(out.isError).toBe(false)
     expect(providers).toEqual(['deepseek-official', 'deepseek-official'])

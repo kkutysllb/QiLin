@@ -710,11 +710,6 @@
     },
     {
       "doc": "docs/subsystems/forge.md",
-      "symbol": "ForgeBranches",
-      "source": "packages/experimental/client-ui-forge/src/types.ts"
-    },
-    {
-      "doc": "docs/subsystems/forge.md",
       "symbol": "ForgeChangeRequestDiff",
       "source": "packages/experimental/client-ui-forge/src/types.ts"
     },

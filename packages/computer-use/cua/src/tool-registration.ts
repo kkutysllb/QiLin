@@ -193,7 +193,10 @@ export function installCuaTools(
           }],
         }))
         if (completion.error !== undefined) throw new ProgramRunError(completion.error.kind, completion.error.message)
-        return { logs: completion.logs, ...(completion.value === undefined ? {} : { result: completion.value }) } as unknown as JsonValue
+        const value: JsonValue = completion.value === undefined
+          ? { logs: completion.logs }
+          : { logs: completion.logs, result: completion.value }
+        return value
       },
     })
     const sync = (agent: Agent): void => {

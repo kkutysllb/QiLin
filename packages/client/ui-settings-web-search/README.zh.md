@@ -7,11 +7,11 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## Summary
+## 概述
 
 在侧边栏打开**插件**，在官方分组选择**网页搜索与获取**，即可选择网页搜索与网页获取使用的提供方。每个能力有自己的菜单：官方提供方靠前，其余已注册提供方按注册顺序跟随；部署未组合任何提供方时提供**自动选择**。页面编辑 Host 命名空间 `web`（选择）、`web-deepseek-api`（Search API 结果数与只读的 YAML 端点覆盖）与 `web-search-deepseek`（传统 Messages 搜索）；Host 提供 `web` 时页面存在。
 
-## Table of Contents
+## 目录
 
 - [Use this package](#use-this-package)
 - [Understand the implementation](#understand-the-implementation)
@@ -23,7 +23,7 @@ kind: "package-reference"
 -----
 
 <a id="use-this-package"></a>
-## Use this package
+## 使用本包
 
 **网页搜索提供方**先把 DeepSeek Search API 与 DeepSeek 服务端搜索列出，再列出其他已注册的搜索提供方。选择 DeepSeek Search API 显示**每次搜索结果数**（1–50）；选择传统服务端搜索显示其 API Key、Messages **Base URL** 与**单次请求最多搜索次数**。**网页获取提供方**列出本机直接获取与 DeepSeek Fetch API；Fetch API 在此没有自己的设置项。注册时带描述的提供方会在菜单下方展示描述；Host 不再注册的已选 id 保持可选并标注「未加载」。自动搜索会说明当前会话模型选用的提供方，并附搜索与获取指南链接。
 
@@ -32,7 +32,7 @@ API Key 不经过设置响应：页面通过凭据域写入旧版小节所引用
 -----
 
 <a id="understand-the-implementation"></a>
-## Understand the implementation
+## 理解实现
 
 <details>
 <summary>Implementation internals — click to expand</summary>
@@ -44,7 +44,7 @@ Host 半边是空的 `apply`，只为让该包持有一个 Loader 行，客户�
 -----
 
 <a id="further-exploration"></a>
-## Further Exploration
+## 进一步探索
 
 - [ui-plugin-manager](../ui-plugin-manager/README.zh.md) — 「插件」页与页面注册进入的 `plugins.item` 槽位。
 - [ui-settings](../ui-settings/README.zh.md) — 设置作用域与页面依赖的 served-namespace 监听。
@@ -54,15 +54,15 @@ Host 半边是空的 `apply`，只为让该包持有一个 Loader 行，客户�
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
 无：本包是浏览器侧设置界面，不注册任何模型面。
 
-#### KV Cache effect
+#### KV Cache 影响
 
 无；本包既不组装也不发送 provider 请求。
 
-## Known Limitations and Deferred Work
+## 已知限制与延期工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
@@ -71,7 +71,7 @@ Host 半边是空的 `apply`，只为让该包持有一个 Loader 行，客户�
 - **无计费选择** — 页面不提供凭据方式菜单；认证跟随 QiLin 凭据域与 `DEEPSEEK_API_KEY`。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
 <summary>Working context for maintainers — click to expand</summary>

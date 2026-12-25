@@ -470,6 +470,7 @@ function ActivityItemRow({
     <li className={css.item} data-activity-item={item.id}>
       <HoverCard
         grouped
+        surface="theme"
         disabled={expanded || onActions || (onStopButton && stop !== undefined)}
         content={<PanelDetails {...hoverDetails} body={hoverBody} />}
         anchor={rowLine}

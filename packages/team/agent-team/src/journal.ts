@@ -87,7 +87,7 @@ export class TeamJournal {
     // Team events never enter the conversation surface. This narrower local
     // capability removes Session.append's conditional surface argument while
     // preserving the event-key/payload correlation.
-    const append = root.session.append.bind(root.session) as unknown as AppendTeamEvent
+    const append = rawAppend(root)
     // Every durable Team mutation runs with Team mode on: composition enables
     // the domain, so the first mutation records it before its own event.
     if (this.state(root).mode === 'off') append('team/mode', { mode: 'on', source: 'composition' })

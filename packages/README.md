@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The harness is assembled from npm packages under `packages/`, grouped by capability family: sessions and the agent loop, model-facing tools, shell and filesystem execution, web access, subagents, and the rest. Use this page as the top-level map: find the owning group, then open its README for the package list. Every package is scoped `@qilin-agent/*` and lives in exactly one group; each group README is the authoritative package map for its family.
+The harness is assembled from npm packages under `packages/`, grouped by capability family: sessions and the agent loop, model-facing tools, shell and filesystem execution, web access, subagents, and the rest. Use this page as the top-level map: find the owning group, then open its README for the package list. Every package is scoped `@qilin-agent/*`; each group README is the authoritative package map for its family.
 
 ## Table of Contents
 
@@ -42,7 +42,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`terminal/`](terminal/README.md) | Persistent PTY capability family: owner-scoped sessions, local implementation, model-facing tools |
 | [`telemetry/`](telemetry/README.md) | Shared Cordis OTel reporting channels |
 | [`coding-runtime/`](coding-runtime/README.md) | coding-mode execution capability family: Service Definition + sandboxed Node provider + coding mode Consumer |
-| [`computer-use/`](computer-use/README.md) | Overview of the computer-use provider registration and upstream-aligned, upstream-aligned Computer Use packages |
+| [`computer-use/`](computer-use/README.md) | Computer-use provider registration and the Computer Use packages |
 | [`connector/`](connector/README.md) | Plugins connecting third-party services through existing capabilities |
 | [`shared-texture/`](shared-texture/README.md) | Shared GPU textures and native frame forwarding to Desktop |
 | [`browser-use/`](browser-use/README.md) | Exclusive named browser-provider registration |

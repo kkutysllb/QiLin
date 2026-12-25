@@ -9,6 +9,9 @@ import { ModelSelect as ModelSelectImpl } from '../src/client/ModelSelect.tsx'
 import { zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const resolveText: ComponentProps<typeof ModelSelectImpl>['resolveText'] = text => typeof text === 'string' ? text : text.en
 
 const t: ComponentProps<typeof ModelSelectImpl>['t'] = (key, params) => {
@@ -51,7 +54,7 @@ function state(overrides: Partial<ModelDirectoryState> = {}): ModelDirectoryStat
 /** Plugin stand-in: one options row drilling into a keyed pane that dismisses and reports. */
 const slotStub: ComponentProps<typeof ModelSelectImpl>['renderSlot'] = (name, owner, options): ReactNode => {
   if (name === 'conversation.input.model.options') {
-    const { locked, openPane } = owner as unknown as ModelMenuOptions
+    const { locked, openPane } = fixture<ModelMenuOptions>(owner)
     return (
       <button
         type="button"
@@ -65,7 +68,7 @@ const slotStub: ComponentProps<typeof ModelSelectImpl>['renderSlot'] = (name, ow
   if (name === 'conversation.input.model.pane') {
     // The keyed pane dispatches by entryKey; other options never select it.
     if (options?.entryKey !== 'agent-team') return null
-    const controls = owner as unknown as ModelMenuControls
+    const controls = fixture<ModelMenuControls>(owner)
     return (
       <>
         <button type="button" data-testid="pane-dismiss" onClick={() => { controls.dismiss() }}>面板关闭</button>

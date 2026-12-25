@@ -15,6 +15,9 @@ import { PendingApproval } from '../src/client/contract/slots.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 type ApprovalListener = (
   this: Context,
   request: {
@@ -341,8 +344,8 @@ function panelProps(
   }
   return {
     matched: pending,
-    renderFactorySlot: (_name: string, input: ApprovalCardInput) => <ApprovalCard {...{ ...input, renderSlot,
-      t: (key: string) => messages[key] ?? key } as unknown as FactoryComponentPropsOf<'conversation.approval.card'>} />,
+    renderFactorySlot: (_name: string, input: ApprovalCardInput) => <ApprovalCard {...fixture<FactoryComponentPropsOf<'conversation.approval.card'>>({ ...input, renderSlot,
+      t: (key: string) => messages[key] ?? key })} />,
     resolveReason: (reason: NonNullable<PendingApproval['displayReason']>) => reason.en,
     t: (key: string) => messages[key] ?? key,
   } as ApprovalComposerProps

@@ -10,9 +10,9 @@ MCP 服务器设置页曾附带一份推荐目录——fetch、context7、sequen
 
 ## 决策
 
-- 部署不再提供任何 MCP 服务器定义。[`@qilin-agent/mcp-servers`](../../../../packages/mcp/mcp-servers/README.zh.md) 只对用户写入的条目提供 CRUD：`addBuiltin`、快照里的 `builtins` 字段、推荐服务器徽标与命令可用性探测全部移除，服务也不再注入 subprocess 提供方。
+- 部署不再提供任何 MCP 服务器定义。[`@qilin-agent/mcp-manager`](../../../../packages/mcp/mcp-manager/README.zh.md) 只对用户写入的条目提供 CRUD：`addBuiltin`、快照里的 `builtins` 字段、推荐服务器徽标与命令可用性探测全部移除，服务也不再注入 subprocess 提供方。
 - 设置页保留手工编辑器——传输方式、命令、参数、工作目录、端点 URL、启动失败即失败、启停与删除。配置出来的服务器就是普通的补丁层条目，页面不对它做分类。
-- 所有 MCP 服务器都来自用户配置：经[设置页](../../../../packages/client/ui-settings-mcp/README.zh.md)或 home 级 `cordis.patch.yml`。子系统参考在客户端配置旁陈述同一事实。
+- 所有 MCP 服务器都来自用户配置：经MCP 设置页或 home 级 `cordis.patch.yml`。子系统参考在客户端配置旁陈述同一事实。
 
 ## 考虑过的替代方案
 

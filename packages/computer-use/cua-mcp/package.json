@@ -8,7 +8,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "url": "git+https://github.com/kkutysllb/QiLin.git",
     "directory": "packages/computer-use/cua-mcp"
   },
   "type": "module",
@@ -51,6 +51,8 @@
     "@qilin-agent/cmdline": "workspace:*",
     "@qilin-agent/computer-use": "workspace:*",
     "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*",
     "@qilin-agent/fs-sandbox": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/sandbox-local": "workspace:*",
@@ -69,7 +71,7 @@
     "@qilin-agent/user-questions": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "@modelcontextprotocol/server": "2.2.0",
+    "@modelcontextprotocol/server": "2.3.0",
     "commander": "^15.0.0"
   },
   "devDependencies": {
@@ -80,15 +82,14 @@
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
     "@qilin-agent/coding-runtime-node": "workspace:*",
-    "@modelcontextprotocol/client": "2.2.0"
+    "@modelcontextprotocol/client": "2.3.0"
   },
   "qilin": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
-  "optionalDependencies": {
-    "@qilin-agent/cua-macos": "workspace:*",
-    "@qilin-agent/cua-windows": "workspace:*"
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
   }
 }

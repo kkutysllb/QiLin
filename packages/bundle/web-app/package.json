@@ -151,6 +151,8 @@
     "open": "^11.0.0",
     "@qilin-agent/computer-use": "workspace:*",
     "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*",
     "@qilin-agent/frame-forwarding": "workspace:*",
     "@qilin-agent/app-cast": "workspace:*",
     "@qilin-agent/cua-animations": "workspace:*",
@@ -181,9 +183,5 @@
     "@qilin-agent/shell-env": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/typert-registry": "workspace:*"
-  },
-  "optionalDependencies": {
-    "@qilin-agent/cua-macos": "workspace:*",
-    "@qilin-agent/cua-windows": "workspace:*"
   }
 }

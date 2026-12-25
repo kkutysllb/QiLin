@@ -75,6 +75,15 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   // Pure ToolDefinition factory: shapes the caller's options into one plain object.
   '@qilin-agent/tools': ['defineTool'],
   '@qilin-agent/schemastery': ['default'],
+  // Pure async admission over the caller-provided AttachmentStore: no module state.
+  '@qilin-agent/attachment': ['admitEncodedImages', 'longEdgeDimensions'],
+  // Lock coordination lives on the filesystem lock files themselves; a second
+  // installed copy serializes the same paths through the same medium.
+  '@qilin-agent/atomic-write': ['withFileLock'],
+  // Pure identity/validation helper returning the caller's own spec object.
+  '@qilin-agent/storage-domain': ['defineDomain'],
+  // Pure program-format to execution-config projection with no module state.
+  '@qilin-agent/coding-runtime-node/configuration': ['resolvePersistentExecution'],
 } as const satisfies HostDependencyExports
 
 /** Runtime exports that require every consumer to resolve the provider's shared peer instance. */
@@ -86,6 +95,18 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@qilin-agent/scope': ['carrierKeyOf', 'createScope', 'scopeOf', 'scopeTarget'],
   '@qilin-agent/session': ['SESSION_FORMAT_VERSION'],
   '@qilin-agent/session-persistence': ['SessionPersistenceNotFoundError'],
+  // Publishes onto the Agent event map; listeners resolve through the shared
+  // Agent copy, so every consumer must resolve one peer instance.
+  '@qilin-agent/agent': ['emitAgentEvent'],
+  // Registry-key constant and tool-execution error classes the Agent runtime
+  // routes on by identity.
+  '@qilin-agent/tools': ['RUN_CODE_NAME', 'ToolArgsError', 'ToolContextUnavailableError'],
+  // Identity-routed error class raised to the Client question surface.
+  '@qilin-agent/user-questions': ['UserQuestionError'],
+  // Runtime class whose Config and execution lifecycle must be one copy per process.
+  '@qilin-agent/coding-runtime-node': ['default'],
+  // Loader group-registration class; entry identity comes from the shared loader.
+  '@qilin-agent/kylin-plugin-loader': ['Group'],
 } as const satisfies HostDependencyExports
 
 /** Exact import specifier to reviewed runtime exports. */

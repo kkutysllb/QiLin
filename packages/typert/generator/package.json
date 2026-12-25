@@ -46,6 +46,6 @@
     "@qilin-agent/tool-kylin": "workspace:*",
     "@qilin-agent/typert-registry": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   }
 }

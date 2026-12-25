@@ -32,6 +32,7 @@ Shared textures transfer GPU-backed frames from a Host process to its presentati
 
 - [Shared textures package](shared-texture/README.md) — Host claim lifecycle, renderer bridge types, and Cordis API.
 - [Frame forwarding package](frame-forwarding/README.md) — receive channels and frame transport for previews.
+- [Shared-texture subsystem](../../docs/subsystems/shared-texture.md) — subsystem overview spanning the Host service, Client bridge, and frame forwarding.
 
 <a id="dev-note"></a>
 ## Dev Note

@@ -2,7 +2,7 @@
 
 日期：2026-12-17
 上游：`dsh-v0.3.0-rc.4` 的 web 能力族与 `packages/client/ui-settings-web-search`。差异分析见 `plans/2026-12-17-upstream-web-search-plugin-delta-analysis.md`。
-QiLin 基线：`main` `58a18dedde`（工作树干净）。
+QiLin 基线：`main` `v3.1.13-rc.2`+8（工作树干净）。
 
 ## 1. 已确认决定
 

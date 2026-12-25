@@ -68,6 +68,7 @@
     "@qilin-agent/plugin-manager": "workspace:^",
     "@qilin-agent/plugin-market": "workspace:^",
     "@qilin-agent/plugin-package-inventory-deepseek": "workspace:^",
+    "@qilin-agent/progress-updates": "workspace:^",
     "@qilin-agent/pwsh-local": "workspace:^",
     "@qilin-agent/repeat-tool-reminder": "workspace:^",
     "@qilin-agent/sandbox": "workspace:^",

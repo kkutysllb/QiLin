@@ -28,6 +28,7 @@ function mount(props: {
   copyText?: string
   copyLabel?: string
   copiedLabel?: string
+  side?: 'end' | 'start'
 } = {}) {
   const view = render(
     <HoverCard
@@ -148,6 +149,48 @@ describe('HoverCard', () => {
     expect(card.parentElement?.parentElement).toBe(document.body)
     expect(card.style.left).toBe('208px')
     expect(card.style.top).toBe('40px')
+  })
+
+  it('keeps a compact card inside the viewport when its anchor sits near the end edge', () => {
+    const prior = window.innerWidth
+    window.innerWidth = 400
+    try {
+      const { wrapper } = mount()
+      stubAnchorRect(screen.getByText('row'), { top: 40, right: 390 })
+      fireEvent.pointerEnter(wrapper)
+      act(() => { vi.advanceTimersByTime(500) })
+      const card = screen.getByText('card body').parentElement as HTMLElement
+      Object.defineProperty(card, 'offsetWidth', { configurable: true, value: 244 })
+      act(() => { fireEvent.resize(window) })
+      // The anchor's right edge is 390, but 390 + 8 would push the 244px card past the viewport:
+      // clamp to 400 - 244 - 8 = 148 instead.
+      expect(card.style.left).toBe('148px')
+    } finally {
+      window.innerWidth = prior
+    }
+  })
+
+  it('clamps a left-opened compact card at the start edge', () => {
+    const { wrapper } = mount({ side: 'start' })
+    stubAnchorRect(screen.getByText('row'), { top: 40, right: 90 })
+    fireEvent.pointerEnter(wrapper)
+    act(() => { vi.advanceTimersByTime(500) })
+    const card = screen.getByText('card body').parentElement as HTMLElement
+    Object.defineProperty(card, 'offsetWidth', { configurable: true, value: 244 })
+    act(() => { fireEvent.resize(window) })
+    expect(card.style.left).toBe('8px')
+  })
+
+  it('uses the theme-following surface when asked for it', () => {
+    const view = render(
+      <HoverCard anchor={<span>row</span>} content={<div>card body</div>} surface="theme" />,
+    )
+    const wrapper = screen.getByText('row').parentElement as HTMLElement
+    fireEvent.pointerEnter(wrapper)
+    act(() => { vi.advanceTimersByTime(500) })
+    const card = screen.getByText('card body').parentElement as HTMLElement
+    expect(card.className).toMatch(/surfaceTheme/)
+    view.unmount()
   })
 
   it('insets a preview by 24px on each side and follows anchor resizing', () => {

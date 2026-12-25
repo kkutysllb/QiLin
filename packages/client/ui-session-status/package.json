@@ -10,7 +10,9 @@
     "url": "git+https://github.com/kkutysllb/QiLin.git",
     "directory": "packages/client/ui-session-status"
   },
-  "engines": null,
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -39,9 +41,9 @@
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
+    "locale/*.json",
     "lib/index.js",
     "lib/client.js",
-    "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
     "lib/typert.host.js",
     "lib/typert.host.d.ts",
@@ -77,9 +79,6 @@
   },
   "qilin": {
     "client": {
-      "external": [
-        "@qilin-agent/api-gateway/client"
-      ],
       "inject": [
         "@qilin-agent/api-gateway",
         "@qilin-agent/api-remote-access",

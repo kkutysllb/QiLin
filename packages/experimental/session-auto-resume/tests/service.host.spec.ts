@@ -11,6 +11,9 @@ import type { SessionAutoResumeRunId, SessionAutoResumeView } from '../src/types
 import { MemoryMediaPool } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import { createLiveSession, DEFAULT_CONFIG, harness, liveAgent, stored, type HarnessOptions, type LiveAgent } from './helpers/harness.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const contexts: Context[] = []
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
@@ -209,7 +212,7 @@ describe('disposal', () => {
     opened.resolve(undefined)
     await stopping
     await vi.waitFor(async () => {
-      const domain = await run.ctx.storageDomain.open(autoResumeDomain) as unknown as AutoResumeDomain
+      const domain = fixture<AutoResumeDomain>(await run.ctx.storageDomain.open(autoResumeDomain))
       await domain.close()
     })
     expect(run.agents.get('a')?.followup).toBeUndefined()
@@ -224,7 +227,7 @@ describe('disposal', () => {
     const fiber = run.ctx.plugin(SessionAutoResumeService, DEFAULT_CONFIG)
     await expect(fiber.await()).rejects.toThrow(/stateVersion/u)
     // The domain was never opened, so it opens again.
-    const domain = await run.ctx.storageDomain.open(autoResumeDomain) as unknown as AutoResumeDomain
+    const domain = fixture<AutoResumeDomain>(await run.ctx.storageDomain.open(autoResumeDomain))
     await domain.close()
   })
 
@@ -250,7 +253,7 @@ describe('disposal', () => {
   it('fails to start when the domain cannot open', async () => {
     const run = await start({})
     await run.fiber.dispose()
-    const held = await run.ctx.storageDomain.open(autoResumeDomain) as unknown as AutoResumeDomain
+    const held = fixture<AutoResumeDomain>(await run.ctx.storageDomain.open(autoResumeDomain))
     const fiber = run.ctx.plugin(SessionAutoResumeService, DEFAULT_CONFIG)
     await expect(fiber.await()).rejects.toThrow(/already open/u)
     await held.close()
@@ -735,7 +738,7 @@ describe('startup failure', () => {
     await expect(run.fiber.await()).rejects.toThrow()
     // The teardown closes the domain after the failed start, so it opens again in the same facility.
     await vi.waitFor(async () => {
-      const domain = await run.ctx.storageDomain.open(autoResumeDomain) as unknown as AutoResumeDomain
+      const domain = fixture<AutoResumeDomain>(await run.ctx.storageDomain.open(autoResumeDomain))
       await domain.close()
     })
   })

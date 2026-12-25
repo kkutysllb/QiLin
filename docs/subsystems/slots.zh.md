@@ -57,6 +57,7 @@ Slot 声明固定两个相互独立的维度。
 
 对于 `single`、`list` 和 `keyed` cell，`priority` 是遮蔽优先级；对于 `chain`，它是选举顺序。数值越小越先运行或渲染。普通增量贡献应选用新的 list `id` 或 keyed `key`；复用已有 cell 表示有意替换其展示。
 
+<a id="list-item-roots"></a>
 ### 列表项根节点
 
 `list` outlet（`[data-slot="key"]`）会为每个被选中的 `id` 的胜出注册渲染一个直接子节点 `[data-slot-item]`，即使 `only` 只选中一个 `id` 也是如此。该属性值为空，不标识注册项或渲染实例。outlet 与列表项根节点默认是 `div`，当列表声明 `inline: true` 时是 `span`。两者都使用 `display: contents`，自身没有布局盒。
@@ -81,6 +82,7 @@ Slot 声明固定两个相互独立的维度。
 
 组件绝不会收到 `ctx`。父组件在某次渲染时已经知道的值通过 `renderSlot` 的 owner 参数进入；共享视图状态使用声明的 store；service 与 model object 留在 `apply` closure 中，只向组件投影 callback 或 observable source。
 
+<a id="framework-provided-hooks"></a>
 ## 框架提供的 hooks
 
 当前组合中的 adapter 会添加以下标准 props。它们按目标 slot 的 scope 提供，与注册组件来自哪个包无关。

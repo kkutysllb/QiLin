@@ -82,6 +82,8 @@ flowchart LR
   cfg --> plugin_qilin_base_session_telemetry_otel
   plugin_qilin_base_subprocess["subprocess<br/>@qilin-agent/subprocess-local"]
   cfg --> plugin_qilin_base_subprocess
+  plugin_qilin_base_cli_account["cli-account<br/>@qilin-agent/cli-account"]
+  cfg --> plugin_qilin_base_cli_account
   plugin_qilin_base_sandbox["sandbox<br/>@qilin-agent/sandbox-local"]
   cfg --> plugin_qilin_base_sandbox
   plugin_qilin_base_sandbox_policy["sandbox-policy<br/>@qilin-agent/sandbox-policy"]
@@ -118,6 +120,8 @@ flowchart LR
   cfg --> plugin_qilin_base_skill_filesystem
   plugin_qilin_base_tool_skill["tool-skill<br/>@qilin-agent/tool-skill"]
   cfg --> plugin_qilin_base_tool_skill
+  plugin_qilin_base_upstream_skills["upstream-skills<br/>@qilin-agent/upstream-skills"]
+  cfg --> plugin_qilin_base_upstream_skills
   plugin_qilin_base_commands["commands<br/>@qilin-agent/commands"]
   cfg --> plugin_qilin_base_commands
   plugin_qilin_base_command_feedback["command-feedback<br/>@qilin-agent/command-feedback"]
@@ -239,6 +243,7 @@ flowchart LR
 | `otel` | `@qilin-agent/otel` |
 | `session-telemetry-otel` | `@qilin-agent/session-telemetry-otel` |
 | `subprocess` | `@qilin-agent/subprocess-local` |
+| `cli-account` | `@qilin-agent/cli-account` |
 | `sandbox` | `@qilin-agent/sandbox-local` |
 | `sandbox-policy` | `@qilin-agent/sandbox-policy` |
 | `bash-sandbox` | `@qilin-agent/bash-sandbox` |
@@ -257,6 +262,7 @@ flowchart LR
 | `skill` | `@qilin-agent/skill` |
 | `skill-filesystem` | `@qilin-agent/skill-filesystem` |
 | `tool-skill` | `@qilin-agent/tool-skill` |
+| `upstream-skills` | `@qilin-agent/upstream-skills` |
 | `commands` | `@qilin-agent/commands` |
 | `command-feedback` | `@qilin-agent/command-feedback` |
 | `goal` | `@qilin-agent/goal` |

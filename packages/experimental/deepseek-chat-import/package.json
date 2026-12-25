@@ -42,7 +42,6 @@
   "files": [
     "icon.svg",
     "locale/*.json",
-    "docs",
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",
@@ -61,7 +60,7 @@
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.3",
     "zod": "4.6.6"
   },
   "peerDependencies": {

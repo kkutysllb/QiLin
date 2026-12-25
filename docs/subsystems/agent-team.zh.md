@@ -114,6 +114,8 @@ interface TeamTaskView {
  * record; members and tasks then stay at the last valid state.
  */
 interface TeamProjection {
+  /** Conversation-level Team mode recorded on the root Session (`team/mode`). */
+  readonly mode: TeamMode
   readonly members: TeamMemberProjection[]
   readonly tasks: TeamTaskView[]
   readonly failure?: string
@@ -225,6 +227,18 @@ async updateTask(caller: Agent, request: UpdateTeamTaskRequest): Promise<TeamTas
 @Remote('updateTask') async remoteUpdateTask(agent: Agent, request: UpdateTeamTaskRequest): Promise<TeamTaskView>
 
 /**
+ * Wire face of {@link TeamService.setEnabled}: commit the
+ * conversation-level Team collaboration switch on a person's behalf. A
+ * committed transition is durable and never undone by a later wire
+ * cancellation.
+ * @param agent - exact live Lead resolved from the wire identity.
+ * @param enabled - whether Team collaboration is enabled for the Session.
+ * @throws {RemoteError} `agent-team/not-a-member` when the identity is not a Team member,
+ *   and `agent-team/rejected` with code `TEAM_LEAD_REQUIRED` when the identity is a teammate.
+ */
+@Remote('setEnabled') async remoteSetEnabled(agent: Agent, enabled: boolean): Promise<void>
+
+/**
  * Wait for the next Team-domain or member-status change.
  * @param caller - exact live Team member waiting for activity.
  * @param timeoutMs - bounded wait duration from ten seconds through one hour.
@@ -247,6 +261,23 @@ interrupt(caller: Agent, targetName: string): { previousStatus: 'running' | 'ina
  * @returns Team membership, or undefined for non-Team subagents and stale identities.
  */
 tryMembership(agent: Agent): TeamMembership | undefined
+
+/**
+ * Read the conversation-level Team collaboration switch for one exact live
+ * Agent's Team Session.
+ * @param agent - exact live Agent whose Team Session is read.
+ * @returns whether the Team mode is on; non-members read false.
+ */
+isEnabled(agent: Agent): boolean
+
+/**
+ * Commit the conversation-level Team collaboration switch in the Lead
+ * Session log. Only the Lead authorizes the switch; teammates and
+ * non-members are refused.
+ * @param caller - exact live Lead Agent authorizing the switch.
+ * @param enabled - whether Team collaboration is enabled for the Session.
+ */
+async setEnabled(caller: Agent, enabled: boolean): Promise<void>
 ```
 
 Types: [Agent](core.zh.md)

@@ -27,10 +27,8 @@
   "files": [
     "icon.svg",
     "locale/*.json",
-    "docs",
     "lib/index.js",
     "cordis.patch.yml",
-    "skills",
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
@@ -41,7 +39,7 @@
     "@qilin-agent/util-values": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
     "fflate": "^0.8.3",
-    "tar": "^7.5.22",
+    "tar": "^8.2.1",
     "zod": "^4.4.3"
   },
   "peerDependencies": {

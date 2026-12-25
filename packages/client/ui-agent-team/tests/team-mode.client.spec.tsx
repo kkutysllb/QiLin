@@ -9,6 +9,9 @@ import { TeamModeControl } from '../src/client/TeamModeControl.tsx'
 import { TeamDisableConfirmation, type TeamDisableRequest } from '../src/client/TeamDisableConfirmation.tsx'
 import { zh } from '../src/client/locales.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 const sessionId = SessionId('team-toggle')
 
 const t = ((key: string, params?: Record<string, string>) => {
@@ -57,8 +60,10 @@ describe('TeamModeControl', () => {
     const selectTeamMode = vi.fn(async (_enabled: boolean) => null as string | null)
     const requestDisableConfirmation = vi.fn()
     const { container } = render(<TeamModeControl
-      {...({ sessionId, t, locked: options?.locked ?? false, selectTeamMode, requestDisableConfirmation,
-        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
+      {...(asFixture<ComponentProps<typeof TeamModeControl>>({
+        sessionId, t, locked: options?.locked ?? false, selectTeamMode, requestDisableConfirmation,
+        useSession: fx.useSession, useSessions: fx.useSessions,
+      }))}
     />)
     return { selectTeamMode, requestDisableConfirmation, container }
   }
@@ -106,8 +111,10 @@ describe('TeamModeControl', () => {
     const fx = fixture({ mode: 'off' })
     delete (fx.state.sessions.projectionsBySession[sessionId]!.values as Record<string, unknown>).modelSelection
     render(<TeamModeControl
-      {...({ sessionId, t, locked: false, selectTeamMode: vi.fn(), requestDisableConfirmation: vi.fn(),
-        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
+      {...(asFixture<ComponentProps<typeof TeamModeControl>>({
+        sessionId, t, locked: false, selectTeamMode: vi.fn(), requestDisableConfirmation: vi.fn(),
+        useSession: fx.useSession, useSessions: fx.useSessions,
+      }))}
     />)
     expect(theSwitch().hasAttribute('disabled')).toBe(true)
   })
@@ -130,8 +137,10 @@ describe('TeamModeControl', () => {
     const fx = fixture({ mode: 'off' })
     const selectTeamMode = vi.fn(async () => 'gateway down')
     render(<TeamModeControl
-      {...({ sessionId, t, locked: false, selectTeamMode, requestDisableConfirmation: vi.fn(),
-        useSession: fx.useSession, useSessions: fx.useSessions } as unknown as ComponentProps<typeof TeamModeControl>)}
+      {...(asFixture<ComponentProps<typeof TeamModeControl>>({
+        sessionId, t, locked: false, selectTeamMode, requestDisableConfirmation: vi.fn(),
+        useSession: fx.useSession, useSessions: fx.useSessions,
+      }))}
     />)
     fireEvent.click(theSwitch())
     const alert = await screen.findByRole('alert')
@@ -155,13 +164,13 @@ describe('TeamDisableConfirmation', () => {
     })
     const disableTeam = options.disableTeam ?? vi.fn(async () => null as string | null)
     render(<TeamDisableConfirmation
-      {...({
+      {...(asFixture<ComponentProps<typeof TeamDisableConfirmation>>({
         sessionId,
         t,
         useDisableRequest: bindSnapshotSelector(requests),
         cancelDisable,
         disableTeam,
-      } as unknown as ComponentProps<typeof TeamDisableConfirmation>)}
+      }))}
     />)
     return { cancelDisable, disableTeam, requests }
   }

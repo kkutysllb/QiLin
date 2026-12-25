@@ -2,7 +2,7 @@
 
 日期：2026-12-17
 上游取材源：本地 `deepseek-harness` checkout，tag `dsh-v0.3.0-rc.4`（`22a53e17f6`），包 `packages/experimental/timeline` 与 `packages/experimental/session-auto-resume`。
-QiLin 基线：`main` 的 `1c28017714`，叠加上一轮 rc.4 对齐的未提交工作树改动（`git status` 可见 20 项）。两个功能包在 QiLin 均不存在。
+QiLin 基线：`main` 的 `v3.1.13-rc.2`+6，叠加上一轮 rc.4 对齐的未提交工作树改动（`git status` 可见 20 项）。两个功能包在 QiLin 均不存在。
 
 ## 1. 硬事实总览
 

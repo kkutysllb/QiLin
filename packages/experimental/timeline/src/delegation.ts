@@ -32,6 +32,8 @@ declare module '@qilin-agent/kylin' {
      * Scope-filtered dispatch (`@qilin-agent/scope`): an installation in a preset or Agent scope answers only for Agents in that scope.
      * @param installations - receives each answering installation's record.
      * @mode emit
+     * @qilinScopeScan unsupported
+     * The routed Agent is the dispatch target (this: Scoped<Agent>), never payload data.
      */
     'timeline/installation'(this: Scoped<Agent>, installations: TimelineInstallation[]): void
   }

@@ -12,15 +12,18 @@ import WebRuntime from '@qilin-agent/web'
 import type { WebSearchProvider } from '@qilin-agent/web'
 import * as ToolWeb from '@qilin-agent/tool-web'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 /** A stub Agent whose Session reports a fixed route provider, over a caller-chosen scoped context. */
 function stubAgent(id: string, provider: string | undefined, ctx: Context): Agent {
-  return {
+  return fixture<Agent>({
     id: SessionId(id),
     options: {},
-    session: {
+    session: fixture<Session>({
       id: SessionId(id),
       requestContext: () => provider === undefined ? undefined : ({ provider, model: 'deepseek-flash', contextWindow: 1 } as never),
-    } as unknown as Session,
+    }),
     inbox: { nextTurn: [], nextStep: [] } as never,
     status: 'idle',
     ctx,
@@ -32,7 +35,7 @@ function stubAgent(id: string, provider: string | undefined, ctx: Context): Agen
     cancel() {},
     runMaintenance: () => {},
     whenIdle: () => Promise.resolve(),
-  } as unknown as Agent
+  })
 }
 
 /** Mount the full tool-web readiness gate over one scripted search provider. */
@@ -59,7 +62,7 @@ describe('per-Agent readiness visibility', () => {
       const key = {}
       let scope!: Scope
       await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
-      const agent = stubAgent('ready-gate', 'openai', (scope as unknown as { ctx: Context }).ctx)
+      const agent = stubAgent('ready-gate', 'openai', scope.ctx)
       await ctx.agents.register(agent)
       ctx.emit('web/providers-changed')
       await settle()
@@ -81,7 +84,7 @@ describe('per-Agent readiness visibility', () => {
       const key = {}
       let scope!: Scope
       await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
-      await ctx.agents.register(stubAgent('cred-gate', 'openai', (scope as unknown as { ctx: Context }).ctx))
+      await ctx.agents.register(stubAgent('cred-gate', 'openai', scope.ctx))
       ctx.emit('credentials/reference-updated', credentialRef('DEEPSEEK_API_KEY'))
       await settle()
       expect(ctx.tools.get('web_search', key)).toBeUndefined()
@@ -99,7 +102,7 @@ describe('per-Agent readiness visibility', () => {
       const key = {}
       let scope!: Scope
       await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
-      await ctx.agents.register(stubAgent('late-agent', 'deepseek-official', (scope as unknown as { ctx: Context }).ctx))
+      await ctx.agents.register(stubAgent('late-agent', 'deepseek-official', scope.ctx))
       await settle()
       expect(ctx.tools.get('web_search', key)).toBeUndefined()
       // The guidance section agrees with the visibility.
@@ -115,7 +118,7 @@ describe('per-Agent readiness visibility', () => {
       const key = {}
       let scope!: Scope
       await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
-      await ctx.agents.register(stubAgent('failing-check', 'openai', (scope as unknown as { ctx: Context }).ctx))
+      await ctx.agents.register(stubAgent('failing-check', 'openai', scope.ctx))
       ctx.emit('web/providers-changed')
       await settle()
       // A rejected check hides the tool rather than allowing a doomed call.

@@ -49,8 +49,8 @@
     "@qilin-agent/shared-texture": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
     "electron-updater": "^6.8.9",
-    "semver": "^7.8.5",
-    "ws": "^8.21.3"
+    "semver": "^7.8.6",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@electron/get": "^5.1.0",

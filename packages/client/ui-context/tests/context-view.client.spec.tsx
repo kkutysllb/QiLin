@@ -10,7 +10,10 @@ import type { ContextPressureProjection } from '@qilin-agent/token-meter/client'
 import { ContextView, type ContextViewProps } from '../src/client/ContextView.tsx'
 import { en } from '../src/client/locales.ts'
 
-const EVENTS = [
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
+const EVENTS = fixture<TrajectorySnapshot['eventNodes']>([
   { kind: 'user', seq: 1, time: 100, content: [{ type: 'text', text: 'hello world' }], source: null },
   { kind: 'context', seq: 2, time: 200, content: [{ type: 'text', text: 'ctx' }], source: null, producer: { role: 'inject', label: 'runtime-context' }, form: 'snapshot' },
   { kind: 'assistant', seq: 3, time: 2500, turn: 1, step: 1, messageId: 'a1', blocks: [{ kind: 'reasoning', text: 'think' }, { kind: 'text', text: 'answer' }, { kind: 'tool-call', callId: 'c1', name: 'bash', argsRaw: '{"command":"npm test"}' }], timing: { stepStartTime: 1000, firstTokenTime: 1500, completedTime: 2500 } },
@@ -18,21 +21,21 @@ const EVENTS = [
   { kind: 'tool-result', seq: 5, time: 6000, callId: 'c2', name: 'skill', args: {}, call: { name: 'skill', argsRaw: '{}' }, callTime: 5000, content: [{ type: 'text', text: '<skill_content name="demo">body</skill_content>' }], isError: false, subCalls: [] },
   { kind: 'assistant', seq: 6, time: 8000, turn: 1, step: 2, messageId: 'a2', blocks: [{ kind: 'reasoning', text: 'more' }, { kind: 'text', text: 'done' }], timing: { stepStartTime: 7000, firstTokenTime: 7200, completedTime: 8000 } },
   { kind: 'compaction', seq: 7, time: 8500, summary: 'summary text', summaryEventSeq: null, shadowedItemCount: 2, shadowedTokenCount: 30 },
-] as unknown as TrajectorySnapshot['eventNodes']
+])
 
 const prompt = {
   config: { provider: 'p', model: 'm', reasoningEffort: 'high' },
   system: 'system prompt',
   tools: [{ name: 'bash', description: 'Run', parameters: {} }],
 }
-const request = (overrides: Record<string, unknown>): RequestView => ({
+const request = (overrides: Record<string, unknown>): RequestView => (fixture<RequestView>({
   purpose: 'assistant', startSeq: 3, startedAt: 1000, completedAt: 2500, status: 'complete',
   turn: 1, step: 1, prompt, resultSeq: 3, requestConfig: prompt.config,
   usage: { inputTokens: 100, cacheReadTokens: 300, cacheWriteTokens: 50, outputTokens: 40, reasoningTokens: 20 },
   ...overrides,
-} as unknown as RequestView)
+}))
 
-const SNAPSHOT = {
+const SNAPSHOT = fixture<TrajectorySnapshot>({
   eventNodes: EVENTS,
   requests: [
     request({ startSeq: 3, resultSeq: 3 }),
@@ -45,15 +48,15 @@ const SNAPSHOT = {
   callSchemas: new Map(),
   partial: null,
   runningCalls: [],
-} as unknown as TrajectorySnapshot
+})
 
 function props(snapshot: TrajectorySnapshot | null, pressure?: ContextPressureProjection): ContextViewProps {
-  return {
+  return fixture<ContextViewProps>({
     sessionId: 's1' as SessionId,
     useTrajectory: (selector: (value: TrajectorySnapshot | undefined) => unknown) => selector(snapshot ?? undefined),
     useProjection: (key: string) => key === 'contextPressure' ? pressure : undefined,
     t: makeTranslate(en),
-  } as unknown as ContextViewProps
+  })
 }
 
 afterEach(() => {
@@ -131,7 +134,7 @@ describe('ContextView', () => {
   })
 
   it('renders events without usage as empty tokens, timeline, and browser states', () => {
-    const snapshot = { ...SNAPSHOT, requests: [] } as unknown as TrajectorySnapshot
+    const snapshot = fixture<TrajectorySnapshot>({ ...SNAPSHOT, requests: [] })
     render(<ContextView {...props(snapshot)} />)
     expect(screen.getByText(en['tokens.empty'])).toBeTruthy()
     expect(screen.getByText(en['timeline.empty'])).toBeTruthy()
@@ -141,11 +144,11 @@ describe('ContextView', () => {
 
 describe('ContextView additional states', () => {
   it('shows missing-usage note, hides cache-hit/model chrome, and renders single-point timeline', () => {
-    const snapshot = {
+    const snapshot = fixture<TrajectorySnapshot>({
       eventNodes: [{ kind: 'user', seq: 1, time: 50, content: [{ type: 'text', text: 'hi' }], source: null }],
       requests: [{ purpose: 'assistant', startSeq: 2, startedAt: 100, completedAt: 300, status: 'complete', turn: 1, step: 1, usage: { outputTokens: 8 } }],
       callSchemas: new Map(), partial: null, runningCalls: [],
-    } as unknown as TrajectorySnapshot
+    })
     render(<ContextView {...props(snapshot)} />)
     expect(screen.getByText(en['tokens.missingUsage'].replace('{count}', '1'))).toBeTruthy()
     expect(screen.getAllByText(en['current.figuresNoWindow'].replace('{used}', '9')).length).toBeGreaterThan(0)
@@ -167,20 +170,20 @@ describe('ContextView additional states', () => {
         content: [], isError: false, subCalls: [],
       })),
     ]
-    const snapshot = {
+    const snapshot = fixture<TrajectorySnapshot>({
       eventNodes: tools,
       requests: [{ purpose: 'assistant', startSeq: 40, startedAt: 100, completedAt: 300, status: 'complete', turn: 1, step: 1, usage: { inputTokens: 10, outputTokens: 2 } }],
       callSchemas: new Map(), partial: null, runningCalls: [],
-    } as unknown as TrajectorySnapshot
+    })
     render(<ContextView {...props(snapshot)} />)
     expect(screen.getAllByText(en['stats.other']).length).toBe(2)
   })
 
   it('renders timing and current empty states for events without requests', () => {
-    const snapshot = {
+    const snapshot = fixture<TrajectorySnapshot>({
       eventNodes: [{ kind: 'user', seq: 1, time: 50, content: [{ type: 'text', text: 'hi' }], source: null }],
       requests: [], callSchemas: new Map(), partial: null, runningCalls: [],
-    } as unknown as TrajectorySnapshot
+    })
     render(<ContextView {...props(snapshot)} />)
     expect(screen.getByText(en['timing.empty'])).toBeTruthy()
     expect(screen.getByText(en['current.empty'])).toBeTruthy()

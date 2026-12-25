@@ -28,6 +28,9 @@ import * as SessionAutoResume from '../src/index.ts'
 import { autoResumeDomain, CONTINUATION_TEXT, type AutoResumeDomain } from '../src/domain.ts'
 import type { SessionAutoResumeView } from '../src/types.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T>(value: unknown): T { return value as T }
+
 const SESSION = SessionId('interrupted-session')
 const PACKAGE_DIR = fileURLToPath(new URL('..', import.meta.url))
 /**
@@ -117,7 +120,7 @@ const text = (content: readonly ContentBlock[]): string => content.map(block => 
 /** Run one Host whose Session stays in its model request until the Host stops. */
 async function interruptedRun(root: string, settleMs: number): Promise<void> {
   const first = await boot(root, new MockAdapter(['hang']), settleMs)
-  const domain = first.ctx.storageDomain.get(autoResumeDomain.name) as unknown as AutoResumeDomain | undefined
+  const domain = asFixture<AutoResumeDomain | undefined>(first.ctx.storageDomain.get(autoResumeDomain.name))
   if (domain === undefined) throw new Error('the first Host has no open session auto-resume domain')
   const handle = await first.ctx.agents.create({ sessionId: SESSION, meta: { cwd: first.workspace }, agentOptions: { provider: 'mock', model: 'mock' } })
   cleanups.push(() => handle.dispose())

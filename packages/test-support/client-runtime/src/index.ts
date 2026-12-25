@@ -522,6 +522,7 @@ export class SlotTestRuntime {
     await release?.()
   }
 
+  /** Release mounted views, handles, and root resources once. */
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true

@@ -5,7 +5,7 @@
 
 import type { Context } from '@qilin-agent/kylin'
 import { brandString } from '@qilin-agent/brand'
-import { defineDomain, type DomainTableSpec, type KvTable } from '@qilin-agent/storage-domain'
+import { defineDomain, type Domain, type DomainTableSpec } from '@qilin-agent/storage-domain'
 import type { SessionEvent, SessionId } from '@qilin-agent/session'
 import type { ProjectionDefinition } from '@qilin-agent/session-projection'
 import type {} from '@qilin-agent/session-title'
@@ -67,16 +67,7 @@ export const autoResumeDomain = defineDomain({
 })
 
 /** Typed handle over the opened auto-resume domain used by the Host service and its tests. */
-export interface AutoResumeDomain {
-  /** Global settle flag. */
-  readonly global: { get(): { readonly settled: boolean }; set(value: { settled: boolean }): Promise<void> }
-  /** Running marker table. */
-  table(name: 'running'): KvTable<SessionId, RunningMarker>
-  /** Saved run report table. */
-  table(name: 'runs'): KvTable<SessionAutoResumeRunId, RunReport>
-  /** Close the domain. */
-  close(): Promise<void>
-}
+export type AutoResumeDomain = Domain<typeof autoResumeDomain>
 
 /**
  * Open the auto-resume domain with its declared tables and global settle flag.
@@ -84,7 +75,7 @@ export interface AutoResumeDomain {
  * @returns the opened domain handle.
  */
 export async function openAutoResumeDomain(ctx: Context): Promise<AutoResumeDomain> {
-  return await ctx.storageDomain.open(autoResumeDomain) as unknown as AutoResumeDomain
+  return await ctx.storageDomain.open(autoResumeDomain)
 }
 
 /**

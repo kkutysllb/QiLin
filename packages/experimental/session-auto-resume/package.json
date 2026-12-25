@@ -45,7 +45,6 @@
   "files": [
     "icon.svg",
     "locale/*.json",
-    "docs",
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",
@@ -66,7 +65,7 @@
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"

@@ -57,6 +57,165 @@ interface PendingModule {
 
 Generated from source by `scripts/gen-kylin-catalog.ts` (verified fresh by `pnpm run verify-kylin-catalog` in doc-sync; regenerate with `pnpm run gen-kylin-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../kylin-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [kylin-api/inherited.md](../kylin-api/inherited.md).
 
+<a id="ctxcliaccounts--cliaccounts"></a>
+
+### `ctx.cliAccounts` — `CliAccounts`
+
+Holds what CLI app plugins register: for each plugin, the CLI path the model reads in runtime context, the account operations that run one at a time, and the account the Plugins page shows.
+
+```ts cordis-catalog
+/**
+ * Register the calling plugin's CLI and account: add the CLI's absolute path to required runtime context, run the
+ * plugin's account operations one at a time, and show the account on the Plugins page while `connectorAccounts` is
+ * loaded. With a `prepare` step, the path stays out of runtime context while the step reports that something is
+ * missing, and each check first runs the step; a check that starts with nothing missing replaces an account the
+ * step left `unprepared` with the registration's first account. The registration belongs to the calling plugin:
+ * unloading that plugin withdraws it, after the active operation and the CLI processes it started have stopped.
+ * @param registration - the plugin's CLI, account operations, and Plugins page text.
+ * @returns the handle for the plugin's own reads and updates of the account.
+ * @throws when the runtime-context name `<name>:cli` is already registered.
+ */
+register<Account, Kind extends string, Phase extends string, Command extends string, Key extends string>( registration: CliAccountRegistration<Account, Kind, Phase, Command, Key>, ): CliAccountHandle<Account, Kind, Phase, Command>
+```
+
+Source: [`packages/connector/cli-account/src/index.ts`](../../packages/connector/cli-account/src/index.ts)
+
+<a id="ctxconnectoraccounts--connectoraccounts"></a>
+
+### `ctx.connectorAccounts` — `ConnectorAccounts`
+
+Holds the registered accounts and serves them to the Plugins page.
+
+```ts cordis-catalog
+/**
+ * Show one account on the Plugins page for as long as the returned disposer has not run.
+ * @param registration - the account key, its bundle package, the account source, the page operations, and the
+ *   presentation.
+ * @returns an idempotent disposer that withdraws the account.
+ * @throws when another account already uses the key or the package.
+ */
+register<View extends AnyConnectorAccountView>(registration: ConnectorAccountRegistration<View>): () => void
+
+/**
+ * Follow every registered account; each new subscriber starts a check of each account that runs no operation.
+ * @param signal - the Client's observation lifetime; disposal also ends the stream.
+ * @returns the current accounts, then each changed set, coalescing changes that arrive before the next read.
+ */
+@Remote({ mode: 'stream' }) async *watch(signal: AbortSignal): AsyncIterable<ConnectorAccountsView>
+
+/**
+ * Start one of the operations the account registered as page actions.
+ * @param key - the account key.
+ * @param operation - the operation kind.
+ * @returns the operation identity once the account's source has started it.
+ * @throws for an unknown account or operation, or whatever the account's source refuses, such as a second operation.
+ */
+@Remote async start(key: string, operation: string): Promise<ConnectorOperationId>
+
+/**
+ * Cancel one operation while its phase is cancellable, and wait for it to settle.
+ * @param key - the account key.
+ * @param id - the operation to cancel; a finished one or a phase that is not cancellable is ignored.
+ * @returns after the operation settles, or at once when nothing is cancelled.
+ * @throws for an unknown account.
+ */
+@Remote cancel(key: string, id: ConnectorOperationId): Promise<void>
+```
+
+Source: [`packages/client/ui-connector-account/src/index.ts`](../../packages/client/ui-connector-account/src/index.ts)
+
+<a id="ctxconnectors--connectors"></a>
+
+### `ctx.connectors` — `Connectors`
+
+Streams and changes the MCP server rows of the profile's composition for the Connectors tab, imports servers from other tools' configuration files as new rows, and shows the account of each OAuth server row that is on.
+
+```ts cordis-catalog
+/**
+ * Stream the MCP server rows: the rows of the profile's composition that load the MCP manager's server row plugin,
+ * including rows that are switched off and rows that did not start. A list follows every successful reload of the
+ * composition, every change the plugin manager reports, and every change made through this service.
+ * @param signal - ends the stream.
+ * @returns each list with the revision a change names, or that the profile has no configuration editor, plugin
+ *   manager, credentials, or MCP manager to keep custom servers with.
+ */
+@Remote({ mode: 'stream' }) async* watchServers(signal: AbortSignal): AsyncIterable<CustomServersList>
+
+/**
+ * Save one server from the form. A new server becomes the row `mcp-server-<name>` of the profile patch, switched on;
+ * an edit replaces the config of the row `id` names. The save writes the row, stores the secret values entered in
+ * the form, then deletes the secrets the row stopped using; an edit that drops OAuth removes the grant first. The
+ * first refused step stops the save, so a refused write stores nothing. A row that is switched on must run after the
+ * write: when it does not start, the configuration editor restores the profile patch and the save is refused with
+ * the row's failure, while a row that is switched off is only written. The manager starts a written row at once and
+ * connects it again when a secret it references is stored after that. A save is refused when a reference under the
+ * server's own prefix is used by another row, and it never deletes a reference another row still uses, whether that
+ * row is on or off.
+ * @param draft - the form's values, including newly entered secret values.
+ * @param revision - the revision of the list the save was made on.
+ * @param id - the row to edit; omitted for a new server.
+ * @throws RemoteError `connectors/conflict` when the server rows changed after that revision, or
+ *   `connectors/refused` for a draft the form would not save, a config the row plugin's schema rejects, or the first
+ *   refused step.
+ */
+@Remote saveServer(draft: ServerDraft, revision: string, id?: string): Promise<void>
+
+/**
+ * Remove one server row the profile patch adds: remove an OAuth server's grant, delete the row with its overrides,
+ * then delete the secrets it owned that no other row uses. The first refused step stops the removal. A row the form
+ * cannot read is removed without its grant and secrets.
+ * @param id - the row.
+ * @param revision - the revision of the list the removal was made on.
+ * @throws RemoteError `connectors/conflict` when the server rows changed after that revision, or
+ *   `connectors/refused` for a row the profile patch does not add, or the first refused step.
+ */
+@Remote removeServer(id: string, revision: string): Promise<void>
+
+/**
+ * Switch one server row on or off through the plugin manager, which writes the switch to the profile patch and
+ * reloads the composition. A row that does not start after it is switched on stays switched on and is listed as
+ * failed.
+ * @param id - the row.
+ * @param enabled - whether the row runs.
+ * @param revision - the revision of the list the switch was made on.
+ * @throws RemoteError `connectors/conflict` when the server rows changed after that revision, or
+ *   `connectors/refused` when the switch did not take effect: the row did not start, another patch decides the
+ *   switch, or the composition applies it only after a restart.
+ */
+@Remote setServerEnabled(id: string, enabled: boolean, revision: string): Promise<void>
+
+/**
+ * List the MCP servers that four user-level files hold, with whether an import can write each: the Codex
+ * `config.toml`; the Claude Code `.claude.json`, in its user scope and in each project's local scope; the Kimi Code
+ * `mcp.json`; and the ZCode `config.json`. `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `KIMI_CODE_HOME`, as the process
+ * inherited them, locate the first three files as their tools do; the ZCode file lies under the home directory,
+ * which `HOME` or else `USERPROFILE` names for ZCode. A server is counted and not listed when a server row the form
+ * can edit already holds it: the row has the server's name, or one that differs only in case, `-`, or `_`, and the
+ * URL, or the command, arguments, and working directory, that an import would write. The scan writes nothing and
+ * connects to no server.
+ * @returns the Codex file, then the Claude Code, Kimi Code, and ZCode files, each absent, unreadable, or read with the
+ *   servers it holds that no server row holds already, and the number of the others.
+ * @throws RemoteError `connectors/refused` when the profile cannot keep custom servers, or the server rows cannot be
+ *   read.
+ */
+@Remote async scanImports(): Promise<readonly ImportSource[]>
+
+/**
+ * Import previewed servers, each as a new row that is switched on. The files are read again, and an item is written
+ * only while its digest is the one its preview gave it and no server row or manager server holds its name. Each item
+ * is written as the form saves a new server that has only a name and a URL, or a name and a command with its
+ * arguments and working directory: a remote server without headers and without authentication, and a command without
+ * environment variables. One item's refusal does not stop the others.
+ * @param picks - the items, each with the digest its preview gave it.
+ * @returns one outcome per pick, in the order of the picks.
+ * @throws RemoteError `connectors/refused` when the profile cannot keep custom servers, or the server rows cannot be
+ *   read.
+ */
+@Remote importServers(picks: readonly ImportPick[]): Promise<readonly ImportResult[]>
+```
+
+Source: [`packages/experimental/client-ui-connectors/src/index.ts`](../../packages/experimental/client-ui-connectors/src/index.ts)
+
 <a id="ctxhmr--hmr"></a>
 
 ### `ctx.hmr` — `Hmr`
@@ -144,10 +303,11 @@ Manage profile files and apply their declared reload lifecycle.
 
 /** Read installed, installation-provided, and offline Official catalog bundles, plus selected non-bundle names.
  * A dependency without a bundle patch is listed, as a `not-bundle` problem, only while it is selected.
+ * @param options - `names` limits the listing to those packages; absent, every bundle.
  * @returns Package versions, manifest descriptions, the installable spec of profile dependencies, rows, optional
  * display metadata, activation selections, whether the installation offers the bundle, and removal availability.
  */
-@Remote listBundles(): Promise<BundleInfo[]>
+@Remote listBundles(options?: ListBundlesOptions): Promise<BundleInfo[]>
 
 /** Read the registries this manager asks: the configured first one, its fallbacks in order, and what pnpm's own configuration names.
  * @returns The registries in pnpm's comparison form; null is the one pnpm's own configuration names, `resolved` as pnpm reads it now.

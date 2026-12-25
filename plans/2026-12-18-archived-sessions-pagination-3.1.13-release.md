@@ -1,6 +1,6 @@
 # 已归档会话分页与 3.1.13 正式版发布
 
-日期：2026-12-18。基线：`86658afbfd`。
+日期：2026-12-18。基线：`v3.1.13-rc.3`+6。
 
 ## 1. 已归档会话分页
 
@@ -31,15 +31,15 @@
 
 ### 4.1 已归档会话分页
 
-- 提交 `ba17ec0717 feat(settings): 已归档会话按每页 20 条分页`：`PAGE_SIZE = 20`，页脚含可见范围、上一页/下一页与页码；搜索变更重置到第 1 页；页码读取时收拢到非空页；单页/无匹配不渲染分页控件。
+- 提交 feat(settings): 已归档会话按每页 20 条分页（`v3.1.13-rc.3`+7）：`PAGE_SIZE = 20`，页脚含可见范围、上一页/下一页与页码；搜索变更重置到第 1 页；页码读取时收拢到非空页；单页/无匹配不渲染分页控件。
 - 新增 5 个中英文 locale 键与 3 组分页测试（45 条三页、搜索重置、缩减收拢与单页省略），同时保留原有行操作、删除确认与辅助功能名称。
 - `pnpm exec vitest run packages/client/ui-settings-unarchive-sessions/tests`：2 files / 15 tests passed；`tsc -b packages/client/ui-settings-unarchive-sessions`、oxlint、`verify-client-ui-i18n`、README 翻译配对通过。
 
 ### 4.2 3.1.13 正式版
 
-- 提交 `29cd650cc6 release(qilin): 3.1.13`（`pnpm run release:qilin 3.1.13`）：全家族 399 个发布成员（root/apps/packages）从 `3.1.13-rc.3` 提升为正式版 `3.1.13`，lockfile 同步提交并推送 `main`。
+- 提交 release(qilin): 3.1.13（tag `v3.1.13`；`pnpm run release:qilin 3.1.13`）：全家族 399 个发布成员（root/apps/packages）从 `3.1.13-rc.3` 提升为正式版 `3.1.13`，lockfile 同步提交并推送 `main`。
 - `pnpm run release:verify --family qilin`：版本族校验通过，发布顺序覆盖 399 个成员。
-- annotated tag `v3.1.13` 指向 `29cd650cc6`；GitHub Release：<https://github.com/kkutysllb/QiLin/releases/tag/v3.1.13>（`isDraft=false`、`isPrerelease=false`，标题「QiLin 3.1.13」，发布说明含桌面产物哈希）。
+- annotated tag `v3.1.13` 指向 `v3.1.13`；GitHub Release：<https://github.com/kkutysllb/QiLin/releases/tag/v3.1.13>（`isDraft=false`、`isPrerelease=false`，标题「QiLin 3.1.13」，发布说明含桌面产物哈希）。
 - 通过 GitHub Actions 手动触发 `Release publish (qilin)`（ref `v3.1.13`）：
   - 首次运行 <https://github.com/kkutysllb/QiLin/actions/runs/50243309683>：Pack 成功、Publish tarballs 成功；随后 Verify published resolution 在 `experimental-deepseek-chat-import@3.1.13` 发布传播完成前读到缺失（`1 missing member`），该包实际于 07:31:11Z 已发布。按 cookbook 重新 dispatch；
   - 重跑 <https://github.com/kkutysllb/QiLin/actions/runs/50249886350>：`Pack npm tarballs` 与 `Publish to npm` 均为 success，最终日志为 `399 member(s) present on the registry` 与 `every declared @qilin-agent range resolves`。

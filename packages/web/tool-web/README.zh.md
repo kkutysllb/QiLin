@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`qilin-tool-web` 让模型使用 `web_search` 搜索 web，并使用 `web_fetch` 取回页面。当 agent（智能体）需要当前信息或完整来源文本时选择它，并通过包配置独立启用任一工具。结果会把提供方控制的文本标记为外部不可信数据，而抓取到的 HTML 会排除活动与隐藏内容。每个 Agent 只有在其下一步路由上 `ctx.web.searchReady()` / `fetchReady()` 为真时才可见对应 web 工具；插件会在 Agent 创建、模型选择与请求头会话事件、凭据更新和 `web/providers-changed` 时重新检查，并用 scoped 限制隐藏未就绪的工具。工具保持注册，因此竞争或未受限的步骤仍可调用并收到结构化错误。超时与结果大小上限属于部署设置，而非模型参数。
+`qilin-tool-web` 让模型使用 `web_search` 搜索 web，并使用 `web_fetch` 取回页面。两个工具经包配置独立启用。结果会把提供方控制的文本标记为外部不可信数据，而抓取到的 HTML 会排除活动与隐藏内容。每个 Agent 只有在其下一步路由上 `ctx.web.searchReady()` / `fetchReady()` 为真时才可见对应 web 工具；插件会在 Agent 创建、凭据更新和 `web/providers-changed` 时重新检查，并用 scoped 限制隐藏未就绪的工具。竞争的步骤仍可调用已注册的工具并收到结构化错误。超时与结果大小上限属于部署设置，而非模型参数。
 
 ## 目录
 
@@ -74,7 +74,7 @@ web_fetch({ url: 'https://example.com' })
 
 ### 稳定注册
 
-每个 Agent 只有在其下一步路由上 `ctx.web.searchReady()` / `fetchReady()` 为真时才可见对应 web 工具；插件会在 Agent 创建、模型选择与请求头会话事件、凭据更新和 `web/providers-changed` 时重新检查，并用 scoped 限制隐藏未就绪的工具。工具保持注册状态，因此在与检查竞争的步骤或未受限的 scope 中仍可达；执行随后以结构化 `WebError` 失败——例如 `WEB_PROVIDER_UNAVAILABLE` 或 `WEB_PROVIDER_AMBIGUOUS`——它变成模型可读、钩子或 UI 可路由的错误工具结果。要移除 web 工具，请在此处通过配置将其禁用。
+每个 Agent 只有在其下一步路由上 `ctx.web.searchReady()` / `fetchReady()` 为真时才可见对应 web 工具；插件会在 Agent 创建、凭据更新和 `web/providers-changed` 时重新检查，并用 scoped 限制隐藏未就绪的工具。工具保持注册状态，因此在与检查竞争的步骤或未受限的 scope 中仍可达；执行随后以结构化 `WebError` 失败——例如 `WEB_PROVIDER_UNAVAILABLE` 或 `WEB_PROVIDER_AMBIGUOUS`——它变成模型可读、钩子或 UI 可路由的错误工具结果。要移除 web 工具，请在此处通过配置将其禁用。
 
 ### 失败与恢复
 

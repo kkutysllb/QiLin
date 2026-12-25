@@ -1366,6 +1366,8 @@ describe('ActivitySection', () => {
     fireEvent.pointerEnter(gotoAnchor, { pointerType: 'mouse' })
     act(() => { vi.advanceTimersByTime(500) })
     expect(document.querySelector('[data-session-panel-details]')?.textContent).toContain('Running subagent')
+    const hoverCard = document.querySelector('[data-session-panel-details]')?.parentElement
+    expect(hoverCard?.className).toMatch(/surfaceTheme/)
     expect(document.querySelector('[data-session-panel-details] [data-hover-body="goto-row"]')?.textContent).toBe('Hover:goto-row')
     expect(document.querySelector('[data-session-panel-details] [data-panel-details-status]')?.textContent).toBe('运行中·7秒')
     expect(document.querySelector('[data-session-panel-details] [data-fact="tokens"]')?.textContent).toBe('2K tok')

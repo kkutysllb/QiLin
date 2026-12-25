@@ -23866,7 +23866,7 @@
       "digest": "220edb19d52794a30c8763d5223a1d9c0071c284e3e6f0b3e42656b0efcfdef9",
       "names": [],
       "sources": [
-        "packages/experimental/session-auto-resume/src/index.ts:45"
+        "packages/experimental/session-auto-resume/src/index.ts:44"
       ]
     },
     {

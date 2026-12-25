@@ -543,7 +543,12 @@ function walkSubCall(
   for (const child of call.subCalls) walkSubCall(child, commands, consider)
 }
 
-/** Build the complete Context dashboard model from the loaded Session snapshot. */
+/**
+ * Build the complete Context dashboard model from the loaded Session snapshot.
+ * @param snapshot - loaded Session trajectory snapshot, or null/undefined before one loads.
+ * @param pressure - optional current context pressure projection.
+ * @returns the dashboard model, or the empty model when the snapshot has no events or requests.
+ */
 export function buildContextModel(
   snapshot: TrajectorySnapshot | null | undefined,
   pressure?: ContextPressureProjection,

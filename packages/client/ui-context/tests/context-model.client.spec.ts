@@ -4,13 +4,16 @@ import type { TrajectorySnapshot } from '@qilin-agent/client-ui-trajectory/clien
 import type { RequestView } from '@qilin-agent/client-ui-conversation/client'
 import { buildContextModel } from '../src/client/context-model.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const prompt = {
   config: { provider: 'p', model: 'm', reasoningEffort: 'high' },
   system: 'system prompt',
   tools: [{ name: 'bash', description: 'Run a shell command', parameters: {} }],
 }
 
-const EVENTS = [
+const EVENTS = fixture<TrajectorySnapshot['eventNodes']>([
   { kind: 'user', seq: 1, time: 100, content: [{ type: 'text', text: 'hello world' }], source: null },
   {
     kind: 'context', seq: 2, time: 200, content: [{ type: 'text', text: 'ctx' }], source: null,
@@ -47,35 +50,35 @@ const EVENTS = [
     kind: 'compaction', seq: 7, time: 8500, summary: 'summary text', summaryEventSeq: null,
     shadowedItemCount: 2, shadowedTokenCount: 30,
   },
-] as unknown as TrajectorySnapshot['eventNodes']
+])
 
-const REQUEST_1 = {
+const REQUEST_1 = fixture<RequestView>({
   purpose: 'assistant', startSeq: 3, startedAt: 1000, completedAt: 2500, status: 'complete',
   turn: 1, step: 1, prompt, resultSeq: 3,
   requestConfig: { provider: 'p', model: 'm', reasoningEffort: 'high' },
   usage: { inputTokens: 100, cacheReadTokens: 300, cacheWriteTokens: 50, outputTokens: 40, reasoningTokens: 20 },
-} as unknown as RequestView
+})
 
-const REQUEST_2 = {
+const REQUEST_2 = fixture<RequestView>({
   purpose: 'assistant', startSeq: 7, startedAt: 7000, completedAt: 8000, status: 'complete',
   turn: 1, step: 2, prompt, resultSeq: 6,
   requestConfig: { provider: 'p', model: 'm', reasoningEffort: 'high' },
   usage: { inputTokens: 200, cacheReadTokens: 600, cacheWriteTokens: 0, outputTokens: 10, reasoningTokens: 4 },
-} as unknown as RequestView
+})
 
-const COMPACTION_REQUEST = {
+const COMPACTION_REQUEST = fixture<RequestView>({
   purpose: 'compaction', startSeq: 8, startedAt: 9000, completedAt: 9500, status: 'complete',
   turn: null, step: 0,
   usage: { inputTokens: 50, outputTokens: 5 },
-} as unknown as RequestView
+})
 
-const SNAPSHOT = {
+const SNAPSHOT = fixture<TrajectorySnapshot>({
   eventNodes: EVENTS,
   requests: [REQUEST_2, REQUEST_1, COMPACTION_REQUEST],
   callSchemas: new Map(),
   partial: null,
   runningCalls: [],
-} as unknown as TrajectorySnapshot
+})
 
 describe('buildContextModel', () => {
   it('returns an empty model without snapshot data', () => {
@@ -160,7 +163,7 @@ describe('buildContextModel', () => {
   })
 
   it('keeps missing-usage requests browsable and handles optional usage fields', () => {
-    const request = { ...REQUEST_1, usage: undefined } as unknown as RequestView
+    const request = fixture<RequestView>({ ...REQUEST_1, usage: undefined })
     const model = buildContextModel({ ...SNAPSHOT, requests: [request] })
     expect(model.tokens.total).toBe(0)
     expect(model.browser).toHaveLength(1)
@@ -185,11 +188,11 @@ describe('buildContextModel', () => {
       args: {}, call: { name: `tool${index}`, argsRaw: '{not-json' }, callTime: null,
       content: [], isError: false, subCalls: [],
     }))
-    const events = [...EVENTS, ...tools] as unknown as TrajectorySnapshot['eventNodes']
-    const request = {
+    const events = fixture<TrajectorySnapshot['eventNodes']>([...EVENTS, ...tools])
+    const request = fixture<RequestView>({
       purpose: 'assistant', startSeq: 99, startedAt: 1000, completedAt: 2000, status: 'complete',
       turn: 1, step: 1, prompt, usage: 'broken-input',
-    } as unknown as RequestView
+    })
     const model = buildContextModel({ ...SNAPSHOT, eventNodes: events, requests: [request] })
     expect(model.counts.toolCounts).toHaveLength(7)
     expect(model.counts.toolCounts.at(-1)?.name).toBe('other')
@@ -198,7 +201,7 @@ describe('buildContextModel', () => {
 })
 
 describe('buildContextModel edge branches', () => {
-  const richEvents = [
+  const richEvents = fixture<TrajectorySnapshot['eventNodes']>([
     {
       kind: 'user', seq: 1, time: 100, source: null,
       content: [
@@ -248,9 +251,9 @@ describe('buildContextModel edge branches', () => {
     },
     { kind: 'tool-result', seq: 20, time: 2200, callId: 'r13', parentCallId: 'r12', name: 'bash', args: {}, call: { name: 'bash', argsRaw: '{"command":"skip"}' }, callTime: null, content: [], isError: false, subCalls: [] },
     { kind: 'compaction', seq: 21, time: 2300, summary: null, summaryEventSeq: null, shadowedItemCount: 0, shadowedTokenCount: 0 },
-  ] as unknown as TrajectorySnapshot['eventNodes']
+  ])
 
-  const richRequests = [
+  const richRequests = fixture<RequestView[]>([
     {
       purpose: 'assistant', startSeq: 8, startedAt: 1000, completedAt: null, status: 'running', turn: 1, step: 1,
       prompt: { config: { provider: 'pv', model: 'mv', thinking: 'low' }, system: '', tools: [] },
@@ -287,7 +290,7 @@ describe('buildContextModel edge branches', () => {
       purpose: 'assistant', startSeq: 13, startedAt: 7000, completedAt: 7500, status: 'complete', turn: 6, step: 1,
       usage: { inputTokens: 15, outputTokens: 0 },
     },
-  ] as unknown as RequestView[]
+  ])
 
   it('prices every content block shape and exercises tool, command, and subcall variants', () => {
     const model = buildContextModel({
@@ -309,9 +312,9 @@ describe('buildContextModel edge branches', () => {
   })
 
   it('covers request model fallbacks and pressure anchor variants', () => {
-    const snapshot = {
+    const snapshot = fixture<TrajectorySnapshot>({
       ...SNAPSHOT, eventNodes: richEvents, requests: richRequests, callSchemas: new Map(), partial: null, runningCalls: [],
-    } as unknown as TrajectorySnapshot
+    })
     expect(buildContextModel(snapshot, { pressureTokens: 100 }).current?.tokens).toBe(100)
     expect(buildContextModel(snapshot, { contextWindow: 0 }).current?.percent).toBeNull()
     expect(buildContextModel(snapshot).current?.model).toBeNull()
@@ -321,12 +324,12 @@ describe('buildContextModel edge branches', () => {
   })
 
   it('handles non-finite timestamps without throwing', () => {
-    const events = [
+    const events = fixture<TrajectorySnapshot['eventNodes']>([
       { kind: 'assistant', seq: 1, time: 1000, turn: 1, step: 1, messageId: 'n1', blocks: [], timing: { stepStartTime: 500, firstTokenTime: 600, completedTime: 1000 } },
-    ] as unknown as TrajectorySnapshot['eventNodes']
-    const requests = [
+    ])
+    const requests = fixture<RequestView[]>([
       { purpose: 'assistant', startSeq: 5, startedAt: Number.NaN, completedAt: 2000, status: 'complete', turn: 1, step: 1, usage: { inputTokens: 5, outputTokens: 1 } },
-    ] as unknown as RequestView[]
+    ])
     const model = buildContextModel({
       ...SNAPSHOT, eventNodes: events, requests, callSchemas: new Map(), partial: null, runningCalls: [],
     })
@@ -342,9 +345,9 @@ describe('buildContextModel remaining fallbacks', () => {
       purpose: 'assistant', startSeq: 5, startedAt: 100, completedAt: 300, status: 'complete', turn: 1, step: 1,
       prompt: { config: { provider: 'p', model: 'm' }, system: '', tools: [] }, usage,
     })
-    const snapshot = (usage: unknown) => ({
+    const snapshot = (usage: unknown) => fixture<TrajectorySnapshot>(({
       eventNodes: events, requests: [request(usage)], callSchemas: new Map(), partial: null, runningCalls: [],
-    }) as unknown as TrajectorySnapshot
+    }))
     const alternate = buildContextModel(snapshot({ input: 5, cacheRead: 1, cacheWrite: 2, output: 3, reasoning: 1 }))
     expect(alternate.tokens).toMatchObject({ input: 8, output: 3, cacheRead: 1, requests: 1 })
     expect(buildContextModel(snapshot({})).tokens.requests).toBe(0)
@@ -356,10 +359,10 @@ describe('buildContextModel remaining fallbacks', () => {
   })
 
   it('covers malformed bash arguments, unknown event kinds, and model effort variants', () => {
-    const events = [
+    const events = fixture<TrajectorySnapshot['eventNodes']>([
       { kind: 'tool-result', seq: 1, time: 100, callId: 'b1', name: 'bash', args: {}, call: { name: 'bash', argsRaw: '{bad' }, callTime: 90, content: [], isError: false, subCalls: [] },
       { kind: 'unknown', seq: 2, time: 200, type: 'x', data: null },
-    ] as unknown as TrajectorySnapshot['eventNodes']
+    ])
     const cases = [
       [{ provider: 'p', model: 'm', thinking: 'low' }, 'p · m (low)'],
       [{ provider: 'p', model: 'm', reasoningEffort: '' }, 'p · m'],
@@ -368,11 +371,11 @@ describe('buildContextModel remaining fallbacks', () => {
       [{ provider: 'p', model: 'm' }, 'p · m'],
     ] as const
     for (const [config, expected] of cases) {
-      const request = {
+      const request = fixture<RequestView>({
         purpose: 'assistant', startSeq: 5, startedAt: 100, completedAt: 300, status: 'complete', turn: 1, step: 1,
         prompt: { config, system: '', tools: [] }, requestConfig: config,
         usage: { inputTokens: 10, outputTokens: 2 },
-      } as unknown as RequestView
+      })
       const model = buildContextModel({
         eventNodes: events, requests: [request], eventLocations: new Map(), callSchemas: new Map(), partial: null, runningCalls: [],
       })

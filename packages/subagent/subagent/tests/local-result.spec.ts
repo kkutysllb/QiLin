@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { SessionLogOffset, type SessionEvent, type TurnEndReason } from '@qilin-agent/session'
 import { captureLocalResult, type LocalActivation } from '../src/activation.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 /** The fields result capture reads. */
 function activation(events: readonly SessionEvent[], failureAt?: SessionLogOffset): LocalActivation {
-  return {
+  return fixture<LocalActivation>({
     kind: 'local',
     handle: {
       agent: {
@@ -20,7 +23,7 @@ function activation(events: readonly SessionEvent[], failureAt?: SessionLogOffse
     outputStart: SessionLogOffset(0),
     structured: undefined,
     failureAt,
-  } as unknown as LocalActivation
+  })
 }
 
 /** One turn that entered a model step and then ended with `reason`. */

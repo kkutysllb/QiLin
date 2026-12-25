@@ -26,7 +26,6 @@
   },
   "files": [
     "icon.svg",
-    "docs",
     "locale/*.json",
     "lib/index.js",
     "cordis.patch.yml",

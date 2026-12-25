@@ -2,7 +2,7 @@
 
 日期：2026-12-17
 上游：`dsh-v0.3.0-rc.4` 的 `packages/experimental/timeline` 与 `packages/experimental/session-auto-resume`。差异分析见 `plans/2026-12-17-upstream-timeline-and-session-auto-resume-delta-analysis.md`。
-QiLin 基线：`main` `1c28017714` + 现有未提交 rc.4 工作树改动。
+QiLin 基线：`main` `v3.1.13-rc.2`+6 + 现有未提交 rc.4 工作树改动。
 
 ## 1. 已确认决定
 

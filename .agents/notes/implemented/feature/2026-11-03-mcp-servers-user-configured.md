@@ -10,9 +10,9 @@ The MCP servers settings page shipped a recommended catalog — fetch, context7,
 
 ## Decision
 
-- The deployment ships no MCP server definition. [`@qilin-agent/mcp-servers`](../../../../packages/mcp/mcp-servers/README.md) offers CRUD over the entries a user writes and nothing else: `addBuiltin`, the snapshot's `builtins` field, the recommended-server badge, and the command-availability probe are gone, and the service no longer injects the subprocess provider.
+- The deployment ships no MCP server definition. [`@qilin-agent/mcp-manager`](../../../../packages/mcp/mcp-manager/README.md) offers CRUD over the entries a user writes and nothing else: `addBuiltin`, the snapshot's `builtins` field, the recommended-server badge, and the command-availability probe are gone, and the service no longer injects the subprocess provider.
 - The settings page keeps the manual editor — transport, command, arguments, working directory, endpoint URL, fail-on-startup, enablement, and delete. A configured server is an ordinary patch-layer entry; the page does not classify it.
-- Every MCP server comes from user configuration, through [the settings page](../../../../packages/client/ui-settings-mcp/README.md) or the home-level `cordis.patch.yml`. The subsystem reference states the same fact beside the client configuration.
+- Every MCP server comes from user configuration, through the MCP settings page or the home-level `cordis.patch.yml`. The subsystem reference states the same fact beside the client configuration.
 
 ## Alternatives considered
 

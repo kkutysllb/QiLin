@@ -274,8 +274,7 @@ describe('pushed invalidations', () => {
     const entry = b.slots.entries('settings.onboarding')
       .find(candidate => candidate.options.id === 'deepseek-official')!
     const injected = (
-      entry.inject as unknown as
-      () => import('../src/client/DeepSeekOnboardingDialog.tsx').DeepSeekOnboardingInjected
+      entry.inject as unknown as () => import('../src/client/DeepSeekOnboardingDialog.tsx').DeepSeekOnboardingInjected
     )()
     injected.controller.store.update((state) => { state.status = 'ready' })
     const load = vi.spyOn(injected.controller, 'load').mockResolvedValue()
@@ -307,8 +306,7 @@ describe('pushed invalidations', () => {
     const entry = b.slots.entries('settings.section')
       .find(candidate => candidate.options.id === 'models')!
     const injected = (
-      entry.inject as unknown as
-      () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected
+      entry.inject as unknown as () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected
     )()
     await injected.controller.load()
     expect(injected.hooks.snapshot.getSnapshot().namespaces.get('llm-test')?.revision).toBe(1)

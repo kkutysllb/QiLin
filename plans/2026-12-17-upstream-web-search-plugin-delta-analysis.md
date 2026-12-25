@@ -1,12 +1,12 @@
 # 对齐上游 DSH 网页搜索插件差异分析
 
 日期：2026-12-17
-QiLin 基线：`main` 提交 `58a18dedde`（已提交时间线/会话续跑移植，工作树干净）。
+QiLin 基线：`main` 提交 `v3.1.13-rc.2`+8（已提交时间线/会话续跑移植，工作树干净）。
 上游取材源：本地 `deepseek-harness` checkout，tag `dsh-v0.3.0-rc.4`（`22a53e17f6`），重点包：`packages/web/{web,web-deepseek-api,web-search-deepseek,web-fetch-http,tool-web}`、`packages/client/ui-settings-web-search`、已移除的 `web-search-exa`/`web-search-perplexity`。
 
 ## 1. 硬事实总览
 
-- QiLin 在 `dde7a66ac8` 已移植了上游旧版「DeepSeek 模型默认服务端搜索、其他模型 Search API」的路由选择与基础 Search/Fetch API 客户端，但没有移植后续的 provider 注册表扩展、provider 可用性/就绪度、设置页拆分与抓取 provider 选择。
+- QiLin 在 `v3.1.12-rc.4`+20 已移植了上游旧版「DeepSeek 模型默认服务端搜索、其他模型 Search API」的路由选择与基础 Search/Fetch API 客户端，但没有移植后续的 provider 注册表扩展、provider 可用性/就绪度、设置页拆分与抓取 provider 选择。
 - 上游已将内置插件页中的网页搜索设置提取为独立客户端包 `ui-settings-web-search`（QiLin 当前仍嵌在 `ui-settings-plugins` 的 `WebSearchCard`），页面标题/描述从「网页搜索 / 设置 DeepSeek 的搜索提供方」变为「网页搜索与获取 / 选择网页搜索与网页获取使用的提供方」，并带 Search/Fetch 两个 provider 菜单。
 - 上游已从源码树移除 `web-search-exa` 与 `web-search-perplexity` 两个旧第三方搜索 provider（QiLin 2026-11-12 计划 D9 的「保留一个周期，下一发布周期移除」已到期）。
 - 上游为 `web`、`web-deepseek-api`、`web-search-deepseek`、`web-fetch-http`、`tool-web` 提供 8 语言插件元数据 `locale/*.json`；QiLin 仅 `web-deepseek-api` 有 en/zh。
@@ -22,7 +22,7 @@ QiLin 基线：`main` 提交 `58a18dedde`（已提交时间线/会话续跑移�
 - 新增类型：`WebProviderInfo { id, title?, description? }`、`WebProviderList { search, fetch }`、`WebProvider.title?/description?/ready?(llmProvider?)`、`WebSearchSource.summary?`；`description` 使用 `@qilin-agent/package-manifest` 的 `LocalizedText`。
 - 注册/释放 provider 时触发 `web/providers-changed` 事件（payload-free，listener 失败不阻断变更）。
 - `WebRuntime` 改为 `TypertRemoteService`，暴露 `@Remote listProviders()`，增加 `searchReady(llmProvider?)` / `fetchReady(llmProvider?)`，代理 provider 的 `ready`（无 `ready` 视为 true；选择失败视为 true，由实际调用报告结构化错误）。
-- 包导出增加 `./types`、`./typert`、`./remote`、`./locale/*.json`；`src/index.ts` 中 provider 选择/路由偏好逻辑 QiLin 已有（`dde7a66ac8`），按上游合并 `listProviders` 与 providerInfo 投影。
+- 包导出增加 `./types`、`./typert`、`./remote`、`./locale/*.json`；`src/index.ts` 中 provider 选择/路由偏好逻辑 QiLin 已有（`v3.1.12-rc.4`+20），按上游合并 `listProviders` 与 providerInfo 投影。
 - 8 语言 locale 元数据补齐（当前缺）。
 
 ### 2.2 `packages/web/web-deepseek-api`

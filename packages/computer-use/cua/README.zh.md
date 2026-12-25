@@ -1,6 +1,6 @@
 ---
 description: "复用 Computer Use 应用和窗口对象，通过已授权并记录日志的平台操作完成任务。"
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @qilin-agent/cua
@@ -64,6 +64,7 @@ kind: "package-library"
 <a id="model-experience"></a>
 ## 模型体验
 
+<a id="authorized-application-operations"></a>
 ### 已授权的应用操作
 
 #### 模型可见内容

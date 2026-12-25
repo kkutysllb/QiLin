@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/test-support/tool-testkit/README.md
 /:
-  en: bc862221379109aa
-  zh: 29486a4cde34b381
+  en: da385af5f7ae5069
+  zh: 5ea832a5153bc152
 /qilin-agent-tool-testkit:
   en: 2f1664e044e80ddf
   zh: 02e606ef1c9aa9e2

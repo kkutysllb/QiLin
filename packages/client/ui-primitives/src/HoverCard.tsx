@@ -32,7 +32,7 @@ interface CardPosition {
  * @param props.content - card content; the pointer may rest on it, so it is
  * readable and selectable, but it carries no dismissal affordance of its own.
  * @param props.openDelayMs - hover dwell before the card shows (default 500).
- * @param props.variant - compact card beside the anchor, or a preview above/below it
+ * @param props.variant - compact card beside the anchor, clamped inside the viewport, or a preview above/below it
  * with 24px side insets, a 420px height cap, the frame-top clearance (capped below an anchor inside the top strip),
  * and 100ms opacity transitions.
  * @param props.widthAnchorRef - optional element whose width and horizontal position size the preview.
@@ -243,9 +243,10 @@ export function HoverCard({
       const top = r.top + h > window.innerHeight - VIEWPORT_MARGIN ? window.innerHeight - h - VIEWPORT_MARGIN : r.top
       const gapPx = gap ?? ANCHOR_GAP
       const width = cardRef.current?.offsetWidth ?? 0
-      const left = side === 'start'
-        ? Math.max(VIEWPORT_MARGIN, r.left - width - gapPx)
-        : r.right + gapPx
+      const preferred = side === 'start' ? r.left - width - gapPx : r.right + gapPx
+      // Keep compact cards inside the viewport: a row near the end edge (such as
+      // the right-docked Session panel) would otherwise place its card off screen.
+      const left = Math.max(VIEWPORT_MARGIN, Math.min(preferred, window.innerWidth - width - VIEWPORT_MARGIN))
       setPos({ left, top })
     }
     place()

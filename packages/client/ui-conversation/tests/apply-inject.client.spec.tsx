@@ -18,6 +18,9 @@ import { createConversationStore } from '../src/client/stores.ts'
 import type { SessionInputShell } from '../src/client/input/facade.ts'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
@@ -244,10 +247,10 @@ describe('Conversation inject API', () => {
     // `other`'s shell mount consumes the queue ahead of the persisted
     // preference, writes its own store, and drains it.
     const otherEntry = b.entryOf('conversation.session')
-    ;(otherEntry.inject as unknown as (
+    ;(asFixture<(
       sessionId: SessionId,
       actions: ConversationActions,
-    ) => ConversationSessionInjected)(other, otherInstance.actions)
+    ) => ConversationSessionInjected>(otherEntry.inject!))(other, otherInstance.actions)
     expect(otherInstance.store.getSnapshot().view).toBe('chat')
     expect(otherInstance.store.getSnapshot().viewRequest).toEqual({ view: 'chat', focus: 'focus-other' })
     expect(b.runtime.ctx.uiConversation.takeViewSelection(other)).toBeNull()

@@ -18,6 +18,9 @@ import { TeamDisableConfirmation, type TeamDisableConfirmationInjected } from '.
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 const SESSION = 'team-session' as SessionId
 const CHILD = 'team-child' as SessionId
 const TASK = 'task-1' as TeamTaskId
@@ -137,7 +140,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const activity = () => registerActivity.mock.calls[0]![0]
   /** The row control's face, resolved from the registered actions entry. */
   const rowActions = (): TeamRowActionsInjected => {
-    const face = entryOf().actions()!.inject!() as unknown as TeamRowActionsInjected
+    const face = fixture<TeamRowActionsInjected>(entryOf().actions()!.inject!())
     if (typeof face.openTeam !== 'function') throw new Error('The row control lacks its injected callback')
     return face
   }
@@ -164,9 +167,9 @@ function pageFace(b: Awaited<ReturnType<typeof bench>>, sessionId: SessionId = S
   const pageEntry = b.ctx.slots.entries('conversation.view')
     .find(candidate => candidate.component === TeamBody)!
   const instance = createTeamPageStore().create()
-  return (pageEntry.inject as unknown as (
+  return (fixture<(
     sessionId: SessionId, actions: typeof instance.actions,
-  ) => TeamPageInjected)(sessionId, instance.actions)
+  ) => TeamPageInjected>(pageEntry.inject!))(sessionId, instance.actions)
 }
 
 describe('ui-team browser plugin', () => {
@@ -237,7 +240,7 @@ describe('ui-team browser plugin', () => {
     const controlEntry = b.ctx.slots.entries('conversation.input.team')
       .find(candidate => candidate.component === TeamModeControl)
     expect(controlEntry).toMatchObject({ locale: 'agent-team' })
-    const controlFace = (controlEntry!.inject as unknown as (sessionId: SessionId) => TeamModeControlInjected)(SESSION)
+    const controlFace = (fixture<(sessionId: SessionId) => TeamModeControlInjected>(controlEntry!.inject!))(SESSION)
     await controlFace.selectTeamMode(true)
     expect(b.setEnabled).toHaveBeenCalledWith(SESSION, true)
     await controlFace.selectTeamMode(false)
@@ -245,7 +248,7 @@ describe('ui-team browser plugin', () => {
     const overlayEntry = b.ctx.slots.entries('conversation.input.overlay')
       .find(candidate => candidate.component === TeamDisableConfirmation)
     expect(overlayEntry).toBeDefined()
-    const overlayFace = overlayEntry!.inject!() as unknown as TeamDisableConfirmationInjected
+    const overlayFace = fixture<TeamDisableConfirmationInjected>(overlayEntry!.inject!())
     await overlayFace.disableTeam(SESSION)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
     await b.fiber?.dispose()

@@ -31,7 +31,7 @@
   "license": "MIT",
   "dependencies": {
     "@qilin-agent/package-manifest": "workspace:*",
-    "semver": "^7.8.5"
+    "semver": "^7.8.6"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"

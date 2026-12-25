@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-浏览器插件读取自身实时 Host 配置所用的类型。插件只声明一份 Config 并配一个 Host schema；其 Client 面通过 `apply` 以 `SyncedConfig` 收到顶层 volatile 字段，并通过 `ctx.config` 读取其他包的同步配置。本包只包含类型；值的投影、下发与更新由 [Client Modules](../modules/README.zh.md#synced-plugin-configuration) 负责。
+浏览器插件读取自身实时 Host 配置所用的类型。插件只声明一份 Config 并配一个 Host schema；其 Client 面通过 `apply` 以 `SyncedConfig` 收到顶层 volatile 字段，并通过 `ctx.config` 读取其他包的同步配置。本包只包含类型；值的投影、下发与更新由 [Client Modules](../modules/README.zh.md) 负责。
 
 ## 目录
 
@@ -51,7 +51,7 @@ kind: "package-reference"
 <a id="further-exploration"></a>
 ## 进一步探索
 
-- [Client Modules 同步插件配置](../modules/README.zh.md#synced-plugin-configuration)
+- [Client Modules 同步插件配置](../modules/README.zh.md)
 
 -----
 

@@ -67,7 +67,7 @@ A check runs `auth status`, which in tmeet 1.1.3 prints plain text, exits with c
 
 An account check or sign-out gets the `commandTimeoutMs` of the [`cli-account` row](../cli-account/README.md#use-this-package), 30 seconds by default. Sign-in waits up to 10 minutes for the user, and each command keeps at most 1 MiB of stdout; the CLI account Service fixes both limits. tmeet itself stops waiting for authorization after 5 minutes. The guide is downloaded from the `skillsUrls` of the [`upstream-skills` row](../upstream-skills/README.md#use-this-package), each within its `skillsTimeoutMs`.
 
-The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-tencent-meeting) is the exhaustive source of supported fields.
+The generated [config catalog](../../../docs/config-catalog.md#qilin-agenttencent-meeting) is the exhaustive source of supported fields.
 
 -----
 

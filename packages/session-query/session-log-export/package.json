@@ -41,7 +41,7 @@
   "dependencies": {
     "@qilin-agent/session-format": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.3",
     "@qilin-agent/brand": "workspace:*"
   },
   "peerDependencies": {

@@ -467,6 +467,7 @@
       "@qilin-agent/permission-presets/types": ["./packages/interaction/permission-presets/src/types.ts"],
       "@qilin-agent/permission-presets/client": ["./packages/interaction/permission-presets/src/client.ts"],
       "@qilin-agent/sidebar-opens/types": ["./packages/host/sidebar-opens/src/types.ts"],
+      "@qilin-agent/web/types": ["./packages/web/web/src/types.ts"],
 
       "@qilin-agent/otel": ["./packages/telemetry/otel/src"],
       "@qilin-agent/experimental-schedule-bundle": ["./packages/experimental/schedule-bundle/src"],
@@ -672,7 +673,6 @@
       "@qilin-agent/user-approval": ["./packages/interaction/user-approval/src"],
       "@qilin-agent/user-questions": ["./packages/interaction/user-questions/src"],
       "@qilin-agent/web": ["./packages/web/web/src"],
-      "@qilin-agent/web/types": ["./packages/web/web/src/types.ts"],
       "@qilin-agent/web-app": ["./packages/bundle/web-app/src"],
       "@qilin-agent/web-brand": ["./packages/bundle/web-brand/src"],
       "@qilin-agent/web-deepseek-api": ["./packages/web/web-deepseek-api/src"],

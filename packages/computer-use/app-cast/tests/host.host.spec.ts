@@ -20,6 +20,9 @@ import AppCast from '../src/index.ts'
 import { Config } from '../src/config.ts'
 import type { AppCastId, AppCastState } from '../src/types.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function asFixture<T extends object>(value: object): T { return value as T }
+
 vi.mock('node:fs', async original => ({ ...await original<typeof import('node:fs')>(), existsSync: vi.fn() }))
 beforeEach(() => { vi.mocked(existsSync).mockReturnValue(true) })
 const cleanup: Array<() => Promise<void>> = []
@@ -1147,7 +1150,7 @@ test('the Loader composition rejects unsupported display before starting a helpe
   const spawn = vi.fn<SubprocessRuntime['spawn']>()
   ctx.provide('subprocess', { spawn } as Pick<SubprocessRuntime, 'spawn'> as SubprocessRuntime)
   ctx.provide('agents', {} as Context['agents'])
-  ctx.provide('sessionProjections', { stateOf: () => undefined } as unknown as Context['sessionProjections'])
+  ctx.provide('sessionProjections', asFixture<Context['sessionProjections']>({ stateOf: () => undefined }))
   await ctx.loader.create({ name: 'cordis:include', config: { path: new URL('./fixtures/cordis.yml', import.meta.url).href } })
   await ctx.loader.await()
   const service = Reflect.get(ctx, 'appCast') as AppCast

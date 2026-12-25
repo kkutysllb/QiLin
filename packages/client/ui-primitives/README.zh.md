@@ -55,7 +55,7 @@ kind: "package-library"
 | `RiskConfirmation` | 以显式复选框把关的敏感操作确认。 |
 | `OnboardingSurface` | 首次运行的引导舞台，期间保持应用根节点 inert。 |
 | `Tooltip` | 克隆锚点上的悬停文本，可置于右、下、上三个方向；`openOnClick` 为点击阅读者钉住气泡，`focusDelayMs` 延迟键盘弹出。 |
-| `HoverCard` | 指针可停留、可选中的悬停预览；可选带复制按钮。紧凑卡片支持 `side`（默认 `end` 或 `start`）、`gap` 与 `surface`（默认 `dark` 或跟随应用主题的 `theme`）。 |
+| `HoverCard` | 指针可停留、可选中的悬停预览；可选带复制按钮。紧凑卡片支持 `side`（默认 `end` 或 `start`）、`gap` 与 `surface`（默认 `dark` 或跟随应用主题的 `theme`），其定位会钳制在视口内。 |
 | `MarqueeText`、`useHoverMarquee` | 静止时以省略号裁切的单行文本，以及驱动它滚动的 hook：把返回的指针处理函数展开到所属行上，指针停在行上时被裁切的文本以 30px/s 移到末尾并停在那里，同时淡出仍遮挡文字的边缘；离开时立即回到起点。`hold` 让文本在没有指针时保持滚动。溢出不超过 8px、触屏指针与放得下的文本都不动；减少动效时直接显示末尾。 |
 | `ImageLightbox` | 共享图片浮层，支持焦点恢复与 Esc 关闭。 |
 | `Toast` | 顶部居中的瞬时横幅，保持时长由所有者的 `holdMs` 决定。 |

@@ -32,6 +32,7 @@ kind: "package-group"
 
 - [共享纹理包](shared-texture/README.zh.md) — Host 认领生命周期、渲染桥类型与 Cordis API。
 - [帧转发包](frame-forwarding/README.zh.md) — 接收通道与预览帧传输。
+- [共享纹理子系统](../../docs/subsystems/shared-texture.zh.md) — 覆盖 Host 服务、Client 桥与帧转发的子系统总览。
 
 <a id="dev-note"></a>
 ## 开发备注

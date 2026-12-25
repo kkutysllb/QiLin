@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 本包保留组合中挂载原生工具注册表时使用的行。在 QiLin 中，共享 ToolRuntime 直接提供按作用域的工具，因此本插件不单独提供根注册表，也不持有状态。
 
@@ -46,7 +46,7 @@ kind: "package-reference"
 - **仅兼容用途** — 本包是兼容性空操作；QiLin 的 ToolRuntime 拥有工具注册与分发。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
 <summary>维护者工作上下文 —— 点击展开</summary>

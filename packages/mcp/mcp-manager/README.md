@@ -73,7 +73,7 @@ A profile’s `cordis.patch.yml` replaces the entry’s complete `servers` map. 
 | `startupTimeoutMs` | `30,000` | Budget for template resolution, negotiation, connection, and initial tool discovery |
 | `toolCallTimeoutMs` / `closeTimeoutMs` / `reconnect` / `toolLoading` | mcp-client defaults | Per-server overrides; `toolLoading: on-demand` lets agents [load the server's tools when they need them](../mcp-client/README.md#on-demand-tool-loading) |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-manager) is the exhaustive source for every accepted field.
+The generated [configuration catalog](../../../docs/config-catalog.md#qilin-agentmcp-manager) is the exhaustive source for every accepted field.
 
 <a id="declaring-a-server-as-its-own-row"></a>
 ### Declaring a server as its own row
@@ -121,7 +121,7 @@ Rows and `servers` entries share one namespace of server names. A row that names
 
 Settings writes persist through ConfigEditor with revision checks; Loader updates the volatile configuration without remounting the manager. Every committed configuration change reconciles the fleet: a new enabled entry mounts, a removed entry unmounts, `enabled: false` unmounts while keeping the entry listed, and any other field change rebuilds that one instance while unchanged siblings keep running. Through Settings, inherited servers can be overridden or disabled; deleting an inherited server restores its base configuration. Only servers added by the user layer are removable. A broken entry — a missing `command`, a cross-transport field, a malformed template, or a name a plugin already registers — is refused at the write, so the document never stores a server the manager cannot act on.
 
-`env` values, `headers` values, `command`, `args`, `cwd`, and `url` accept `${credential:REF}` templates. The manager passes raw strings to mcp-client with template expansion enabled; configuration remains readable to management surfaces, so keep secret values in the credentials provider. Missing values put that instance in `waiting-credentials`; referenced credential updates retry resolution or replace its connection when the resolved values change. Diagnostics and tool failures replace every resolved value with `[redacted]`. See [runtime templates and credentials](../mcp-client/README.md#runtime-templates-and-credentials) for provider requirements and replacement ordering.
+`env` values, `headers` values, `command`, `args`, `cwd`, and `url` accept `${credential:REF}` templates. The manager passes raw strings to mcp-client with template expansion enabled; configuration remains readable to management surfaces, so keep secret values in the credentials provider. Missing values put that instance in `waiting-credentials`; referenced credential updates retry resolution or replace its connection when the resolved values change. Diagnostics and tool failures replace every resolved value with `[redacted]`. See [runtime templates and credentials](../mcp-client/README.md#oauth-authorization) for provider requirements and replacement ordering.
 
 ### Registering a server from a plugin
 
@@ -156,7 +156,7 @@ Reconnection stays inside mcp-client. `restart(name)` replaces an instance and r
 <a id="oauth-authorization"></a>
 ### OAuth authorization
 
-Configure or register an entry with the [client OAuth options](../mcp-client/README.md#oauth). Each entry, including disabled entries, requires its own stable `oauth.credentialKey`: keep it when renaming or overriding an inherited entry, and choose a new key when copying. The manager rejects a key that another configured or registered entry owns. A plugin registering an OAuth server keeps one fixed key, so a reinstalled plugin reuses its saved grant.
+Configure or register an entry with the [client OAuth options](../mcp-client/README.md#oauth-authorization). Each entry, including disabled entries, requires its own stable `oauth.credentialKey`: keep it when renaming or overriding an inherited entry, and choose a new key when copying. The manager rejects a key that another configured or registered entry owns. A plugin registering an OAuth server keeps one fixed key, so a reinstalled plugin reuses its saved grant.
 
 With credentials, Authorization, and WebServer services loaded, `startAuthorization(name)` starts an attempt or returns the active one. `list()` exposes its progress and browser URL; `mcp-manager/status` also announces authorization updates and removal after successful cleanup. `cancelAuthorization(name, id)` cancels only that attempt. Failure or cancellation preserves the previous grant; an already admitted commit completes. Entry replacement retires authorization immediately, so a pending retry cannot start with obsolete configuration.
 
@@ -213,7 +213,7 @@ Read these pages when the package-level contract is not enough.
 - [Settings package README](../../settings/settings/README.md) — the Config forms, inheritance, revision checks, and profile writes the manager uses.
 - [App-boot README](../../boot/app-boot/README.md#profiles) — the composition layers and patch files that add, edit, and switch off server rows.
 - [Credentials group README](../../credentials/README.md) — the credential references `${credential:…}` templates resolve.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-manager) — every accepted config field.
+- [Generated configuration catalog](../../../docs/config-catalog.md#qilin-agentmcp-manager) — every accepted config field.
 
 -----
 

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`qilin-tool-web` lets models search the web with `web_search` and retrieve pages with `web_fetch`. Choose it when an agent needs current information or full source text, and enable either tool independently through package configuration. Results label provider-controlled text as external and untrusted, while fetched HTML excludes active and hidden content. Each Agent sees a web tool only while `ctx.web.searchReady()` / `fetchReady()` answers true for the route of its next step; the plugin rechecks on Agent creation, model-selection and request-header session events, credential updates, and `web/providers-changed`, and hides a not-ready tool with a scoped restriction. A tool stays registered, so a raced or unrestricted step can still reach it and receive a structured error. Timeout and result-size limits are deployment settings rather than model arguments.
+`qilin-tool-web` lets models search the web with `web_search` and retrieve pages with `web_fetch`. Enable either tool independently through package configuration. Results label provider-controlled text as external and untrusted, while fetched HTML excludes active and hidden content. Each Agent sees a web tool only while `ctx.web.searchReady()` / `fetchReady()` answers true for its next step's route; the plugin rechecks on Agent creation, credential updates, and `web/providers-changed`, and hides a not-ready tool with a scoped restriction. A raced step still reaches a registered tool and receives a structured error. Timeout and result-size limits are deployment settings rather than model arguments.
 
 ## Table of Contents
 
@@ -74,7 +74,7 @@ web_fetch({ url: 'https://example.com' })
 
 ### Stable registration
 
-Each Agent sees a web tool only while `ctx.web.searchReady()` / `fetchReady()` answers true for the route of its next step; the plugin rechecks on Agent creation, model-selection and request-header session events, credential updates, and `web/providers-changed`, and hides a not-ready tool with a scoped restriction. A tool stays registered, so a step that raced a check or an unrestricted scope can still reach it, and execution then fails with a structured `WebError` — for example `WEB_PROVIDER_UNAVAILABLE` or `WEB_PROVIDER_AMBIGUOUS` — which becomes an error tool result the model can read and hooks or UI can route on. To remove a web tool outright, disable it here in config.
+Each Agent sees a web tool only while `ctx.web.searchReady()` / `fetchReady()` answers true for the route of its next step; the plugin rechecks on Agent creation, credential updates, and `web/providers-changed`, and hides a not-ready tool with a scoped restriction. A tool stays registered, so a step that raced a check or an unrestricted scope can still reach it, and execution then fails with a structured `WebError` — for example `WEB_PROVIDER_UNAVAILABLE` or `WEB_PROVIDER_AMBIGUOUS` — which becomes an error tool result the model can read and hooks or UI can route on. To remove a web tool outright, disable it here in config.
 
 ### Failures and recovery
 

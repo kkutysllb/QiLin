@@ -64,6 +64,7 @@ import * as ToolSessionQuery from '@qilin-agent/experimental-tool-session-query'
 import * as ToolJobs from '@qilin-agent/tool-jobs'
 import BrowserUseRegistry from '@qilin-agent/browser-use'
 import * as StagehandBrowserTools from '@qilin-agent/experimental-browser-use-stagehand-native'
+import { TeamId } from '@qilin-agent/agent-team'
 import type TeamService from '@qilin-agent/agent-team'
 import * as ToolTeam from '@qilin-agent/tool-agent-team'
 import * as ToolTodo from '@qilin-agent/tool-todo'
@@ -630,15 +631,17 @@ const TOOL_PACKAGES: ToolPackage[] = [
       let agent!: Agent
       const membership = {
         get root() { return agent },
-        id: session.id,
+        id: TeamId(session.id),
         role: 'lead' as const,
         name: 'lead',
       }
-      ctx.provide('agentTeams', {
+      /** Membership-only stand-in: the catalog exercise never calls wire methods. */
+      const teamServiceStub = (partial: Partial<TeamService>): TeamService => partial as TeamService
+      ctx.provide('agentTeams', teamServiceStub({
         tryMembership: (candidate: Agent) => candidate === agent ? membership : undefined,
         membership: () => membership,
         isEnabled: () => true,
-      } as unknown as TeamService)
+      }))
       await ctx.plugin(Object.assign(async (inner: Context) => {
         agent = {
           id: session.id,

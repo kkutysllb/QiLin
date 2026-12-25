@@ -59,7 +59,7 @@
     "@qilin-agent/timeout": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
     "minisearch": "^7.2.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "zod": "^4.4.3"
   },
   "peerDependencies": {

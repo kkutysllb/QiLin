@@ -7,6 +7,9 @@ import { apply as nodeApply } from '../src/index.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { en, NS, zh } from '../src/client/locales.ts'
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function fixture<T extends object>(value: object): T { return value as T }
+
 function fakeContext() {
   const disposers: (() => void)[] = []
   const dictionaries: { ns: string; dicts: unknown }[] = []
@@ -43,7 +46,7 @@ function fakeContext() {
       },
     },
   }
-  return { ctx: ctx as unknown as Context, disposers, dictionaries, views, opened }
+  return { ctx: fixture<Context>(ctx), disposers, dictionaries, views, opened }
 }
 
 describe('ui-context plugin', () => {

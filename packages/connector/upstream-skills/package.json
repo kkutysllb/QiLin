@@ -35,7 +35,7 @@
     "@qilin-agent/home-paths": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "tar": "^7.5.22",
+    "tar": "^8.2.1",
     "yaml": "^2.9.0"
   },
   "peerDependencies": {

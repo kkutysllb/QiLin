@@ -498,12 +498,10 @@
   "packages/client/ui-agent-preset/tests/apply.client.spec.ts": {
     "b2fb53c6878d75d54e2d39be30f77cd5e08810261e513fe15f3d687e2313fbd7": 2,
     "c2369bc12a9476816900a58b06dd52c2f53bc92658559a076cdd70ae3d15f30b": 8,
-    "c595e4648d474f3a9538ab1e2140c25255bb4675c6e7bae8043adf9158915b69": 13,
-    "ddca8a18cd7755688ea48674c48c3c8a6107186815ea91f516424bbed0e1c518": 1
+    "c595e4648d474f3a9538ab1e2140c25255bb4675c6e7bae8043adf9158915b69": 13
   },
   "packages/client/ui-agent-preset/tests/components.client.spec.tsx": {
-    "27af45702c1213095650aaec6d052bc8d8dfd7cce76906991536b49dcee2e85b": 1,
-    "6c63f71c0aeb1a9a97ec28a3242f77eef021ecfcee48238f17592eb2f1040c09": 1
+    "27af45702c1213095650aaec6d052bc8d8dfd7cce76906991536b49dcee2e85b": 1
   },
   "packages/client/ui-agent-preset/tests/create-plugin-menu-item.client.spec.tsx": {
     "a62583d485a1cce1f41cfec29fdfac32f399b5ab6798d7a238b4ee6e99403410": 1
@@ -743,12 +741,6 @@
     "04984a2ce1486250236e638e0197da0a1a840855ed3975c59130a85358c7e5fe": 2,
     "2e536f4bb9adc27095accdbf573d990240306c0bf7331363f8ad59471ad7914f": 1
   },
-  "packages/client/ui-settings-mcp/tests/section.client.spec.tsx": {
-    "9cd156eee40c68500adf25181fab70a243b2b12311ff19393cb29ba4dd40a49b": 1
-  },
-  "packages/client/ui-settings-mcp/tests/store.client.spec.ts": {
-    "aeef0ad7c8deb2367dc97b2f5ba035f58ac2957886ee64d876be02cef05ead6d": 1
-  },
   "packages/client/ui-settings-models/tests/apply.client.spec.ts": {
     "0464c472dfc74994388bf63a6b3c110df506ce44fe47a5040e93c67a5eb3b4ae": 1,
     "04984a2ce1486250236e638e0197da0a1a840855ed3975c59130a85358c7e5fe": 3,
@@ -769,13 +761,7 @@
   "packages/client/ui-settings-plugins/tests/cards.client.spec.tsx": {
     "2e83c3dce5b24fec2c2f11b164c772271b904225a9655b8aec8e39dae7f46a87": 1,
     "7e060b59c343559e045dfd5666a2451b4b6f1167547fb49bc9e012acf3d0f6fd": 1,
-    "8afdd00ffff0be886031f2e1ed4e1b69780d8dade79ea7f8de8e18ce8fc5add2": 1,
-    "da8a7e2565c5c3c445fe744f058f524a5fa2a61668dc56cd712e1e4853b75698": 1,
-    "f3e7320c1f529397b893e29d9fa65fdab40e42cdf4ba3b42aa7774f61fafebc9": 1
-  },
-  "packages/client/ui-settings-plugins/tests/web-search-card.client.spec.ts": {
-    "3e8540696c515d23fee14fadbaff0bd6378230ade4e69cdef0d1687f301bb51a": 1,
-    "6b8b0a920c558092d20bc17623b7050e0f7403f896fde7da17bb45677899b910": 1
+    "8afdd00ffff0be886031f2e1ed4e1b69780d8dade79ea7f8de8e18ce8fc5add2": 1
   },
   "packages/client/ui-settings-skills/tests/apply.client.spec.ts": {
     "a838174ce19ca84a80f7ec559db75f3b506211ddce7391eefa54f5281a2719cf": 1
@@ -1258,9 +1244,6 @@
   "packages/document/tool-office-read/tests/composition.spec.ts": {
     "154da39139a0074bad3d13a624e5fa62d1f7ce19dc8b9c28a73af3263cd7f10e": 1
   },
-  "packages/experimental/auto-review/tests/auto-review.spec.ts": {
-    "5bb6193769cfbb9fc09abd705fed714917784de269546fde14ac1171fb00644b": 1
-  },
   "packages/experimental/browser-use-runtime/src/index.ts": {
     "04bc8a44533574365dfedf563e2356458bcf95f990a00906938c977c1d683356": 1
   },
@@ -1276,9 +1259,6 @@
   "packages/experimental/browser-use-stagehand-native/tests/worker.spec.ts": {
     "019c354b579e6d5cfa63e106e3b3047817fe5a37eee532abd7ab4aa80d28676a": 1,
     "4777453719b1a12ac03d7405a7cc1662ac1873b8eb0016a08ccd11f27076e803": 1
-  },
-  "packages/experimental/client-ui-forge/tests/turn-files.host.spec.ts": {
-    "6abbf181e61b8e6be6b78808ca95436b3603301039f9be13271729e01e0ced09": 1
   },
   "packages/experimental/coding-runtime-python/src/index.ts": {
     "7fe58280287ff63d40e979e72329f975e11015a95e9a8eec207a5a78748d3c89": 1,
@@ -1636,16 +1616,9 @@
   "packages/lsp/lsp-stdio/tests/lifecycle.spec.ts": {
     "4838a45bc1e86140e95281beb95c102c71f1e007a2bf9152a86769f05525f8ef": 5
   },
-  "packages/mcp/mcp-client/src/index.ts": {
-    "7645893de19dc823102dda3637173db751bab4a62ab087a1f2081ead752e7749": 1
-  },
   "packages/mcp/mcp-client/src/tools.ts": {
     "063e3ecccec43fb70cf70f0265b19eb2ce3b6faa0efd8701433905a7b275cbc5": 1,
-    "6fe9024d30e0d4757a348b83d246925b3f5aeaf2e79a0eff4bf12f3c9fb5826b": 3
-  },
-  "packages/mcp/mcp-servers/src/patch-file.ts": {
-    "583891137976039ec14a25a8b8a3c5ccadfea7ab1375ee37791c7c38c46a400c": 1,
-    "a58283f17a90d35298cf0bc7085ba61bf8e4639cf26a30209bfc4712acea3d8d": 1
+    "6fe9024d30e0d4757a348b83d246925b3f5aeaf2e79a0eff4bf12f3c9fb5826b": 2
   },
   "packages/plan/plan-mode/src/index.ts": {
     "1422d291f0118635ac06f265a9018dd86dbbd4a97f76a7ed5abb5c2a42e81b53": 1
@@ -2140,9 +2113,9 @@
     "364930a7ddcc79316a9ffc126602f45ae56a3cecdb80484c5c8a79686f8f1057": 1
   },
   "packages/team/agent-team/tests/messages-projection.spec.ts": {
+    "9e9d4dbdee2d8c8f76d3240776a8788f1532a54188c1fc0e3ad95c5f933fed56": 1,
     "ac9e0a9b1a903493f90687a3a240d84716b1670c92de183941ecc131142eb9da": 1,
-    "e09d9731a2bca12b21c2985344b75925bcc38f18fa66e8717944b04186260a96": 1,
-    "9e9d4dbdee2d8c8f76d3240776a8788f1532a54188c1fc0e3ad95c5f933fed56": 1
+    "e09d9731a2bca12b21c2985344b75925bcc38f18fa66e8717944b04186260a96": 1
   },
   "packages/team/agent-team/tests/projection-events.spec.ts": {
     "71ffbcca0bb71d3b595143632491d4c5d580aaf6ac384c22116e038995b2f2b5": 1,
@@ -2330,7 +2303,6 @@
     "f30cc8d63e02fd6608c2c80f9564bfc17f171581770ba2df4b1a62a8869a3105": 1
   },
   "scripts/gen-tool-catalog.ts": {
-    "86969c58d27d2ec65c0607b449bbb5ab4644717f0627729a5a193937d51f419e": 1,
     "ebe146aded1e6f3e71f166a7f88720e560b336bbb92d19cea0b2bdab58c46f8a": 1
   },
   "scripts/persistence-changes.ts": {

@@ -63,10 +63,10 @@ describe('Remote model generation', { timeout: 60_000 }, () => {
     const root = copyFixture()
     const manifestPath = join(root, 'packages/remote/package.json')
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { exports: Record<string, unknown> }
-    manifest.exports['./client'] = './src/client/index.ts'
+    manifest.exports['./client'] = './src/client-fixture/index.ts'
     writeFileSync(manifestPath, JSON.stringify(manifest))
-    const clientSource = join(root, 'packages/remote/src/client/index.ts')
-    mkdirSync(join(root, 'packages/remote/src/client'), { recursive: true })
+    const clientSource = join(root, 'packages/remote/src/client-fixture/index.ts')
+    mkdirSync(join(root, 'packages/remote/src/client-fixture'), { recursive: true })
     writeFileSync(clientSource, 'export const ready = true\n')
     // The Host program does not include client sources; the Client build type-checks
     // them, so generation only fails when the exported source is absent from disk.

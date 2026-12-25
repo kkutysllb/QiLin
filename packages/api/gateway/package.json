@@ -57,7 +57,7 @@
     "@qilin-agent/deque": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "ws": "^8.21.0",
+    "ws": "^8.23.0",
     "@qilin-agent/typert-protocol": "workspace:*"
   },
   "peerDependencies": {

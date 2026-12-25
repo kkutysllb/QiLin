@@ -29,15 +29,8 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
-    "native/macos",
-    "native/windows",
-    "native/window-border",
-    "native/Package.swift",
-    "native/tests/swift",
-    "native/build.mjs",
-    "lib/types/**/*.d.ts",
     "lib/client.js",
-    "lib/assets"
+    "lib/types/**/*.d.ts"
   ],
   "scripts": {
     "build:native": "node native/build.mjs"

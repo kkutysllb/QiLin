@@ -1,6 +1,6 @@
 # 创造模式并入编码模式后的上游对齐与文档清理计划
 
-日期：2026-12-18；基线 `main` `58583191e3`；上游 DSH `dsh-v0.3.0-rc.4`/`9e7a095561`。差异分析见 `plans/2026-12-18-creator-mode-upstream-alignment-delta-analysis.md`。
+日期：2026-12-18；基线 `main` `v3.1.13-rc.3`；上游 DSH `dsh-v0.3.0-rc.4`。差异分析见 `plans/2026-12-18-creator-mode-upstream-alignment-delta-analysis.md`。
 
 ## 1. 已确认决定
 

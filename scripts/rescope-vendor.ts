@@ -182,7 +182,9 @@ const POSTCONDITIONS: readonly PostCondition[] = [
   { file: 'packages/preset/agent-presets/src/display.ts', text: "coding: { name: 'presetCodingName', description: 'presetCodingDescription' }", count: 1 },
   // The preset id the shipped composition documents to its own model.
   { file: 'packages/preset/agent-presets/presets/coding/agent.cordis.yml', text: 'The `coding` agent preset', count: 1 },
-  { file: 'packages/preset/agent-presets/presets/coding/agent.cordis.yml', text: 'NEVER edit or delete the shipped preset install', count: 1 },
+  // The merged-mode alignment removed the shipped-preset-edit warning sentence from
+  // the coding preset composition, so the site is expected absent.
+  { file: 'packages/preset/agent-presets/presets/coding/agent.cordis.yml', text: 'NEVER edit or delete the shipped preset install', count: 0 },
 ]
 
 /**
@@ -589,7 +591,7 @@ function main(): void {
   const mode = args.includes('--apply') ? 'apply' : args.includes('--check') ? 'check' : 'dry'
   const reverse = args.includes('--reverse')
   const all = patterns(reverse)
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0')
     .filter(file => file !== '' && !isRescopeExcluded(file))
 
