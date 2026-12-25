@@ -1,6 +1,6 @@
 /** Package metadata queries share the active profile resolution generation. */
 
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -9,7 +9,9 @@ import { getEnvironmentData } from 'node:worker_threads'
 import { Context } from '@qilin-agent/kylin'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PluginPackages } from '../src/profile-resolution/service.ts'
-import type { RuntimeResolution } from '../src/profile.ts'
+import {
+  createRuntimeResolution, initProfile, loadProfileDirectory, type RuntimeResolution,
+} from '../src/profile.ts'
 
 const roots: string[] = []
 const contexts: Context[] = []
@@ -17,6 +19,30 @@ const contexts: Context[] = []
 afterEach(async () => {
   for (const context of contexts.splice(0).reverse()) await context.fiber.dispose()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+it.each(['installation', 'bundle'] as const)('exposes installed optional dependencies from %s and skips absent ones', async (scope) => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'qilin-optional-resolution-')))
+  roots.push(root)
+  const installAnchor = join(root, 'install', 'package.json')
+  file(installAnchor, JSON.stringify({ name: 'installation', version: '1.0.0' }))
+  const profileDir = join(root, 'profiles', 'test')
+  initProfile(profileDir, ['optional-bundle'])
+  const bundleDir = join(profileDir, 'node_modules', 'optional-bundle')
+  const bundleManifest = { name: 'optional-bundle', version: '1.0.0', qilin: { bundle: { patch: './cordis.patch.yml' } } }
+  file(join(bundleDir, 'package.json'), JSON.stringify(bundleManifest))
+  file(join(bundleDir, 'cordis.patch.yml'), '[]\n')
+  const anchor = scope === 'installation' ? installAnchor : join(bundleDir, 'package.json')
+  file(anchor, JSON.stringify({ ...JSON.parse(readFileSync(anchor, 'utf8')) as object,
+    optionalDependencies: { 'metadata-lib': '*', 'absent-platform': '*' },
+  }))
+  const optionalDir = join(dirname(anchor), 'node_modules', 'metadata-lib')
+  pkg(optionalDir, '1.0.0')
+  const active = await createRuntimeResolution({
+    installAnchor, home: root, profile: loadProfileDirectory('qilin', profileDir, installAnchor),
+  })
+  expect(active.entries).toContainEqual(expect.objectContaining({ name: 'metadata-lib', packageDir: optionalDir }))
+  expect(active.entries.some(entry => entry.name === 'absent-platform')).toBe(false)
 })
 
 function file(path: string, text: string): void {

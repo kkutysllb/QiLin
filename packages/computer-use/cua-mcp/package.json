@@ -51,8 +51,6 @@
     "@qilin-agent/cmdline": "workspace:*",
     "@qilin-agent/computer-use": "workspace:*",
     "@qilin-agent/cua": "workspace:*",
-    "@qilin-agent/cua-macos": "workspace:*",
-    "@qilin-agent/cua-windows": "workspace:*",
     "@qilin-agent/fs-sandbox": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/sandbox-local": "workspace:*",
@@ -91,5 +89,9 @@
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
+  },
+  "optionalDependencies": {
+    "@qilin-agent/cua-macos": "workspace:*",
+    "@qilin-agent/cua-windows": "workspace:*"
   }
 }

@@ -3081,12 +3081,6 @@ importers:
       '@qilin-agent/cua-animations':
         specifier: workspace:*
         version: link:../../computer-use/cua-animations
-      '@qilin-agent/cua-macos':
-        specifier: workspace:*
-        version: link:../../computer-use/cua-macos
-      '@qilin-agent/cua-windows':
-        specifier: workspace:*
-        version: link:../../computer-use/cua-windows
       '@qilin-agent/deliverable-file-references':
         specifier: workspace:*
         version: link:../../deliverables/deliverable-file-references
@@ -3235,6 +3229,13 @@ importers:
       '@qilin-agent/typert-registry':
         specifier: workspace:*
         version: link:../../typert/registry
+    optionalDependencies:
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../../computer-use/cua-windows
 
   packages/bundle/web-brand:
     dependencies:
@@ -8556,12 +8557,6 @@ importers:
       '@qilin-agent/cua':
         specifier: workspace:*
         version: link:../cua
-      '@qilin-agent/cua-macos':
-        specifier: workspace:*
-        version: link:../cua-macos
-      '@qilin-agent/cua-windows':
-        specifier: workspace:*
-        version: link:../cua-windows
       '@qilin-agent/fs-sandbox':
         specifier: workspace:*
         version: link:../../fs/fs-sandbox
@@ -8644,6 +8639,13 @@ importers:
       '@qilin-agent/kylin-plugin-loader':
         specifier: workspace:~
         version: link:../../../vendor/loader
+    optionalDependencies:
+      '@qilin-agent/cua-macos':
+        specifier: workspace:*
+        version: link:../cua-macos
+      '@qilin-agent/cua-windows':
+        specifier: workspace:*
+        version: link:../cua-windows
 
   packages/computer-use/cua-windows:
     dependencies:

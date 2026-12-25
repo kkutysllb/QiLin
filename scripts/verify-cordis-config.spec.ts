@@ -80,11 +80,14 @@ describe('workspace Bundle discovery and product dependency closures', () => {
     }
     const self = { file, name: '@qilin-agent/subagent-example' }
     expect(bundlePluginDependencyErrors(manifestPath, manifest, [self])).toEqual([])
+    expect(bundlePluginDependencyErrors(manifestPath, {
+      ...manifest, optionalDependencies: { '@qilin-agent/platform-plugin': 'workspace:*' },
+    }, [{ file, name: '@qilin-agent/platform-plugin' }])).toEqual([])
     expect(bundlePluginDependencyErrors(manifestPath, manifest, [
       self,
       { file, name: '@qilin-agent/missing-plugin' },
     ])).toEqual([
-      `${file}: @qilin-agent/missing-plugin must be declared in ${manifestPath} dependencies`,
+      `${file}: @qilin-agent/missing-plugin must be declared in ${manifestPath} dependencies or optionalDependencies`,
     ])
   })
 })
