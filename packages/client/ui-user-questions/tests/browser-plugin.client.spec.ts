@@ -135,7 +135,7 @@ async function bench(
       _sessionId: SessionId, _callId: string, _answer: QuestionAnswer,
     ): Promise<RemoteBooleanResult> => ({ ok: true, value: true })),
   }
-  ctx.provide('remote.userQuestions', remoteQuestions as never)
+  ctx.provide('remote:userQuestions', remoteQuestions as never)
   ctx.provide('remote', { $on: on, userQuestions: remoteQuestions } as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
@@ -350,7 +350,7 @@ describe('apply', () => {
   })
 
   it('declares the services it binds', () => {
-    expect(inject).toEqual(['sessions', 'remote', 'remote.userQuestions', 'uiSession', 'slots', 'locale', 'uiConversation'])
+    expect(inject).toEqual(['sessions', 'remote', 'remote:userQuestions', 'uiSession', 'slots', 'locale', 'uiConversation'])
   })
 
   it('installs the Remote Event listener and delegates an unscoped request', async () => {

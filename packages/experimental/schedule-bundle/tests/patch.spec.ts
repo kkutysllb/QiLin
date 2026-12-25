@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -37,7 +36,7 @@ describe('experimental Schedule bundle', () => {
   })
 
   it('inserts the three Schedule rows switched on', () => {
-    const parsed = yaml.load(readFileSync(resolve(root, './cordis.patch.yml'), 'utf8'), { schema: entryListSchema })
+    const parsed = parseEntryYaml(readFileSync(resolve(root, './cordis.patch.yml'), 'utf8'))
     expect(parsed).toEqual([{ insert: [
       { id: 'time-context', name: '@qilin-agent/time-context' },
       { id: 'schedule', name: '@qilin-agent/schedule' },

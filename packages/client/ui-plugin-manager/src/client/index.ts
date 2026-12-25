@@ -84,7 +84,7 @@ const PluginsNavIcon = ({ size, active }: PropsRuntime<'sidebar.panellist'>) =>
   createElement(active ? IconCordisPluginOutlineMedium : IconCordisPluginOutlineRegular, { size })
 
 /** Services required by the sidebar registration and the Remote methods; the inventory says whether the Host manages a profile. */
-export const inject = ['slots', 'locale', 'layout', 'remote', 'remote.pluginManager', 'remote.pluginInventory', 'remote.pluginRegistryProbe', 'configForms']
+export const inject = ['slots', 'locale', 'layout', 'remote', 'remote:pluginManager', 'remote:pluginInventory', 'remote:pluginRegistryProbe', 'configForms']
 
 /**
  * Contribute the Plugins entry to the sidebar with the management page it

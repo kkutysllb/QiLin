@@ -13,9 +13,8 @@ import {
 } from '@agentclientprotocol/sdk'
 import { withFileLock, writeFileAtomic } from '@qilin-agent/atomic-write'
 import { startMockLlmServer } from '@qilin-agent/llm-mock-server'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { execa } from 'execa'
-import * as yaml from 'js-yaml'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startupUrl } from './startup-url.ts'
 
@@ -1277,7 +1276,7 @@ describe.skipIf(!existsSync(qilinBin))('qilin BUILT bin (node lib/bin.js, no tsx
       )
       expect(code).toBe(0)
       expect(stderr).toBe('')
-      const rows = yaml.load(stdout, { schema: entryListSchema }) as Array<{ id?: string; name?: string }>
+      const rows = parseEntryYaml(stdout) as Array<{ id?: string; name?: string }>
       expect(rows.map(row => [row.id, row.name])).toEqual([
         ['sdk-app-startup', '@qilin-agent/sdk-app'],
         ['sdk-jsonrpc-server', '@qilin-agent/sdk-jsonrpc-server'],

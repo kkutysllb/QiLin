@@ -31,7 +31,7 @@ declare module '@qilin-agent/client-ui-slots' {
 export const NS = 'settings.skills'
 
 /** Services required by the settings registration and the generated Remote face. */
-export const inject = ['slots', 'locale', 'remote', 'remote.skills', 'uiWorkspace']
+export const inject = ['slots', 'locale', 'remote', 'remote:skills', 'uiWorkspace']
 
 /**
  * Skills page navigation glyph: the section icon at the shell's requested

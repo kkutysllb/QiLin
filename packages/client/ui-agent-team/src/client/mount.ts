@@ -39,10 +39,10 @@ const TEAM_CONVERSATION_VIEW = 'agent-team'
  * output.
  */
 export const inject = ['sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
-  'uiSession.sessionStatus']
+  'uiSession:sessionStatus']
 
 /** What the UI registration itself needs: the services above plus the namespace {@link mountAgentTeamUi} mounts first. */
-const UI_INJECT = [...inject, 'remote.agentTeams']
+const UI_INJECT = [...inject, 'remote:agentTeams']
 
 /**
  * Register the Team locale dictionaries, the Session panel's shared-tasks

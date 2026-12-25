@@ -64,8 +64,8 @@ async function harness(config: Partial<Config['office']> = {}, missing?: 'remote
   ctx.provide('locale', locale as never)
   if (missing !== 'remote') {
     ctx.provide('remote', { workspaceFiles: { stat, readBytes }, officeToPdf: { render, generation: rendererGeneration } } as never)
-    if (missing !== 'files') ctx.provide('remote.workspaceFiles', { stat, readBytes } as never)
-    if (missing !== 'render') ctx.provide('remote.officeToPdf', { render, generation: rendererGeneration } as never)
+    if (missing !== 'files') ctx.provide('remote:workspaceFiles', { stat, readBytes } as never)
+    if (missing !== 'render') ctx.provide('remote:officeToPdf', { render, generation: rendererGeneration } as never)
   }
   const fiber = ctx.plugin({ apply: (scope: Context) => {
     apply(scope, Config({ office: config }).office)

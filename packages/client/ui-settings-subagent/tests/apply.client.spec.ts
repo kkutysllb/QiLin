@@ -50,7 +50,7 @@ describe('ui-settings-subagent apply', () => {
   })
 
   it('declares the services it uses', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.session', 'configForms'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote:session', 'configForms'])
   })
 
   it('registers one page for both namespaces while the Host serves either, titled in the active locale', async () => {

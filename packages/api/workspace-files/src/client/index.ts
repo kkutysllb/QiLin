@@ -14,7 +14,7 @@ import { createFileResourceProvider } from './provider.ts'
 export type { WorkspaceFileParams } from './types.ts'
 
 /** Required browser services: the resource model, the Remote carrier and its namespace. */
-export const inject = ['resources', 'remote', 'remote.workspaceFiles']
+export const inject = ['resources', 'remote', 'remote:workspaceFiles']
 
 /**
  * Client plugin body: register the `file` provider for this plugin's lifetime.

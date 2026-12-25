@@ -99,8 +99,8 @@ async function bench(
     }
   }
   new RemoteService(ctx)
-  ctx.provide('remote.fileReferences', { list: files })
-  ctx.provide('remote.sessionReferenceResolver', { candidates: sessions })
+  ctx.provide('remote:fileReferences', { list: files })
+  ctx.provide('remote:sessionReferenceResolver', { candidates: sessions })
   ctx.provide('locale', new LocaleRuntime(ctx))
   ctx.provide('sessions', {
     list: { getSnapshot: () => ({ byId: listed, projectionsBySession: {} }) },
@@ -115,8 +115,8 @@ async function bench(
 describe('apply', () => {
   it('declares its services and releases the @ reference registration on disposal', async () => {
     expect(inject).toEqual([
-      'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
-      'remote.sessionReferenceResolver', 'sidebarRight',
+      'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
+      'remote:sessionReferenceResolver', 'sidebarRight',
     ])
     const { fiber } = await bench()
     let registered: InputTriggerSource | undefined
@@ -136,8 +136,8 @@ describe('apply', () => {
       }
     }
     new RemoteService(ctx)
-    ctx.provide('remote.fileReferences', { list: () => Promise.resolve({ ok: true, value: [] }) })
-    ctx.provide('remote.sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
+    ctx.provide('remote:fileReferences', { list: () => Promise.resolve({ ok: true, value: [] }) })
+    ctx.provide('remote:sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
     ctx.provide('locale', new LocaleRuntime(ctx))
     ctx.provide('sessions', { list: { getSnapshot: () => ({ byId: {} }) } })
     const ownFiber = ctx.plugin({ inject: [...inject], apply })

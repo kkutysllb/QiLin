@@ -47,7 +47,7 @@ describe('TestRemote', () => {
     const remote = new TestRemote(ctx, { credentials })
 
     expect((remote as unknown as { credentials: unknown }).credentials).toBe(credentials)
-    expect(ctx.get('remote.credentials')).toBe(credentials)
+    expect(ctx.get('remote:credentials')).toBe(credentials)
     await ctx.fiber.dispose()
   })
 
@@ -59,7 +59,7 @@ describe('TestRemote', () => {
     remote.provideNamespaces({ settings })
 
     expect((remote as TestRemote & { settings: unknown }).settings).toBe(settings)
-    expect(ctx.get('remote.settings')).toBe(settings)
+    expect(ctx.get('remote:settings')).toBe(settings)
     await ctx.fiber.dispose()
   })
 
@@ -68,7 +68,7 @@ describe('TestRemote', () => {
     const remote = new TestRemote(ctx)
 
     expect(() => { remote.provideNamespaces({ emit: {} }) }).toThrow('would shadow')
-    expect(ctx.get('remote.emit')).toBeUndefined()
+    expect(ctx.get('remote:emit')).toBeUndefined()
     await ctx.fiber.dispose()
   })
 

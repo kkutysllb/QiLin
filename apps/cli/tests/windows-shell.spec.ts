@@ -15,8 +15,7 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { evaluate } from '@qilin-agent/kylin-plugin-loader'
 import { SHIPPED_PRESET_ROOT } from '@qilin-agent/agent-presets'
 import { composeEntries, initProfile, loadProfile, PROFILES_DIR } from '@qilin-agent/app-boot'
@@ -105,10 +104,7 @@ describe('shipped agent presets gate both shell tools by platform', () => {
   const presetRoot = SHIPPED_PRESET_ROOT
 
   it.each(['standard', 'coding'])('preset %s gates its shell tool rows by platform', (preset) => {
-    const entries: unknown = yaml.load(
-      readFileSync(join(presetRoot, preset, 'agent.cordis.yml'), 'utf8'),
-      { schema: entryListSchema },
-    )
+    const entries: unknown = parseEntryYaml(readFileSync(join(presetRoot, preset, 'agent.cordis.yml'), 'utf8'))
     if (!Array.isArray(entries)) throw new TypeError(`preset ${preset} must parse to an entry array`)
     for (const [id, win32] of [['tool-bash', true], ['tool-pwsh', false]] as const) {
       const row = entries.find((entry): entry is Record<string, unknown> => (

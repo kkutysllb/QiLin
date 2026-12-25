@@ -75,7 +75,7 @@ export class UiSessionStatus extends Service implements HostObservable<SessionSt
     private readonly sessions: Pick<ISessions, 'list' | 'binding'>,
     private readonly pendingInteractions: HostObservable<ReadonlyMap<SessionId, SessionPendingInteraction>>,
   ) {
-    super(ctx, 'uiSession.sessionStatus')
+    super(ctx, 'uiSession:sessionStatus')
     const reading = new SessionReadModel(ctx.remote.sessionStatus)
     this.reading = reading
     this.readingReady = {

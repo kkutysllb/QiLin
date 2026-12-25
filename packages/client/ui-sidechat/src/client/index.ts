@@ -33,7 +33,7 @@ export type { SidechatBodyProps } from './SidechatBody.tsx'
  * Required browser services: the tab registry, the keyed seat, the Session
  * Remote namespace, and copy.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.session']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote:session']
 
 /**
  * Client plugin body: register the type, its dictionaries, and the body.

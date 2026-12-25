@@ -4,8 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { Context, FiberState, Service } from '@qilin-agent/kylin'
-import { entryListSchema, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
-import jsYaml from 'js-yaml'
+import { parseEntryYaml, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
 import type { Entry, EntryOptions } from '@qilin-agent/kylin-plugin-loader'
 import type {} from '@qilin-agent/hmr'
 import {
@@ -23,11 +22,6 @@ declare module '@qilin-agent/kylin' {
 
 function flatten(rows: EntryOptions[]): EntryOptions[] {
   return rows.flatMap(row => [row, ...row.group && Array.isArray(row.config) ? flatten(row.config as EntryOptions[]) : []])
-}
-
-/** Read a patch file's YAML in the Include dialect, whose `!!js` tags carry child-owned JavaScript expressions. */
-function parseEntryYaml(content: string): unknown {
-  return jsYaml.load(content, { schema: entryListSchema })
 }
 
 /** Delete one top-level patch item. The comment above it, which can be the file header, moves above the item that
@@ -324,7 +318,7 @@ export class ConfigEditor extends Service {
 
   /** Apply a complete patch list to the running Loader tree; a row in `requiredIds` that is switched on must be active afterwards. */
   private async reconcile(patches: PatchOptions[], requiredIds: readonly string[] = []): Promise<void> {
-    await reconcileProfilePatches(this.ownerContext.root, patches, 'qilin', requiredIds)
+    await reconcileProfilePatches(this.ownerContext[Context.root], patches, 'qilin', requiredIds)
   }
 
   /** Validate and write a patch, then reconcile the Loader. A rejected reconciliation restores the file and reloads

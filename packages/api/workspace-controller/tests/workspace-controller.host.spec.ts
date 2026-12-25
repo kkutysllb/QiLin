@@ -319,7 +319,9 @@ describe('WorkspaceController follow', () => {
           archivedSessionIds: [],
         },
       })
-    }).toThrow('references missing Workspace "missing"')
+    }).toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('references missing Workspace "missing"') })]),
+    }))
   })
 
   it('starts with a complete baseline and emits committed increments in domain order', async () => {

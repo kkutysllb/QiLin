@@ -119,8 +119,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     },
   }
   const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote, subagents: subagentRemote })
-  ctx.reflect.provide('remote.session', sessionRemote)
-  ctx.reflect.provide('remote.subagents', subagentRemote)
+  ctx.reflect.provide('remote:session', sessionRemote)
+  ctx.reflect.provide('remote:subagents', subagentRemote)
   const blocks = new Map<SessionId, { reason: string } | undefined>()
   ctx.provide('conversation', {
     blocks: {

@@ -605,7 +605,7 @@ function registerUi(ctx: Context): void {
  */
 export async function mountForgePanel(ctx: Context, contribution: TypertRemoteContribution): Promise<() => Promise<void>> {
   const unmountRemote = await ctx.remote.$mount(contribution)
-  const ui = ctx.inject(['remote.forgePanel', ...inject.slice(1)], registerUi)
+  const ui = ctx.inject(['remote:forgePanel', ...inject.slice(1)], registerUi)
   try {
     await ui
   } catch (error) {

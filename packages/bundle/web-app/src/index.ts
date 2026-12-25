@@ -21,7 +21,7 @@ import { createRequire } from 'node:module'
 import { isIP } from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Context } from '@qilin-agent/kylin'
+import { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import { addHarnessSourceSection, auditStartupEntries } from '@qilin-agent/app-boot'
 import type {} from '@qilin-agent/client-connection'
@@ -288,10 +288,10 @@ export function apply(ctx: Context, config: Config): void {
       // route owner are still mounting. Await Loader settlement first; a
       // hand-built tree without a Loader is already the complete tree.
       const announceReady = (): void => {
-        if (ANNOUNCED_ROOTS.has(connectionCtx.root)) return
+        if (ANNOUNCED_ROOTS.has(connectionCtx[Context.root])) return
         const webUrl = appRootUrl(connectionCtx, publicUrl)
         const authenticatedUrl = connectionCtx.connection.authenticatedUrl(webUrl)
-        ANNOUNCED_ROOTS.add(connectionCtx.root)
+        ANNOUNCED_ROOTS.add(connectionCtx[Context.root])
         if (config.printUrl) {
           console.log(`${config.label}: ${authenticatedUrl}`)
         }
@@ -314,7 +314,7 @@ export function apply(ctx: Context, config: Config): void {
       const webServer = connectionCtx.get('webServer')
       const settled = connectionCtx.get('loader')?.await()
       const announceWhenBound = async (): Promise<void> => {
-        await auditStartupEntries(connectionCtx.root, 'qilin web', () => {})
+        await auditStartupEntries(connectionCtx[Context.root], 'qilin web', () => {})
         // The tree can be disposed while the boot was in flight (early
         // SIGTERM); a URL line or browser tab for a dead server would only
         // mislead, and reading torn-down services would turn a clean shutdown

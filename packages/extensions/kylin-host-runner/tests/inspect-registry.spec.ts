@@ -255,7 +255,8 @@ describe('Client inspect completion', () => {
       expect(answer(query)).toEqual({ accepted: false })
     }
     expect(log).toHaveBeenCalledTimes(2)
-    expect(log).toHaveBeenCalledWith('[kylin-host-runner] notifying Client inspect completion failed:', error)
+    expect(log).toHaveBeenCalledWith('[kylin-host-runner] notifying Client inspect completion failed:',
+      expect.objectContaining({ errors: [error] }))
     expect(vi.getTimerCount()).toBe(0)
     expect(resolved).toHaveLength(2)
   })

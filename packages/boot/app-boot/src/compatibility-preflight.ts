@@ -5,8 +5,7 @@ import { dirname, extname, isAbsolute, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Context } from '@qilin-agent/kylin'
 import { ModuleLoader, type EntryOptions } from '@qilin-agent/kylin-plugin-loader'
-import { applyEntryPatches, entryListSchema, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
-import { load } from 'js-yaml'
+import { applyEntryPatches, parseEntryYaml, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
 import { barePackageName } from './profile-resolution/resolver.ts'
 import type {} from './profile-resolution/service.ts'
 import type {} from './profile-context.ts'
@@ -169,13 +168,13 @@ function preflight(
     includes.add(filename)
     try {
       let data: unknown
-      try { data = load(readFileSync(filename, 'utf8'), { schema: entryListSchema }) }
+      try { data = parseEntryYaml(readFileSync(filename, 'utf8')) }
       catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT' || config.initial === undefined) return undefined
         data = config.initial
       }
       if (!Array.isArray(data)) return undefined
-      const children = applyEntryPatches(data as EntryOptions[], config.patches, patchWarning(ctx))
+      const children = applyEntryPatches(data as EntryOptions[], config.patches, patchWarning(ctx)).data
       return check(children, pathToFileURL(filename).href)
         ? `its included file ${filename} reaches an incompatible plugin, and that file is never rewritten`
         : undefined
@@ -199,7 +198,7 @@ export function prepareProfilePatches(
   ctx: Context, patches: PatchOptions[], parentURL: string, binName = 'qilin',
 ): PatchOptions[] {
   if (ctx.get('profileContext') === undefined) return patches
-  const entries = applyEntryPatches([], patches, patchWarning(ctx))
+  const entries = applyEntryPatches([], patches, patchWarning(ctx)).data
   const rows = prepareProfileEntries(ctx, entries, parentURL, binName)
   return rows.length === 0 ? [] : [{ insert: rows }]
 }

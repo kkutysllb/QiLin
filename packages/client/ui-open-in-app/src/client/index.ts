@@ -41,7 +41,7 @@ export type { OpenInAppPathAction, OpenInAppPathFailure, OpenInAppPathRemote } f
 
 /** Required services: Sessions, layout selection, Slots, copy, the Remote face, shortcuts, and shared menus. */
 export const inject = [
-  'contextMenus', 'sessions', 'slots', 'locale', 'layout', 'shortcuts', 'remote', 'remote.session',
+  'contextMenus', 'sessions', 'slots', 'locale', 'layout', 'shortcuts', 'remote', 'remote:session',
 ]
 
 /**

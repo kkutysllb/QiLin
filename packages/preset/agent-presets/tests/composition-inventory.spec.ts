@@ -190,7 +190,7 @@ describe('mountedCompositionRows', () => {
       // types the field by its literal form only.
       disabled: { __jsExpr: 'false' } as unknown as boolean,
     })
-    await ctx.loader.create({ name: 'cordis:active', group: true })
+    await ctx.loader.create({ name: 'cordis:active', group: true, config: [] })
 
     // Keyed rather than ordered: rows follow `loader.entries()`, whose plain
     // object store reorders an auto-generated all-digit id ahead of its

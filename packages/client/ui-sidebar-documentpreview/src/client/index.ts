@@ -78,7 +78,7 @@ declare module '@qilin-agent/client-ui-slots' {
  * preview policy, the conversation assembly a viewer selection lands in, and
  * the Remote carrier with its `workspaceFiles` namespace.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles', 'configForms', 'resources', 'uiConversation']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote:workspaceFiles', 'configForms', 'resources', 'uiConversation']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, and its chip title.

@@ -106,8 +106,8 @@ export class TeamService extends TypertRemoteService {
       if (membership !== undefined) this.activity.notify(membership.id)
     })
     ctx.effect(() => {
-      const disposeProjection = ctx.root.sessionProjections.register(teamProjectionDefinition)
-      const disposeMessages = ctx.root.sessionProjections.register(agentMessagesProjectionDefinition)
+      const disposeProjection = ctx[Context.root].sessionProjections.register(teamProjectionDefinition)
+      const disposeMessages = ctx[Context.root].sessionProjections.register(agentMessagesProjectionDefinition)
       return async () => {
         try {
           await this.disposeRuntime()

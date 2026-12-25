@@ -47,7 +47,7 @@ async function bench() {
   } as never)
   const remote = { session: {} }
   ctx.provide('remote', remote as never)
-  ctx.provide('remote.session', remote.session as never)
+  ctx.provide('remote:session', remote.session as never)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('en')
   ctx.provide('locale', locale)

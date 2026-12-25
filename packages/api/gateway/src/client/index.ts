@@ -769,8 +769,8 @@ export function isRemoteMethodNameAvailable(method: string): boolean {
   return !REMOTE_NAMESPACE_FIELDS.has(method) && !(method in RemoteNamespaceService.prototype)
 }
 
-function remoteServiceKey(namespace: string): string {
-  return `remote.${namespace}`
+function remoteServiceKey(namespace: string): `remote:${string}` {
+  return `remote:${namespace}`
 }
 
 function endpointOf(descriptor: Pick<InvocationDescriptor, 'namespace' | 'method'>): string {

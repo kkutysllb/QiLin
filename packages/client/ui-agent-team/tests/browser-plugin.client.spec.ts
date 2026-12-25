@@ -71,7 +71,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   ctx.provide('uiWorkspace', {
     openSession: (target: unknown) => { navigation.push(['open', target]) },
   } as never)
-  ctx.provide('uiSession.sessionStatus', { getSnapshot: () => new Map(), subscribe: () => () => {} } as never)
+  ctx.provide('uiSession:sessionStatus', { getSnapshot: () => new Map(), subscribe: () => () => {} } as never)
   const openView = vi.fn((sessionId: SessionId, view: string) => {
     navigation.push(['view', sessionId, view])
   })
@@ -85,7 +85,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   }
   new Remote()
   const setEnabled = vi.fn(async (_sessionId: SessionId, _enabled: boolean) => ({ ok: true as const, value: undefined }))
-  ctx.provide('remote.agentTeams', {
+  ctx.provide('remote:agentTeams', {
     createTask: async () => okTask(),
     updateTask: async () => okTask(),
     setEnabled,
@@ -180,7 +180,7 @@ describe('ui-team browser plugin', () => {
     // activates (see default-product-isolation.e2e.ts).
     expect(inject).toEqual([
       'sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
-      'uiSession.sessionStatus',
+      'uiSession:sessionStatus',
     ])
     expect(b.mounts).toHaveLength(1)
     const t = b.ctx.locale.bind('agent-team')

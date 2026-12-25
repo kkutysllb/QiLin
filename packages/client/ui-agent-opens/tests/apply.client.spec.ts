@@ -105,7 +105,7 @@ async function boot(options: {
   // The gateway mounts each Remote namespace as its own cordis service named
   // `remote.<namespace>`; that literal name is what the inject declaration waits
   // on, while the carrier face below serves the `ctx.remote.sidebarOpens` read.
-  ctx.provide('remote.sidebarOpens', { watch } as never)
+  ctx.provide('remote:sidebarOpens', { watch } as never)
   ctx.provide('remote', { sidebarOpens: { watch } } as never)
   ctx.provide('sidebarRight', { openTab, openResource } as never)
   ctx.provide('sidebarRightTabs', { get: (kind: string) => options.browserTab === false ? undefined : (kind === 'browser' ? {} : undefined) } as never)
@@ -221,7 +221,7 @@ describe('agent open dispatcher', () => {
 
 describe('package entries', () => {
   it('keeps the Host half inert and declares its service edges', () => {
-    expect(inject).toEqual(['remote', 'remote.sidebarOpens', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'uiSession'])
+    expect(inject).toEqual(['remote', 'remote:sidebarOpens', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'uiSession'])
     expect(() => { nodeApply() }).not.toThrow()
   })
 })

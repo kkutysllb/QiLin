@@ -1166,7 +1166,9 @@ describe('workspace context request injection', () => {
         isError: false,
         value: null,
       })
-    }).toThrow('agent-instructions requires the turnBoundary session projection')
+    }).toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('agent-instructions requires the turnBoundary session projection') })]),
+    }))
   })
 
   it('does not inject baseline context when no filesystem provider is present', async () => {

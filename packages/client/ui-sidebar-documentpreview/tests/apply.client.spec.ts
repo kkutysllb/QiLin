@@ -77,7 +77,7 @@ async function boot() {
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('remote', { workspaceFiles } as never)
-  ctx.provide('remote.workspaceFiles', workspaceFiles as never)
+  ctx.provide('remote:workspaceFiles', workspaceFiles as never)
   const drafts: { sessionId: string; text: string }[] = []
   ctx.provide('uiConversation', {
     insertDraft: vi.fn((sessionId: string, text: string) => { drafts.push({ sessionId, text }); return true }),

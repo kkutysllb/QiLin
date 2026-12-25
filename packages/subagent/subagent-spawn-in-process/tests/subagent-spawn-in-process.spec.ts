@@ -479,7 +479,11 @@ describe('dsh-subagent-spawn-in-process', () => {
     // The factory has entered its awaited unpublished setup transaction. The
     // parent context owns that transaction, so disposal wins without an
     // observer ever seeing the child.
-    await expect(starting).rejects.toThrow(/owner disposed during setup|inactive context|child lifecycle effect not found/)
+    await expect(starting).rejects.toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({
+        message: expect.stringMatching(/owner disposed during setup|inactive context|child lifecycle effect not found/),
+      })]),
+    }))
     await parentHandle.dispose()
 
     expect(published).toEqual([])

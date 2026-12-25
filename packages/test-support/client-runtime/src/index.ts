@@ -300,7 +300,7 @@ export class SlotTestRuntime {
     this.disposeWorkspaceSource = slots.provideRoot({ hooks: { workspaces: this.workspaces.list } })
     this.disposePanelInfoSource = slots.provideRoot({ hooks: { panelInfo: this.panelInfo } })
     this.disposeSessionStatusSource = slots.provideRoot({ hooks: { sessionStatus: this.sessionStatus } as never })
-    ctx.provide('uiSession.sessionStatus', this.sessionStatus as never)
+    ctx.provide('uiSession:sessionStatus', this.sessionStatus as never)
     // Capturing install: the production renderer does the rendering; the
     // wrapper only takes the host face for storeOf (no machinery copied).
     const renderer = createSlotRenderer()

@@ -9,7 +9,7 @@
  * @module @qilin-agent/sdk-jsonrpc-server
  */
 
-import type { Context } from '@qilin-agent/kylin'
+import { Context } from '@qilin-agent/kylin'
 import type { Readable, Writable } from 'node:stream'
 import Schema from '@qilin-agent/schemastery'
 import { JsonRpcLineTransport } from '@qilin-agent/sdk-protocol'
@@ -48,7 +48,7 @@ export function apply(ctx: Context, config: JsonRpcConfig): void {
   const resolvedConfig = config as JsonRpcConfig & { maxTokensAsSuccess: boolean }
   // Protocol shutdown owns the complete runtime process, so it must await the
   // root lifecycle (including persistence) before exiting.
-  const rootFiber = ctx.root.fiber
+  const rootFiber = ctx[Context.root].fiber
   /* v8 ignore next -- production stdio wiring; tests always inject the runtime hooks */
   const input = config.input ?? process.stdin
   /* v8 ignore next -- production stdio wiring; tests always inject the runtime hooks */

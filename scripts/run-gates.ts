@@ -285,6 +285,7 @@ export function gatesForMode(selected: Mode): Gate[] {
       return [
         ...hygieneLeafGates(),
         pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
+        pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
         pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),
       ]
     case 'doc-sync':
@@ -329,6 +330,7 @@ function ciSharedStaticGates(): Gate[] {
     pnpmScript('qilin-package-licenses', 'verify-qilin-package-licenses', { label: 'QILIN package licenses' }),
     pnpmScript('package-meta', 'verify-package-meta', { label: 'package metadata' }),
     pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
+    pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
     ...clientStaticGates(),
     pnpmScript('approval-policy', 'test:approval-policy', { label: 'Weighted approval policy' }),
     pnpmScript('issue-management', 'test:issue-management', { label: 'Issue management policy' }),

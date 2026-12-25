@@ -60,7 +60,7 @@ async function boot() {
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('remote', { subagents } as never)
-  ctx.provide('remote.subagents', subagents as never)
+  ctx.provide('remote:subagents', subagents as never)
   ctx.provide('jobs', jobsSource as never)
   ctx.provide('sessions', { refreshProjections: workspace.refreshProjections } as never)
   ctx.provide('uiWorkspace', { openSession: workspace.openSession } as never)

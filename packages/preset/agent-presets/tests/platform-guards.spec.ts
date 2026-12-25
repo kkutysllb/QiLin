@@ -10,8 +10,7 @@
 
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { describe, expect, it } from 'vitest'
 import { SHIPPED_PRESET_ROOT } from '@qilin-agent/agent-presets'
 
@@ -58,7 +57,7 @@ function assertGuardMatrix(presetId: string, entries: PresetEntry[]): void {
 /** Parse one shipped preset's Cordis entry list. */
 async function shippedEntries(presetId: string): Promise<PresetEntry[]> {
   const source = await readFile(join(SHIPPED_PRESET_ROOT, presetId, 'agent.cordis.yml'), 'utf8')
-  const entries: unknown = yaml.load(source, { schema: entryListSchema })
+  const entries: unknown = parseEntryYaml(source)
   expect(Array.isArray(entries), `${presetId} preset must contain a Cordis entry list`).toBe(true)
   return entries as PresetEntry[]
 }

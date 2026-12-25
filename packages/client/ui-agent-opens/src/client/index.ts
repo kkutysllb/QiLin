@@ -27,7 +27,7 @@ import { fileAddressFor } from '@qilin-agent/util-workspace-path'
 import type { SessionId } from '@qilin-agent/session/types'
 
 /** Required browser services: the Remote carrier, the Sidebar's tabs, and the viewed Session. */
-export const inject = ['remote', 'remote.sidebarOpens', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'uiSession']
+export const inject = ['remote', 'remote:sidebarOpens', 'sidebarRight', 'sidebarRightTabs', 'sessions', 'uiSession']
 
 /**
  * Client plugin body: follow the viewed Session's open requests and dispatch them.

@@ -37,7 +37,7 @@ async function bench() {
   }
   await ctx.plugin(RemoteService).await()
   const skills = skillsRemote()
-  ctx.provide('remote.skills', skills)
+  ctx.provide('remote:skills', skills)
   // Constructing the service registers it; providing it again would double-register.
   workspaceService(ctx)
   const slots = ctx.get('slots') as SlotRegistry
@@ -62,7 +62,7 @@ describe('ui-settings-skills apply', () => {
   })
 
   it('declares only the services the page and its Remote need', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.skills', 'uiWorkspace'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote:skills', 'uiWorkspace'])
   })
 
   it('registers the page under the settings section and removes it with its fiber', async () => {

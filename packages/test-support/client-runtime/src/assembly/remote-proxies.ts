@@ -21,7 +21,7 @@ import type { ClientPluginModule } from './roster.ts'
 /** The assembly row the proxies stand in for; its generated clients exist only in built `lib/`. */
 export const REMOTES_PACKAGE = '@qilin-agent/api-remotes'
 
-const PREFIX = 'remote.'
+const PREFIX = 'remote:'
 
 /**
  * Namespaces to provide: every `remote.<ns>` a roster module injects, plus the

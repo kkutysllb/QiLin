@@ -23,8 +23,7 @@ import {
   MODULE_PROXIES, MODULE_PROXY_PREFIXES, REPLACED_EXTERNAL_PACKAGES,
 } from '@qilin-agent/experimental-webworker-runtime'
 import picomatch from 'picomatch'
-import yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { WRAPPER_CONTRACT, type ImageFiles, type TransformOutcome } from './transform-image.ts'
 import { EXCLUDE, EXCLUDE_WORKSPACE, IMAGE_ENTRY_SEEDS, PAGE_ASSETS } from './rules.ts'
 
@@ -189,7 +188,7 @@ function moduleNamesOf(rows: unknown, names: Set<string>, options: PackOptions):
  */
 function rosterOf(config: string, options: PackOptions): string[] {
   const names = new Set<string>()
-  moduleNamesOf(yaml.load(config, { schema: entryListSchema }), names, options)
+  moduleNamesOf(parseEntryYaml(config), names, options)
   return [...names]
 }
 
@@ -209,7 +208,7 @@ function treeRosterOf(root: string, options: PackOptions): string[] {
         continue
       }
       if (!entry.name.endsWith('.yml') && !entry.name.endsWith('.yaml')) continue
-      moduleNamesOf(yaml.load(readFileSync(absolute, 'utf8'), { schema: entryListSchema }), names, options)
+      moduleNamesOf(parseEntryYaml(readFileSync(absolute, 'utf8')), names, options)
     }
   }
   walk(root)

@@ -381,9 +381,8 @@ function bootPatches(
     rows = JSON.parse(text)
   } else {
     // The roster's `!!js` scalars need Include's own YAML dialect.
-    const include = loader.load(loader.resolve('@qilin-agent/kylin-plugin-include', root)) as { entryListSchema: unknown }
-    const yaml = loader.load(loader.resolve('js-yaml', root)) as { load(source: string, options: { schema: unknown }): unknown }
-    rows = yaml.load(text, { schema: include.entryListSchema })
+    const include = loader.load(loader.resolve('@qilin-agent/kylin-plugin-include', root)) as { parseEntryYaml(source: string): unknown }
+    rows = include.parseEntryYaml(text)
   }
   const find = (entries: unknown, id: string): Record<string, unknown> | undefined => {
     if (!Array.isArray(entries)) return undefined

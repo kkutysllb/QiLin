@@ -22,10 +22,9 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { evaluate, isJsExpr, type EntryOptions } from '@qilin-agent/kylin-plugin-loader'
-import { applyEntryPatches, entryListSchema, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
+import { applyEntryPatches, parseEntryYaml, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
 import { bundlePatchOf, clientDeclarationOf, dshCompatModuleId } from '@qilin-agent/dsh-compat'
 import { exactPackageSpecifier, parseQilinClient } from '@qilin-agent/client-modules/client'
-import * as yaml from 'js-yaml'
 import { ClientRoster, type ClientRosterRow } from './roster.ts'
 
 /** The `web` profile's bundle layers, in the order `qilin --profile web` applies them (app-boot `PROFILE_TEMPLATES.web`). */
@@ -58,7 +57,7 @@ export function bundleRoster(
   const layers = bundles.map(name => readLayer(name, anchor))
   const entries = applyEntryPatches([], layers.flatMap(layer => layer.patches), (message: string, ...args: unknown[]) => {
     throw new Error(`client-test-runtime: bundle patch ${describe(message, args)}`)
-  })
+  }).data
   const anchors = layers.map(layer => layer.manifestPath)
   const rows: ClientRosterRow[] = []
   const seen = new Set<string>()
@@ -94,7 +93,7 @@ function readLayer(bundle: string, anchor: string): BundleLayer {
   const patch = bundlePatchOf(readManifest(manifestPath))
   if (patch === undefined) throw new Error(`client-test-runtime: bundle ${bundle} declares no qilin.bundle.patch or dsh.bundle.patch in ${manifestPath}`)
   const file = join(dirname(manifestPath), patch)
-  const parsed: unknown = yaml.load(readFileSync(file, 'utf8'), { schema: entryListSchema })
+  const parsed: unknown = parseEntryYaml(readFileSync(file, 'utf8'))
   if (!Array.isArray(parsed)) throw new Error(`client-test-runtime: ${file} must be a top-level list of patches`)
   return { manifestPath, patches: parsed as PatchOptions[] }
 }

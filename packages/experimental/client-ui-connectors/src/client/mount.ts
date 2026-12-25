@@ -26,7 +26,7 @@ const ADD_SERVER = 'add-server'
 const IMPORT_SERVERS = 'import-servers'
 
 /** Services the tab and its state reads need. */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginManager']
 
 /**
  * Contribute the Connectors tab and follow the Host's bundle changes, then mount the `connectors` Remote and add the
@@ -54,7 +54,7 @@ export async function mountConnectors(ctx: ClientContext, contribution: TypertRe
   }, ConnectorsTab))
   const unmountRemote = await ctx.remote.$mount(contribution)
   // A profile without the MCP manager keeps the tab without the section and its actions.
-  const custom = ctx.inject(['remote.connectors', 'remote.mcpManager'], (scope) => {
+  const custom = ctx.inject(['remote:connectors', 'remote:mcpManager'], (scope) => {
     const servers = new CustomServersController(scope)
     scope.effect(() => async () => { await servers.dispose() }, 'connectors: custom servers')
     const section = servers.face()

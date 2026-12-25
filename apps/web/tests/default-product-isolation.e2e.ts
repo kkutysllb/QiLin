@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FiberState } from '@qilin-agent/kylin'
-import type { Context, Plugin, RegistryService } from '@qilin-agent/kylin'
+import { Context, type Plugin, type RegistryService } from '@qilin-agent/kylin'
 import type { ClientModuleLoader, ClientModuleLoaderTarget } from '@qilin-agent/client-modules/client'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
@@ -83,7 +83,7 @@ it('activates the actual default Client registry without experimental packages',
               // Capture the first real root and immediately restore the registry method.
               prototype.plugin = function (...args: Parameters<RegistryService['plugin']>) {
                 prototype.plugin = plugin
-                observation.ctx = this.ctx.root
+                observation.ctx = this.ctx[Context.root]
                 return plugin.apply(this, args)
               }
               const modules = create(options)

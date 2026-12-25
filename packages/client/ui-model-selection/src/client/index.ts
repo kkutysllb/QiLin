@@ -119,7 +119,7 @@ export const MODEL_MANAGER_PANEL_ID = 'model-manager' as MainPanelId
 const ModelManagerNavIcon = ({ size }: PropsRuntime<'sidebar.panellist'>) => createElement(IconDataOutlineRegular, { size })
 
 /** Required services: the contribution registry, the seat's slot registry, locale, and the service's own faces. */
-export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote.session', 'remote.subagents']
+export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 'remote:session', 'remote:subagents']
 
 /**
  * Client plugin body: mount ModelDirectoryResolver, register the `model` dictionaries,

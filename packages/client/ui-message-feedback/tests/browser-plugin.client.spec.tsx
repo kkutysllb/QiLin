@@ -68,8 +68,8 @@ async function bench(options: { recordResult?: unknown; recordCarrier?: unknown 
     },
   }
   new RemoteService(ctx)
-  ctx.provide('remote.messageFeedback', messageFeedback)
-  ctx.provide('remote.sessionFeedback', sessionFeedback)
+  ctx.provide('remote:messageFeedback', messageFeedback)
+  ctx.provide('remote:sessionFeedback', sessionFeedback)
   await ctx.plugin(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',

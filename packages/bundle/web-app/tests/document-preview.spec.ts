@@ -43,7 +43,7 @@ it('loads the shipped Office rows with separately patched settings and authorize
   const configured = applyEntryPatches(rows, [
     { id: 'office-to-pdf', config: providerConfig },
     { id: 'ui-sidebar-documentpreview', config: clientConfig },
-  ], (message) => { throw new Error(message) })
+  ], (message) => { throw new Error(message) }).data
   expect(configured.find(row => row.id === 'ui-sidebar-documentpreview')!.config).toEqual(clientConfig)
   await writeFile(configPath, JSON.stringify([
     { name: '@qilin-agent/session' },

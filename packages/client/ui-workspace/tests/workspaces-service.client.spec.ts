@@ -299,7 +299,7 @@ function bench(options: BenchOptions = {}) {
   }
   const ctx = new Context()
   contexts.push(ctx)
-  ctx.provide('uiSession.sessionStatus', status as never)
+  ctx.provide('uiSession:sessionStatus', status as never)
   const layout = new LayoutController({
     selectPanel: vi.fn(), retainMainPanels: vi.fn(),
     setSidebar: vi.fn(), toggleSidebar: vi.fn(), setViewportWidth: vi.fn(),

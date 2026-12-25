@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 
 describe('Agent Teams profile bundle', () => {
   it('declares a public parseable layer with Team-owned controls', () => {
@@ -25,10 +24,7 @@ describe('Agent Teams profile bundle', () => {
       '@qilin-agent/tool-agent-team': 'workspace:*',
     })
 
-    const parsed = yaml.load(
-      readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8'),
-      { schema: entryListSchema },
-    )
+    const parsed = parseEntryYaml(readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8'))
     expect(Array.isArray(parsed)).toBe(true)
     const patches = parsed as {
       id?: string

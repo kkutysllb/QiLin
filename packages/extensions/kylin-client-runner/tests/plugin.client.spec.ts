@@ -169,7 +169,7 @@ async function boot(): Promise<Bench> {
     },
   }
   ctx.reflect.provide('remote', remote)
-  ctx.reflect.provide('remote.dynamicCordisRunner', namespace)
+  ctx.reflect.provide('remote:dynamicCordisRunner', namespace)
   const fiber = ctx.plugin(ClientHalf)
   await fiber
   return {

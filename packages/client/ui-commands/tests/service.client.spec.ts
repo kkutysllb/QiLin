@@ -118,7 +118,7 @@ async function bench(opts: BenchOptions = {}) {
       : undefined,
   })
   const remote = Object.assign(new TestRemote(ctx), { commands: commandsRemote })
-  ctx.provide('remote.commands', commandsRemote)
+  ctx.provide('remote:commands', commandsRemote)
   const executions: Array<{ sessionId: SessionId; name: string; result: CommandResult }> = []
   ctx.on('command/executed', (sessionId, name, result) => {
     executions.push({ sessionId, name, result })

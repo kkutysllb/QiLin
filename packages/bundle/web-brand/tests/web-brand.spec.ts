@@ -8,8 +8,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 
 interface PatchRow {
   id?: string
@@ -23,10 +22,7 @@ describe('qilin-qilin-web bundle', () => {
       qilin?: { bundle?: { patch?: string } }
     }
     expect(manifest.qilin?.bundle?.patch).toBe('./cordis.patch.yml')
-    const parsed = yaml.load(
-      readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8'),
-      { schema: entryListSchema },
-    ) as PatchRow[]
+    const parsed = parseEntryYaml(readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8')) as PatchRow[]
     expect(Array.isArray(parsed)).toBe(true)
     const rows = parsed.flatMap(patch => (patch as { insert?: PatchRow[] }).insert ?? [])
     const overrides: PatchRow[] = parsed.filter(row => typeof row.id === 'string')

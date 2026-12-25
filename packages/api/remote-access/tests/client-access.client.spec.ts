@@ -218,13 +218,13 @@ async function mounted(initial?: Baseline, options: { preProvideNamespace?: bool
   } as never)
   const contribution: TypertRemoteContribution = { package: '@qilin-agent/api-remote-access', descriptors: [] }
   let dispose: (() => Promise<void>) | undefined
-  if (options.preProvideNamespace === true) ctx.provide('remote.remoteAccess', remote.remoteAccess as never)
+  if (options.preProvideNamespace === true) ctx.provide('remote:remoteAccess', remote.remoteAccess as never)
   await ctx.plugin({
     inject: ['remote', 'slots'],
     apply: async (pluginCtx: Context) => { dispose = await mountAccess(pluginCtx, contribution, initial) },
   })
   // The generated namespace normally arrives after the mount, as `$mount` provides it.
-  if (options.preProvideNamespace !== true) ctx.provide('remote.remoteAccess', remote.remoteAccess as never)
+  if (options.preProvideNamespace !== true) ctx.provide('remote:remoteAccess', remote.remoteAccess as never)
   await vi.waitFor(() => { expect(stream).toBeDefined() })
   return {
     ctx,

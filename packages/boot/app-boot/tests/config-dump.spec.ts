@@ -12,8 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { loadOverlayPatches, renderConfigDump } from '../src/index.ts'
 
 const NAME = 'qilin-test-bin'
@@ -73,7 +72,7 @@ describe('renderConfigDump', () => {
     ], () => {})
     // Comments do not break loadability: the dump parses as one document
     // equal to what boot() would mount.
-    const parsed = yaml.load(dump, { schema: entryListSchema }) as {
+    const parsed = parseEntryYaml(dump) as {
       id: string
       config?: Record<string, unknown>
     }[]
@@ -139,14 +138,12 @@ describe('renderConfigDump', () => {
       },
       { label: 'b.yml', patches: [{ id: 'child', config: { v: 2 } }] },
     ], line => void warnings.push(line))
-    expect(warnings).toEqual([`${NAME}: [b.yml] patch: entry "child" not found`])
-    const parsed = yaml.load(dump, { schema: entryListSchema }) as {
+    expect(warnings).toEqual([])
+    const parsed = parseEntryYaml(dump) as {
       config?: { config?: { v?: number } }[]
     }[]
-    expect(parsed[0]?.config?.[0]?.config?.v).toBe(1)
-    // The skipped layer did not change the row, so the comment does not list it.
-    expect(dump).toContain('# == base.yml, patched by a.yml\n- id: g')
-    expect(dump).not.toContain('b.yml\n- id: g')
+    expect(parsed[0]?.config?.[0]?.config?.v).toBe(2)
+    expect(dump).toContain('# == base.yml, patched by a.yml, b.yml\n- id: g')
   })
 
   it('reports a patch whose target row is absent through warn with its layer label and keeps composing', () => {
@@ -169,7 +166,7 @@ describe('renderConfigDump', () => {
       line => void warnings.push(line),
     )
     expect(warnings).toEqual([`${NAME}: [overlay.yml] patch: entry "only-on-another-surface" not found`])
-    const parsed = yaml.load(dump, { schema: entryListSchema }) as { config?: { value?: string } }[]
+    const parsed = parseEntryYaml(dump) as { config?: { value?: string } }[]
     expect(parsed[0]?.config?.value).toBe('patched')
   })
 

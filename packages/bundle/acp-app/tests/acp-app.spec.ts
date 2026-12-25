@@ -3,9 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import * as yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 
 describe('qilin-acp-app bundle', () => {
   it('declares startup-gated ACP serving without overriding base HMR policy', () => {
@@ -16,10 +15,7 @@ describe('qilin-acp-app bundle', () => {
     }
     expect(manifest.qilin?.bundle?.patch).toBe('./cordis.patch.yml')
     expect(manifest.dependencies).toHaveProperty('@qilin-agent/acp')
-    const patches = yaml.load(
-      readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8'),
-      { schema: entryListSchema },
-    ) as Array<{
+    const patches = parseEntryYaml(readFileSync(resolve(root, manifest.qilin!.bundle!.patch!), 'utf8')) as Array<{
       id?: string
       disabled?: boolean
       insert?: Array<{ config?: { model?: string; provider?: string }; id?: string; inject?: string[]; name?: string }>

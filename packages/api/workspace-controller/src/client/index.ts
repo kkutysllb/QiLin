@@ -35,7 +35,7 @@ declare module '@qilin-agent/kylin' {
 }
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.workspace']
+export const inject = ['remote', 'remote:workspace']
 
 /**
  * Install Client Workspace state, commands, and reconnecting follow control.

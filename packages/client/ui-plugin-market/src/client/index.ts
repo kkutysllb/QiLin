@@ -28,7 +28,7 @@ declare module '@qilin-agent/client-ui-slots' {
 const NS = 'pluginMarket'
 
 /** Services the section reads. */
-export const inject = ['slots', 'locale', 'remote', 'remote.pluginMarket']
+export const inject = ['slots', 'locale', 'remote', 'remote:pluginMarket']
 
 /**
  * Contribute Discover to the Plugins page and keep it current on Host changes.

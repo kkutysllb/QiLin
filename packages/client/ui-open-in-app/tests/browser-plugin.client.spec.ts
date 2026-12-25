@@ -83,7 +83,7 @@ async function bench(over: {
   // The document seats read desktop availability and run gestures over the
   // Session Remote; the bench supplies the namespace each call reaches.
   ctx.provide('remote', { session: sessionRemote } as never)
-  ctx.provide('remote.session', sessionRemote as never)
+  ctx.provide('remote:session', sessionRemote as never)
   // The shared menu owns the popup; the bench records what this plugin contributes.
   ctx.provide('contextMenus', {
     active: { getSnapshot: () => null, subscribe: () => () => {} },
@@ -117,7 +117,7 @@ const sessionRemote = {
 describe('open-in-app browser half', () => {
   it('declares the services it binds', () => {
     expect(inject).toEqual([
-      'contextMenus', 'sessions', 'slots', 'locale', 'layout', 'shortcuts', 'remote', 'remote.session',
+      'contextMenus', 'sessions', 'slots', 'locale', 'layout', 'shortcuts', 'remote', 'remote:session',
     ])
   })
 

@@ -30,7 +30,7 @@ const NS = 'sidebarPlans'
  * Required browser services: the tab registry, the keyed seat, the Remote
  * carrier and its namespace, and copy.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote.workspaceFiles']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote:workspaceFiles']
 
 /**
  * Client plugin body: register the type, its dictionaries, and its body seat.

@@ -87,12 +87,7 @@ export function apply(ctx: Context, config: Config): void {
   const registration = ctx.forge.register(provider())
   // A list the registry refuses, because the GitLab provider serves one of its hosts, throws here: the Loader logs it
   // and the previous list keeps being served.
-  ctx.on('loader/volatile-update', () => {
-    try { registration.replace(provider()) } catch (error) {
-      // The Loader logs a listener failure without failing the committed update; wrapping names the failure as one error.
-      throw error instanceof AggregateError ? error : new AggregateError([error], 'forge-github: replacing the provider failed')
-    }
-  })
+  ctx.on('loader/volatile-update', () => { registration.replace(provider()) })
   // The Forge panel draws the host list on this row's Plugins page.
   ctx.inject(['settings'], (scope) => { scope.effect(() => scope.settings.configure({ auto: false }, ctx.fiber)) })
   ctx.inject(['forgeSession'], (scope) => {

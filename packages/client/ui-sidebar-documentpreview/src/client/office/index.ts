@@ -61,7 +61,7 @@ export function apply(ctx: Context, config: Config['office']): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.pdf', () => ctx.slots.register({
     name: 'sidebar.right.tab.document.office.pdf', key: id, locale: 'sidebarPdf', ...pdfPresentation,
   }, LazyPdfBody)))
-  ctx.inject(['remote', 'remote.officeToPdf', 'remote.workspaceFiles'], (scope) => {
+  ctx.inject(['remote', 'remote:officeToPdf', 'remote:workspaceFiles'], (scope) => {
     const convert: ReadOfficeBytes = async (file, signal, priority) => {
       signal.throwIfAborted()
       const result = await scope.remote.officeToPdf.render(file.sessionId, file.path, priority, signal)

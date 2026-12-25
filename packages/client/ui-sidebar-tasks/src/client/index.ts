@@ -45,7 +45,7 @@ export type { TasksBodyProps } from './TasksBody.tsx'
  * Required browser services: the tab registry, the keyed seats, the Session
  * service and its subagent Remote, and copy.
  */
-export const inject = ['slots', 'locale', 'sessions', 'sidebarRightTabs', 'remote', 'remote.subagents', 'jobs']
+export const inject = ['slots', 'locale', 'sessions', 'sidebarRightTabs', 'remote', 'remote:subagents', 'jobs']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, and the

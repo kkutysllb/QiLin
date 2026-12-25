@@ -39,7 +39,7 @@ async function setup(enabled = true) {
     $stream = remote.$stream
   }
   await ctx.plugin(TracedRemote)
-  await ctx.plugin({ apply(child: Context) { child.provide('remote.productAnalytics', remote.productAnalytics as never) } })
+  await ctx.plugin({ apply(child: Context) { child.provide('remote:productAnalytics', remote.productAnalytics as never) } })
   await ctx.plugin(Analytics)
   if ('qilinDesktop' in globalThis) await vi.waitFor(() => { expect(ctx.productAnalytics.enabled).toBe(enabled) })
   return {

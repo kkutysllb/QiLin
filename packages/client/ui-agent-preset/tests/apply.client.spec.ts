@@ -123,7 +123,7 @@ async function bench(options: {
       return Promise.resolve({ ok: true as const, value: agentPreset })
     },
   }
-  ctx.provide('remote.agentPresets', agentPresets as never)
+  ctx.provide('remote:agentPresets', agentPresets as never)
   Object.assign(remote, { agentPresets })
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, calls, moveDefault, remote }
@@ -224,7 +224,7 @@ describe('ui-agent-preset apply', () => {
 
   it('declares the services it uses', () => {
     expect(inject).toEqual([
-      'slots', 'sessions', 'locale', 'remote', 'remote.agentPresets', 'remote.settings',
+      'slots', 'sessions', 'locale', 'remote', 'remote:agentPresets', 'remote:settings',
     ])
   })
 

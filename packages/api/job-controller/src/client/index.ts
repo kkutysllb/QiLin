@@ -22,7 +22,7 @@ export type {
 } from '../types.ts'
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.job']
+export const inject = ['remote', 'remote:job']
 
 /**
  * Install the client jobs service.

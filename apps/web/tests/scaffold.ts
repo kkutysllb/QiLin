@@ -32,8 +32,7 @@ import type { Locator, Page } from 'playwright'
 import { expect } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
-import { entryListSchema, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
-import yaml from 'js-yaml'
+import { stringifyEntryYaml, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
 import {
   captureExpectedWorkspaceSnapshot,
   captureWorkspaceSnapshot,
@@ -826,7 +825,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         version: '1.0.0',
         qilin: { bundle: { patch: 'cordis.patch.yml' } },
       }))
-      await writeFile(join(fixtureDir, 'cordis.patch.yml'), yaml.dump(formDefaults, { schema: entryListSchema }))
+      await writeFile(join(fixtureDir, 'cordis.patch.yml'), stringifyEntryYaml(formDefaults))
       bundles.push(SCAFFOLD_DEFAULTS_BUNDLE)
       dependencies[SCAFFOLD_DEFAULTS_BUNDLE] = `file:${fixtureDir}`
       initProfile(profileDir, bundles)

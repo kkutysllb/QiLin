@@ -81,7 +81,7 @@ export class TestRemote {
 
   private installNamespaces(namespaces: Readonly<Record<string, object>>): void {
     Object.assign(this, namespaces)
-    for (const [name, face] of Object.entries(namespaces)) this.ctx.provide(`remote.${name}`, face)
+    for (const [name, face] of Object.entries(namespaces)) this.ctx.provide(`remote:${name}`, face)
   }
 
   /**

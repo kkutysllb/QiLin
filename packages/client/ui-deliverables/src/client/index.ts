@@ -39,7 +39,7 @@ declare module '@qilin-agent/client-ui-slots' {
 }
 
 /** Required services for the tail-slot and tab-type registrations and their dictionaries. */
-export const inject = ['slots', 'locale', 'uiConversation', 'remote', 'remote.session', 'sidebarRightTabs', 'sidebarRight']
+export const inject = ['slots', 'locale', 'uiConversation', 'remote', 'remote:session', 'sidebarRightTabs', 'sidebarRight']
 
 /**
  * Client plugin body: register the dictionaries, the turn-tail entry, and the comparison tab type.

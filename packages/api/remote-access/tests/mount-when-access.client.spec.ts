@@ -46,7 +46,7 @@ async function mounted(): Promise<{ readonly ctx: Context; readonly unmount: Ret
     apply: async (pluginCtx: Context) => { await mountAccess(pluginCtx, contribution, { type: 'baseline', owner: true }) },
   })
   // The generated namespace normally arrives after the mount, as `$mount` provides it.
-  ctx.provide('remote.remoteAccess', remote.remoteAccess as never)
+  ctx.provide('remote:remoteAccess', remote.remoteAccess as never)
   await vi.waitFor(() => { expect(remote.$stream).toHaveBeenCalledOnce() })
   return { ctx, unmount }
 }

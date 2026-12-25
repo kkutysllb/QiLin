@@ -181,7 +181,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.recentViews = new RecentSessionViews(
       sessions,
       workspaces,
-      ctx.get('uiSession.sessionStatus') as ObservableSnapshot<SessionStatusSnapshot>,
+      ctx.get('uiSession:sessionStatus') as ObservableSnapshot<SessionStatusSnapshot>,
       recentViewLimit,
     )
     ctx.effect(() => {

@@ -30,8 +30,8 @@ import { en, NS, zh, type ReferenceKey } from './locales.ts'
 
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
 export const inject = [
-  'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
-  'remote.sessionReferenceResolver', 'sidebarRight',
+  'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
+  'remote:sessionReferenceResolver', 'sidebarRight',
 ]
 
 /**

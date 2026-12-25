@@ -9,10 +9,9 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
-import { dump } from 'js-yaml'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import type { Agent, AgentHandle } from '@qilin-agent/agent'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { stringifyEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { bundlePatchPaths, composeEntries, loadOverlayPatches } from '@qilin-agent/app-boot'
 import { MessageId, ToolCallId, createUserMessage, LlmAdapter } from '@qilin-agent/llm'
 import type { ScheduleTask } from '@qilin-agent/schedule'
@@ -123,9 +122,9 @@ async function writeEveryStepOverlay(dir: string): Promise<string> {
     ? { ...plugin, config: { refreshIntervalMs: 0 } }
     : plugin)
   const path = join(dir, 'time-context-every-step.patch.yml')
-  await writeFile(path, dump([
+  await writeFile(path, stringifyEntryYaml([
     { id: 'preset-standard', config: { ...config, plugins } },
-  ], { schema: entryListSchema, noRefs: true, lineWidth: -1 }))
+  ], { lineWidth: -1 }))
   return path
 }
 

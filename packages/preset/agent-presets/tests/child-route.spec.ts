@@ -7,8 +7,7 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as yaml from 'js-yaml'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { describe, expect, it } from 'vitest'
 import { SHIPPED_PRESET_ROOT } from '@qilin-agent/agent-presets'
 
@@ -24,7 +23,7 @@ interface PresetRow {
 function compositionOf(presetId: string): PresetRow[] {
   const source = readFileSync(join(SHIPPED_PRESET_ROOT, presetId, 'agent.cordis.yml'), 'utf8')
   // Same schema discovery uses: the compositions carry `!!js` expressions.
-  return yaml.load(source, { schema: entryListSchema }) as PresetRow[]
+  return parseEntryYaml(source) as PresetRow[]
 }
 
 /** Find one row by id anywhere in the composition, including nested groups. */

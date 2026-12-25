@@ -9,9 +9,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, matchesGlob } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { codePointLength } from '@qilin-agent/compaction-tool-result-pruner'
-import { entryListSchema } from '@qilin-agent/kylin-plugin-include'
+import { parseEntryYaml } from '@qilin-agent/kylin-plugin-include'
 import { renderSkillContent } from '@qilin-agent/skill'
-import * as yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
 const skills = fileURLToPath(new URL('../presets/coding/skills/', import.meta.url))
@@ -64,7 +63,7 @@ describe('the shipped creator skills', () => {
     for (const name of readdirSync(templates)) {
       const dir = join(templates, name)
       const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { qilin: { bundle: { patch: string } } }
-      const patch = yaml.load(readFileSync(join(dir, manifest.qilin.bundle.patch), 'utf8'), { schema: entryListSchema })
+      const patch = parseEntryYaml(readFileSync(join(dir, manifest.qilin.bundle.patch), 'utf8'))
       expect(Array.isArray(patch)).toBe(true)
       for (const file of readdirSync(dir).filter(entry => entry.endsWith('.js'))) {
         execFileSync(process.execPath, ['--check', join(dir, file)])

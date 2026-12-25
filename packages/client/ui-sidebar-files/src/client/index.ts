@@ -111,7 +111,7 @@ export function createReadPage(remote: {
  * Required browser services: the tab registry, the keyed seat, the Sidebar
  * controller (the preview open), the Remote carrier and its namespace, and copy.
  */
-export const inject = ['slots', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote.workspaceFiles']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote:workspaceFiles']
 
 /**
  * Client plugin body: register both types, their dictionaries, and each body
