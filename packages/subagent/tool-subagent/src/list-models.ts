@@ -5,7 +5,8 @@ import type LlmRuntime from '@qilin-agent/llm'
 import type { LlmProviderInfo } from '@qilin-agent/llm'
 import { defineTool } from '@qilin-agent/tools'
 import type { ToolRunContext } from '@qilin-agent/tools'
-import { parentAgentOptionsForDelegation, SubagentError } from '@qilin-agent/subagent'
+import { SubagentError } from '@qilin-agent/subagent'
+import { parentDelegationOptions } from './parent-options.ts'
 import type { ModelSelectionPolicy } from './model-selection.ts'
 import type {} from './model-selection-settings.ts'
 
@@ -51,7 +52,7 @@ async function listSubagentModels(
   if (routes !== undefined) {
     policy = { routes }
   } else {
-    const { provider, model } = parentAgentOptionsForDelegation(exec.agent)
+    const { provider, model } = parentDelegationOptions(exec.agent)
     if (provider === undefined || model === undefined) {
       throw new Error('cannot discover child LLM routes without a parent provider and model')
     }

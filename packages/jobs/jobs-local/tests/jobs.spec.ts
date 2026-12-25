@@ -297,6 +297,31 @@ describe('LocalJobRegistry.start', () => {
     },
   )
 
+  it('tracks attached foreground state and promotes via detach', async () => {
+    const ctx = await harness()
+    const alice = await liveAgent(ctx, 'detach-alice')
+    const bob = await liveAgent(ctx, 'detach-bob')
+    const seen: Array<{ type: string; attached: true | undefined }> = []
+    ctx.jobs.events.subscribe({ owners: 'all' }, (event) => {
+      if (event.type !== 'output') seen.push({ type: event.type, attached: event.job.attached })
+    })
+
+    const p = producer({ owner: alice, cancel: () => { p.settle({ status: 'killed' }) } })
+    const id = ctx.jobs.start({ ...p.spec, attached: true })
+    expect(ctx.jobs.get(id, alice.id).attached).toBe(true)
+    expect(() => { ctx.jobs.detach(id, bob.id) }).toThrow('belongs to another session')
+    expect(() => { ctx.jobs.detach(JobId('bash-missing'), alice.id) }).toThrow('unknown job')
+
+    ctx.jobs.detach(id, alice.id)
+    expect(ctx.jobs.get(id, alice.id).attached).toBeUndefined()
+    // Second detach is an idempotent no-op and emits no duplicate event.
+    ctx.jobs.detach(id, alice.id)
+    expect(seen).toEqual([
+      { type: 'registered', attached: true },
+      { type: 'detached', attached: undefined },
+    ])
+  })
+
   it('buckets by exact owner: a same-session replacement and the unowned bucket count separately', async () => {
     const ctx = await harness({ maxConcurrentJobsPerOwner: 1 })
     const oldOwner = stubAgent(ctx, 'shared-session')

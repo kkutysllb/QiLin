@@ -14,6 +14,7 @@ import { brandString } from '@qilin-agent/brand'
 import type {
   Agent,
   AgentFactory,
+  AgentStartRequest,
   AgentHandle,
   AgentOptions,
   AgentSetup,
@@ -779,12 +780,26 @@ export class AgentLoop extends Service implements AgentFactory {
   }
 
   /**
-   * Create an owned agent on a caller-supplied session id.
+   * Start an owned agent on exactly one Session source named by `request.kind`.
    * @param ownerCtx - caller context that structurally owns the lifecycle.
-   * @param options - identities, optional live parent, session seed/metadata, loop options, setup, and cancellation.
+   * @param request - the Session source (fresh create or persisted resume) with identities, optional live parent,
+   *   loop options, setup, and cancellation.
    * @returns the published handle.
    */
-  async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
+  async start(ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> {
+    switch (request.kind) {
+      case 'create': {
+        const { kind: _kind, ...options } = request
+        return this.startCreate(ownerCtx, options)
+      }
+      case 'resume': {
+        const { kind: _kind, ...options } = request
+        return this.startResume(ownerCtx, options)
+      }
+    }
+  }
+
+  private async startCreate(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
     const preparation = SessionPreparation.create(this.runtime.ctx.sessions.prepare(options.sessionId, {
       ...options.seed === undefined ? {} : { seed: options.seed },
       ...options.meta === undefined ? {} : { meta: options.meta },
@@ -877,7 +892,7 @@ export class AgentLoop extends Service implements AgentFactory {
    * @param options - persisted identity, optional live parent, loop options, setup, and cancellation.
    * @returns the published handle.
    */
-  async resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle> {
+  private async startResume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle> {
     const persistence = this.runtime.ctx.get('sessionPersistence')
     if (persistence === undefined) {
       throw new Error('cannot resume: session persistence is not configured (load a qilin-session-persistence backend)')

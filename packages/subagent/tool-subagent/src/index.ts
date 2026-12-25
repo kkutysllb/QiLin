@@ -17,7 +17,6 @@ import { randomUUID } from 'node:crypto'
 import { SessionId } from '@qilin-agent/session'
 import {
   assertSubagentMaxDepth,
-  parentAgentOptionsForDelegation,
 } from '@qilin-agent/subagent'
 import type { SubagentProvider } from '@qilin-agent/subagent'
 import {
@@ -28,6 +27,7 @@ import {
   requestedAgentOptions,
 } from './model-selection.ts'
 import type { DelegationModelRequest, ModelSelectionPolicy } from './model-selection.ts'
+import { parentDelegationOptions } from './parent-options.ts'
 import { registerListSubagentModels } from './list-models.ts'
 // Retains the released Session event declaration in emitted declarations.
 import './model-selection-state.ts'
@@ -305,7 +305,7 @@ export function apply(ctx: Context, config: Config): void {
           const modelSelectionPolicy: ModelSelectionPolicy | undefined = routes === undefined
             ? undefined
             : { routes }
-          const parentOptions = parentAgentOptionsForDelegation(parent)
+          const parentOptions = parentDelegationOptions(parent)
           const requiresRoutePreflight = hasDelegationModelRequest(modelRequest)
             || hasConfiguredLlmSelection(config.agentOptions)
           const configuredChildAgentOptions = requiresRoutePreflight && providerRouteDefaults !== undefined

@@ -164,6 +164,18 @@ const PROMPT_CACHE_KEY_MODE_GATE: Record<PiAiPromptCacheKeyMode, true> = {
 /** The `prompt_cache_key` modes a profile may name. */
 export const PROMPT_CACHE_KEY_MODES = Object.keys(PROMPT_CACHE_KEY_MODE_GATE) as readonly PiAiPromptCacheKeyMode[]
 
+/** The thinking controls pi-ai sends to a Gemini model. */
+export type PiAiGoogleThinkingConfig = NonNullable<GoogleCompat['thinkingConfig']>
+
+/** Drift gate over {@link PiAiGoogleThinkingConfig}; a new upstream control fails compilation until named. */
+const GOOGLE_THINKING_CONFIG_GATE: Record<PiAiGoogleThinkingConfig, true> = {
+  level: true,
+  budget: true,
+}
+
+/** The Gemini thinking controls a profile may name. */
+export const GOOGLE_THINKING_CONFIGS = Object.keys(GOOGLE_THINKING_CONFIG_GATE) as readonly PiAiGoogleThinkingConfig[]
+
 /** The request-state placeholders a `chat_template_kwargs` value may name. */
 export type PiAiChatTemplateVar = Extract<ChatTemplateKwargValue, object>['$var']
 
@@ -352,6 +364,8 @@ const MISTRAL_COMPAT_GATE = {
 /** Disposition of every `GoogleCompat` field, which both Google protocols share. */
 const GOOGLE_COMPAT_GATE = {
   supportsStrictMode: 'offer',
+  thinkingConfig: 'offer',
+  requiresToolCallId: 'offer',
 } as const satisfies Record<keyof GoogleCompat, CompatDisposition>
 
 /**
@@ -483,6 +497,22 @@ export interface PiAiCompatProfile {
    * `openai-completions`, the three Responses protocols, `bedrock-converse-stream`.
    */
   supportsStrictMode?: boolean
+  /**
+   * How a Gemini model takes its thinking setting: `level` sends
+   * `thinkingLevel` (Gemini 3 and later, Gemma 4) and `budget` sends
+   * `thinkingBudget` in tokens (Gemini 2.5). Unset keeps the installed catalog
+   * entry's value; without one, pi-ai decides from the model id and sends a
+   * budget to `gemini-helium`, whose id names no version.
+   * `google-generative-ai`, `google-vertex`.
+   */
+  thinkingConfig?: PiAiGoogleThinkingConfig
+  /**
+   * Whether function calls and their results must carry the tool call id, as
+   * Gemini 3 and later require. Unset keeps the installed catalog entry's
+   * value; without one, pi-ai decides from the version in the model id.
+   * `google-generative-ai`, `google-vertex`.
+   */
+  requiresToolCallId?: boolean
   /** Prompt-cache marker convention; `openai-completions`. */
   cacheControlFormat?: NonNullable<OpenAICompletionsCompat['cacheControlFormat']>
   /** When the request carries `prompt_cache_key`; `openai-completions`, `openai-responses`, `azure-openai-responses`. */
@@ -975,8 +1005,16 @@ export function resolveRouteModels(
     const base = defaults.get(entry.id)
     const api = request.api ?? base?.api ?? routeApi
     if (api === undefined) {
-      invalid(provider, `model "${entry.id}" needs an api; the installed catalog does not describe it, so set the`
-        + ' route\'s api to the wire protocol its endpoint speaks')
+      // A route the catalog does not ship names its own protocol. A catalog
+      // route reaches here only when its shipped models disagree on one, and a
+      // route-level api there would override every model the route serves.
+      if (defaults.size === 0) {
+        invalid(provider, `model "${entry.id}" needs an api; the installed catalog does not describe it, so set the`
+          + ' route\'s api to the wire protocol its endpoint speaks')
+      }
+      invalid(provider, `cannot serve model "${entry.id}"; the installed catalog does not list it, and this provider's`
+        + ' models use more than one API protocol, so its protocol cannot be inferred; add the model through a custom'
+        + ' model API instead')
     }
     const baseUrl = request.baseURL ?? base?.baseUrl ?? providerBaseUrl
     if (baseUrl === undefined) {

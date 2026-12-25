@@ -70,7 +70,7 @@ interface ToolArgsMap {
     command: string;
     /** Clear, concise description of what this command does in active voice, 5-10 words (shown in the UI). Examples: "ls" → "List files in current directory"; "git status" → "Show working tree status"; "npm install" → "Install package dependencies". */
     description: string;
-    /** Timeout in milliseconds. The executor applies its configured default and cap, and kills the command on expiry. */
+    /** Timeout in milliseconds. The executor applies its configured default and cap; a command still running at the expiry moves to a background job and its id is returned (collect with job_output, stop with job_kill). */
     timeoutMs?: number;
     /** Working directory for this command. Defaults to the session workspace; a relative path is resolved against it. */
     workdir?: string;
@@ -316,6 +316,12 @@ interface ToolOutputMap {
     kind: "background";
     jobId: string;
     cwd: string;
+  } | {
+    kind: "promoted";
+    cwd: string;
+    jobId: string;
+    timeoutMs: number;
+    output: string;
   } | {
     kind: "foreground";
     cwd: string;

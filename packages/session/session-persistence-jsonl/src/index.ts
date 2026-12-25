@@ -27,12 +27,15 @@ import {
   type SessionAccess, type SessionHandle,
   type SessionHandleReadResult,
   type SessionLocation, type SessionPersistenceCreateOptions, type SessionPersistenceDeleteOptions,
+  type SessionDeletionReservation, type SessionPersistenceCapabilities,
   type SessionPersistenceListOptions, type SessionPersistenceOpenOptions,
+  type SessionPersistenceReserveDeletionOptions,
   type SessionPersistenceSnapshot, type SessionPersistenceStatOptions,
   type SessionPersistenceRevision as PersistenceRevision,
 } from '@qilin-agent/session-persistence'
 import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from './storage.ts'
 import { SessionWriteLease } from './lease.ts'
+import { isDeletionResidue, JsonlSessionDeletionReservation, type JsonlDeletionOwner } from './deletion.ts'
 import { SESSION_FORMAT_VERSION, SessionId as makeSessionId, SessionLogOffset } from '@qilin-agent/session'
 import type { SessionEvent, SessionId, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@qilin-agent/session'
 import {
@@ -297,6 +300,25 @@ class JsonlSessionPersistence extends SessionPersistence {
   private readonly coldLogMemo = new Map<SessionId, StoredLog>()
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
+  /** Bookkeeping that deletion reservations update when they end. */
+  private readonly deletionOwner: JsonlDeletionOwner = {
+    endReservation: async (id, lease) => {
+      try {
+        await lease?.release()
+      } finally {
+        this.tracker.releaseClaim(id)
+        this.tracker.dropDeletion(id)
+      }
+    },
+    forgetDeleted: (id) => {
+      this.coldLogMemo.delete(id)
+    },
+    reportResidue: (path, error) => {
+      this.ctx.logger.warn(
+        `${this.name}: deleted session residue "${path}" remains until a later listing removes it: ${String(error)}`,
+      )
+    },
+  }
 
   constructor(ctx: Context, public config: Config) {
     super(ctx)
@@ -565,6 +587,117 @@ class JsonlSessionPersistence extends SessionPersistence {
     const preparation = this.migrationPreparations.get(id)
     this.migrationPreparations.delete(id)
     preparation?.controller.abort()
+  }
+
+  override capabilities(): SessionPersistenceCapabilities {
+    return { delete: true }
+  }
+
+  /**
+   * Hold the session's cross-process write lock and this process's write
+   * claim for deletion, without removing anything yet.
+   * @param id - the session to reserve.
+   * @param options - optional cancellation.
+   * @returns the held reservation; the caller must delete or release it.
+   * @throws {SessionAlreadyOwnedError} when this process has an active writer
+   *   or a held deletion reservation for the session.
+   */
+  override async reserveDeletion(
+    id: SessionId,
+    options?: SessionPersistenceReserveDeletionOptions,
+  ): Promise<SessionDeletionReservation> {
+    options?.signal?.throwIfAborted()
+    await this.ensureRootEncoding()
+    options?.signal?.throwIfAborted()
+    this.tracker.claimWrite(id)
+    let lease: SessionWriteLease | undefined
+    try {
+      const resolved = await this.findLog(id, options?.signal)
+      const dir = resolved === undefined ? undefined : dirname(resolved.currentPath)
+      if (dir !== undefined) lease = await this.acquireLease(id, undefined, dir)
+      // Directory lookup matches case-insensitively on some filesystems, so the
+      // header decides which session this reservation may remove. An unreadable
+      // header stays deletable: removal is the repair path for damaged logs.
+      const stored = resolved === undefined ? undefined : await this.readListedHeader(resolved, options?.signal)
+      if (stored !== undefined && stored.id !== id) {
+        throw /* plain-error: Reserving a log that names another session is a caller defect. */ new Error(
+          `session "${String(id)}": deletion refused because the stored log names session "${String(stored.id)}"`,
+        )
+      }
+      options?.signal?.throwIfAborted()
+      const reservation = new JsonlSessionDeletionReservation(this.deletionOwner, id, dir, lease)
+      this.tracker.adoptDeletion(reservation, id)
+      return reservation
+    } catch (error: unknown) {
+      throw await this.rollbackWriteClaim(id, lease, error, 'deletion reservation')
+    }
+  }
+
+  /**
+   * Read one selected generation header without the expected-id check, so a
+   * log naming another session can be detected instead of rejected as unreadable.
+   * @param selected - the resolved generation selection.
+   * @param signal - optional cancellation.
+   * @returns the stored header; undefined when the artifact header is unreadable.
+   */
+  private async readListedHeader(
+    selected: ResolvedJsonlGeneration,
+    signal?: AbortSignal,
+  ): Promise<SessionHeader | undefined> {
+    try {
+      return await this.readGenerationHeader(selected, undefined, signal)
+    } catch (error: unknown) {
+      if (error instanceof SessionFormatUnsupportedError || error instanceof SessionPersistenceCorruptionError) {
+        return undefined
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Release the write claim after a failed reservation, joining a failed lock
+   * release to the original diagnostic.
+   * @param id - the session whose claim is dropped.
+   * @param lease - the held lock, if any.
+   * @param error - the operation failure.
+   * @param operation - label for the aggregate diagnostic.
+   * @returns the error to throw.
+   */
+  private async rollbackWriteClaim(
+    id: SessionId,
+    lease: SessionWriteLease | undefined,
+    error: unknown,
+    operation: string,
+  ): Promise<Error> {
+    /* v8 ignore next -- typed backends and fs reject with Error */
+    const failure = error instanceof Error ? error : new Error(String(error))
+    let releaseFailure: Error | undefined
+    try {
+      await lease?.release()
+    } catch (raw: unknown) {
+      /* v8 ignore next -- lock releases reject with Error */
+      releaseFailure = raw instanceof Error ? raw : new Error(String(raw))
+    }
+    this.tracker.releaseClaim(id)
+    if (releaseFailure !== undefined) {
+      return /* plain-error: Groups the operation failure with its lock release failure. */ new AggregateError(
+        [failure, releaseFailure], `session "${String(id)}": ${operation} failed and its lock release failed`,
+      )
+    }
+    return failure
+  }
+
+  /**
+   * Remove one deletion residue directory. Residue is invisible to every
+   * lookup, so a failed removal is only logged and a later listing retries it.
+   * @param path - the residue directory.
+   */
+  private async removeResidue(path: string): Promise<void> {
+    try {
+      await rm(path, { recursive: true, force: true })
+    } catch (error: unknown) {
+      this.deletionOwner.reportResidue(path, error)
+    }
   }
 
   // --- handle-facing storage internals (package-private via the handle class below) ---
@@ -1659,7 +1792,15 @@ class JsonlSessionPersistence extends SessionPersistence {
     const legacy = entries.find(entry =>
       entry.isFile() && (entry.name.endsWith('.jsonl') || entry.name.endsWith('.jsonl.zstd')))
     if (legacy !== undefined) throw this.legacyLayout(join(project, legacy.name))
-    return entries.filter(entry => entry.isDirectory()).map(entry => join(project, entry.name))
+    const dirs: string[] = []
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const path = join(project, entry.name)
+      // Residue of an interrupted or in-flight deletion is removed, never listed.
+      if (isDeletionResidue(entry.name)) await this.removeResidue(path)
+      else dirs.push(path)
+    }
+    return dirs
   }
 
   /** Reject a root that already belongs to the other physical encoding. */

@@ -21,11 +21,14 @@
   en: ab9e2e4cd2ba41d2
   zh: 8e4f721851f04da7
 /qilin-agent-tool-bash/use-this-package/running-a-command:
-  en: 3a745b709911903c
+  en: cc0aeae987e68ffd
   zh: c270df0e8fae04d3
 /qilin-agent-tool-bash/use-this-package/running-long-commands-in-the-background:
   en: 044a1c140a540e9e
   zh: 15847ace7a26e423
+/qilin-agent-tool-bash/use-this-package/foreground-timeout-promotion:
+  en: afe450804b208c92
+  zh: 690035d9e4af837d
 /qilin-agent-tool-bash/use-this-package/sandboxed-execution-and-escalation:
   en: 41547acfb669fffa
   zh: 8e5cb03122fd2208

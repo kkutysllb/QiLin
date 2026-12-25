@@ -23,7 +23,7 @@ export type * from './projection.ts'
 export * from './consumed-work.ts'
 export * from './step-boundary.ts'
 export * from './model-selection.ts'
-export { agentCarrier, agentEvents, assembleContextFor, emitAgentEvent } from './dispatch.ts'
+export { agentEvents, assembleContextFor, emitAgentEvent } from './dispatch.ts'
 export type { AgentEventDispatch, AgentSubjectEvent } from './dispatch.ts'
 
 declare module '@qilin-agent/kylin' {
@@ -170,38 +170,38 @@ export interface AgentHandle {
  * consumers (e.g. the ACP bridge) program against `ctx.agents` without
  * depending on the concrete `qilin-agent-loop` package.
  */
+/** One resolved Session source plus the caller's identity, configuration, setup, and cancellation. */
+export type AgentStartRequest =
+  | (CreateAgentOptions & {
+    /** Fresh Session created on the caller-supplied identity. */
+    readonly kind: 'create'
+  })
+  | (ResumeAgentOptions & {
+    /** Persisted Session loaded from the configured persistence service. */
+    readonly kind: 'resume'
+  })
+
 export interface AgentFactory {
   /**
-   * Create a new agent on a caller-supplied session id. Async because creation
-   * awaits unpublished setup, invokes its optional synchronous commit, inserts
-   * both session and agent, announces session creation, and awaits serial
-   * `agent/created` listeners before releasing queued work. The sequence is
-   * rollback-covered, but notifications delivered before a later listener
-   * failure remain observable; every agent or session creation announcement
-   * that began is paired by `agent/disposed` or `session/disposed` during
-   * rollback. The owner disposes the resolved handle to stop/drain,
-   * unregister, remove the session, and unwind the scope.
-   * The registry passes a context carrying the `create()` caller's fiber and
-   * scope as `ownerCtx`. The implementation attaches the unpublished
-   * transaction and resulting lifecycle to that owner; it must not infer
-   * ownership from the factory object's registration context.
+   * Start an owned agent on exactly one Session source named by `request.kind`:
+   * `create` builds a fresh session on the caller-supplied identity; `resume`
+   * loads the persisted session from the configured persistence service. Async
+   * because both sources await unpublished setup, invoke its optional
+   * synchronous commit, and await serial `agent/created` listeners before
+   * releasing queued work. The sequence is rollback-covered, but notifications
+   * delivered before a later listener failure remain observable; every agent or
+   * session creation announcement that began is paired by `agent/disposed` or
+   * `session/disposed` during rollback. The owner disposes the resolved handle
+   * to stop/drain, unregister, remove the session, and unwind the scope.
+   * The registry passes a context carrying the caller's fiber and scope as
+   * `ownerCtx`. The implementation attaches the unpublished transaction and
+   * resulting lifecycle to that owner; it must not infer ownership from the
+   * factory object's registration context.
    * @param ownerCtx - caller-bound context that owns the transaction and live handle.
-   * @param options - agent/session identity, configuration, optional live parent, and setup.
-   * @returns the owned handle after setup and both creation announcements complete.
+   * @param request - exactly one Session source and the caller's initialization settings.
+   * @returns the owned handle after setup, both creation announcements, and loop start complete.
    */
-  createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle>
-  /**
-   * Resume an agent on a persisted session. Async because it opens the
-   * persisted session for write, reads and repairs the log, publishes it, and
-   * awaits the optional unpublished setup transaction; must be called after
-   * `ctx.sessionPersistence` exists (consumers inject `sessionPersistence`).
-   * Publication follows the same setup-commit and ordered boundary as
-   * {@link createAgent}.
-   * @param ownerCtx - caller-bound context that owns load, setup, and the live handle.
-   * @param options - persisted identity, configuration, optional live parent, and setup.
-   * @returns the owned handle after setup, both announcements, and loop start complete.
-   */
-  resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>
+  start(ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle>
 }
 
 /** Thrown when create/resume is called before an agent factory is registered. */
@@ -410,7 +410,7 @@ export class AgentRegistry extends Service {
     const { target } = this.requireFactory()
     const receiver = getTraceable(ownerCtx, target)
     // oxlint-disable-next-line typescript/unbound-method -- Reflect.apply intentionally supplies the caller-traced receiver
-    return Reflect.apply(target.createAgent, receiver, [ownerCtx, options])
+    return Reflect.apply(target.start, receiver, [ownerCtx, { ...options, kind: 'create' } satisfies AgentStartRequest])
   }
 
   /**
@@ -425,7 +425,7 @@ export class AgentRegistry extends Service {
     const { target } = this.requireFactory()
     const receiver = getTraceable(ownerCtx, target)
     // oxlint-disable-next-line typescript/unbound-method -- Reflect.apply intentionally supplies the caller-traced receiver
-    return Reflect.apply(target.resume, receiver, [ownerCtx, options])
+    return Reflect.apply(target.start, receiver, [ownerCtx, { ...options, kind: 'resume' } satisfies AgentStartRequest])
   }
 
   /**

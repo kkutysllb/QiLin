@@ -253,7 +253,7 @@ These limits define where the adapter stops and future work begins. They are cur
 - **`headers` can carry a credential the redactor never sees** — profile resolution rejects names and values Fetch cannot represent, but the dict remains plain strings; store credentials as `apiKeyEnv` references.
 - **A route's catalog never refreshes itself** — the catalog is whatever `settings.yaml` says; nothing here queries a provider for the models it serves.
 - **Anthropic discovery reads at most 1,000 models** — the request uses the API's maximum page size but does not traverse `has_more`; entries beyond the first page must be added by hand.
-- **One wire protocol per route** — a mixed-protocol catalog route cannot host a model of the other protocol; splitting the provider across two route keys is the workaround.
+- **One wire protocol per route** — a mixed-protocol catalog route cannot host a model of the other protocol; a model its catalog does not list fails resolution with the cannot-serve diagnostic, and splitting the provider across two route keys is the workaround.
 - **A modality declaration is not verified** — a model declaring `image` its gateway does not serve is refused by the provider after prompt admission. The durable image remains in history and the same misdeclared model can fail again; switching to a text-only model remains possible because the shared LLM runtime projects image references into stable text for that request.
 - **An unauthenticated route depends on its protocol** — a route naming no credential resolves as configured-but-keyless, but pi-ai's OpenAI-compatible implementation still requires an API key or an `Authorization` header, so a keyless local server needs a placeholder credential referenced by `apiKeyEnv` or an `Authorization` entry in `headers`.
 - **`GenerateOptions.stop` is unsupported** — pi-ai's common stream options cannot guarantee stop-sequence behavior across providers.
@@ -261,7 +261,7 @@ These limits define where the adapter stops and future work begins. They are cur
 - **Images are accepted only in user and tool-result messages** — images in system, developer, or assistant history fail with `UNSUPPORTED_CONTENT` on both conversion paths.
 - **Provider HTTP status is unavailable** — pi-ai error events do not expose a stable HTTP status across providers.
 - **Retry policy is provider-owned, not an SDK retry** — pi-ai SDK retries stay disabled so durable agent steps and `llm/retry` events own every visible attempt, and direct `ctx.llm.stream()` calls remain single-attempt.
-- **Gemini thought signatures survive tool-call replay** — the installed pi-ai 1.10 carries [`patches/@earendil-works__pi-ai@1.10.0.patch`](../../../patches/@earendil-works__pi-ai@1.10.0.patch), which preserves `extra_content.google.thought_signature` on OpenAI-compatible tool calls that Gemini-compatible endpoints require on replay. Re-apply or retire the patch on every pi-ai upgrade.
+- **Gemini thought signatures survive tool-call replay** — the installed pi-ai 1.11 carries [`patches/@earendil-works__pi-ai@1.11.0.patch`](../../../patches/@earendil-works__pi-ai@1.11.0.patch), which preserves `extra_content.google.thought_signature` on OpenAI-compatible tool calls that Gemini-compatible endpoints require on replay. Re-apply or retire the patch on every pi-ai upgrade.
 
 <a id="dev-note"></a>
 ### Dev Note

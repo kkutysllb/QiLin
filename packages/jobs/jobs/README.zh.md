@@ -80,7 +80,7 @@ kind: "package-reference"
 
 ### 服务操作
 
-每个操作都是已注册任务之上的薄投影：`get` 与 `list` 返回非消费式快照，`read` 推进唯一的流游标，`kill` 在改变状态前调用生产方取消，`wait` 最多阻塞至超时，`start()` 在调用生产方 `run()` 一次之前预检访问、校验与准入，同时拒绝任何没有已附加控制器服务的所有者；监听器按所有者粒度观察终止记录与可见集变化，`attachController` 把控制器可用性限定在其 effect 生命周期内。确切签名与行为见 [`src/index.ts`](src/index.ts) 的 JSDoc 与生成的 [`ctx.jobs` Kylin 接口面](../../../docs/subsystems/jobs.zh.md)。
+每个操作都是已注册任务之上的薄投影：`get` 与 `list` 返回非消费式快照，`read` 推进唯一的流游标，`kill` 在改变状态前调用生产方取消，`wait` 最多阻塞至超时，`detach` 把以 `attached: true` 注册的任务提升进后台名册并宣布 `detached`，`start()` 在调用生产方 `run()` 一次之前预检访问、校验与准入，同时拒绝任何没有已附加控制器服务的所有者；监听器按所有者粒度观察终止记录与可见集变化，`attachController` 把控制器可用性限定在其 effect 生命周期内。确切签名与行为见 [`src/index.ts`](src/index.ts) 的 JSDoc 与生成的 [`ctx.jobs` Kylin 接口面](../../../docs/subsystems/jobs.zh.md)。
 
 </details>
 
@@ -118,7 +118,7 @@ kind: "package-reference"
 
 - **约定是进程内的**——`JobStart.run()` 传入回调和确切的 `Agent` 对象；持久化或跨进程后端必须先重塑身份、重启、所有权与观察语义，才能实现此 seam。
 - **流输出只有一个消费游标**——独立观察者需要游标或快照 API。
-- **前台工作无法转为后台**——生产方在启动前选择前台或后台。
+- **仅 shell 工具执行提升**——bash 与 pwsh 工具会注册为附加并在超时后提升；其余生产方仍在启动前选择前台或后台。
 
 <a id="dev-note"></a>
 ### 开发备注

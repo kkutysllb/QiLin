@@ -950,7 +950,8 @@ describe('same-session goal driving', () => {
 
   it('keeps a running goal active when its Agent is disposed mid-round', async () => {
     const test = await harness(['hang'])
-    const handle = await test.ctx.agentLoop.createAgent(test.ctx, {
+    const handle = await test.ctx.agentLoop.start(test.ctx, {
+      kind: 'create',
       sessionId: SessionId('goal-session-agent-disposed'),
       agentOptions: { provider: 'mock', model: 'mock' },
     })
@@ -971,7 +972,8 @@ describe('same-session goal driving', () => {
       name: 'goal-test-reloaded-owner',
       inject: ['agentLoop'],
       async apply(ownerCtx: Context) {
-        agent = (await ownerCtx.agentLoop.createAgent(ownerCtx, {
+        agent = (await ownerCtx.agentLoop.start(ownerCtx, {
+          kind: 'create',
           sessionId: SessionId('goal-session-owner-unload'),
           agentOptions: { provider: 'mock', model: 'mock' },
         })).agent
@@ -997,7 +999,8 @@ describe('same-session goal driving', () => {
       name: 'goal-test-agent-owner',
       inject: ownerUnloadsFirst ? ['goalTestRootService', 'agentLoop'] : ['agentLoop'],
       async apply(owner: Context) {
-        agent = (await owner.agentLoop.createAgent(owner, {
+        agent = (await owner.agentLoop.start(owner, {
+          kind: 'create',
           sessionId: SessionId(`goal-session-root-disposal-${String(ownerUnloadsFirst)}`),
           agentOptions: { provider: 'mock', model: 'mock' },
         })).agent

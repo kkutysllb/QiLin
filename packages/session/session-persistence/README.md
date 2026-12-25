@@ -42,10 +42,14 @@ const reader = await ctx.sessionPersistence.open(id, 'read')   // observe withou
 const snap = await ctx.sessionPersistence.stat(id)             // header + revision (+ eventCount / sizeBytes) without a log read
 const all = await ctx.sessionPersistence.list()                // one snapshot per visible stored session
 await ctx.sessionPersistence.delete(id)                        // remove one stored session and every artifact the backend owns for it
+const caps = ctx.sessionPersistence.capabilities()             // optional operations this backend supports ({ delete: boolean })
+const reservation = await ctx.sessionPersistence.reserveDeletion(id) // hold the write lock; reservation.delete() / .release()
 await ctx.sessionPersistence.flush()                           // backend-wide durability barrier over every active write handle
 ```
 
 `delete(id)` removes the durable log so the space is freed: every retained generation, the backend's ownership record, and any derived file written beside them. It refuses with `SessionPersistenceBusyError` while this process holds a handle for the session, because a reader that outlives the removal would observe a torn artifact, and a session that does not exist resolves without an error so a repeated delete is a no-op. A backend that cannot remove artifacts refuses with `SessionPersistenceDeletionUnsupportedError` instead of reporting a removal it did not perform; the shipped JSONL backend implements deletion.
+
+Deletion under concurrency goes through `capabilities()` and `reserveDeletion(id)`: a backend that supports deletion reports `delete: true`, and the returned reservation holds the session's cross-process write lock until the caller calls `delete()` on it (remove the stored history, then release) or `release()` (give up without touching the session). While the reservation is held, write opens and `create` for the session are refused and readers keep working; the reservation lasts only while the holding process lives.
 
 Service-level `flush()` drains every active write handle's routed events and materializes its session, exactly as each handle's own `flush` would; failures aggregate per session as an `AggregateError` without abandoning the sweep, and a handle closed mid-sweep counts as flushed because close itself drains durably.
 
@@ -151,7 +155,7 @@ These limits define where the seam's guarantees stop. They are current package c
 - **The seam guarantees write ownership only within one backend instance** — cross-process exclusion is provider-specific. The shipped JSONL provider adds a kernel-backed lease across instances and processes; another provider must document an equivalent guarantee or require deployments to prevent concurrent writers.
 - **A backend plugin reload under live sessions fails their writers loudly** — a reloaded backend cannot serve handles the old instance issued; writes fail until the sessions restart, and nothing silently re-adopts the logs.
 - **Only handle-acquired sessions persist** — `ctx.sessions.create` + `session/flush` alone stores nothing; agent-loop is the production acquisition point, and tests seed storage through `create`/`append`/`close`.
-- **No deletion or retention API** — pruning stored sessions is out-of-band backend maintenance.
+- **No retention policy** — pruning is an explicit caller decision through `delete` or `reserveDeletion`; nothing expires stored sessions on its own.
 - **`list()` is unpaginated and unfiltered** — it returns every stored session's snapshot; fine for local stores, unindexed at scale.
 - **Synthetic closers are the only crash story** — resume appends `interruptedTurnClosers` through the write handle; there is no partial-turn resume that continues an interrupted turn instead of closing it.
 

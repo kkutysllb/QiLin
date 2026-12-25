@@ -80,7 +80,7 @@ This section explains the design decisions behind the contract and points at the
 
 ### Service operations
 
-Every operation is a thin projection over the registered jobs: `get` and `list` return non-consuming snapshots, `read` advances the single stream cursor, `kill` invokes producer cancellation before changing status, `wait` blocks up to a timeout, and `start()` preflights access, validation, and admission before invoking the producer's `run()` once while refusing any owner no attached controller serves; listeners observe terminal records and visible-set changes at owner granularity, and `attachController` scopes controller availability to its effect lifetime. Exact signatures and behavior live in the JSDoc on [`src/index.ts`](src/index.ts) and the generated [`ctx.jobs` Kylin surface](../../../docs/subsystems/jobs.md).
+Every operation is a thin projection over the registered jobs: `get` and `list` return non-consuming snapshots, `read` advances the single stream cursor, `kill` invokes producer cancellation before changing status, `wait` blocks up to a timeout, `detach` promotes a job registered with `attached: true` into the background roster and announces `detached`, and `start()` preflights access, validation, and admission before invoking the producer's `run()` once while refusing any owner no attached controller serves; listeners observe terminal records and visible-set changes at owner granularity, and `attachController` scopes controller availability to its effect lifetime. Exact signatures and behavior live in the JSDoc on [`src/index.ts`](src/index.ts) and the generated [`ctx.jobs` Kylin surface](../../../docs/subsystems/jobs.md).
 
 </details>
 
@@ -118,7 +118,7 @@ These limits define when the contract is a poor fit. They are current package co
 
 - **The contract is in-process** — `JobStart.run()` passes callbacks and exact `Agent` objects; a durable or cross-process backend must reshape identity, restart, ownership, and observation semantics before it can implement this seam.
 - **Stream output has one consuming cursor** — independent observers need a cursor or snapshot API.
-- **Foreground work cannot be promoted** — producers choose foreground or background before starting.
+- **Only the shell tools promote** — the bash and pwsh tools register attached and promote on timeout; every other producer still chooses foreground or background before starting.
 
 <a id="dev-note"></a>
 ### Dev Note

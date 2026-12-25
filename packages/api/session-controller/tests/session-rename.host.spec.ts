@@ -12,7 +12,7 @@ import { Context } from '@qilin-agent/kylin'
 import SessionStore from '@qilin-agent/session'
 import SessionProjectionRegistry from '@qilin-agent/session-projection'
 import AgentRegistry from '@qilin-agent/agent'
-import type { Agent, AgentHandle, CreateAgentOptions } from '@qilin-agent/agent'
+import type { Agent, AgentHandle, AgentStartRequest } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
 import SessionTitleService from '@qilin-agent/session-title'
 import type { Session, SessionId } from '@qilin-agent/session'
@@ -36,16 +36,16 @@ async function composed(withTitles = true): Promise<Context> {
   // forwarded seed/meta (the store validates the balanced prefix) and
   // registers an idle agent stub over it.
   ctx.agents.setFactory({
-    createAgent: async (ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> => {
-      const session = ctx.sessions.create(options.sessionId, {
-        ...options.seed === undefined ? {} : { seed: [...options.seed] },
-        ...options.meta === undefined ? {} : { meta: options.meta },
+    start: async (ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> => {
+      if (request.kind !== 'create') return Promise.reject(new Error('resume must not run: every source is attached'))
+      const session = ctx.sessions.create(request.sessionId, {
+        ...request.seed === undefined ? {} : { seed: [...request.seed] },
+        ...request.meta === undefined ? {} : { meta: request.meta },
       })
       const agent = { id: session.id, session, status: 'idle', ctx: ownerCtx } as Agent
       await ctx.agents.register(agent)
       return Promise.resolve({ agent, dispose: () => Promise.resolve() })
     },
-    resume: () => Promise.reject(new Error('resume must not run: every source is attached')),
   })
   return ctx
 }

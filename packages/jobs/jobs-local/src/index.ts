@@ -79,6 +79,8 @@ interface TrackedJob {
   toolCall: JobToolCall | undefined
   kind: JobKind
   label: string
+  /** True while a foreground caller awaits this job before promotion. */
+  attached: boolean
   outputLimitBytes: number | undefined
   /** Exact lifecycle owner; session-id authorization is derived from it. */
   owner: Agent | undefined
@@ -247,6 +249,7 @@ export class LocalJobRegistry extends JobRegistry {
       toolCall,
       kind: spec.kind,
       label: spec.label,
+      attached: spec.attached === true,
       outputLimitBytes: spec.outputLimitBytes,
       owner,
       cancel: hooks.cancel.bind(hooks),
@@ -337,6 +340,13 @@ export class LocalJobRegistry extends JobRegistry {
     return this.waitJob(this.expect(id, caller), timeoutMs, signal)
   }
 
+  detach(id: JobId, caller?: SessionId): void {
+    const job = this.expect(id, caller)
+    if (!job.attached) return
+    job.attached = false
+    this.emit({ type: 'detached', job: this.view(job) }, job.owner)
+  }
+
   remove(id: JobId, caller?: SessionId): void {
     const job = this.expect(id, caller)
     if (!isTerminal(job.status)) throw new Error(`job ${id} is still ${job.status}; kill it and wait for settlement before removing it`)
@@ -424,6 +434,7 @@ export class LocalJobRegistry extends JobRegistry {
       ...owner !== undefined ? { owner } : {},
       ...job.outputLimitBytes !== undefined ? { outputLimitBytes: job.outputLimitBytes } : {},
       status: job.status,
+      ...job.attached ? { attached: true as const } : {},
       ...job.state.progress !== undefined ? { progress: job.state.progress } : {},
       ...job.detail !== undefined ? { detail: job.detail } : {},
       startedAt: job.startedAt,

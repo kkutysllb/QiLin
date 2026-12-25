@@ -191,6 +191,12 @@ export interface JobSpec {
   /** Creating tool invocation, retained in the durable lifecycle records. */
   toolCall?: JobToolCall
   /**
+   * True when a foreground caller registers this job at start only so a
+   * timeout can promote it via {@link JobRegistry.detach}. Attached jobs stay
+   * out of the UI roster and model `job_list` until detached.
+   */
+  attached?: boolean
+  /**
    * Optional UTF-8 byte cap for each complete model-facing completion notice or
    * output read, including controller status metadata. Independent of ring
    * retention: it bounds the consuming model surface, never observers.
@@ -254,8 +260,8 @@ export type JobSettleCause = 'producer' | 'kill' | 'teardown'
  */
 export type JobEvent =
   | {
-    /** Registration commit, progress line change, stopping transition, or removal from the visible set. */
-    readonly type: 'registered' | 'progress' | 'stopping' | 'removed'
+    /** Registration, progress, stopping, foreground detachment, or removal commit. */
+    readonly type: 'registered' | 'progress' | 'stopping' | 'detached' | 'removed'
     readonly job: JobView
   }
   | {

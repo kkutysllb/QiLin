@@ -58,6 +58,9 @@ kind: "package-reference"
 
 传入 `run_in_background: true` 会准入任务并立即返回 job id；限制准备可能仍在进行，且不设后台执行超时。进程可用前输出为空。任务取消会中止准备并停止随后返回的进程；启动失败使已准入任务以失败状态结算。agent 用 `job_output` 读取输出（除非 `wait: true`，否则非阻塞）、用 `job_list` 列出任务、用 `job_kill` 停止任务；完成的任务会在会话内通知拥有它的 agent。后台支持需要挂载通用任务运行时（`qilin-jobs-local`）及其控制工具（`qilin-tool-jobs`）。
 
+### 前台超时提升
+
+在后台执行可用时，提供 `timeoutMs` 的前台调用不再死于截止时间：工具以 `attached: true` 注册命令为任务（对 `job_list` 与 UI 名册不可见），等待该超时；若命令及时结算，则返回普通前台结果并移除模型从未见过的记录。超时时仍在运行的命令经由 `detach` 提升进后台名册，结果内嵌一次对目前输出的消费式读取，并以 `[still running after <timeoutMs>ms; moved to background job <id>]` 结尾；之后的 `job_output` 读取恰好从此处继续。调用方自身的取消会杀死命令并移除（或提升）记录，同时抛出结构化中止错误。注册表拒绝注册（每所有者限额、无可服务控制器）或未组合任务运行时，仍保留执行器的截止终止行为。`promoteOnTimeout: false` 关闭该流程并恢复截止终止。
 ### 沙箱执行与升权
 
 当已挂载的执行器约束命令（例如 `qilin-bash-sandbox`）时，被阻止的文件操作会报告为 `[sandbox: file access denied under <mode> mode]`——这是策略拒绝，不是命令失败。模型随后可以在同一轮次中用 `sandbox_permissions`（满足需要的最窄更宽模式）与一句 `justification` 重试完全相同的命令一次；该重试引发的审批提示就是用户同意的方式。只有发生真实拒绝后才请求更宽权限；被拒绝的升权对该命令即为最终结果。重复当前模式无需审批即可执行，更窄目标则在执行前失败。

@@ -7,8 +7,8 @@
 
 import type { SandboxMode } from '@qilin-agent/sandbox'
 import { escalationHintMarker, sandboxDenialMarker } from '@qilin-agent/sandbox'
-import type { ShellProcess, ShellSandboxInfo } from '@qilin-agent/shell'
-import type { JobHooks, JobOutcome, JobOutputSource } from '@qilin-agent/jobs'
+import type { CollectedOutput, ShellProcess, ShellSandboxInfo } from '@qilin-agent/shell'
+import type { JobChunk, JobHooks, JobOutcome, JobOutputSource } from '@qilin-agent/jobs'
 import { renderPwshProcessRead } from './render.ts'
 
 /* jscpd:ignore-start -- deliberate twin of qilin-tool-bash/background.ts: the
@@ -125,4 +125,39 @@ export function processJob(
   }
 }
 
+/**
+ * Join one registry read's rendered chunks into the model-facing text: stdout
+ * chunks in order, then a marked stderr section when stderr chunks exist.
+ * @param chunks - the read's chunks in offset order, every channel included.
+ * @returns the delta text the foreground hand-over embeds.
+ */
+export function ringDelta(chunks: readonly JobChunk[]): string {
+  const out = chunks.filter(chunk => chunk.channel !== 'stderr').map(chunk => chunk.text).join('')
+  const err = chunks.filter(chunk => chunk.channel === 'stderr').map(chunk => chunk.text).join('')
+  const separator = out.length > 0 && !out.endsWith('\n') ? '\n' : ''
+  return out + (err.length > 0 ? `${separator}[stderr]\n${err}` : '')
+}
+
+/**
+ * Drain a settled process's captured streams into the foreground
+ * {@link CollectedOutput} shape: the consuming reader hands over every byte
+ * exactly once, so reads repeat until one comes back empty. The delta already
+ * carries stderr in its marked section, and truncation points at the
+ * executor's full-stream spill files.
+ * @param proc - the settled process handle.
+ * @returns the complete captured output for the foreground result.
+ */
+export function drainProcessOutput(proc: ShellProcess): CollectedOutput {
+  let text = ''
+  let truncated = false
+  let spillPath: string | undefined
+  for (;;) {
+    const read = proc.readOutput()
+    text += read.delta
+    truncated ||= read.lossy
+    spillPath ??= read.stdoutSpillPath
+    if (read.delta.length === 0) break
+  }
+  return { text, truncated, ...spillPath !== undefined ? { spillPath } : {} }
+}
 /* jscpd:ignore-end */

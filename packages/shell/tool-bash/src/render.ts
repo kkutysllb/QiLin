@@ -100,4 +100,55 @@ export function renderProcessRead(
  * it (its renderer emits the same markers). Re-exported here to keep
  * `../src/render.ts` a single import root for bash-tool consumers.
  */
+/* jscpd:ignore-start -- deliberate twin
+/**
+ * Shape the one consuming registry read a foreground call embeds in its
+ * result when it stops waiting: the output produced so far, plus the
+ * dropped-output notice (naming the job's spill files) when the model cursor
+ * fell behind the ring, and the sandbox notices. Later `job_output` reads
+ * render the same ring through the job tools.
+ * @param delta - the read's chunks as rendered text.
+ * @param lossy - whether bytes before the delta were evicted unread.
+ * @param spillPaths - the complete-stream files the job currently advertises.
+ * @param sandbox - settled sandbox facts, when this was a confined process.
+ * @param escalationModes - escalation targets advertised by this composition.
+ * @returns the delta text with any loss or sandbox notice appended.
+ */
+export function renderJobRead(
+  delta: string,
+  lossy: boolean,
+  spillPaths: readonly string[],
+  sandbox?: ShellSandboxInfo,
+  escalationModes: readonly SandboxMode[] = [],
+): string {
+  const notices: string[] = []
+  if (lossy) {
+    notices.push(`[some output was dropped from memory; full output: ${spillPaths.length > 0 ? spillPaths.join(', ') : '(unavailable)'}]`)
+  }
+  if (sandbox?.runnerFailed) {
+    notices.push(`[sandbox: the sandbox runner itself failed under ${sandbox.mode} mode — the command did not run; this is a sandbox problem, not a command failure]`)
+  } else if (sandbox?.denied) {
+    notices.push(sandboxDenialMarker(sandbox.mode))
+    if (escalationModes.length > 0) notices.push(escalationHintMarker('command'))
+  }
+  if (notices.length === 0) return delta
+  return `${delta}${delta.length > 0 && !delta.endsWith('\n') ? '\n' : ''}${notices.join('\n')}`
+}
+
+
+/**
+ * Shape a promoted foreground timeout into the text the model sees: the
+ * output produced so far, then the hand-over marker naming the background job.
+ * @param promoted - the promoted result fields.
+ * @returns the model-facing text.
+ */
+export function renderPromoted(promoted: { jobId: string; timeoutMs: number; output: string }): string {
+  const body = promoted.output.length > 0
+    ? promoted.output.endsWith('\n') ? promoted.output : `${promoted.output}\n`
+    : ''
+  return `${body}[still running after ${promoted.timeoutMs}ms; moved to background job ${promoted.jobId}]`
+}
+
+/* jscpd:ignore-end */
+
 export { parseExitStatus, type ParsedExitStatus } from '@qilin-agent/shell'

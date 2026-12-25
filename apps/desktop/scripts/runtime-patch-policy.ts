@@ -10,7 +10,7 @@ export type DesktopRuntimePatch =
 export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatch>> = {
   '@electron/osx-sign@1.3.3': { scope: 'workspace-only', reason: 'Signing executes on the build host.' },
   'app-builder-lib@26.17.0': { scope: 'workspace-only', reason: 'DMG format validation executes on the build host.' },
-  '@earendil-works/pi-ai@1.10.0': { scope: 'shared', reason: 'Runtime providers need the Gemini thought-signature replay fix.' },
+  '@earendil-works/pi-ai@1.11.0': { scope: 'shared', reason: 'Runtime providers need Gemini tool-call signatures replayed over Chat Completions.' },
   '@fortune-sheet/core@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },
   '@fortune-sheet/react@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },
   '@yao-pkg/pkg@6.21.0': { scope: 'workspace-only', reason: 'The executable packer executes on the build host.' },
@@ -20,6 +20,6 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
 
 /** Reviewed Desktop dependency constraints, independent of patch selection. */
 export const DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES: Readonly<Record<string, string>> = {
-  // The provider declares ^1.10.0; its patch is qualified against 1.10.0.
-  '@earendil-works/pi-ai@^1.10.0': '1.10.0',
+  // The provider declares ^1.11.0; its patch is qualified against 1.11.0.
+  '@earendil-works/pi-ai@^1.11.0': '1.11.0',
 }

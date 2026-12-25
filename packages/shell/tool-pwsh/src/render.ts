@@ -14,7 +14,6 @@ import type { ShellProcessRead, ShellSandboxInfo, CollectedOutput } from '@qilin
 import type { SandboxMode } from '@qilin-agent/sandbox'
 import { escalationHintMarker, sandboxDenialMarker } from '@qilin-agent/sandbox'
 
-/* jscpd:ignore-start -- deliberate twin of qilin-tool-bash/render.ts (Agent Note). */
 
 /** Append the truncation notice (with the full-output spill path) to a stream's text. */
 function streamText(output: CollectedOutput): string {
@@ -89,6 +88,7 @@ export function renderPwshResult(
  * @param escalationModes - escalation targets advertised by this composition.
  * @returns the delta text with any loss or sandbox notice appended.
  */
+/* jscpd:ignore-start -- deliberate twin of qilin-tool-bash/render.ts (Agent Note). */
 export function renderPwshProcessRead(
   read: ShellProcessRead,
   sandbox?: ShellSandboxInfo,
@@ -109,5 +109,51 @@ export function renderPwshProcessRead(
   }
   if (notices.length === 0) return read.delta
   return `${read.delta}${read.delta.length > 0 && !read.delta.endsWith('\n') ? '\n' : ''}${notices.join('\n')}`
+}
+
+/**
+ * Shape a promoted foreground timeout into the text the model sees: the
+ * output produced so far, then the hand-over marker naming the background job.
+ * @param promoted - the promoted result fields.
+ * @returns the model-facing text.
+ */
+export function renderPwshPromoted(promoted: { jobId: string; timeoutMs: number; output: string }): string {
+  const body = promoted.output.length > 0
+    ? promoted.output.endsWith('\n') ? promoted.output : `${promoted.output}\n`
+    : ''
+  return `${body}[still running after ${promoted.timeoutMs}ms; moved to background job ${promoted.jobId}]`
+}
+
+/**
+ * Shape the one consuming registry read a foreground call embeds in its
+ * promoted result: the output produced so far, plus the dropped-output notice
+ * (naming the job's spill files) when the model cursor fell behind the ring,
+ * and the sandbox notices.
+ * @param delta - the read's chunks as rendered text.
+ * @param lossy - whether bytes before the delta were evicted unread.
+ * @param spillPaths - the complete-stream files the job currently advertises.
+ * @param sandbox - settled sandbox facts, when this was a confined process.
+ * @param escalationModes - escalation targets advertised by this composition.
+ * @returns the delta text with any loss or sandbox notice appended.
+ */
+export function renderPwshJobRead(
+  delta: string,
+  lossy: boolean,
+  spillPaths: readonly string[],
+  sandbox?: ShellSandboxInfo,
+  escalationModes: readonly SandboxMode[] = [],
+): string {
+  const notices: string[] = []
+  if (lossy) {
+    notices.push(`[some output was dropped from memory; full output: ${spillPaths.length > 0 ? spillPaths.join(', ') : '(unavailable)'}]`)
+  }
+  if (sandbox?.runnerFailed) {
+    notices.push(`[sandbox: the sandbox runner itself failed under ${sandbox.mode} mode — the command did not run; this is a sandbox problem, not a command failure]`)
+  } else if (sandbox?.denied) {
+    notices.push(sandboxDenialMarker(sandbox.mode))
+    if (escalationModes.length > 0) notices.push(escalationHintMarker('command'))
+  }
+  if (notices.length === 0) return delta
+  return `${delta}${delta.length > 0 && !delta.endsWith('\n') ? '\n' : ''}${notices.join('\n')}`
 }
 /* jscpd:ignore-end */

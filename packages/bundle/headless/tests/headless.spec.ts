@@ -9,6 +9,7 @@ import type {
   Agent,
   AgentHandle,
   AssistantStreamFrame,
+  AgentStartRequest,
   CreateAgentOptions,
   ResumeAgentOptions,
 } from '@qilin-agent/agent'
@@ -214,18 +215,18 @@ async function bench(script: Script, options: BenchOptions = {}): Promise<{
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentDefaultModelConfig, { provider: 'test-provider', model: 'test-model' })
   ctx.agents.setFactory({
-    async createAgent(ownerCtx: Context, createOptions: CreateAgentOptions): Promise<AgentHandle> {
-      const session = ctx.sessions.create(createOptions.sessionId, {
-        ...createOptions.meta === undefined ? {} : { meta: createOptions.meta },
-      })
-      script.before?.(session)
-      const agent = await mount(ownerCtx, session, createOptions)
-      return { agent, dispose: () => Promise.resolve() }
-    },
-    async resume(ownerCtx: Context, resumeOptions: ResumeAgentOptions): Promise<AgentHandle> {
-      const session = ctx.sessions.get(resumeOptions.resumeSessionId)
-      if (session === undefined) throw new Error(`no attached Session ${resumeOptions.resumeSessionId}`)
-      const agent = await mount(ownerCtx, session, resumeOptions)
+    async start(ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> {
+      if (request.kind === 'create') {
+        const session = ctx.sessions.create(request.sessionId, {
+          ...request.meta === undefined ? {} : { meta: request.meta },
+        })
+        script.before?.(session)
+        const agent = await mount(ownerCtx, session, request)
+        return { agent, dispose: () => Promise.resolve() }
+      }
+      const session = ctx.sessions.get(request.resumeSessionId)
+      if (session === undefined) throw new Error(`no attached Session ${request.resumeSessionId}`)
+      const agent = await mount(ownerCtx, session, request)
       return { agent, dispose: () => Promise.resolve() }
     },
   })

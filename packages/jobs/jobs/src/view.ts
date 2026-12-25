@@ -79,6 +79,12 @@ export interface JobView {
   readonly outputLimitBytes?: number
   /** Current lifecycle state. */
   readonly status: JobStatus
+  /**
+   * Present only while a foreground caller still owns the job's collection:
+   * a `true` value marks the registered-attached window that
+   * {@link JobRegistry.detach} ends.
+   */
+  readonly attached?: true
   /** The producer's live progress line (`3/10`, the current phase); cleared at settlement. */
   readonly progress?: string
   /** Terminal reason (`exit code: 3`); a recorded kill reason is merged in. */

@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import AgentRegistry, { agentEvents } from '@qilin-agent/agent'
-import type { Agent, AgentHandle, CreateAgentOptions } from '@qilin-agent/agent'
+import type { Agent, AgentHandle, AgentStartRequest } from '@qilin-agent/agent'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@qilin-agent/agent-loop-testkit'
 import { BasicCompactionEngine } from '@qilin-agent/compaction-basic'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
@@ -35,22 +35,21 @@ async function composed(workspaces: readonly Workspace[] = []): Promise<Context>
   installSessionReadTestServices(ctx)
   ctx.provide('workspaceRegistry', { list: () => workspaces, archivedSessionIds: [] } as never)
   ctx.agents.setFactory({
-    createAgent: async (ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> => {
-      const session = ctx.sessions.create(options.sessionId, {
-        ...options.seed === undefined ? {} : { seed: [...options.seed] },
-        ...options.meta === undefined ? {} : { meta: options.meta },
-        ...options.inheritedEventCount === undefined
+    start: async (ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> => {
+      if (request.kind !== 'create') throw new Error('fork test sources are live')
+      const session = ctx.sessions.create(request.sessionId, {
+        ...request.seed === undefined ? {} : { seed: [...request.seed] },
+        ...request.meta === undefined ? {} : { meta: request.meta },
+        ...request.inheritedEventCount === undefined
           ? {}
-          : { inheritedEventCount: options.inheritedEventCount },
+          : { inheritedEventCount: request.inheritedEventCount },
       })
       const agent = {} as Agent
-      const agentCtx = ownerCtx
-      Object.assign(agent, { id: session.id, session, status: 'idle', ctx: agentCtx })
-      await options.setup?.(agentCtx, agent)
+      Object.assign(agent, { id: session.id, session, status: 'idle', ctx: ownerCtx })
+      await request.setup?.(ownerCtx, agent)
       await ctx.agents.register(agent)
       return { agent, dispose: () => Promise.resolve() }
     },
-    resume: () => Promise.reject(new Error('fork test sources are live')),
   })
   return ctx
 }
@@ -482,6 +481,124 @@ describe('sessions.fork', () => {
     const closer = child?.snapshotEvents().at(-1)
     expect(closer?.type === 'turn/end' && closer.data.reason).toEqual({ kind: 'forked' })
     expect(child?.deriveMessages().at(-1)).toMatchObject({ source: { kind: 'tool', callId } })
+    await ctx.fiber.dispose()
+  })
+
+  /** A stored log and persistence double whose writer stopped inside the last turn. */
+  async function crashedColdSource(
+    ctx: Context,
+    id: string,
+    events: readonly SessionEvent[],
+  ): Promise<SessionHeader> {
+    const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id: sid(id), createdAt: 1, cwd: '/proj', isSeeded: false }
+    ctx.provide('sessionPersistence', testSessionPersistence(ctx, {
+      list: () => Promise.resolve([header]),
+      inspect: () => Promise.resolve({ meta: header, events }),
+    }) as never)
+    return header
+  }
+
+  const messageEvent = (seq: number, time: number): SessionEvent => ({
+    type: 'user/message',
+    seq: SessionSeq(seq),
+    time,
+    data: createUserMessage({ content: [{ type: 'text', text: 'turn input' }], source: { kind: 'user' } }),
+    surfaceOp: 'append',
+  })
+
+  /** One completed turn followed by a turn whose writer stopped after its opening event. */
+  const crashedAfterCompletedTurn = (): readonly SessionEvent[] => [
+    { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },
+    messageEvent(1, 2),
+    { type: 'turn/end', seq: SessionSeq(2), time: 3, data: { turn: 1, reason: { kind: 'completed' } } },
+    { type: 'turn/start', seq: SessionSeq(3), time: 4, data: { turn: 2 } },
+  ]
+
+  it('forks a crashed cold source at its last stored completed turn without the read-time closer', async () => {
+    const ctx = await composed()
+    const header = await crashedColdSource(ctx, 'session-crashed-source', crashedAfterCompletedTurn())
+
+    const response = await remote(ctx).fork(request({ sessionId: header.id }))
+
+    expect(response.ok ? undefined : response.error).toBeUndefined()
+    if (!response.ok) return
+    const child = ctx.sessions.get(response.value.sessionId)
+    expect(child?.snapshotEvents().map(event => event.type)).toEqual([
+      'turn/start', 'user/message', 'turn/end', 'session/end-seed',
+    ])
+    expect(child?.inheritedEventCount).toBe(3)
+    expect(child?.snapshotEvents().at(-2)).toMatchObject({
+      type: 'turn/end',
+      data: { turn: 1, reason: { kind: 'completed' } },
+    })
+    await ctx.fiber.dispose()
+  })
+
+  it('refuses the read-time closer of a crashed cold source and forks inside the crashed turn', async () => {
+    const ctx = await composed()
+    const header = await crashedColdSource(ctx, 'session-crashed-cut', crashedAfterCompletedTurn())
+    const proxy = remote(ctx)
+
+    // Seq 4 is the interrupted turn/end the cold read appended in memory; storage ends at seq 3.
+    const closer = await proxy.fork(request({ sessionId: header.id, atSeq: 4 }))
+    expect(closer).toMatchObject({
+      ok: false,
+      error: {
+        code: 'session/fork-unavailable',
+        message: `event 4 does not exist in session "${String(header.id)}" (last seq: 3)`,
+      },
+    })
+    expect(ctx.sessions.list()).toEqual([])
+
+    const inside = await proxy.fork(request({ sessionId: header.id, atSeq: 3 }))
+    expect(inside.ok ? undefined : inside.error).toBeUndefined()
+    if (!inside.ok) return
+    const child = ctx.sessions.get(inside.value.sessionId)
+    expect(child?.inheritedEventCount).toBe(4)
+    expect(child?.snapshotEvents().map(event => event.type)).toEqual([
+      'turn/start', 'user/message', 'turn/end', 'turn/start', 'session/end-seed', 'turn/end',
+    ])
+    const forkedCloser = child?.snapshotEvents().at(-1)
+    expect(forkedCloser?.type === 'turn/end' && forkedCloser.data.reason).toEqual({ kind: 'forked' })
+    await ctx.fiber.dispose()
+  })
+
+  it('refuses the default fork of a cold source whose only turn crashed', async () => {
+    const ctx = await composed()
+    const header = await crashedColdSource(ctx, 'session-crashed-only-turn', [
+      { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },
+    ])
+
+    const response = await remote(ctx).fork(request({ sessionId: header.id }))
+
+    expect(response).toMatchObject({
+      ok: false,
+      error: { code: 'session/fork-unavailable', message: `session "${String(header.id)}" has no completed turn to fork from` },
+    })
+    expect(ctx.sessions.list()).toEqual([])
+    await ctx.fiber.dispose()
+  })
+
+  it('includes a crashed turn in the default fork once its interrupted closer is stored', async () => {
+    const ctx = await composed()
+    const header = await crashedColdSource(ctx, 'session-crashed-reopened', [
+      ...crashedAfterCompletedTurn(),
+      { type: 'turn/end', seq: SessionSeq(4), time: 4, data: { turn: 2, reason: { kind: 'interrupted' } } },
+    ])
+
+    const response = await remote(ctx).fork(request({ sessionId: header.id }))
+
+    expect(response.ok ? undefined : response.error).toBeUndefined()
+    if (!response.ok) return
+    const child = ctx.sessions.get(response.value.sessionId)
+    expect(child?.snapshotEvents().map(event => event.type)).toEqual([
+      'turn/start', 'user/message', 'turn/end', 'turn/start', 'turn/end', 'session/end-seed',
+    ])
+    expect(child?.snapshotEvents().at(-2)).toMatchObject({
+      type: 'turn/end',
+      data: { turn: 2, reason: { kind: 'interrupted' } },
+    })
+    expect(child?.inheritedEventCount).toBe(5)
     await ctx.fiber.dispose()
   })
 

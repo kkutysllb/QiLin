@@ -584,6 +584,10 @@ export class ReactLoopAgent implements Agent {
           if (action?.kind !== 'retry') {
             throw new LlmError(finish.failure.message, finish.failure.code, finish.failure)
           }
+          // Recovery work (compaction, image offload) may run after the failed
+          // attempt has settled durably and before the resend; cancellation
+          // still ends the step.
+          if (action.beforeResend !== undefined) await action.beforeResend()
           continue
         }
 

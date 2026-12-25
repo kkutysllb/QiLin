@@ -17,6 +17,7 @@ import {
   SessionAlreadyExistsError,
   materializeAppendBatch,
   SessionAlreadyOwnedError,
+  type SessionDeletionReservation,
   SessionHandleClosedError,
   SessionPersistenceNotFoundError,
   SessionPersistenceRevision,
@@ -394,6 +395,7 @@ export class JsonlBackendTracker {
   /** `null` marks a claim whose handle is still being constructed. */
   private readonly writers = new Map<SessionId, JsonlSessionHandle | null>()
   private readonly pending = new Map<SessionId, PendingSession>()
+  private readonly reservations = new Map<SessionId, SessionDeletionReservation>()
   private counter = 0
 
   /** @param name - backend label used in in-memory revision tokens and teardown errors. */
@@ -437,6 +439,23 @@ export class JsonlBackendTracker {
    */
   releaseClaim(id: SessionId): void {
     this.writers.delete(id)
+  }
+
+  /**
+   * Track a held deletion reservation so teardown can release it.
+   * @param reservation - the reservation the backend just constructed.
+   * @param id - the reserved session.
+   */
+  adoptDeletion(reservation: SessionDeletionReservation, id: SessionId): void {
+    this.reservations.set(id, reservation)
+  }
+
+  /**
+   * Forget a reservation that ended through `delete` or `release`.
+   * @param id - the reserved session.
+   */
+  dropDeletion(id: SessionId): void {
+    this.reservations.delete(id)
   }
 
   /**

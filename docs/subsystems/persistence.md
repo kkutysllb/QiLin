@@ -429,6 +429,27 @@ abstract list(options?: SessionPersistenceListOptions): Promise<readonly Session
  * @throws {SessionPersistenceDeletionUnsupportedError} when the backend cannot delete at all.
  */
 delete(id: SessionId, _options?: SessionPersistenceDeleteOptions): Promise<void>
+
+/**
+ * Report the optional operations this backend supports. Backends without a
+ * deletion reservation report `delete: false`.
+ * @returns the capability snapshot.
+ */
+capabilities(): SessionPersistenceCapabilities
+
+/**
+ * Take and keep the session's cross-process write lock for deletion,
+ * without waiting. A session that does not exist still yields a
+ * reservation, which holds only this process's write claim.
+ * @param id - the session to reserve.
+ * @param options - optional cancellation.
+ * @returns the held reservation; the caller must delete or release it.
+ * @throws {SessionAlreadyOwnedError} when this process has an active writer
+ *   for the session or another process holds its write lock.
+ * @throws {SessionPersistenceDeletionUnsupportedError} when
+ *   {@link capabilities} reports `delete: false`.
+ */
+reserveDeletion( id: SessionId, options?: SessionPersistenceReserveDeletionOptions, ): Promise<SessionDeletionReservation>
 ```
 
 Types: [SessionId](core.md)

@@ -102,6 +102,27 @@ describe('agent/request-error', () => {
       event.type === 'request/header' ? [event.data.reason] : [])).toEqual(['initial'])
   })
 
+  it('runs a retry action beforeResend after the failed attempt settles and before the resend', async () => {
+    const adapter = new MockAdapter([fail('busy', 'RATE_LIMIT'), textResponse('ok')])
+    const ctx = await harness(adapter)
+    const agent = await ctx.agentLoop.create(SessionId('request-error-before-resend'), { provider: 'mock', model: 'mock' })
+    let sentAtBeforeResend = -1
+    ctx.on('agent/request-error', async () => {
+      return {
+        kind: 'retry',
+        beforeResend: async () => { sentAtBeforeResend = adapter.requests.length },
+      }
+    })
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+
+    // beforeResend runs before the resend: it has seen only the failed attempt;
+    // the successful resend raises the adapter total to two.
+    expect(sentAtBeforeResend).toBe(1)
+    expect(adapter.requests).toHaveLength(2)
+  })
+
   it('lets cancellation win over a retry action', async () => {
     const adapter = new MockAdapter([fail('busy', 'RATE_LIMIT'), textResponse('unused')])
     const ctx = await harness(adapter)

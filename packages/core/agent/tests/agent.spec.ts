@@ -8,6 +8,7 @@ import type {
   Agent,
   AgentCancelCause,
   AgentFactory,
+  AgentStartRequest,
   AgentStatus,
   CreateAgentOptions,
   ResumeAgentOptions,
@@ -305,13 +306,13 @@ describe('AgentRegistry factory seam', () => {
       resume: Array<{ ownerCtx: Context; options: ResumeAgentOptions }>
     } = { create: [], resume: [] }
     const factory: AgentFactory = {
-      async createAgent(ownerCtx, options) {
-        calls.create.push({ ownerCtx, options })
-        return { agent: stubAgent(options.sessionId), dispose: () => Promise.resolve() }
-      },
-      async resume(ownerCtx, options) {
-        calls.resume.push({ ownerCtx, options })
-        return { agent: stubAgent(options.resumeSessionId), dispose: () => Promise.resolve() }
+      async start(ownerCtx, request) {
+        if (request.kind === 'create') {
+          calls.create.push({ ownerCtx, options: request })
+          return { agent: stubAgent(request.sessionId), dispose: () => Promise.resolve() }
+        }
+        calls.resume.push({ ownerCtx, options: request })
+        return { agent: stubAgent(request.resumeSessionId), dispose: () => Promise.resolve() }
       },
     }
     return { factory, calls }
@@ -377,13 +378,13 @@ describe('AgentRegistry factory seam', () => {
         if (calls === undefined) throw new Error('factory receiver was not canonicalized')
         return calls
       }
-      async createAgent(_ownerCtx: Context, options: CreateAgentOptions) {
-        this.calls().push('create')
-        return { agent: stubAgent(options.sessionId), dispose: () => Promise.resolve() }
-      }
-      async resume(_ownerCtx: Context, options: ResumeAgentOptions) {
+      async start(_ownerCtx: Context, request: AgentStartRequest) {
+        if (request.kind === 'create') {
+          this.calls().push('create')
+          return { agent: stubAgent(request.sessionId), dispose: () => Promise.resolve() }
+        }
         this.calls().push('resume')
-        return { agent: stubAgent(options.resumeSessionId), dispose: () => Promise.resolve() }
+        return { agent: stubAgent(request.resumeSessionId), dispose: () => Promise.resolve() }
       }
     }
     await ctx.plugin(TracedFactory)

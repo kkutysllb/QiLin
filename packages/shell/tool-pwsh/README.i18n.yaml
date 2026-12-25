@@ -26,6 +26,9 @@
 /qilin-agent-tool-pwsh/use-this-package/running-a-command:
   en: 02b18286e7ae41a8
   zh: 377624e32d370cce
+/qilin-agent-tool-pwsh/use-this-package/foreground-timeout-promotion:
+  en: 84156ab9914c87cb
+  zh: c9903c2343d52a85
 /qilin-agent-tool-pwsh/use-this-package/windows-specific-sandbox-behavior:
   en: a2d3592afd0c5678
   zh: dc9ef914149c3604

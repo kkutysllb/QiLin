@@ -67,7 +67,7 @@ interface JobSettledData extends JobRegisteredData {
 
 ## Producer contract
 
-`JobSpec` declares identity, the owning session, optional pull sources, and a starter that receives the job's producer face. The runtime finishes preflight before calling `run()` and commits without a later failable step. Producers own execution resources; the runtime owns identity, access, lifecycle state, and the output ring.
+`JobSpec` declares identity, the owning session, optional pull sources, and a starter that receives the job's producer face. The runtime finishes preflight before calling `run()` and commits without a later failable step. Producers own execution resources; the runtime owns identity, access, lifecycle state, and the output ring. `attached: true` registers a foreground job that stays hidden from `job.list` and `job_list` until `detach()` promotes it into the background roster and emits the `detached` event; a settled attached job leaves the registry with its foreground call.
 
 ```ts type-equiv
 /** Tool dispatch that created a job; nested calls retain their root invocation. */
@@ -100,6 +100,12 @@ interface JobSpec {
   owner?: SessionId
   /** Creating tool invocation, retained in the durable lifecycle records. */
   toolCall?: JobToolCall
+  /**
+   * True when a foreground caller registers this job at start only so a
+   * timeout can promote it via {@link JobRegistry.detach}. Attached jobs stay
+   * out of the UI roster and model `job_list` until detached.
+   */
+  attached?: boolean
   /**
    * Optional UTF-8 byte cap for each complete model-facing completion notice or
    * output read, including controller status metadata. Independent of ring
@@ -241,6 +247,12 @@ interface JobView {
   readonly outputLimitBytes?: number
   /** Current lifecycle state. */
   readonly status: JobStatus
+  /**
+   * Present only while a foreground caller still owns the job's collection:
+   * a `true` value marks the registered-attached window that
+   * {@link JobRegistry.detach} ends.
+   */
+  readonly attached?: true
   /** The producer's live progress line (`3/10`, the current phase); cleared at settlement. */
   readonly progress?: string
   /** Terminal reason (`exit code: 3`); a recorded kill reason is merged in. */
@@ -439,6 +451,15 @@ abstract kill(id: JobId, caller?: SessionId, reason?: string): 'requested' | 'al
  * @returns projection at settlement or timeout.
  */
 abstract wait(id: JobId, timeoutMs: number, caller?: SessionId, signal?: AbortSignal): Promise<JobView>
+
+/**
+ * Promote an attached foreground job into the background roster and announce
+ * `detached`. No-op when the job is already detached. Throws for an unknown
+ * or foreign job.
+ * @param id - job to detach.
+ * @param caller - detaching session checked against the owner.
+ */
+abstract detach(id: JobId, caller?: SessionId): void
 
 /**
  * Drop one settled job's record from the visible set and announce

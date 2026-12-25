@@ -42,10 +42,14 @@ const reader = await ctx.sessionPersistence.open(id, 'read')   // observe withou
 const snap = await ctx.sessionPersistence.stat(id)             // header + revision (+ eventCount / sizeBytes) without a log read
 const all = await ctx.sessionPersistence.list()                // one snapshot per visible stored session
 await ctx.sessionPersistence.delete(id)                        // remove one stored session and every artifact the backend owns for it
+const caps = ctx.sessionPersistence.capabilities()             // optional operations this backend supports ({ delete: boolean })
+const reservation = await ctx.sessionPersistence.reserveDeletion(id) // hold the write lock; reservation.delete() / .release()
 await ctx.sessionPersistence.flush()                           // backend-wide durability barrier over every active write handle
 ```
 
 `delete(id)` 移除持久日志以释放空间：包含全部保留代次、后端的归属记录，以及写在其旁的任何派生文件。当本进程仍持有该会话的句柄时以 `SessionPersistenceBusyError` 拒绝，因为比移除更长寿的读者会观察到撕裂的产物；不存在的会话直接完成而不报错，因此重复删除是空操作。无法移除产物的后端以 `SessionPersistenceDeletionUnsupportedError` 拒绝，而不是报告一次它并未执行的移除；交付的 JSONL 后端实现了删除。
+
+并发下的删除经由 `capabilities()` 与 `reserveDeletion(id)` 进行：支持删除的后端报告 `delete: true`，返回的预留持有该会话的跨进程写锁，直到调用方对其调用 `delete()`（移除存储历史后释放）或 `release()`（放弃且不触碰会话）。预留持有期间，该会话的写打开与 `create` 被拒绝，读者继续可用；预留只在持有它的进程存活期间有效。
 
 服务级 `flush()` 排空每个活跃写句柄已路由的事件并把其会话实体化，效果与各句柄自己的 `flush` 完全相同；失败按会话聚合为一个 `AggregateError` 而不中途放弃清扫，清扫途中被关闭的句柄视同已 flush，因为 close 本身会持久排空。
 
@@ -151,7 +155,7 @@ seam 不添加提示词或 schema。恢复会将已存储的表层事件还原�
 - **seam 只保证单个后端实例内的写所有权**——跨进程排他由具体提供方负责。随产品交付的 JSONL 提供方通过内核锁在不同实例和进程之间提供租约；其他提供方必须记录等效保证，或要求部署方阻止并发写入。
 - **在有活跃会话时重载后端插件会使其写入器明确报错**——重载后的后端无法服务旧实例签发的句柄；写入会持续失败直到会话重启，没有任何机制静默重新接管日志。
 - **只有通过句柄获取的会话才会持久化**——仅靠 `ctx.sessions.create` + `session/flush` 不存储任何内容；agent-loop 是生产环境的获取点，测试通过 `create`/`append`/`close` 写入初始存储数据。
-- **无删除或保留接口**——剪枝已存储会话属于带外后端维护。
+- **无保留策略**——剪枝是调用方通过 `delete` 或 `reserveDeletion` 做出的显式决定；任何会话都不会自行过期。
 - **`list()` 无分页且无过滤**——它返回每个已存储会话的快照；适合本地存储，大规模时无索引。
 - **合成 closer 是唯一崩溃方案**——恢复通过写句柄追加 `interruptedTurnClosers`；没有继续中断轮次而不先关闭它的部分轮次恢复。
 

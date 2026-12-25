@@ -15,6 +15,7 @@ import {
 } from '@qilin-agent/llm'
 import type { MessageSource } from '@qilin-agent/llm'
 import { buildForkSeed } from '@qilin-agent/session/fork'
+import { forkUnavailableMessage, resolveForkBoundary, type ForkCut } from './fork-cut.ts'
 import { SessionLogOffset, SessionSeq } from '@qilin-agent/session'
 import type { SessionEvent, SessionHeader, SessionId, UserMessage } from '@qilin-agent/session'
 import { SessionQueryError, type SessionObservation } from '@qilin-agent/session-query'
@@ -77,18 +78,6 @@ export function hasPromptContent(content: readonly PromptContentCandidate[]): bo
  * Resolve the omitted-`atSeq` default to the latest completed-turn prefix,
  * including standalone events before the next turn begins.
  */
-function latestCompletedPrefixBoundary(events: readonly SessionEvent[]): SessionSeq | undefined {
-  const lastTurnEnd = events.findLast(event => event.type === 'turn/end')
-  if (lastTurnEnd === undefined) return undefined
-  let boundary = lastTurnEnd.seq
-  for (const next of events.slice(boundary + 1)) {
-    if (next.type === 'turn/start' || (next.type === 'user/message' && next.surfaceOp === 'append')
-      || next.type === 'agent/inbox/spliced') break
-    boundary = next.seq
-  }
-  return boundary
-}
-
 /**
  * One validated fork cut: the honest seed, its inclusive boundary, the source
  * header, and the source's Agent preset.
@@ -101,9 +90,11 @@ export interface PreparedForkSeed {
 }
 
 /**
- * Validate one fork boundary over a source Session and build its honest seed:
- * an explicit `atSeq` is the inclusive cut, an omitted value selects the
- * latest completed-turn prefix, and an open cut receives synthetic fork closers.
+ * Validate one fork boundary over a source Session's stored events and build
+ * its honest seed: an explicit `atSeq` is the inclusive cut, an omitted value
+ * selects the latest completed-turn prefix, and an open cut receives synthetic
+ * fork closers. A cold source whose read appended interrupted-turn closers cuts
+ * before them: the closers are read-time artifacts, not stored fork points.
  * @param ctx - Host context carrying the Session query service.
  * @param agents - Session Agent policy reading the source preset.
  * @param sessionId - source Session identity.
@@ -135,21 +126,50 @@ export async function prepareForkSeed(
     )
   }
   using source = observed
-  const boundary = atSeq ?? latestCompletedPrefixBoundary(source.events)
-  if (boundary === undefined || source.events[boundary]?.seq !== boundary) {
+  const stored = source.source === 'live' ? source.events : await readStoredEvents(ctx, sessionId)
+  const cut: ForkCut = atSeq === undefined
+    ? { kind: 'latest-completed-turn' }
+    : { kind: 'exact', seq: atSeq }
+  const boundary = resolveForkBoundary(stored, cut)
+  if (boundary === undefined) {
     throw new RemoteError(
       'session/fork-unavailable',
-      atSeq === undefined
-        ? `session "${sessionId}" has no completed turn to fork from`
-        : `event ${String(atSeq)} does not exist in session "${sessionId}" (last seq: ${String(source.events.at(-1)?.seq ?? 'none')})`,
+      forkUnavailableMessage(sessionId, stored, cut),
       { sessionId },
     )
   }
   return {
-    seed: buildForkSeed(source.events, boundary),
+    seed: buildForkSeed(stored, boundary),
     boundary,
     header: source.header,
     presetId: agents.presetForObservation(source),
+  }
+}
+
+/**
+ * The stored events of one cold observation: a fresh read-handle read without
+ * the interrupted-turn closers the balancing cold read appends in memory, so a
+ * crashed source forks at its stored completed turn, never at the read-time
+ * closer.
+ * @param ctx - Host context carrying the Session persistence service.
+ * @param sessionId - source Session identity.
+ * @returns the stored events, contiguous from seq 0.
+ * @throws {RemoteError} `gateway/internal` when the stored read fails.
+ */
+async function readStoredEvents(ctx: Context, sessionId: SessionId): Promise<readonly SessionEvent[]> {
+  try {
+    const handle = await ctx.sessionPersistence.open(sessionId, 'read')
+    try {
+      return (await handle.read(0, undefined)).events
+    } finally {
+      await handle.close()
+    }
+  } catch (error) {
+    throw new RemoteError(
+      'gateway/internal',
+      `fork source unavailable for session "${sessionId}": ${String(error)}`,
+      {},
+    )
   }
 }
 

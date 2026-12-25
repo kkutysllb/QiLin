@@ -59,19 +59,17 @@ async function harness(presets?: readonly string[]) {
   }
 
   const factory: AgentFactory = {
-    async createAgent(_ownerCtx, options) {
+    async start(_ownerCtx, request) {
+      if (request.kind !== 'create') throw new Error('test harness has no persisted sessions')
       const session = ctx.sessions.create(
-        options.sessionId,
-        options.meta === undefined ? {} : { meta: options.meta },
+        request.sessionId,
+        request.meta === undefined ? {} : { meta: request.meta },
       )
       const agent = stubAgent(session)
       ;(agent as { ctx?: Context }).ctx = ctx
-      await options.setup?.(ctx, agent)
+      await request.setup?.(ctx, agent)
       const unregister = await ctx.agents.register(agent)
       return { agent, dispose: async () => { await unregister() } }
-    },
-    async resume() {
-      throw new Error('test harness has no persisted sessions')
     },
   }
   ctx.agents.setFactory(factory)

@@ -706,7 +706,8 @@ describe('agent scope lifecycle', () => {
     // The consumer handle shares the provider's completed quiescence boundary.
     await handle.dispose()
 
-    await expect(loop.createAgent(ctx, {
+    await expect(loop.start(ctx, {
+      kind: 'create',
       sessionId: SessionId('factory-inactive-s'),
     })).rejects.toThrow(/agent loop is not active|inactive context/)
     await ctx.fiber.dispose()

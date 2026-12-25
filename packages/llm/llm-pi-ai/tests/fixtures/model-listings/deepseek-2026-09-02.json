@@ -2,7 +2,7 @@
   "object": "list",
   "data": [
     {
-      "id": "deepseek-flash",
+      "id": "deepseek-v4-flash",
       "object": "model",
       "owned_by": "deepseek"
     },

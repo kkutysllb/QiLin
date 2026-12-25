@@ -63,6 +63,9 @@ export function resolveChildDepth(parent: Agent, maxDepth: number | undefined): 
  * owns provider, model, and reasoning effort after request-time selection;
  * creation options remain the fallback before the first request and retain
  * the configured output-token limit.
+ * Internal delegation-route read for the subagent package's own child
+ * resolution. Not exported from the package: callers read the parent's live
+ * route from the session request header, falling back to creation options.
  * @param parent - delegating parent Agent.
  * @returns detached Agent options for child-option merging.
  */

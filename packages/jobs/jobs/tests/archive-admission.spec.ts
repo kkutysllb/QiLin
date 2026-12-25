@@ -59,6 +59,8 @@ class ScriptedJobRegistry extends JobRegistry {
     return Promise.resolve(this.get(id))
   }
 
+  detach(): void {}
+
   remove(): void {}
 
   attachController(): () => void {
