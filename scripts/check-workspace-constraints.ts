@@ -175,8 +175,9 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // runtime file; the Worker bundle and the packaged payload both need it.
   '@qilin-agent/experimental-speech-to-text-sensevoice': ['runtime/assets.json'],
   // The isolated Node bootstrap is a separately launched bundle.
-  // The persistent process entry ships beside the one-shot process entry.
-  '@qilin-agent/coding-runtime-node': ['lib/process.js', 'lib/persistent-process.js'],
+  // The persistent process entry ships beside the one-shot process entry, and
+  // the configuration subpath imported by CUA ships its own bundle.
+  '@qilin-agent/coding-runtime-node': ['lib/process.js', 'lib/persistent-process.js', 'lib/configuration.js'],
   // CUA publishes its client API and attributed native source for local macOS builds, and the rules its skill loads.
   '@qilin-agent/cua': ['lib/remote-types.js', 'lib/api.js', 'lib/bridge.js', 'lib/native-client.js', 'lib/protocol.js', 'lib/config.js', 'lib/native-schema.js', 'lib/native-build.js', 'lib/guidance.js', 'lib/runtime-group.js', 'assets'],
   '@qilin-agent/cua-macos': ['native/bin', 'native/Package.swift', 'native/Info.plist', 'native/DSHComputerUse.icns', 'native/build_app.py', 'native/Sources', 'native/tests/swift', 'native/tests/test_swift.py', 'native/LICENSE.cua-driver', 'native/LICENSE.computer-use-icon', 'native/upstream.json', 'native/README.md', 'native/README.zh.md', 'native/protocol.schema.json'],
@@ -235,6 +236,32 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
 
 function sameStringList(actual: readonly string[] | undefined, expected: readonly string[]): boolean {
   return !!actual && actual.length === expected.length && actual.every((value, index) => value === expected[index])
+}
+
+/** Whether a package-relative file is covered by a published files pattern. */
+function publishedFileMatches(file: string, pattern: string): boolean {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*\//g, '\u0000')
+    .replace(/\*\*/g, '.*')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\?/g, '[^/]')
+    .replace(/\u0000/g, '(?:.*/)?')
+  return file === pattern || new RegExp('^' + escaped + '$').test(file)
+}
+
+/** Whether every non-wildcard runtime export target ships in the package files. */
+function missingExportedFiles(manifest: PackageManifest, files: readonly string[]): string[] {
+  const missing = new Set<string>()
+  for (const [subpath, entry] of Object.entries(manifest.exports ?? {})) {
+    if (subpath === './package.json' || subpath.includes('*') || entry === null || entry === undefined) continue
+    for (const target of exportTargetsOf(entry)) {
+      if (!target.startsWith('./')) continue
+      const file = target.slice(2)
+      if (file.startsWith('src/')) continue
+      if (!files.some(pattern => publishedFileMatches(file, pattern))) missing.add(target)
+    }
+  }
+  return [...missing]
 }
 
 /**
@@ -565,6 +592,8 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     const expectedFiles = expectedQilinPackageFiles(manifest, detailDocumentFiles(join(root, dir)))
     if (!sameStringList(manifest.files, expectedFiles)) {
       errors.push(`${label}: package.json files must be ${JSON.stringify(expectedFiles)}`)
+    }    for (const target of missingExportedFiles(manifest, expectedFiles)) {
+      errors.push(`${label}: package.json files must publish exported target ${JSON.stringify(target)}`)
     }
   }
 

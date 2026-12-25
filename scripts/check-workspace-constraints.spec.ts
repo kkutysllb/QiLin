@@ -239,6 +239,19 @@ describe('package payload constraints', () => {
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
     expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
   })
+  it('publishes the coding runtime configuration subpath exported for CUA', () => {
+    const dir = 'packages/coding-runtime/coding-runtime-node'
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+    expect(manifest.files).toContain('lib/configuration.js')
+    expect(checkWorkspaceManifest({
+      dir,
+      manifest: {
+        ...manifest,
+        exports: { ...manifest.exports, './configuration': { types: './lib/types/configuration.d.ts', default: './lib/mystery.js' } },
+      },
+    })).toContain('packages/coding-runtime/coding-runtime-node/package.json: @qilin-agent/coding-runtime-node: package.json files must publish exported target "./lib/mystery.js"')
+  })
 })
 
 it('publishes CLI runtime declarations and rejects a payload that omits them', () => {
