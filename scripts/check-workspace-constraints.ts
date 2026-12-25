@@ -5,7 +5,7 @@
  * Run: `tsx scripts/check-workspace-constraints.ts`.
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -14,6 +14,7 @@ import {
 } from './experimental-package-policy.ts'
 import { hasTypertRemoteNavigation, isForbiddenPublicationFile } from './publication-payload.ts'
 import { OPTIONAL_BUNDLES } from '../packages/boot/app-boot/src/profile.ts'
+import { detailPath } from '../packages/util/plugin-detail/src/document.ts'
 import { collectProjectReferenceFaceViolations } from './project-reference-faces.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -176,10 +177,18 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // The isolated Node bootstrap is a separately launched bundle.
   // The persistent process entry ships beside the one-shot process entry.
   '@qilin-agent/coding-runtime-node': ['lib/process.js', 'lib/persistent-process.js'],
-  // Multi-entry builds: each tsdown entry is a public subpath without an
-  // exports row, so the manifest lists them explicitly.
-  '@qilin-agent/cua': ['lib/api.js', 'lib/bridge.js', 'lib/native-client.js', 'lib/protocol.js'],
-  '@qilin-agent/cua-macos': ['native/bin', 'native/Package.swift', 'native/Sources', 'native/tests/swift', 'native/tests/test_swift.py', 'native/LICENSE.cua-driver', 'native/upstream.json', 'native/README.md', 'native/README.zh.md', 'native/protocol.schema.json'],
+  // CUA publishes its client API and attributed native source for local macOS builds, and the rules its skill loads.
+  '@qilin-agent/cua': ['lib/remote-types.js', 'lib/api.js', 'lib/bridge.js', 'lib/native-client.js', 'lib/protocol.js', 'lib/config.js', 'lib/native-schema.js', 'lib/native-build.js', 'lib/guidance.js', 'lib/runtime-group.js', 'assets'],
+  '@qilin-agent/cua-macos': ['native/bin', 'native/Package.swift', 'native/Info.plist', 'native/DSHComputerUse.icns', 'native/build_app.py', 'native/Sources', 'native/tests/swift', 'native/tests/test_swift.py', 'native/LICENSE.cua-driver', 'native/LICENSE.computer-use-icon', 'native/upstream.json', 'native/README.md', 'native/README.zh.md', 'native/protocol.schema.json'],
+  '@qilin-agent/cua-windows': ['native/bin'],
+  '@qilin-agent/app-cast': ['native/macos', 'native/windows', 'native/build.mjs', 'native/bin/win32-*/dsh-app-cast-helper*'],
+  // The animator builds from these sources; SwiftPM reads the test target that Package.swift names.
+  '@qilin-agent/cua-animations': ['native/macos', 'native/windows', 'native/window-border', 'native/Package.swift', 'native/tests/swift', 'native/build.mjs'],
+  // The connector entry skills travel with the package; the guides they index stay in the CLI tools.
+  '@qilin-agent/feishu': ['skills'],
+  '@qilin-agent/wecom': ['skills'],
+  '@qilin-agent/tencent-meeting': ['skills'],
+  '@qilin-agent/dingtalk': ['skills'],
   // The shipped preset compositions travel inside the roster package.
   '@qilin-agent/agent-presets': ['presets'],
   // The Web Host mounts the default-off settings owner independently of each
@@ -229,11 +238,42 @@ function sameStringList(actual: readonly string[] | undefined, expected: readonl
 }
 
 /**
- * Compute canonical publication patterns, including the declared icon and exported locale JSON resources.
- * @param manifest - workspace package manifest.
- * @returns the icon and deduplicated locale targets followed by runtime and declaration payloads.
+ * List the publication entries that locale `meta.detail` documents need: the top-level directory holding
+ * each document.
+ * @param packageDir - absolute package directory.
+ * @returns sorted, deduplicated entries.
+ * @throws Error when a declared document is not a package-relative Markdown file in a subdirectory or does not exist.
  */
-export function expectedQilinPackageFiles(manifest: PackageManifest): readonly string[] {
+export function detailDocumentFiles(packageDir: string): readonly string[] {
+  const entries = new Set<string>()
+  for (const file of globSync('locale/*.json', { cwd: packageDir })) {
+    let meta: unknown
+    try {
+      meta = (JSON.parse(readFileSync(join(packageDir, file), 'utf8')) as { meta?: unknown } | null)?.meta
+    } catch (error: unknown) {
+      // SyntaxError: verify-package-meta reports malformed locale files; this check only adds publication entries.
+      void error
+      continue
+    }
+    const label = `${join(packageDir, file)}: meta.detail`
+    const detail = detailPath(typeof meta === 'object' && meta !== null ? (meta as { detail?: unknown }).detail : undefined, label)
+    if (detail === undefined) continue
+    const slash = detail.indexOf('/')
+    if (slash < 0) throw new Error(`${label} ${JSON.stringify(detail)} must name a file in a subdirectory such as docs/`)
+    if (!existsSync(join(packageDir, detail))) throw new Error(`${label} ${JSON.stringify(detail)} does not exist`)
+    entries.add(detail.slice(0, slash))
+  }
+  return [...entries].sort()
+}
+
+/**
+ * Compute canonical publication patterns, including declared icons, exported locale resources, detail
+ * documents, separately mounted Loader rows, and the package-asset directory.
+ * @param manifest - workspace package manifest.
+ * @param detailFiles - entries from {@link detailDocumentFiles}.
+ * @returns the icon, deduplicated locale targets, and detail documents followed by runtime and declaration payloads.
+ */
+export function expectedQilinPackageFiles(manifest: PackageManifest, detailFiles: readonly string[] = []): readonly string[] {
   const localeFiles = new Set<string>()
   for (const resource of Object.keys(manifest.exports ?? {})) {
     if (!/^\.\/(?:.+\/)?locale\/[^/]+\.json$/u.test(resource)) continue
@@ -242,8 +282,13 @@ export function expectedQilinPackageFiles(manifest: PackageManifest): readonly s
   }
   const declaredPatch = manifest.qilin?.bundle?.patch
   const bundleFiles = declaredPatch === undefined ? [] : [declaredPatch.replace(/^\.\//, '')]
+  const rowEntry = manifest.name
+    ? { '@qilin-agent/mcp-manager': 'server-row' }[manifest.name]
+    : undefined
+  const rowRuntime = rowEntry === undefined ? [] : [`lib/${rowEntry}.js`]
   const extras = [
     ...bundleFiles,
+    ...rowRuntime,
     ...(manifest.name ? packageFileExtras[manifest.name] ?? [] : []),
   ]
   return [
@@ -253,6 +298,7 @@ export function expectedQilinPackageFiles(manifest: PackageManifest): readonly s
     ...Object.entries(manifest.exports ?? {}).filter(([key]) => /^\.\/(?:.+\/)?icon$/u.test(key))
       .flatMap(([, target]) => exportTargetsOf(target)).filter(icon => icon.startsWith('./')).map(icon => icon.slice(2)),
     ...[...localeFiles].sort(),
+    ...detailFiles,
     'lib/index.js',
     // Packages with an invariant export publish its runtime as a separate
     // bundle; the package-invariant gate validates the source/export pairing.
@@ -268,6 +314,7 @@ export function expectedQilinPackageFiles(manifest: PackageManifest): readonly s
     // Keyed on the artifact path, not the subpath name: a package's ./client is
     // a browser-safe source channel, not a bundle.
     ...exportDefault(manifest, './client') === './lib/client.js' ? ['lib/client.js'] : [],
+    ...exportDefault(manifest, './assets/*') === './lib/assets/*' ? ['lib/assets'] : [],
     // runtime's shell-held loader subpath ships as its own bundle beside the client half.
     ...exportDefault(manifest, './loader') === './lib/loader.js' ? ['lib/loader.js'] : [],
     // A store subpath ships its own bundle (single-entry builds; no shared chunk).
@@ -515,7 +562,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     if (invariantExport && (invariantExport.types === undefined || invariantExport.default === undefined)) {
       errors.push(`${label}: package.json exports["./invariant"] must declare both types and default targets`)
     }
-    const expectedFiles = expectedQilinPackageFiles(manifest)
+    const expectedFiles = expectedQilinPackageFiles(manifest, detailDocumentFiles(join(root, dir)))
     if (!sameStringList(manifest.files, expectedFiles)) {
       errors.push(`${label}: package.json files must be ${JSON.stringify(expectedFiles)}`)
     }

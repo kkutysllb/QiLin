@@ -121,8 +121,10 @@
   "files": [
     "icon.svg",
     "locale/*.json",
+    "docs",
     "lib/index.js",
     "lib/client.js",
+    "lib/assets",
     "cordis.patch.yml",
     "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
