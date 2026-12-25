@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/client-ui-context",
   "description": "Built-in conversation Context dashboard: context stats, token and timing attribution, current context composition, and per-request context browser and timeline",
-  "version": "3.1.14",
+  "version": "3.1.15-rc.1",
   "publishConfig": {
     "access": "public"
   },

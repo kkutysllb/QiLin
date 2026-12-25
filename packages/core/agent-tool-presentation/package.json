@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/agent-tool-presentation",
   "description": "Agent-plane presentation selector: composes one agent's tools as coding mode, native, or both",
-  "version": "3.1.14",
+  "version": "3.1.15-rc.1",
   "publishConfig": {
     "access": "public"
   },

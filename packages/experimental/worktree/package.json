@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-worktree",
   "description": "Creates, enters, and leaves retained Git worktrees, records them in the Session log, and reclaims clean checkouts when the Session is archived",
-  "version": "3.1.14",
+  "version": "3.1.15-rc.1",
   "publishConfig": {
     "access": "public"
   },

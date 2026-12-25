@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/notion",
   "description": "Notion plugin: Notion's hosted MCP server, authorized through the shared MCP manager",
-  "version": "3.1.14",
+  "version": "3.1.15-rc.1",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"

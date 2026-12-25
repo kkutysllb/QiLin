@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/client-ui-responsive",
   "description": "Window media-query answers and mobile-device detection for every Web Client Slot component",
-  "version": "3.1.14",
+  "version": "3.1.15-rc.1",
   "publishConfig": {
     "access": "public"
   },
