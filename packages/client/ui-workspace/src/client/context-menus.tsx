@@ -27,8 +27,10 @@ export interface WorkspaceMenuActions {
   markSession: (sessionId: SessionId, unread: boolean) => void
   /** Archive every unarchived Session of one Workspace. */
   archiveAllSessions: (workspaceId: WorkspaceId) => void
-  /** Open the browser-owned Workspace rename or delete dialog. */
-  requestWorkspaceAction: (workspaceId: WorkspaceId, currentTitle: string, action: 'rename' | 'delete') => void
+  /** Ask for the Edit workspace dialog of one Workspace. */
+  requestProjectEdit: (workspaceId: WorkspaceId) => void
+  /** Open the browser-owned Workspace delete dialog. */
+  requestWorkspaceDelete: (workspaceId: WorkspaceId, currentTitle: string) => void
 }
 
 /**
@@ -120,12 +122,11 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
   }), 'ui-workspace: header Session id menu')
 
   ctx.effect(() => ctx.contextMenus.register({
-    id: 'workspace.rename', target: 'workspace', order: 100,
-    resolve: ({ workspaceId, displayTitle }) => [{
-      id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' },
-      run: () => { actions.requestWorkspaceAction(workspaceId, displayTitle, 'rename') },
-    }],
-  }), 'ui-workspace: Workspace rename menu')
+    id: 'workspace.edit', target: 'workspace', order: 100,
+    resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+      ? [{ id: 'edit', label: t('project.edit'), icon: { key: 'workspace.rename' }, run: () => { actions.requestProjectEdit(workspaceId) } }]
+      : [],
+  }), 'ui-workspace: Workspace edit menu')
 
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.archiveAllSessions', target: 'workspace', order: 250,
@@ -146,7 +147,7 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
     id: 'workspace.delete', target: 'workspace', order: 300,
     resolve: ({ workspaceId, displayTitle }) => [{
       id: 'delete', label: t('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
-      run: () => { actions.requestWorkspaceAction(workspaceId, displayTitle, 'delete') },
+      run: () => { actions.requestWorkspaceDelete(workspaceId, displayTitle) },
     }],
   }), 'ui-workspace: Workspace delete menu')
 }

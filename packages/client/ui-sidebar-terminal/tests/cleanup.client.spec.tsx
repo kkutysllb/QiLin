@@ -15,6 +15,7 @@ const unusedHook = (): never => { throw new Error('Terminal cleanup does not con
 const standard: Omit<CleanupProps, 'useCloseFailures' | 'retryClose' | 't'> = {
   useSessions: unusedHook, useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook, usePanelInfo: unusedHook,
   useWorkspaces: unusedHook, useResource: unusedHook, useRemoteAccess: unusedHook, useSessionAccess: unusedHook,
+  useWorkspaceAccess: () => true,
   useContextMenu: contextMenuHook(),
 }
 

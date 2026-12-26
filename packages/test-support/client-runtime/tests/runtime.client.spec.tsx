@@ -13,12 +13,18 @@ import { act, cleanup } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
 import { createSnapshotStore, defineStore } from '@qilin-agent/client-store'
 import { createScope, type SessionReference } from '@qilin-agent/api-session-controller/client'
-import type { WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
+import type {
+  EnvironmentId, EnvironmentView, WorkspaceId,
+} from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type {
   PropsRenderSlots, SessionStandardProps, SlotRendererHost,
 } from '@qilin-agent/client-ui-slots'
 import { SlotTestRuntime } from '@qilin-agent/client-test-runtime'
+import type { DirectoryResource } from '@qilin-agent/api-workspace-controller/client'
+
+/** Directory resources of the given paths, in order. */
+const dirs = (...paths: string[]): DirectoryResource[] => paths.map(path => ({ kind: 'dir', path }))
 
 declare module '@qilin-agent/client-ui-slots' {
   interface SlotMap {
@@ -823,6 +829,60 @@ describe('workspaces action face', () => {
     await ws.unarchiveSession('s1' as SessionId)
     expect(ws.list.getSnapshot().archivedSessionIds).toEqual(['s1'])
     await runtime.dispose()
+  })
+
+  const EPOCH = new Date(0).toISOString()
+  const environmentRow = (id: string, paths: readonly string[]): EnvironmentView => ({
+    environmentId: id as EnvironmentId, resources: dirs(...paths), createdAt: EPOCH, updatedAt: EPOCH,
+  })
+
+  it('feeds the saved environments and replaces the resources of one in that feed by default', async () => {
+    const runtime = await SlotTestRuntime.create()
+    try {
+      const ws = runtime.workspaces
+      expect(ws.environments.getSnapshot()).toEqual([])
+      const shop = environmentRow('env-shop', ['/shop/api', '/shop/docs'])
+      const docs = environmentRow('env-docs', ['/docs'])
+      const listener = vi.fn()
+      const unsubscribe = ws.environments.subscribe(listener)
+      await ws.setEnvironments([shop, docs])
+      expect(ws.environments.getSnapshot()).toEqual([shop, docs])
+      expect(listener).toHaveBeenCalledOnce()
+      unsubscribe()
+
+      const changed = await ws.updateEnvironment(shop.environmentId, dirs('/shop/docs'))
+      expect(changed).toEqual({ ...shop, resources: [{ kind: 'dir', path: '/shop/docs' }] })
+      expect(ws.environments.getSnapshot()).toEqual([changed, docs])
+      await expect(ws.updateEnvironment('env-missing' as EnvironmentId, dirs('/late')))
+        .rejects.toThrow('TestWorkspaces.updateEnvironment: unknown environment env-missing')
+
+      expect(ws.calls).toEqual([
+        { method: 'updateEnvironment', args: ['env-shop', dirs('/shop/docs')] },
+        { method: 'updateEnvironment', args: ['env-missing', dirs('/late')] },
+      ])
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
+  it('answers every check and lets a test set the unavailable directories', async () => {
+    const runtime = await SlotTestRuntime.create()
+    try {
+      const ws = runtime.workspaces
+      expect(ws.unavailableDirectories.getSnapshot().size).toBe(0)
+      expect(await ws.checkResources(dirs('/there', '/here'))).toBe(true)
+      expect(ws.unavailableDirectories.getSnapshot().size).toBe(0)
+      expect(ws.calls.at(-1)).toEqual({
+        method: 'checkResources',
+        args: [dirs('/there', '/here')],
+      })
+      await ws.setUnavailableDirectories(['/there'])
+      expect([...ws.unavailableDirectories.getSnapshot()]).toEqual(['/there'])
+      await ws.setUnavailableDirectories([])
+      expect(ws.unavailableDirectories.getSnapshot().size).toBe(0)
+    } finally {
+      await runtime.dispose()
+    }
   })
 })
 

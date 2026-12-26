@@ -48,6 +48,7 @@ function mount() {
     useResource,
     ...allowAllAccess,
     useWorkspaces: emptyWorkspaces(),
+    useWorkspaceAccess: () => true,
     useBusyEnter: bindSnapshotSelector(policy.busyEnter),
     setBusyEnter,
     t: makeTranslate(en),

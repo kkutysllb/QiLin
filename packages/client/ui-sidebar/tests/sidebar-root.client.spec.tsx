@@ -108,6 +108,7 @@ function mountShell({
       usePanels={selector => selector(panels)} useShortcuts={selector => selector(shortcuts)}
       useEntryPins={selector => selector(pins)} useEntryActions={selector => selector(entryActions)}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={startSession} toggleSidebar={toggleSidebar} t={t}
       renderFactorySlot={() => null}
@@ -288,6 +289,7 @@ describe('SidebarRoot shell', () => {
       usePanels={selector => selector([])} useShortcuts={selector => selector([])}
       useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
       renderFactorySlot={() => null}
@@ -317,6 +319,7 @@ describe('SidebarRoot shell', () => {
       usePanels={selector => selector([])} useShortcuts={selector => selector([])}
       useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
       renderFactorySlot={() => null}
@@ -336,6 +339,7 @@ describe('SidebarRoot shell', () => {
       usePanels={selector => selector([])} useShortcuts={selector => selector([])}
       useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
       renderFactorySlot={() => null}
@@ -390,6 +394,7 @@ describe('SidebarRoot shell', () => {
       usePanels={selector => selector([])} useShortcuts={selector => selector([])}
       useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
       renderFactorySlot={() => null}

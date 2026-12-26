@@ -1,5 +1,5 @@
 ---
-description: "qilin Web 客户端的共享 Workspace 浏览器与选择器插件：分组或扁平的会话行、添加、重命名、重排序、搜索、fork、归档，以及目录流选取子 slot。"
+description: "qilin Web 客户端的共享 Workspace 浏览器与选择器插件：分组或扁平的会话行、添加、编辑、重排序、搜索、fork、归档，以及目录流选取 slot。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包让用户浏览分组或扁平的 Session 列表、为新 Session 选择 Workspace，并通过添加、重命名、重排序、置顶、搜索、fork、归档和删除 Workspace 来管理 Workspace 与 Session。待处理交互显示为警告点，活动定时任务显示为闹钟标识，subagent 来源的 Session 则保持隐藏。规范化后仍有差异的文件夹路径会保留为独立 Workspace。添加 Workspace 需要组合目录选择器；没有目录选择器时，添加操作不可用。新任务屏幕承载运行模式 chip：每个标签记住自己的预设，也可改选其他预设——包括同时承载运行时创作能力的编码模式。
+本包让用户浏览分组或扁平的 Session 列表、为新 Session 选择 Workspace，并通过添加、编辑、重排序、置顶、搜索、fork、归档和删除 Workspace 来管理 Workspace 与 Session。待处理交互显示为警告点，活动定时任务显示为闹钟标识，subagent 来源的 Session 则保持隐藏。规范化后仍有差异的文件夹路径会保留为独立 Workspace。添加 Workspace 需要组合目录选择器；没有目录选择器时，添加操作不可用。新任务屏幕承载运行模式 chip：每个标签记住自己的预设，也可改选其他预设——包括同时承载运行时创作能力的编码模式。
 
 ## 目录
 
@@ -47,7 +47,7 @@ kind: "package-reference"
 
 ### 管理会话
 
-Session 行内的 Rename 操作打开一个以该行显示标题预填的对话框；确认未修改的标题是有意允许的——这正是把当前自动标题钉住、不再被重新生成覆盖的手势。Rename 使用临时 `workspaceOperation` reference，fork 标题设置则由 Session Controller 使用临时 `controllerOperation` reference；两者都等待该 reference 的首次历史打开。Archive 不经确认对话框直接提交（行菜单与悬停按钮都可触发），归档集合回声落地后，该行从所有分组视图中消失。Fork 在源会话最后一个已完成轮次处 fork，在客户端递增继承的持久化标题后再打开子会话。Workspace 行内的 Delete 操作会打开确认框，说明保留边界；成功后该分组被移除，其 Session 则留在 Ungrouped 下。Workspace 行菜单还提供「归档所有会话」，依次归档该工作区中所有未归档成员；全部成员都已归档时该项禁用。Session 行菜单依次提供置顶/取消置顶、重命名、标为已读/未读（仅未归档 Session，通过 Host 阅读记录）、分叉会话、复制 Session ID 以及归档/取消归档；同一组操作也贡献给共享右键菜单。
+Session 行内的 Rename 操作打开一个以该行显示标题预填的对话框；确认未修改的标题是有意允许的——这正是把当前自动标题钉住、不再被重新生成覆盖的手势。Rename 使用临时 `workspaceOperation` reference，fork 标题设置则由 Session Controller 使用临时 `controllerOperation` reference；两者都等待该 reference 的首次历史打开。Archive 不经确认对话框直接提交（行菜单与悬停按钮都可触发），归档集合回声落地后，该行从所有分组视图中消失。Fork 在源会话最后一个已完成轮次处 fork，在客户端递增继承的持久化标题后再打开子会话。Workspace 行内的 Delete 操作会打开确认框，说明保留边界；成功后该分组被移除，其 Session 则留在 Ungrouped 下。Workspace 行菜单以「编辑工作区」开头——编辑工作区对话框持有该 Workspace 的名称与其已保存环境的目录列表：可添加目录、移除目录、把某一目录设为主目录（至少保留一个），宿主报告缺失或不是目录的目录会以「不可用」标记替代其路径；保存会写入变更的名称与目录列表，被 Host 拒绝的保存会让对话框保持打开并说明原因。Workspace 行菜单还提供「归档所有会话」，依次归档该工作区中所有未归档成员；全部成员都已归档时该项禁用。Session 行菜单依次提供置顶/取消置顶、重命名、标为已读/未读（仅未归档 Session，通过 Host 阅读记录）、分叉会话、复制 Session ID 以及归档/取消归档；同一组操作也贡献给共享右键菜单。
 
 Session 行的**复制 Session ID**操作关闭菜单并直接复制完整 ID 到剪贴板，不 retain 会话、不加载历史、也不调用 Host；它位于归档/取消归档之前。复制成功经提示槽反馈；失败时可从菜单重试。会话页头也提供 More 菜单，包含同一「复制 Session ID」操作。
 

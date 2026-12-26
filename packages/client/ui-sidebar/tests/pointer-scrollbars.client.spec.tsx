@@ -50,6 +50,7 @@ function mountColumn(): { column: HTMLElement; quiet: () => boolean } {
       usePanels={selector => selector([])} useEntryPins={selector => selector([])} useEntryActions={selector => selector(false)}
       useShortcuts={selector => selector([])}
       useResource={useResource} useRemoteAccess={useRemoteAccess} useSessionAccess={useSessionAccess} useWorkspaces={neverHook}
+      useWorkspaceAccess={() => true}
       useContextMenu={useContextMenu}
       startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
       renderSlot={((_key: string, owner: SidebarSectionOwnerProps) =>

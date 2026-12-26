@@ -3,7 +3,7 @@
  *
  * - WorkspaceBrowser fills the sidebar shell's `sidebar.workspaces` hole —
  *   the whole browsing region (section header, search, grouped/flat session
- *   list, workspace dialogs). It registers this package's viewing store and
+ *   list, workspace dialogs, the Edit workspace dialog). It registers this package's viewing store and
  *   consumes the shell's two-fact owner share (wide / expandSidebar).
  * - WorkspacePicker fills the conversation empty-state hole (menu + error
  *   dialog shared with the browser).
@@ -18,7 +18,7 @@
  * including creating a new directory to hand back. That occupant-owned
  * creation is why adding a workspace has a single route: an unoccupied hole
  * leaves the surface with no add affordance at all.
- * Two holes exist because the two menu surfaces are independent slot entries
+ * Three holes exist because the trigger surfaces are independent slot entries
  * and a hole has exactly one declaring entry — they carry the same owner
  * contract and the same occupant.
  */
@@ -27,9 +27,13 @@ import type { HostObservable, PropsHooks, PropsLocale, PropsRenderSlots, PropsRu
 // runtime shares below.
 import type {} from '@qilin-agent/client-ui-sidebar/client'
 import type {} from '@qilin-agent/client-ui-conversation/client'
+// Type-only: pulls the `useRemoteAccess` standard-hook merge.
+import type {} from '@qilin-agent/api-remote-access/client'
 import type { SessionSearchResultItem } from '@qilin-agent/api-session-controller/client'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
-import type { WorkspaceId, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
+import type {
+  EnvironmentResource, EnvironmentView, WorkspaceId, WorkspaceView,
+} from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { createWorkspaceViewStore } from '../stores.ts'
 import type { ShortcutCatalogEntry } from '@qilin-agent/client-shortcuts/client'
@@ -50,9 +54,9 @@ export type SessionRenameRequest = {
   readonly currentTitle: string
 }
 
-/** One menu request for the browser-owned Workspace rename or delete dialog. */
+/** One menu request for the browser-owned Workspace delete dialog. */
 export type WorkspaceActionRequest = {
-  readonly action: 'rename' | 'delete'
+  readonly action: 'delete'
   readonly workspaceId: WorkspaceId
   readonly currentTitle: string
 }
@@ -121,6 +125,14 @@ declare module '@qilin-agent/client-ui-slots' {
     /** Directory-flow hole under the sidebar browsing region (declared by the WorkspaceBrowser entry). */
     'sidebar.workspaces.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }
     /**
+     * Directory-flow hole under the Edit workspace dialog (declared by that
+     * `shell.overlay` entry): the dialog's "Add folder" opens it. A
+     * directory-picker package registers the same occupant here as in the
+     * other directory-flow holes; while this hole is empty, the dialog offers
+     * no way to add a folder.
+     */
+    'workspace.dialogs.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }
+    /**
      * Actions in the header of the sidebar's browsing region, immediately after its "Add workspace" button: one
      * more way to add a workspace, such as a folder that is not picked on this machine. An entry owns its control
      * and every dialog it opens, and adds a workspace through `addWorkspace` of its owner props. It renders one
@@ -162,10 +174,11 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 }
 
-/** The two directory-flow holes; a flow package's client half registers its one component into both. */
+/** The directory-flow holes; a flow package's client half registers its one component into each. */
 export type DirectoryFlowSlotName =
   | 'conversation.hero.workspace.directoryFlow'
   | 'sidebar.workspaces.directoryFlow'
+  | 'workspace.dialogs.directoryFlow'
 
 /**
  * Directory-picking share both trigger surfaces consume. Occupancy rides the
@@ -206,7 +219,7 @@ export type WorkspaceBrowserInjected = {
     shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
     /** Session rename requested by the shared context menu. */
     sessionRenameRequest: HostObservable<SessionRenameRequest | null>
-    /** Workspace rename or delete requested by the shared context menu. */
+    /** Workspace delete requested by the shared context menu. */
     workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>
   }
   /** Open the browser search and focus its input. */
@@ -241,8 +254,8 @@ export type WorkspaceBrowserInjected = {
   renameSession: (sessionId: SessionId, title: string) => Promise<void>
   /** Fork a Session at its last completed turn and open the child. */
   forkSession: (sessionId: SessionId) => void
-  /** Rename a Host Workspace (rejects on name conflict; resolves on durability). */
-  renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>
+  /** Ask for the Edit workspace dialog of one Workspace; a Workspace the current Peer may not rename opens nothing. */
+  requestProjectEdit: (workspaceId: WorkspaceId) => void
   /** Delete only a Host Workspace registration; directory and Session logs remain. */
   deleteWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   /**
@@ -276,9 +289,55 @@ export type WorkspaceBrowserInjected = {
   copySessionId: (sessionId: SessionId) => Promise<void>
   /** Consume a menu-originated Session rename request once its dialog is open. */
   settleSessionRename: () => void
-  /** Consume a menu-originated Workspace action request once its dialog is open. */
+  /** Consume a menu-originated Workspace delete request once its dialog is open. */
   settleWorkspaceAction: () => void
 }
+
+/**
+ * Edit workspace dialog share: the pending request, its settlement, and the
+ * write the dialog confirms with.
+ */
+export type EditProjectDialogInjected = {
+  hooks: DirectoryPickingInjected['hooks'] & {
+    /** The Workspace whose dialog is asked for, until the entry settles the request. */
+    editProjectRequest: HostObservable<WorkspaceId | null>
+    /** Environments the Host delivered; a Workspace's folders are the resources of the one its `defaultEnvironmentId` names. */
+    environments: HostObservable<readonly EnvironmentView[]>
+    /**
+     * Fixed Host facts, reached through a hook rather than injected as values,
+     * so they never freeze at what the first render saw. The dialog abbreviates
+     * folders under the account home (`info => info.home`).
+     */
+    hostInfo: HostObservable<RemoteHostFacts>
+    /** Paths of the folders the Host last reported unavailable: missing, or not a folder. */
+    unavailableDirectories: HostObservable<ReadonlySet<string>>
+  }
+  /** Consume or cancel the pending request. */
+  settleEditProject: () => void
+  /**
+   * Ask the Host which of the given folders are unavailable now. The answer arrives through the
+   * `unavailableDirectories` hook; a check the Host does not answer changes nothing.
+   */
+  checkFolders: (resources: readonly EnvironmentResource[]) => void
+  /**
+   * Save a Workspace's new name, the new resource list of its environment, or
+   * both; an omitted field stays. `resources` is the complete list, the main
+   * folder first. Resolves after the Host accepted every write and the local
+   * lists reflect them, and rejects with the failure the dialog shows.
+   */
+  saveProject: (
+    project: Pick<WorkspaceView, 'workspaceId' | 'defaultEnvironmentId'>,
+    change: { readonly title?: string; readonly resources?: readonly EnvironmentResource[] },
+  ) => Promise<void>
+}
+
+/** Props of the Edit workspace dialog entry in `shell.overlay`. */
+export type EditProjectDialogProps =
+  PropsRuntime<'shell.overlay'>
+  & PropsRenderSlots<'workspace.dialogs.directoryFlow'>
+  & Omit<EditProjectDialogInjected, 'hooks'>
+  & PropsHooks<EditProjectDialogInjected['hooks']>
+  & PropsLocale<'workspace'>
 
 /** One transient Workspace notice rendered by the overlay toast entry. */
 export type RowToast =

@@ -360,6 +360,7 @@ function panelProps(data: WorkflowRunChatData, sessions = listState(), openSessi
       submit: () => {},
     },
     useWorkspaces: selector => selector(panelWorkspace),
+    useWorkspaceAccess: () => true,
     useTurnData: () => undefined,
     openSkill: vi.fn(),
     openFile: () => {},

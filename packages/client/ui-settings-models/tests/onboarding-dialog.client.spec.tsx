@@ -151,6 +151,7 @@ function harness(options: {
     useSessionStatus,
     usePanelInfo, useSessionRetainInfo: () => undefined, useContextMenu: contextMenuHook(), useResource, ...allowAllAccess,
     useWorkspaces: unusedHook,
+    useWorkspaceAccess: () => true,
     controller,
     useModels: bindSnapshotSelector(controller.store),
     operations,

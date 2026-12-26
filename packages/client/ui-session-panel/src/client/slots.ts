@@ -4,11 +4,16 @@ import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime,
 } from '@qilin-agent/client-ui-slots'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
+import type { EnvironmentResource, EnvironmentView, WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { StateDotState } from '@qilin-agent/client-ui-primitives'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/client-ui-chat/client'
 import type {} from '@qilin-agent/client-ui-context-menu/client'
+// Type-only: pulls the `useRemoteAccess` standard-hook merge.
+import type {} from '@qilin-agent/api-remote-access/client'
+// Type-only: pulls the `useWorkspaces` and `useWorkspaceAccess` standard-hook merges.
+import type {} from '@qilin-agent/client-ui-workspace/client'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type { SessionPanelActivityItem, SessionPanelActivityItemStatus } from './activities.ts'
 import type { NS } from './locales.ts'
@@ -338,8 +343,32 @@ export interface SessionPanelInjected {
 
 /** Business face of the project row. */
 export interface ProjectRowInjected {
-  /** Host facts from the connection's ready frame; the renderer binds them as `useHost`. */
-  readonly hooks: { readonly host: ObservableSnapshot<RemoteHostFacts> }
+  readonly hooks: {
+    /** Host facts from the connection's ready frame; the renderer binds them as `useHost`. */
+    readonly host: ObservableSnapshot<RemoteHostFacts>
+    /**
+     * Saved environments the Host delivered, bound as `useEnvironments`; empty while the composition has no
+     * Workspace Controller client. A Workspace's folders are the resources of the one its `defaultEnvironmentId` names.
+     */
+    readonly environments: ObservableSnapshot<readonly EnvironmentView[]>
+    /**
+     * Paths of the folders the Host last reported unavailable, bound as `useUnavailableDirectories`; empty
+     * while the composition has no Workspace Controller client.
+     */
+    readonly unavailableDirectories: ObservableSnapshot<ReadonlySet<string>>
+  }
+  /**
+   * Ask the Host which of the given folders are unavailable now. The answer arrives through the
+   * `unavailableDirectories` hook; without a Workspace Controller client, or when the Host does not answer,
+   * nothing changes.
+   */
+  readonly checkFolders: (resources: readonly EnvironmentResource[]) => void
+}
+
+/** Business face of the environment row. */
+export interface ProjectEnvironmentRowInjected {
+  /** Open the Edit workspace dialog of one Workspace. */
+  readonly editProject: (workspaceId: WorkspaceId) => void
 }
 
 /** Full props of the header toggle. */
@@ -367,6 +396,13 @@ export type SessionPanelProps =
 export type EnvironmentSectionProps =
   PropsRuntime<'conversation.session.panel.section'>
   & PropsRenderSlots<'conversation.session.panel.environment.row'>
+
+/** Full props of the project row. */
+/** Full props of the environment row. */
+export type ProjectEnvironmentRowProps =
+  PropsRuntime<'conversation.session.panel.environment.row'>
+  & InjectFace<ProjectEnvironmentRowInjected>
+  & PropsLocale<typeof NS>
 
 /** Full props of the project row. */
 export type ProjectRowProps =

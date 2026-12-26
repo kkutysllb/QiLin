@@ -117,6 +117,7 @@ function mount({
     useSessionStatus,
     usePanelInfo, useSessionRetainInfo: () => undefined, useContextMenu: contextMenuHook(), useResource, ...allowAllAccess,
     useWorkspaces: unusedHook,
+    useWorkspaceAccess: () => true,
     wide,
     reconnect,
     registerOpen: (handler) => {

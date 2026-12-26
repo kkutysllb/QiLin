@@ -157,6 +157,7 @@ function renderTab(
   const standard = {
     usePanelInfo: unusedStandardHook,
     useWorkspaces: unusedStandardHook,
+    useWorkspaceAccess: () => true,
     useSessions: unusedStandardHook,
     useSessionStatus: unusedStandardHook,
     useSessionRetainInfo: unusedStandardHook,

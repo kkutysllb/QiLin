@@ -57,6 +57,7 @@
     "@qilin-agent/kylin": "workspace:~"
   },
   "devDependencies": {
+    "@qilin-agent/api-remote-access": "workspace:*",
     "@qilin-agent/api-remotes": "workspace:*",
     "@qilin-agent/api-session-controller": "workspace:*",
     "@qilin-agent/api-workspace-controller": "workspace:*",

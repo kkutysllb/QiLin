@@ -15,7 +15,7 @@ export { ClientWorkspaceModel } from './model.ts'
 export type {
   WorkspaceFollowSink, WorkspaceListPhase, WorkspaceRemote, WorkspaceSnapshot,
 } from './model.ts'
-export { WorkspaceController, WorkspaceCreateError } from './service.ts'
+export { WorkspaceCommandError, WorkspaceController, WorkspaceCreateError } from './service.ts'
 export type { EnvironmentSource, IWorkspaces, UnavailableDirectorySource, WorkspaceSource } from './service.ts'
 export type {
   DirectoryResource, EnvironmentId, EnvironmentResource, EnvironmentView,

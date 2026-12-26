@@ -47,6 +47,7 @@ function preparation(name: string, args = new PartialArguments()): Extract<Props
     useChat: unused, useConversation: unused, useInput: unused, useTrajectory: unused,
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused,
     useWorkspaces: unused, usePanelInfo: unused, useResource: unused,
+    useWorkspaceAccess: () => true,
     inputActions: {
       captureInsertion: unused, insertText: unused, setDraft: unused, persistDraft: () => {},
       addAttachments: unused, removeAttachment: unused, pruneAttachments: unused, submit: unused,

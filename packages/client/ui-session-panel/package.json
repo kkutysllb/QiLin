@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/api-remote-access": "workspace:*",
     "@qilin-agent/api-remotes": "workspace:*",
     "@qilin-agent/api-session-controller": "workspace:*",
     "@qilin-agent/api-workspace-controller": "workspace:*",
@@ -50,6 +51,7 @@
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
+    "@qilin-agent/client-ui-workspace": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/util-workspace-path": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",

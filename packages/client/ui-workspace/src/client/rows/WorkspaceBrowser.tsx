@@ -238,8 +238,8 @@ type SessionTreeProps = Pick<
   onSessionPin: (sessionId: SessionNode['id']) => void
   /** Drop a session's pin. */
   onSessionUnpin: (sessionId: SessionNode['id']) => void
-  /** Open the browser-owned rename dialog for a real Workspace group. */
-  onRenameRequest: (workspaceId: WorkspaceId, currentTitle: string) => void
+  /** Ask for the Edit workspace dialog of a real Workspace group. */
+  onRequestEdit: (workspaceId: WorkspaceId) => void
   /** Open the browser-owned delete-confirmation dialog for a real Workspace group. */
   onDeleteRequest: (workspaceId: WorkspaceId, currentTitle: string) => void
   /** Open the browser-owned session rename dialog. */
@@ -264,7 +264,7 @@ function SessionTree({
   list, useSessionStatus, startSession, open, forkSession, copySessionId, unarchiveSession, markSession, archiveAllSessions,
   workspaces, ungroupedSessionIds, archivedSessionIds, pinnedSessionIds, onSessionPin, onSessionUnpin,
   workspaceReady, usePanelInfo,
-  onRenameRequest, onDeleteRequest, onSessionRename, onSessionArchive,
+  onRequestEdit, onDeleteRequest, onSessionRename, onSessionArchive,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded, workspaceOverflow, setWorkspaceOverflow,
   setSessionOrder, home, t, renderSlot, menu,
@@ -552,9 +552,9 @@ function SessionTree({
           actions={group.workspaceId === undefined
             ? undefined
             : {
-              rename: () => {
+              edit: () => {
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
-                if (group.workspaceId !== undefined) onRenameRequest(group.workspaceId, group.label)
+                if (group.workspaceId !== undefined) onRequestEdit(group.workspaceId)
               },
               archiveAll: () => {
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
@@ -979,7 +979,7 @@ export function WorkspaceBrowser({
   open,
   renameSession,
   forkSession,
-  renameWorkspace,
+  requestProjectEdit,
   deleteWorkspace,
   insertWorkspaceBefore,
   archiveSession,
@@ -1238,35 +1238,7 @@ export function WorkspaceBrowser({
     }
   }, [normalizedQuery, searchSessions])
 
-  // Rename dialog (browser-owned so it outlives row unmounts during collapse).
-  const [renameTarget, setRenameTarget] = useState<{ workspaceId: WorkspaceId; currentTitle: string } | null>(null)
-  const [renameDraft, setRenameDraft] = useState('')
-  const [renaming, setRenaming] = useState(false)
-  const [renameError, setRenameError] = useState<string | null>(null)
-  const renameTrimmed = renameDraft.trim()
-  const renameDuplicate = renameTarget !== null && renameTrimmed !== '' && renameTrimmed !== renameTarget.currentTitle
-    && workspaces.some(w => w.title === renameTrimmed)
-  const renameBlocked = renaming || renameTrimmed === ''
-    || renameTarget === null || renameTrimmed === renameTarget.currentTitle || renameDuplicate
-  const closeRename = () => {
-    if (renaming) return
-    setRenameTarget(null)
-    setRenameError(null)
-  }
-  const confirmRename = () => {
-    if (renameBlocked) return
-    setRenaming(true)
-    setRenameError(null)
-    renameWorkspace(renameTarget.workspaceId, renameTrimmed).then(() => {
-      setRenaming(false)
-      setRenameTarget(null)
-    }).catch((reason: unknown) => {
-      setRenaming(false)
-      setRenameError(reason instanceof Error ? reason.message : String(reason))
-    })
-  }
-
-  // Session rename dialog (same browser-owned pattern as workspace rename;
+  // Session rename dialog (same browser-owned pattern as the workspace delete dialog;
   // sessions have no client-side name-conflict rule — the host normalizes).
   // Unlike workspace rename, an unchanged title is NOT blocked: confirming
   // the current automatic title is the gesture that pins it.
@@ -1427,14 +1399,8 @@ export function WorkspaceBrowser({
   const pendingWorkspaceAction = useWorkspaceActionRequest(request => request)
   useEffect(() => {
     if (pendingWorkspaceAction === null) return
-    if (pendingWorkspaceAction.action === 'rename') {
-      setRenameTarget({ workspaceId: pendingWorkspaceAction.workspaceId, currentTitle: pendingWorkspaceAction.currentTitle })
-      setRenameDraft(pendingWorkspaceAction.currentTitle)
-      setRenameError(null)
-    } else {
-      setDeleteTarget({ workspaceId: pendingWorkspaceAction.workspaceId, title: pendingWorkspaceAction.currentTitle })
-      setDeleteError(null)
-    }
+    setDeleteTarget({ workspaceId: pendingWorkspaceAction.workspaceId, title: pendingWorkspaceAction.currentTitle })
+    setDeleteError(null)
     settleWorkspaceAction()
   }, [pendingWorkspaceAction, settleWorkspaceAction])
 
@@ -1640,11 +1606,7 @@ export function WorkspaceBrowser({
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}
                 t={t}
-                onRenameRequest={(workspaceId, currentTitle) => {
-                  setRenameTarget({ workspaceId, currentTitle })
-                  setRenameDraft(currentTitle)
-                  setRenameError(null)
-                }}
+                onRequestEdit={requestProjectEdit}
                 onDeleteRequest={(workspaceId, title) => {
                   setDeleteTarget({ workspaceId, title })
                   setDeleteError(null)
@@ -1652,41 +1614,6 @@ export function WorkspaceBrowser({
               />
             ))}
       </div>
-
-      <Modal
-        open={renameTarget !== null}
-        onClose={closeRename}
-        closeLabel={t('close')}
-        title={t('rename.workspace.title')}
-        footer={(
-          <>
-            <Button variant="outline" disabled={renaming} onClick={closeRename}>{t('cancel')}</Button>
-            <Button variant="primary" disabled={renameBlocked} onClick={confirmRename}>{t('rename')}</Button>
-          </>
-        )}
-      >
-        <input
-          className={css.renameInput}
-          value={renameDraft}
-          aria-label={t('field.workspaceName')}
-          autoFocus
-          disabled={renaming}
-          onFocus={(e) => { e.target.select() }}
-          onChange={(e) => { setRenameDraft(e.target.value); setRenameError(null) }}
-          onCompositionStart={() => { composingRef.current = true }}
-          onCompositionEnd={() => { composingRef.current = false }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !composingRef.current) {
-              e.preventDefault()
-              confirmRename()
-            }
-          }}
-        />
-        {renameDuplicate && (
-          <div className={css.renameError} role="alert">{t('conflict.named', { name: renameTrimmed })}</div>
-        )}
-        {renameError !== null && <div className={css.renameError} role="alert">{renameError}</div>}
-      </Modal>
 
       <Modal
         open={sessionRenameTarget !== null}

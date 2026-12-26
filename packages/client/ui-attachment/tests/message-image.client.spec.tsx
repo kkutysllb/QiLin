@@ -363,7 +363,7 @@ describe('ImageGallery', () => {
       useSessions,
       usePanelInfo, useSessionRetainInfo: () => undefined, useResource, useRemoteAccess,
       useContextMenu: () => ({ getTriggerProps }),
-      useSessionAccess: () => true, useAccess: () => true,
+      useSessionAccess: () => true, useAccess: () => true, useWorkspaceAccess: () => true,
       useSessionStatus,
       useWorkspaces,
       useProjection: () => undefined,

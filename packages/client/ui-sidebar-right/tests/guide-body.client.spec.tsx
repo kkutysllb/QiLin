@@ -33,6 +33,7 @@ const standard: GlobalStandardProps & SessionStandardProps = {
   useInput: unused, useChat: unused, useTrajectory: unused,
   usePanelInfo: unused, useSessions: unused, useSessionStatus: unused,
   useSessionRetainInfo: unused, useResource: unused, useRemoteAccess: unused, useWorkspaces: unused,
+  useWorkspaceAccess: unused,
   useContextMenu: contextMenuHook(),
   useSessionAccess: unused, useAccess: unused,
   inputActions: { captureInsertion: unused, insertText: unused, setDraft: unused,

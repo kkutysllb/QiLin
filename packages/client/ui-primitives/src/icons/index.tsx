@@ -657,6 +657,24 @@ export const IconWarningTriangleOutlineMedium = (props: IconProps) => (
   <IconWarningTriangleOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
 )
 
+const IconCubeOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth} strokeLinejoin="round">
+    <path d="M8 1.5L14 4.9V11.1L8 14.5L2 11.1V4.9L8 1.5Z" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <path d="M2 4.9L8 8.3L14 4.9" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <path d="M8 8.3V14.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+  </svg>
+)
+
+/** Isometric cube in one-pixel strokes, the mark of a Workspace's environment. */
+export const IconCubeOutlineRegular = (props: IconProps) => (
+  <IconCubeOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Isometric cube in 1.3px strokes. */
+export const IconCubeOutlineMedium = (props: IconProps) => (
+  <IconCubeOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)
+
 const IconUserOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
   <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
     <path d="M8 8.25C9.51878 8.25 10.75 7.01878 10.75 5.5C10.75 3.98122 9.51878 2.75 8 2.75C6.48122 2.75 5.25 3.98122 5.25 5.5C5.25 7.01878 6.48122 8.25 8 8.25Z" stroke="currentColor" />

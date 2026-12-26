@@ -31,7 +31,7 @@ import {
 import type { SessionReference } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { StaticRemoteAccess } from './access.ts'
+import { StaticRemoteAccess, allowAllAccessPlugin } from './access.ts'
 import type { PanelInfo } from '@qilin-agent/client-ui-layout/client'
 import type {
   ChildrenDecl, ComposedProps, HostObservable, OwnerOf, RenderOpts, SlotComponent, SlotMap, SlotRenderer,
@@ -64,8 +64,8 @@ export type {
 } from './fixtures.ts'
 export { contextMenuHook } from './context-menu.ts'
 export { makeTranslate } from './translate.ts'
-export { allowAllAccess, StaticRemoteAccess } from './access.ts'
-export type { AccessStandardProps } from './access.ts'
+export { allowAllAccess, allowAllAccessPlugin, StaticRemoteAccess, staticAccessPlugin } from './access.ts'
+export type { AccessStandardProps, StaticAccessPlugin } from './access.ts'
 export { usePinnedBrowserLanguages } from './locale-env.ts'
 
 /**
@@ -325,6 +325,9 @@ export class SlotTestRuntime {
     const fiber = ctx.plugin(SlotRegistry)
     await fiber.await()
     const runtime = new SlotTestRuntime(ctx, ctx.get('slots') as SlotRegistry, options)
+    // Root-scoped entries read the access Hooks; the default answers everything, and a
+    // refusing spec replaces this row the way the upstream refuse cases do.
+    await ctx.plugin(allowAllAccessPlugin).await()
     const responsive = ctx.plugin(StaticUiResponsive)
     await responsive.await()
     runtime.releaseResponsive = () => runtime.stabilizer(() => responsive.dispose())

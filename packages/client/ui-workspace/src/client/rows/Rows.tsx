@@ -228,7 +228,7 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
   onCreate: () => void
   /** Real-Workspace actions; absent for the ungrouped bucket (no menu shown). */
   actions?: {
-    rename: () => void
+    edit: () => void
     archiveAll?: (() => void) | undefined
     archiveAllDisabled?: boolean | undefined
     delete: () => void
@@ -247,7 +247,7 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
   const active = containsCurrentDescendant || (group.expanded && group.containsCurrent)
   const [menuOpen, setMenuOpen] = useState(false)
   const workspaceMenuItems = [
-    { id: 'rename', label: t('rename'), icon: <IconEditOutlineRegular /> },
+    { id: 'edit', label: t('project.edit'), icon: <IconEditOutlineRegular /> },
     ...(actions?.archiveAll === undefined ? [] : [{
       id: 'archiveAll', label: t('menu.archiveAllSessions'), icon: <IconArchiveOutlineRegular size={16} />,
       disabled: actions.archiveAllDisabled === true,
@@ -316,8 +316,8 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
               // Unknown ids leave before the dispatch: a future menu row must
               // not inherit the destructive branch as an else fallback.
               /* v8 ignore next -- Menu can emit only the rows supplied above. */
-              if (id !== 'rename' && id !== 'archiveAll' && id !== 'delete') return
-              if (id === 'rename') actions.rename()
+              if (id !== 'edit' && id !== 'archiveAll' && id !== 'delete') return
+              if (id === 'edit') actions.edit()
               else if (id === 'archiveAll') actions.archiveAll?.()
               else actions.delete()
             }}

@@ -14,6 +14,7 @@ import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { IWorkspaces, WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type { RemoteEndpoint } from '@qilin-agent/api-remote-access/client'
 import {
   IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconEditOutlineRegular,
   IconPinFillRegular, IconPinOutlineRegular, IconTrashOutlineRegular, IconUnarchiveOutlineRegular, writeClipboard,
@@ -31,12 +32,13 @@ import type {} from '@qilin-agent/client-ui-layout/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-session-status/client'
-import type {
-  RowToast, RowToastInjected, RowToastState, SessionRenameRequest, WorkspaceActionRequest,
-  WorkspaceBrowserInjected, WorkspacePickerInjected,
+import {
+  DirectoryFlowSlotName, type EditProjectDialogInjected, type RowToast, type RowToastInjected, type RowToastState,
+  type SessionRenameRequest, type WorkspaceActionRequest, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import type {} from '@qilin-agent/client-ui-context-menu/client'
 import { registerWorkspaceMenus } from './context-menus.tsx'
+import { EditProjectDialog } from './EditProjectDialog.tsx'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
 import { createWorkspaceViewStore } from './stores.ts'
@@ -51,7 +53,7 @@ import { en, zh, type WorkspaceKey } from './locales.ts'
 export type { MainSelection, StartSessionOptions, UiWorkspace } from './navigation.ts'
 export type {
   DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,
-  SessionRowScheduleOwnerProps,
+  EditProjectDialogInjected, EditProjectDialogProps, SessionRowScheduleOwnerProps,
   WorkspaceBrowserInjected, WorkspaceBrowserProps, WorkspacePickerInjected, WorkspacePickerProps,
 } from './contract/slots.ts'
 export type { WorkspaceKey } from './locales.ts'
@@ -60,6 +62,8 @@ declare module '@qilin-agent/client-ui-slots' {
   interface GlobalStandardProps {
     /** Selector hook over the pure Workspace Controller snapshot. */
     useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>
+    /** Whether the current Peer may call `action` on one Workspace resource. */
+    useWorkspaceAccess: (workspaceId: WorkspaceId, action: RemoteEndpoint) => boolean
   }
 
   interface LocaleNamespaceMap {
@@ -160,9 +164,22 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   let toastSeq = 0
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
   const recentViewLimit = createSnapshotStore<number | undefined>(config.recentViewLimit)
+  // The Edit workspace dialog answers one request at a time; a later request replaces an open one.
+  const editProjectRequest = createSnapshotStore<WorkspaceId | null>(null)
+  const requestProjectEdit = (workspaceId: WorkspaceId): void => {
+    if (!ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()) return
+    editProjectRequest.set(workspaceId)
+  }
   const uiWorkspace = new UiWorkspaceService(
-    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, recentViewLimit)
-  ctx.slots.provideRoot({ hooks: { workspaces: workspaces.list } })
+    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, recentViewLimit, requestProjectEdit)
+  ctx.slots.provideRoot({
+    hooks: { workspaces: workspaces.list },
+    keyedHooks: {
+      workspaceAccess: (workspaceId, action) => action === undefined
+        ? undefined
+        : ctx.remoteAccess.source('workspace', workspaceId, action as RemoteEndpoint),
+    },
+  })
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workspace: dictionaries')
   const shortcutControls = createWorkspaceShortcutControls()
 
@@ -174,7 +191,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
 
   // Stable per-surface occupancy sources (the renderer's hook cache keys by
   // source identity): true while the surface's directory-flow hole is filled.
-  const flowSource = (hole: 'sidebar.workspaces.directoryFlow' | 'conversation.hero.workspace.directoryFlow'): HostObservable<boolean> => ({
+  const flowSource = (hole: DirectoryFlowSlotName): HostObservable<boolean> => ({
     getSnapshot: () => ctx.slots.entries(hole).length > 0,
     subscribe: listener => ctx.slots.subscribe(hole, listener),
   })
@@ -189,6 +206,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     subscribe: listener => ctx.on('connection/reset', listener),
   }
   const pickerFlowSource = flowSource('conversation.hero.workspace.directoryFlow')
+  const dialogsFlowSource = flowSource('workspace.dialogs.directoryFlow')
   const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {
     uiWorkspace.openSession(sessionId)
   }
@@ -247,7 +265,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           // Fork or child-rename failure keeps the current selection.
         })
     },
-    renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },
+    requestProjectEdit: (workspaceId) => { requestProjectEdit(workspaceId) },
     deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },
     insertWorkspaceBefore: async (workspaceId, beforeWorkspaceId) => {
       await workspaces.insertBefore(workspaceId, beforeWorkspaceId)
@@ -314,11 +332,12 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       void ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { reportFailure('notice.readFailed') })
     },
     archiveAllSessions,
-    requestWorkspaceAction: (workspaceId, displayTitle, action) => {
-      // Menu actions are re-checked here: the stored title is what the dialog edits.
+    requestProjectEdit,
+    requestWorkspaceDelete: (workspaceId, currentTitle) => {
+      // Menu actions are re-checked here: the stored title is what the dialog names.
       const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)
       if (workspace === undefined) return
-      workspaceActionRequest.set({ action, workspaceId, currentTitle: displayTitle })
+      workspaceActionRequest.set({ action: 'delete', workspaceId, currentTitle })
     },
   })
   registerToasts(ctx)
@@ -363,6 +382,25 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,
     children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } },
   }, RowActionToast))
+  const editProjectInjected = (): EditProjectDialogInjected => ({
+    hooks: {
+      editProjectRequest, directoryFlow: dialogsFlowSource, hostInfo,
+      environments: workspaces.environments, unavailableDirectories: workspaces.unavailableDirectories,
+    },
+    settleEditProject: () => { editProjectRequest.set(null) },
+    checkFolders: (resources) => { void workspaces.checkResources(resources) },
+    saveProject: async ({ workspaceId, defaultEnvironmentId }, change) => {
+      if (change.title !== undefined) await workspaces.rename(workspaceId, change.title)
+      if (change.resources === undefined) return
+      await workspaces.updateEnvironment(defaultEnvironmentId, change.resources)
+      // A blank Session stays in the folder it was created in, so the New Session page moves to the main folder.
+      uiWorkspace.realignBlank(workspaceId)
+    },
+  })
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'workspace.edit-project', locale: NS, inject: editProjectInjected,
+    children: { 'workspace.dialogs.directoryFlow': { kind: 'single', scope: 'root' } },
+  }, EditProjectDialog))
   ctx.slots.inject('conversation.hero.workspace', () => ctx.slots.register(
     {
       name: 'conversation.hero.workspace',

@@ -26,10 +26,14 @@ export type AccessStandardProps =
   & Pick<SessionStandardProps, 'useAccess'>
 
 /** Access Hooks that allow every action on every resource, for hand-built component props. */
-export const allowAllAccess: AccessStandardProps = {
+export const allowAllAccess: AccessStandardProps & {
+  /** Whether the current Peer may call `action` on one Workspace resource. */
+  useWorkspaceAccess: (workspaceId: unknown, action: string) => boolean
+} = {
   useRemoteAccess: () => true,
   useSessionAccess: () => true,
   useAccess: () => true,
+  useWorkspaceAccess: () => true,
 }
 
 const ALLOWED: HostObservable<boolean> = { getSnapshot: () => true, subscribe: () => () => {} }
@@ -65,3 +69,32 @@ export class StaticRemoteAccess extends Service implements ClientRemoteAccess {
     return this.whenAccess(action, callback)
   }
 }
+
+/** Face of the fixed-answer access plugin the Loader accepts. */
+export interface StaticAccessPlugin {
+  readonly name: string
+  readonly inject: readonly string[]
+  apply(ctx: Context): void
+}
+
+/**
+ * Plugin standing in for the remote-access Client row with fixed answers: it
+ * provides a {@link StaticRemoteAccess}, so ui-session and ui-workspace
+ * publish their resource Hooks over it, and the matching `useRemoteAccess`
+ * Hook on the global resource.
+ * @param allows - the fixed answer for each action on every resource.
+ * @returns the plugin.
+ */
+export function staticAccessPlugin(allows: (action: string) => boolean): StaticAccessPlugin {
+  return {
+    name: 'client-test-runtime:static-access',
+    inject: ['slots'],
+    apply(ctx: Context): void {
+      new StaticRemoteAccess(ctx, allows)
+      ctx.slots.provideRoot({ keyedHooks: { remoteAccess: (action: string) => (allows(action) ? ALLOWED : REFUSED) } })
+    },
+  }
+}
+
+/** {@link staticAccessPlugin} allowing every action on every resource. */
+export const allowAllAccessPlugin: StaticAccessPlugin = staticAccessPlugin(() => true)

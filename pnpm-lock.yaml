@@ -5862,6 +5862,9 @@ importers:
 
   packages/client/ui-session-panel:
     devDependencies:
+      '@qilin-agent/api-remote-access':
+        specifier: workspace:*
+        version: link:../../api/remote-access
       '@qilin-agent/api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
@@ -5907,6 +5910,9 @@ importers:
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../ui-slots
+      '@qilin-agent/client-ui-workspace':
+        specifier: workspace:*
+        version: link:../ui-workspace
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../../vendor/cordis
@@ -7761,6 +7767,9 @@ importers:
 
   packages/client/ui-workspace:
     devDependencies:
+      '@qilin-agent/api-remote-access':
+        specifier: workspace:*
+        version: link:../../api/remote-access
       '@qilin-agent/api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes

@@ -8,6 +8,7 @@ import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@qilin-a
 import type { RowToastInjected } from '../src/client/contract/slots.ts'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
 import { RowActionToast } from '../src/client/toast/RowActionToast.tsx'
+import { EditProjectDialog } from '../src/client/EditProjectDialog.tsx'
 import { WorkspacePicker } from '../src/client/WorkspacePicker.tsx'
 import { apply as hostApply } from '../src/index.ts'
 import type { SessionReference } from '@qilin-agent/api-session-controller/client'
@@ -23,7 +24,7 @@ async function bench() {
   const rename = vi.fn(async () => ({}))
   const selectPanel = vi.fn()
   ctx.provide('layout', { selectPanel, beginNavigation: () => new AbortController().signal })
-  ctx.provide('remoteAccess', { source: () => true } as never)
+  ctx.provide('remoteAccess', { source: () => ({ getSnapshot: () => true }) } as never)
   ctx.provide('uiSession', { pendingInteractions: { getSnapshot: () => new Map(), subscribe: () => () => {} } } as never)
   ctx.provide('uiSession:sessionStatus', { getSnapshot: () => new Map(), subscribe: () => () => {} } as never)
   const search = vi.fn(async () => ({
@@ -121,7 +122,7 @@ type HoleName = 'sidebar.workspaces' | 'conversation.hero.workspace' | 'conversa
 
 /** Declare any subset of the holes with a single root registration ('root' is a single slot). */
 function declare(slots: SlotRegistry, ...names: HoleName[]): () => void {
-  const children = Object.fromEntries(names.map(name => [name, { kind: 'single', scope: 'root' }]))
+  const children = Object.fromEntries(names.map(name => [name, { kind: name === 'shell.overlay' ? 'list' : 'single', scope: 'root' }]))
   return slots.register({ name: 'root', children } as never, () => null)
 }
 
@@ -163,7 +164,7 @@ describe('ui-workspace apply', () => {
     await fiber.await()
     const ids = b.menus.map(menu => (menu as { id: string }).id).sort()
     expect(ids).toEqual([
-      'workspace.archiveAllSessions', 'workspace.delete', 'workspace.rename',
+      'workspace.archiveAllSessions', 'workspace.delete', 'workspace.edit',
       'workspace.session.archive', 'workspace.session.fork', 'workspace.session.header.id',
       'workspace.session.id', 'workspace.session.pin', 'workspace.session.read', 'workspace.session.rename',
     ])
@@ -184,7 +185,7 @@ describe('ui-workspace apply', () => {
 
   it('routes browser actions and picker creation to the services', async () => {
     const b = await bench()
-    declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace')
+    declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace', 'shell.overlay')
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const startSession = vi.spyOn(b.ctx.uiWorkspace, 'startSession').mockImplementation(() => undefined)
 
@@ -220,8 +221,11 @@ describe('ui-workspace apply', () => {
     expect(pin).toHaveBeenCalledWith('session')
     await browser.unpinSession('session' as never)
     expect(unpin).toHaveBeenCalledWith('session')
-    await browser.renameWorkspace('ws' as never, 'renamed')
-    expect(b.rename).toHaveBeenCalledWith('ws', 'renamed')
+    await browser.requestProjectEdit('ws' as never)
+    // The dialog entry receives the pending request; the browser's own hooks do not.
+    const editEntry = b.slots.entries('shell.overlay').find(entry => entry.component === EditProjectDialog)
+    const editInjected = (editEntry!.inject as () => { hooks: { editProjectRequest: { getSnapshot: () => unknown } } } )()
+    expect(editInjected.hooks.editProjectRequest.getSnapshot()).toBe('ws')
     await browser.createWorkspace({ path: '/tmp/browser-project' })
     expect(b.create).toHaveBeenCalledWith({ path: '/tmp/browser-project' })
 

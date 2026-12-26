@@ -17,7 +17,11 @@ usePinnedBrowserLanguages('zh-CN')
 
 afterEach(cleanup)
 
-const HOLES = ['conversation.hero.workspace.directoryFlow', 'sidebar.workspaces.directoryFlow'] as const
+const HOLES = [
+  'conversation.hero.workspace.directoryFlow',
+  'sidebar.workspaces.directoryFlow',
+  'workspace.dialogs.directoryFlow',
+] as const
 
 const HOME = '/home/u'
 const homeListing: DirectoryListing = {
@@ -56,7 +60,7 @@ describe('directory-picker-browse client half', () => {
     expect(inject).toEqual(['slots', 'uiWorkspace', 'locale'])
   })
 
-  it('fills both directory-flow holes for declarations before or after apply, and leaves with its fiber', async () => {
+  it('fills every directory-flow hole for declarations before or after apply, and leaves with its fiber', async () => {
     const before = await bench()
     before.declare()
     const fiber = before.ctx.plugin({ inject: [...inject], apply })
@@ -107,11 +111,12 @@ describe('directory-picker-browse client half', () => {
     process.on('uncaughtException', onUnhandled)
     try {
       // The rival subscribes first, so synchronous declaration notifications
-      // let it occupy the pair before this provider's waiting injection runs.
-      b.slots.inject(HOLES[0], () => b.slots.inject(HOLES[1], function* () {
+      // let it occupy every hole before this provider's waiting injection runs.
+      b.slots.inject(HOLES[0], () => b.slots.inject(HOLES[1], () => b.slots.inject(HOLES[2], function* () {
         yield b.slots.register({ name: HOLES[0] } as never, () => null)
         yield b.slots.register({ name: HOLES[1] } as never, () => null)
-      }))
+        yield b.slots.register({ name: HOLES[2] } as never, () => null)
+      })))
       await b.ctx.plugin({ inject: [...inject], apply }).await()
       b.declare()
       await new Promise(resolve => setTimeout(resolve, 20))

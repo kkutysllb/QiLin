@@ -336,6 +336,7 @@ function bench(options: BenchOptions = {}) {
     views.actions,
     notify,
     recentViewLimit,
+    () => {},
   )
   return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, store: views, notify, status, recentViewLimit }
 }

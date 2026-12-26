@@ -80,6 +80,7 @@ const runtime = {
   useSessionStatus,
   usePanelInfo, useSessionRetainInfo: () => undefined, useContextMenu: contextMenuHook(), useResource, ...allowAllAccess,
   useWorkspaces: (() => { throw new Error('unused') }) as never,
+  useWorkspaceAccess: () => true,
 }
 
 function mount(controller: PermissionPresetSettingsController) {

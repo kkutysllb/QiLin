@@ -59,6 +59,7 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     state: 'idle', phase: 'ready', error: null,
   })
   ctx.provide('workspaces', { list } as never)
+  ctx.provide('remoteAccess', { source: () => ({ getSnapshot: () => true }) } as never)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('en')
   ctx.provide('locale', locale)
@@ -80,7 +81,8 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     unarchive: vi.fn(),
     markSession: vi.fn(),
     archiveAllSessions: vi.fn(),
-    requestWorkspaceAction: vi.fn(),
+    requestProjectEdit: vi.fn(),
+    requestWorkspaceDelete: vi.fn(),
   }
   const fiber = ctx.plugin({ name: 'workspace-menus', apply: (child) => {
     registerWorkspaceMenus(child, actions)
@@ -148,14 +150,14 @@ it('renames, forks, copies the id of, and archives the clicked Session', async (
   } finally { await b.fiber.dispose() }
 })
 
-it('renames, archives all sessions, and deletes the clicked Workspace through the shared menu', async () => {
+it('opens the edit dialog, archives all sessions, and deletes the clicked Workspace through the shared menu', async () => {
   const b = await bench()
   try {
     const workspace = { workspaceId: 'ws-1' as WorkspaceId, displayTitle: 'Project' }
-    const [rename] = b.resolve('workspace.rename', workspace)
-    expect(rename).toMatchObject({ id: 'rename', label: 'Rename', icon: { key: 'workspace.rename' } })
-    rename?.run?.()
-    expect(b.actions.requestWorkspaceAction).toHaveBeenCalledWith('ws-1', 'Project', 'rename')
+    const [edit] = b.resolve('workspace.edit', workspace)
+    expect(edit).toMatchObject({ id: 'edit', label: 'Edit workspace…', icon: { key: 'workspace.rename' } })
+    edit?.run?.()
+    expect(b.actions.requestProjectEdit).toHaveBeenCalledWith('ws-1')
 
     b.list.set({ items: [{ workspaceId: 'ws-1' as WorkspaceId, defaultEnvironmentId: 'env-1' as WorkspaceView['defaultEnvironmentId'], path: '/projects/one', kind: 'directory', title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], createdAt: '', updatedAt: '' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
     const [archiveAll] = b.resolve('workspace.archiveAllSessions', workspace)
@@ -169,7 +171,7 @@ it('renames, archives all sessions, and deletes the clicked Workspace through th
       id: 'delete', label: 'Delete workspace', icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
     })
     remove?.run?.()
-    expect(b.actions.requestWorkspaceAction).toHaveBeenCalledWith('ws-1', 'Project', 'delete')
+    expect(b.actions.requestWorkspaceDelete).toHaveBeenCalledWith('ws-1', 'Project')
   } finally { await b.fiber.dispose() }
 })
 

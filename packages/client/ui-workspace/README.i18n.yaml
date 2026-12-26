@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md
 /:
-  en: a92228dd36f58c28
-  zh: d2bcff3de67211c9
+  en: 85691790f72a6dd3
+  zh: 73d2bf16e47bd2cb
 /qilin-agent-client-ui-workspace:
   en: 7c92dee86395fa5e
   zh: eb914b3268d653ac
 /qilin-agent-client-ui-workspace/summary:
-  en: 12f93da09c58ce35
-  zh: 913a85a4ab9989dc
+  en: 8f02ddfacfbbd2c7
+  zh: 4fc5ce7a0a918908
 /qilin-agent-client-ui-workspace/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -30,8 +30,8 @@
   en: 77fd4ac670f676cf
   zh: 89277e09cafa0af4
 /qilin-agent-client-ui-workspace/use-this-package/managing-sessions:
-  en: 6fc1d9f33fd80cef
-  zh: 2075c6c4c7ef0b80
+  en: 1b550d12cf99ac35
+  zh: 28c4c32f753bb675
 /qilin-agent-client-ui-workspace/use-this-package/pending-interactions:
   en: efcede0546e167c5
   zh: 74afe770abb49016
