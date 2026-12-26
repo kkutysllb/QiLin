@@ -28,10 +28,9 @@
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
-    "docs/DETAIL.md",
-    "docs/DETAIL.zh.md",
     "icon.svg",
     "locale/*.json",
+    "docs",
     "lib/index.js",
     "cordis.patch.yml",
     "lib/types/**/*.d.ts"

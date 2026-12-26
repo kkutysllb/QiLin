@@ -28,6 +28,13 @@ function bundle(name: string): { dir: string; patches: ReturnType<typeof loadOve
   return { dir: entry.dir, patches: loadOverlayPatches('test', resolve(entry.dir, patch)) }
 }
 
+/** Top-level rows and group children, since an id-targeted patch may reach a nested runtime-group row. */
+function flatRows(entries: ReturnType<typeof composeEntries>): ReturnType<typeof composeEntries> {
+  return entries.flatMap(entry => entry.group && Array.isArray(entry.config)
+    ? [entry, ...flatRows(entry.config as typeof entries)]
+    : [entry])
+}
+
 describe('optional bundles', () => {
   const shipped = ['@qilin-agent/base', '@qilin-agent/web-app'].map(name => bundle(name).patches)
 
@@ -55,9 +62,9 @@ describe('optional bundles', () => {
     const shippedComposed = composeEntries([...shipped])
     for (const patch of patches) {
       if (patch.insert !== undefined || typeof patch.id !== 'string') continue
-      const matches = composed.filter(entry => entry.id === patch.id)
+      const matches = flatRows(composed).filter(entry => entry.id === patch.id)
       expect(matches).toHaveLength(1)
-      expect(matches[0]?.name).toBe(shippedComposed.find(entry => entry.id === patch.id)?.name)
+      expect(matches[0]?.name).toBe(flatRows(shippedComposed).find(entry => entry.id === patch.id)?.name)
     }
   })
 

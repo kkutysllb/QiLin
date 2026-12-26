@@ -163,6 +163,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // unpublished, as everywhere else in the repository.
   '@qilin-agent/client-ui-primitives': ['lib/**/*.css'],
   '@qilin-agent/client-ui-dockkit': ['lib/**/*.css'],
+  // The lazy editor chunk publishes beside the startup bundle.
+  '@qilin-agent/client-ui-code-viewer': ['lib/client.*.js'],
   '@qilin-agent/client-ui-sidebar-documentpreview': ['lib/client.*.js'],
   '@qilin-agent/client-ui-sidebar-terminal': ['lib/client.*.js'],
   '@qilin-agent/client-web': ['lib/**/*.css', 'lib/apply-injections.js'],
@@ -193,6 +195,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // The shipped preset compositions travel inside the roster package.
   '@qilin-agent/agent-presets': ['presets'],
   // The plugin manager's official previews are build-time bundle assets under docs/.
+  '@qilin-agent/experimental-badge-skill-bundle': ['docs'],
   '@qilin-agent/experimental-voice-input-bundle': ['docs'],
   // The Web Host mounts the default-off settings owner independently of each
   // Agent-scoped delegation-tool instance.

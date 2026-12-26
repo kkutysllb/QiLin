@@ -27,9 +27,9 @@
   "files": [
     "icon.svg",
     "locale/*.json",
-    "docs",
     "lib/index.js",
     "cordis.patch.yml",
+    "docs",
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
