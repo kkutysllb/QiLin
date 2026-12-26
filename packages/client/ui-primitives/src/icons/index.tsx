@@ -1993,3 +1993,21 @@ export const IconFilesDiffOutlineRegular = (props: IconProps) => (
 export const IconFilesDiffOutlineMedium = (props: IconProps) => (
   <IconFilesDiffOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
 )
+
+const IconSpeakerOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8.6 2.5C8.6 2.09 8.12 1.87 7.82 2.14L4.32 5.3H2.4C2.04 5.3 1.75 5.59 1.75 5.95V10.05C1.75 10.41 2.04 10.7 2.4 10.7H4.32L7.82 13.86C8.12 14.13 8.6 13.91 8.6 13.5V2.5Z" stroke="currentColor" />
+    <path d="M11.2 5.7C11.85 6.33 12.25 7.14 12.25 8C12.25 8.86 11.85 9.67 11.2 10.3" stroke="currentColor" />
+    <path d="M13.1 3.9C14.04 4.97 14.6 6.42 14.6 8C14.6 9.58 14.04 11.03 13.1 12.1" stroke="currentColor" />
+  </svg>
+)
+
+/** Regular one-pixel IconSpeakerOutline artwork: a loudspeaker with sound waves. */
+export const IconSpeakerOutlineRegular = (props: IconProps) => (
+  <IconSpeakerOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconSpeakerOutline artwork with a 1.3px stroke. */
+export const IconSpeakerOutlineMedium = (props: IconProps) => (
+  <IconSpeakerOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)

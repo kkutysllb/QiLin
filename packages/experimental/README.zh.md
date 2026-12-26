@@ -29,6 +29,11 @@ kind: "package-group"
 | [`api-speech-to-text`](api-speech-to-text/README.zh.md) | 带认证的临时转写 Remote | `ctx.speechController` |
 | [`client-ui-voice-input`](client-ui-voice-input/README.zh.md) | 麦克风录音与版本检查后的草稿插入 | — |
 | [`voice-input-bundle`](voice-input-bundle/README.zh.md) | 默认禁用的可选语音输入组合 | — |
+| [`text-to-speech`](text-to-speech/README.zh.md) | 具名语音合成 Provider | `ctx.textToSpeech` |
+| [`text-to-speech-deepseek`](text-to-speech-deepseek/README.zh.md) | 通过配置的 API Key 使用 DeepSeek 云端合成 | — |
+| [`read-aloud`](read-aloud/README.zh.md) | 助手回复的分段朗读 Remote | `ctx.readAloud` |
+| [`client-ui-read-aloud`](client-ui-read-aloud/README.zh.md) | 消息操作栏中的朗读按钮 | — |
+| [`read-aloud-bundle`](read-aloud-bundle/README.zh.md) | 默认禁用的可选朗读组合 | — |
 | [`forge`](forge/README.zh.md) | 提供方无关的代码托管平台变更请求注册表与共享轮询循环 | `ctx.forge` |
 | [`forge-github`](forge-github/README.zh.md) | 通过宿主 `gh` CLI 读取 GitHub 的提供方 | — |
 | [`forge-session`](forge-session/README.zh.md) | 把 Session 与它命令涉及的变更请求绑定 | `ctx.forgeSession` |

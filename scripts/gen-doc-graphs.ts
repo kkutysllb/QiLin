@@ -834,6 +834,23 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Routes explicit recognizers; the browser uses the authenticated Remote and keeps transcripts in the draft until submission.',
   },
   {
+    key: 'textToSpeech',
+    pkg: 'experimental-text-to-speech',
+    title: 'Experimental speech synthesis providers',
+    mode: 'seam',
+    implementations: ['experimental-text-to-speech-deepseek'],
+    consumers: ['experimental-read-aloud'],
+    note: 'Routes the configured synthesizer; the browser consumes it through the read-aloud Remote, which submits one segment at a time.',
+  },
+  {
+    key: 'readAloud',
+    pkg: 'experimental-read-aloud',
+    title: 'Experimental paced read-aloud Remote',
+    mode: 'seam',
+    consumers: ['experimental-client-ui-read-aloud'],
+    note: 'Plans segments of a stored assistant reply and streams synthesized PCM to the browser, which owns playback pacing; the browser client is the only consumer.',
+  },
+  {
     key: 'agentTeams',
     pkg: 'agent-team',
     title: 'Agent Teams coordination domain',

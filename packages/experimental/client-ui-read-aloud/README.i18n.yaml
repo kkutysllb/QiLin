@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/client-ui-read-aloud/README.md
+/:
+  en: 53bfbaa76ffa8574
+  zh: 634566f846736f61
+/qilin-agent-experimental-client-ui-read-aloud:
+  en: eede0a0f7e411c7d
+  zh: c95ce560ec6736c5
+/qilin-agent-experimental-client-ui-read-aloud/summary:
+  en: b63bd974b48cfbdc
+  zh: fff411d0a3e85355
+/qilin-agent-experimental-client-ui-read-aloud/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 364c80ee00a374ff
+/qilin-agent-experimental-client-ui-read-aloud/use-this-package:
+  en: a59cf9cfb4f90a15
+  zh: bd8481a19c323c26
+/qilin-agent-experimental-client-ui-read-aloud/understand-the-implementation:
+  en: 834de5b505150da3
+  zh: 6efc4e568bab1fb4
+/qilin-agent-experimental-client-ui-read-aloud/further-exploration:
+  en: 883482526c348510
+  zh: d05fa82133797b30
+/qilin-agent-experimental-client-ui-read-aloud/model-experience:
+  en: f82854c98d04c406
+  zh: 134035463327bf3e
+/qilin-agent-experimental-client-ui-read-aloud/model-experience/kv-cache-effect:
+  en: 66be37e1b3abcae7
+  zh: a4b8524ebbb39ca9
+/qilin-agent-experimental-client-ui-read-aloud/known-limitations-and-deferred-work:
+  en: bf469cdcea54044d
+  zh: 557122382f43649a
+/qilin-agent-experimental-client-ui-read-aloud/known-limitations-and-deferred-work/dev-note:
+  en: 17b8fcbe7da13908
+  zh: c96b162f809c9bea

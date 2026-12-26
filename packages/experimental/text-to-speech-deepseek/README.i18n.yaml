@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/text-to-speech-deepseek/README.md
+/:
+  en: 854398aff6fd67f2
+  zh: 48dc56202bca11ed
+/qilin-agent-experimental-text-to-speech-deepseek:
+  en: 4524596545d2c50d
+  zh: ed734c5d10baa095
+/qilin-agent-experimental-text-to-speech-deepseek/summary:
+  en: 309b8c7f94102baa
+  zh: f002071580ec1ab8
+/qilin-agent-experimental-text-to-speech-deepseek/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 364c80ee00a374ff
+/qilin-agent-experimental-text-to-speech-deepseek/use-this-package:
+  en: 4421e3746274ba43
+  zh: c3b6134d98b9df87
+/qilin-agent-experimental-text-to-speech-deepseek/understand-the-implementation:
+  en: 2849bda8ff794c6c
+  zh: e7c2dc84dac6dfc6
+/qilin-agent-experimental-text-to-speech-deepseek/further-exploration:
+  en: 883482526c348510
+  zh: d05fa82133797b30
+/qilin-agent-experimental-text-to-speech-deepseek/model-experience:
+  en: 885bbc89a0176fc7
+  zh: 144376a706bffdfc
+/qilin-agent-experimental-text-to-speech-deepseek/model-experience/kv-cache-effect:
+  en: 66be37e1b3abcae7
+  zh: a4b8524ebbb39ca9
+/qilin-agent-experimental-text-to-speech-deepseek/known-limitations-and-deferred-work:
+  en: da115f1ba6f41605
+  zh: 1276986e76cf6d83
+/qilin-agent-experimental-text-to-speech-deepseek/known-limitations-and-deferred-work/dev-note:
+  en: bec993acfffad756
+  zh: 457a9f3e98ea075a

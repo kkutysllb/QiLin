@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek cloud synthesis",
+    "description": "Synthesize speech with the DeepSeek cloud service using a configured DeepSeek API key."
+  }
+}

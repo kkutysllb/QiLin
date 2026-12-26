@@ -1,0 +1,11 @@
+- insert:
+    - id: text-to-speech
+      name: '@qilin-agent/experimental-text-to-speech'
+      config:
+        defaultProvider: deepseek-tts
+    - id: text-to-speech-deepseek
+      name: '@qilin-agent/experimental-text-to-speech-deepseek'
+    - id: read-aloud
+      name: '@qilin-agent/experimental-read-aloud'
+    - id: ui-read-aloud
+      name: '@qilin-agent/experimental-client-ui-read-aloud'

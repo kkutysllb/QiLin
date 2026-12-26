@@ -1673,6 +1673,25 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/experimental-hooks-codex -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-read-aloud -->
+<a id="qilin-agentexperimental-read-aloud"></a>
+
+## `@qilin-agent/experimental-read-aloud`
+
+- `inject`: `textToSpeech` · `typert` · `sessions` · `sessionPersistence`
+- `source`: [`packages/experimental/read-aloud/src/index.ts:31`](../packages/experimental/read-aloud/src/index.ts)
+
+```ts config-catalog
+/** Pacing of one reading; both values trade cost after an early stop against the number of requests. */
+export interface Config {
+  /** Estimated spoken length, in seconds, of the text one synthesis request carries. */
+  segmentSeconds: number
+  /** The Client requests the next segment once this many seconds of received audio, or fewer, remain unplayed. */
+  dispatchBelowSeconds: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/experimental-read-aloud -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-session-auto-resume -->
 <a id="qilin-agentexperimental-session-auto-resume"></a>
 
@@ -1802,6 +1821,48 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/experimental-speech-to-text-sensevoice -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-text-to-speech -->
+<a id="qilin-agentexperimental-text-to-speech"></a>
+
+## `@qilin-agent/experimental-text-to-speech`
+
+- `refs`: `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/experimental/text-to-speech/src/index.ts:24`](../packages/experimental/text-to-speech/src/index.ts)
+
+```ts config-catalog
+/** Composition choice and the live voice preference, both read when a synthesis is resolved. */
+export interface Config {
+  /** Id of the registered provider that speaks every request. */
+  defaultProvider: string
+  /** Saved voice id, written by `configure()`; absent, or a voice the provider does not offer, selects the provider's default. */
+  voice: Volatile<string | undefined>
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/experimental-text-to-speech -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-text-to-speech-deepseek -->
+<a id="qilin-agentexperimental-text-to-speech-deepseek"></a>
+
+## `@qilin-agent/experimental-text-to-speech-deepseek`
+
+- `inject`: `textToSpeech`
+- `source`: [`packages/experimental/text-to-speech-deepseek/src/config.ts:11`](../packages/experimental/text-to-speech-deepseek/src/config.ts)
+
+```ts config-catalog
+/** Registration id, wait bound, credential reference, and endpoint of one synthesis request. */
+export interface Config {
+  /** Unique registration id; `text-to-speech` selects this exact id. */
+  providerId: string
+  /** Longest wait, in milliseconds, for the next audio bytes while a consumer is asking, the first bytes included. */
+  idleTimeoutMs: number
+  /** Credential reference of the API key sent as the `x-api-key` header. */
+  apiKeyEnv: string
+  /** Speech synthesis endpoint root; the default is the DeepSeek API origin. */
+  baseURL?: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/experimental-text-to-speech-deepseek -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-timeline -->
 <a id="qilin-agentexperimental-timeline"></a>
@@ -5615,6 +5676,7 @@ export interface Config {
 | `@qilin-agent/experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-connectors` | — | [`packages/experimental/client-ui-connectors/src/index.ts`](../packages/experimental/client-ui-connectors/src/index.ts) |
+| `@qilin-agent/experimental-client-ui-read-aloud` | — | [`packages/experimental/client-ui-read-aloud/src/index.ts`](../packages/experimental/client-ui-read-aloud/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-voice-input` | — | [`packages/experimental/client-ui-voice-input/src/index.ts`](../packages/experimental/client-ui-voice-input/src/index.ts) |
 | `@qilin-agent/experimental-computer-use-cua-driver-native` | `computerUse` · `tools` · `systemPrompt` | [`packages/experimental/computer-use-cua-driver-native/src/index.ts`](../packages/experimental/computer-use-cua-driver-native/src/index.ts) |
 | `@qilin-agent/experimental-skill-badge` | `skills` | [`packages/experimental/skill-badge/src/index.ts`](../packages/experimental/skill-badge/src/index.ts) |
@@ -5715,6 +5777,7 @@ export interface Config {
 | `@qilin-agent/experimental-hook-protocol` | — | [`packages/experimental/hook-protocol/src/index.ts`](../packages/experimental/hook-protocol/src/index.ts) |
 | `@qilin-agent/experimental-plugin-market-bundle` | — | [`packages/experimental/plugin-market-bundle/src/index.ts`](../packages/experimental/plugin-market-bundle/src/index.ts) |
 | `@qilin-agent/experimental-ralph-bundle` | — | [`packages/experimental/ralph-bundle/src/index.ts`](../packages/experimental/ralph-bundle/src/index.ts) |
+| `@qilin-agent/experimental-read-aloud-bundle` | — | [`packages/experimental/read-aloud-bundle/src/index.ts`](../packages/experimental/read-aloud-bundle/src/index.ts) |
 | `@qilin-agent/experimental-schedule-bundle` | — | [`packages/experimental/schedule-bundle/src/index.ts`](../packages/experimental/schedule-bundle/src/index.ts) |
 | `@qilin-agent/experimental-session-search` | — | [`packages/experimental/session-search/src/index.ts`](../packages/experimental/session-search/src/index.ts) |
 | `@qilin-agent/experimental-session-titles-bundle` | — | [`packages/experimental/session-titles-bundle/src/index.ts`](../packages/experimental/session-titles-bundle/src/index.ts) |

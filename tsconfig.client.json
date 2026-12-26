@@ -122,6 +122,7 @@
     { "path": "./packages/util/official-bundles" },
     { "path": "./packages/experimental/client-ui-claude-code-mods" },
     { "path": "./packages/experimental/client-ui-voice-input" },
+    { "path": "./packages/experimental/client-ui-read-aloud" },
     { "path": "./packages/client/ui-dockkit" },
     { "path": "./packages/client/ui-sidebar-right" },
     { "path": "./packages/client/ui-entry-customization" },

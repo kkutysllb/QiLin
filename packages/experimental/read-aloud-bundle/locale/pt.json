@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Leitura em voz alta",
+    "description": "Lê em voz alta as respostas do assistente com a síntese de voz na nuvem da DeepSeek com uma API Key da DeepSeek configurada. A síntese é faturada por carácter.",
+    "detail": "docs/DETAIL.md"
+  }
+}
