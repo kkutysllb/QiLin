@@ -272,6 +272,9 @@ body {
   --qilin-alias-state-success-primary: var(--qilin-static-green-500);
   --qilin-alias-state-success-secondary: var(--qilin-static-green-400);
   --qilin-alias-state-success-tertiary: var(--qilin-static-green-100);
+  /* Code-card diff row washes: the same green/red hues at read-only background strength. */
+  --qilin-alias-code-diff-added: rgba(34, 197, 94, 0.08);
+  --qilin-alias-code-diff-deleted: rgba(236, 19, 19, 0.08);
   --qilin-alias-state-warn-label: var(--qilin-static-amber-600);
   --qilin-alias-state-warn-primary: var(--qilin-static-amber-500);
   --qilin-alias-state-warn-secondary: var(--qilin-static-amber-400);
@@ -399,6 +402,8 @@ body[data-ds-dark-theme] {
   --qilin-alias-state-success-primary: var(--qilin-static-green-500);
   --qilin-alias-state-success-secondary: var(--qilin-static-green-400);
   --qilin-alias-state-success-tertiary: var(--qilin-static-green-900);
+  --qilin-alias-code-diff-added: rgba(34, 197, 94, 0.12);
+  --qilin-alias-code-diff-deleted: rgba(242, 90, 90, 0.12);
   --qilin-alias-state-warn-label: var(--qilin-static-amber-600);
   --qilin-alias-state-warn-primary: var(--qilin-static-amber-500);
   --qilin-alias-state-warn-secondary: var(--qilin-static-amber-400);

@@ -318,6 +318,7 @@ function HarnessChatNode({ standard, owner, hookContext, usePerformanceUsage, to
     useTurnData: CHAT_NODE_INJECT.hooks.turnData(standard, hookContext),
     useDisclosure: CHAT_NODE_INJECT.hooks.disclosure(standard, hookContext),
     useGroupAction: CHAT_NODE_INJECT.hooks.groupAction(standard, hookContext),
+    usePresentation: CHAT_NODE_INJECT.hooks.presentation(standard, hookContext),
   }), [standard, hookContext])
   const { renderSlot: _rootRenderSlot, __renders: _rootRenders, ...shared } = standard
   const nodeProps = { ...shared, ...owner, ...hooks, renderFactorySlot } as unknown as Record<string, unknown>

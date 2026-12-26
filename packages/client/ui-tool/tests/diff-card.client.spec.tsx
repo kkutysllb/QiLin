@@ -135,7 +135,9 @@ describe('diffCardModel', () => {
   })
 
   it('returns null for missing calls, errors, malformed args, unrelated tools, and child dispatches', () => {
-    expect(diffCardModel(settled({ call: null }))).toBeNull()
+    // Without a call the argument intent is unknown; only recorded applied diffs would render.
+    expect(diffCardModel(settled({ call: null, meta: undefined }))).toBeNull()
+    expect(diffCardModel(settled({ call: null, meta: { diffs: [] } }))).toBeNull()
     expect(diffCardModel(settled({ isError: true }))).toBeNull()
     expect(diffCardModel(running({ argsRaw: '{' }))).toBeNull()
     expect(diffCardModel(running({ name: 'read' }))).toBeNull()
@@ -246,7 +248,8 @@ describe('FileMutationRow diff card', () => {
     toggleRow(view)
     expect(view.container.querySelector('[data-diff]')).not.toBeNull()
     expect(view.getByText('hello fixture')).toBeTruthy()
-    expect(view.getByText('复制')).toBeTruthy()
+    // The shared code-card toolbar exposes copy through its icon action's label.
+    expect(view.getByRole('button', { name: '复制' })).toBeTruthy()
   })
 
   it('the summary is a path link that opens the tool path through the host', () => {
@@ -267,9 +270,9 @@ describe('FileMutationRow diff card', () => {
     }), 'write')} />)
     // The collapsed row already carries the card's +/- totals beside the path.
     expect(view.container.querySelector('[data-disclosure-row]')?.textContent).toContain('+1 -0')
-    // The footer counts live inside the collapsed diff card.
     toggleRow(view)
-    expect(view.getByText('└ +1 -0 · 1 个文件')).toBeTruthy()
+    expect(view.container.querySelector('[data-diff]')).not.toBeNull()
+    expect(view.getByText('hello fixture')).toBeTruthy()
   })
 
   it('reflects the run state on its leading slot', () => {
@@ -337,7 +340,7 @@ describe('FileMutationRow diff card', () => {
 })
 
 describe('fileMutationToolview registration', () => {
-  it('registers one component under both edit and write, and each disposes', () => {
+  it('registers one component under apply_patch, edit, and write, and each disposes', () => {
     const registered: { key: string; locale: unknown; disposed: boolean }[] = []
     const disposers: (() => void)[] = []
     let disposeInjection = (): void => {}
@@ -358,9 +361,9 @@ describe('fileMutationToolview registration', () => {
       },
     }
     fileMutationToolview.apply(ctx as never)
-    expect(registered.map(r => r.key).sort()).toEqual(['edit', 'write'])
-    // Both keys claim the conversation locale seat ToolRow's body copy needs.
-    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation'])
+    expect(registered.map(r => r.key).sort()).toEqual(['apply_patch', 'edit', 'write'])
+    // Every key claims the conversation locale seat ToolRow's body copy needs.
+    expect(registered.map(r => r.locale)).toEqual(['conversation', 'conversation', 'conversation'])
     expect(fileMutationToolview.inject).toEqual(['slots', 'sessions'])
     // Disposal removes each contribution (packages/AGENTS.md registry contract).
     disposeInjection()

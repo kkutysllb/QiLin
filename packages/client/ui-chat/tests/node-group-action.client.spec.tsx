@@ -5,13 +5,19 @@ import { cleanup, render } from '@testing-library/react'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import { CHAT_NODE_INJECT } from '../src/client/apply.ts'
 import type { ChatNodeHookContext, UseGroupAction } from '../src/client/contract/slots.ts'
+import { derivePresentationPolicy } from '../src/client/presentation-policy.ts'
 
 afterEach(cleanup)
 
 /** The node hook context a Chat flow forwards; the standalone arm reads only the forwarded action. */
+const policy = derivePresentationPolicy(
+  createSnapshotStore('standard'),
+  createSnapshotStore('completion'),
+)
 const hookContext: ChatNodeHookContext = {
   turnData: undefined,
   disclosureReset: createSnapshotStore(0),
+  usePresentation: <S,>(selector: (snapshot: ReturnType<typeof policy.getSnapshot>) => S) => selector(policy.getSnapshot()),
 }
 
 function Row({ hidden, useGroupAction, onReveal }: {

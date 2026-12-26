@@ -3,7 +3,7 @@
 
 .block {
   --dsl-code-block-banner-background-color: var(--qilin-alias-markdown-code-block-banner);
-  --dsl-code-block-border-radius: 12px;
+  --dsl-code-block-border-radius: var(--qilin-radius-lg);
   /* Local 11/18 instead of the shared --qilin-font-xs-13: the banner scales
      with the markdown 0.875 ladder without shrinking every other xs-13 use. */
   --dsl-code-block-banner-font: 11px/18px var(--qilin-font-family);
@@ -104,27 +104,19 @@
   color: var(--qilin-alias-label-primary);
 }
 
-/* Line-level hover: the source line under the pointer takes the interactive
-   wash so a reader can follow one line across a wide block. The rule paints a
-   background only — selection, the copy button's textContent read, and the
-   gutter's counters are untouched. Shiki, the plain arm, and the streaming arm
-   all emit one `span.line` per source line, so the selector covers every arm. */
-.block :where(pre) code > :global(.line) {
-  border-radius: 4px;
-  transition: background-color 120ms ease;
+.card :where(pre) {
+  padding: 6px 22px 20px;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
-@media (hover: hover) {
-  .block :where(pre) code > :global(.line):hover {
-    background-color: var(--qilin-alias-interactive-bg-hover);
-  }
+.card[data-code-wrap='false'] {
+  --dsl-code-block-line-white-space: pre;
 }
 
-/* A reader who asked for less motion gets the wash without the fade. */
-@media (prefers-reduced-motion: reduce) {
-  .block :where(pre) code > :global(.line) {
-    transition: none;
-  }
+.card[data-code-wrap='false'] :where(pre) {
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
 .numbered :where(pre) code {
@@ -150,4 +142,88 @@
   text-align: end;
   content: counter(source-line);
   user-select: none;
+}
+
+/* Diff fences paint full-bleed rows with the Sidebar file diff's row colors;
+   the row's own inline padding keeps the marker clear of the inset bar. */
+.diffFence :where(pre) {
+  padding: 8px 0 16px;
+}
+
+.diffLine {
+  display: inline-block;
+  width: 100%;
+}
+
+/* Numbered gutters already make `.line` a full-width block; keep the padding
+   box intact instead of stacking a second 100% width on it. */
+.numbered .diffLine {
+  display: block;
+  width: auto;
+}
+
+.diffFence .diffLine {
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+/* A non-wrapping fence scrolls horizontally: rows cover the scrollable width,
+   not just the visible box, so the fill and left bar survive scrolling. */
+.diffFence[data-code-wrap='false'] .diffLine {
+  width: max-content;
+  min-width: 100%;
+}
+
+.diffAdd {
+  background: var(--qilin-alias-file-diff-added-bg);
+  box-shadow: inset 3px 0 0 var(--qilin-alias-file-diff-added-marker);
+}
+
+.diffDel {
+  background: var(--qilin-alias-file-diff-deleted-bg);
+  box-shadow: inset 3px 0 0 var(--qilin-alias-file-diff-deleted-marker);
+}
+
+.diffMarker {
+  margin-inline-end: 1ch;
+}
+
+.diffAdd .diffMarker {
+  color: var(--qilin-alias-file-diff-added-marker);
+}
+
+.diffDel .diffMarker {
+  color: var(--qilin-alias-file-diff-deleted-marker);
+}
+
+.diffContext {
+  color: var(--qilin-alias-label-secondary);
+}
+
+.diffHunk {
+  color: var(--qilin-alias-label-secondary);
+}
+
+.diffMeta {
+  color: var(--qilin-alias-label-tertiary);
+}
+
+/* QiLin-specific line wash: a hovered source line reads its own hover fill, kept from
+   the previous generation because the conversation code block keeps per-line hover. */
+.block :where(pre) code > :global(.line) {
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .block :where(pre) code > :global(.line):hover {
+    background-color: var(--qilin-alias-interactive-bg-hover);
+  }
+}
+
+/* A reader who asked for less motion gets the wash without the fade. */
+@media (prefers-reduced-motion: reduce) {
+  .block :where(pre) code > :global(.line) {
+    transition: none;
+  }
 }

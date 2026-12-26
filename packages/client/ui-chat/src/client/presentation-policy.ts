@@ -16,6 +16,8 @@ export interface ChatPresentationPolicy {
   readonly stepGrouping: 'collapsed' | 'history' | 'none'
   /** Assistant replies that stay visible while a completed Turn folds: every reply, or only the final answer. */
   readonly foldedReplies: 'all' | 'final'
+  /** Whether program call rows show their source row and sub-calls open, without a collapse action. */
+  readonly programCallsOpen: boolean
   /** Show the running command, path, query, or reasoning detail in group titles. */
   readonly liveProcessDetail: boolean
   /** Whether a settled reasoning row previews its first line beside the Think title. */
@@ -27,6 +29,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
     mode: 'compact',
     foldCompletedTurns: true,
     foldedReplies: 'final',
+    programCallsOpen: false,
     stepGrouping: 'collapsed',
     liveProcessDetail: false,
     settledReasoningPreview: false,
@@ -35,6 +38,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
     mode: 'standard',
     foldCompletedTurns: true,
     foldedReplies: 'final',
+    programCallsOpen: false,
     stepGrouping: 'collapsed',
     liveProcessDetail: true,
     settledReasoningPreview: true,
@@ -43,6 +47,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
     mode: 'detailed',
     foldCompletedTurns: true,
     foldedReplies: 'final',
+    programCallsOpen: false,
     stepGrouping: 'history',
     liveProcessDetail: true,
     settledReasoningPreview: true,
@@ -51,6 +56,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
     mode: 'verbose',
     foldCompletedTurns: false,
     foldedReplies: 'final',
+    programCallsOpen: true,
     stepGrouping: 'none',
     liveProcessDetail: false,
     settledReasoningPreview: true,

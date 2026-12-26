@@ -112,13 +112,14 @@ const stubRenderSlot = (): PropsRenderSlots<'tool.call.images'>['renderSlot'] =>
 const loadImage: MessageImageLoader = vi.fn(() => Promise.reject(new Error('not used')))
 
 describe('imageCardModel', () => {
-  it('derives the card from settled image metadata and its raw envelope', () => {
+  it('derives the card from settled image metadata, its recorded path, and no envelope echo', () => {
     expect(imageCardModel(settled())).toEqual({
-      label: 'shots/card.png',
+      // The row summary shows the shortened path; the card keeps the recorded value.
+      path: 'shots/card.png',
       images: [{ attachment: sampleImage }],
-      // The fallback line is the result's own envelope, not the row's flattened
-      // output (which would stringify the image block).
-      text: ENVELOPE,
+      // The envelope's path and image facts are already the card's own fields, so
+      // only text a post-execute hook appended shows beside the gallery.
+      extraText: null,
     })
   })
 
@@ -129,16 +130,11 @@ describe('imageCardModel', () => {
     expect(attachment).not.toHaveProperty('name')
   })
 
-  it('relativizes a workspace-rooted path label, and leaves others as authored', () => {
-    expect(imageCardModel(settled({ meta: imageMeta({ path: '/w/app/shots/card.png' }) }), '/w/app')?.label)
-      .toBe('shots/card.png')
-    expect(imageCardModel(settled({ meta: imageMeta({ path: '/srv/other.png' }) }), '/w/app')?.label)
-      .toBe('/srv/other.png')
-  })
-
-  it('abbreviates a leftover POSIX home path label', () => {
-    expect(imageCardModel(settled({ meta: imageMeta({ path: '/Users/u/card.png' }) }), '/tmp/ws', '/Users/u')?.label)
-      .toBe('~/card.png')
+  it('keeps the recorded path as authored; the row summary owns the shortening', () => {
+    expect(imageCardModel(settled({ meta: imageMeta({ path: '/w/app/shots/card.png' }) }))?.path)
+      .toBe('/w/app/shots/card.png')
+    expect(imageCardModel(settled({ meta: imageMeta({ path: '/Users/u/card.png' }) }))?.path)
+      .toBe('/Users/u/card.png')
   })
 
   it('accepts any non-empty attachment id, because the shape is provider-owned', () => {
@@ -164,7 +160,7 @@ describe('imageCardModel', () => {
         { type: 'image', attachment: appended },
       ],
     } as never))
-    expect(model?.text).toBe(`${ENVELOPE}\nanalysis: the card area is empty`)
+    expect(model?.extraText).toBe('analysis: the card area is empty')
     expect(model?.images).toEqual([{ attachment: sampleImage }, { attachment: appended }])
   })
 
@@ -214,7 +210,7 @@ describe('imageCardModel', () => {
     }
     const nested = imageCardModel(settled({ parentCallId: 'parent', meta: undefined }))
     expect(nested).not.toBeNull()
-    expect(nested?.label).toBe('shots/card.png')
+    expect(nested?.path).toBe('shots/card.png')
   })
 
   it('declines a malformed attachment reference in the content', () => {
@@ -261,11 +257,11 @@ describe('imageCardModel', () => {
     // no presentationMeta falls back to the call's file_path argument.
     const nested = imageCardModel(settled({ parentCallId: 'parent', meta: undefined }))
     expect(nested).not.toBeNull()
-    expect(nested?.label).toBe('shots/card.png')
+    expect(nested?.path).toBe('shots/card.png')
     expect(nested?.images).toHaveLength(1)
     // A nested call's persisted metadata wins over the argument.
     const withMeta = imageCardModel(settled({ parentCallId: 'parent', meta: { path: 'shots/persisted.png' } }))
-    expect(withMeta?.label).toBe('shots/persisted.png')
+    expect(withMeta?.path).toBe('shots/persisted.png')
   })
 
   it('declines a call head that is not read_image', () => {
@@ -334,7 +330,8 @@ describe('ReadImageRow keyed toolview', () => {
     const text = view.container.textContent ?? ''
     expect(text).not.toContain('"attachmentId"')
     expect(text).not.toContain('"type": "image"')
-    expect(text).toContain('image/png image, 1496x260 px')
+    // The image metadata line names the dimensions and byte count from the card model.
+    expect(text).toContain('1496x260px')
   })
 
   it('keeps the result text readable when the attachment slot renders nothing', () => {
@@ -345,7 +342,7 @@ describe('ReadImageRow keyed toolview', () => {
     toggleRow(view)
     expect(emptySlot).toHaveBeenCalled()
     expect(view.container.querySelector('[data-images]')).toBeNull()
-    expect(view.container.textContent).toContain('image/png image, 1496x260 px')
+    expect(view.container.textContent).toContain('1496x260px')
   })
 
   it('degrades to the text body when neither the slot nor the loader is supplied', () => {

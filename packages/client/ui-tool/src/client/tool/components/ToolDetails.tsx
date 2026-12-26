@@ -4,7 +4,7 @@ import {
 } from '@qilin-agent/client-ui-primitives'
 import type { TranslateNS } from '@qilin-agent/client-ui-slots'
 import type { OpenFileOptions } from '@qilin-agent/client-ui-chat/client'
-import { markdownLabels } from '../models/primitive-labels.ts'
+import { codeToolbarLabels, markdownLabels } from '../models/primitive-labels.ts'
 import css from './ToolDetails.module.css'
 
 /** One recorded entity, receipt, or collapsible group of related values. */
@@ -27,6 +27,8 @@ export interface ToolDetailItem {
 /** Localized display data shared by the built-in detail cards. */
 export interface ToolDetailsModel {
   items: readonly ToolDetailItem[]
+  /** Tight spacing for recorded entity rows. */
+  compact?: boolean
   summary?: string
   /** Header text while expanded, omitting a receipt status shown in the body. */
   expandedSummary?: string
@@ -45,12 +47,12 @@ function DetailItem({ item, t, onOpenFile }: { item: ToolDetailItem } & DetailCo
   return (
     <li className={css.item} data-change={item.change?.value}>
       {item.title !== undefined && (
-        <div className={css.heading}>
+        <div className={css.heading} data-has-status={status !== undefined || undefined}>
           {status !== undefined && (
             <span className={css.status} role="img" aria-label={item.change?.label ?? status.label}>
               {item.change?.value === 'added' ? '+'
                 : item.change?.value === 'removed' ? '−'
-                  : status.value === 'completed' ? <IconCheckOutlineRegular />
+                  : status.value === 'completed' ? <IconCheckOutlineRegular size={14} />
                     : status.value === 'in_progress' ? <IconPlayOutlineRegular size={14} />
                       : <span className={css.pending} />}
             </span>
@@ -89,6 +91,7 @@ function DetailItem({ item, t, onOpenFile }: { item: ToolDetailItem } & DetailCo
       {item.markdown !== undefined && <div className={css.prose}><MarkdownText text={item.markdown} labels={markdownLabels(t)} /></div>}
       {item.code !== undefined && (
         <CodeBlock
+          toolbarLabels={codeToolbarLabels(t)}
           className={css.code} code={item.code.text} lang={item.code.language}
           copyLabel={t('copy')} copiedLabel={t('copied')}
         />
@@ -118,7 +121,12 @@ export function ToolDetails({ model, hasInspect = false, t, onOpenFile }: {
   hasInspect?: boolean
 } & DetailContentProps) {
   return (
-    <div className={css.root} data-inspect={hasInspect || undefined} data-caption={model.caption !== undefined || undefined}>
+    <div
+      className={css.root}
+      data-compact={model.compact || undefined}
+      data-inspect={hasInspect || undefined}
+      data-caption={model.caption !== undefined || undefined}
+    >
       {model.caption !== undefined && <div className={css.caption}>{model.caption}</div>}
       {model.items.length === 0 ? <p className={css.empty}>{model.empty}</p> : (
         <ul className={css.list}>

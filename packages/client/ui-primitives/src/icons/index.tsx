@@ -906,6 +906,28 @@ export const IconCordisPluginOutlineMedium = (props: IconProps) => (
   <IconCordisPluginOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
 )
 
+const IconHubOutlineArtwork = ({ size = 14, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth} strokeLinecap="round">
+    <circle cx="8" cy="9.35" r="2" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <path d="M8 7.35V5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <path d="M9.73 10.35L11.7 11.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <path d="M6.27 10.35L4.3 11.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <circle cx="8" cy="3.5" r="1.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <circle cx="13" cy="12.25" r="1.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    <circle cx="3" cy="12.25" r="1.5" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+  </svg>
+)
+
+/** Regular one-pixel IconHubOutline artwork. */
+export const IconHubOutlineRegular = (props: IconProps) => (
+  <IconHubOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconHubOutline artwork with a 1.3px stroke. */
+export const IconHubOutlineMedium = (props: IconProps) => (
+  <IconHubOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)
+
 const IconApiOutlineArtwork = ({ size = 14, className, strokeWidth }: WeightedIconProps) => (
   <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" strokeWidth={strokeWidth}>
     <path d="M3 4L7 8L3 12" stroke="currentColor" />

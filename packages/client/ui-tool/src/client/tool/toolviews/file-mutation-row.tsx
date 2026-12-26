@@ -1,6 +1,7 @@
+import { useCallback } from 'react'
+import { toolFileInject, type ToolFileInjected } from '../file-menu.ts'
 import type { Context } from '@qilin-agent/kylin'
 import { IconEditOutlineRegular } from '@qilin-agent/client-ui-primitives'
-import { toolFileInject, type ToolFileInjected } from '../file-menu.ts'
 import type { PropsLocale } from '@qilin-agent/client-ui-slots'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
 import { diffCardModel } from '../models/diff-card-model.ts'
@@ -40,6 +41,9 @@ export function FileMutationRow({
   const diff = diffCardModel(block)
   const kilobytes = contentKilobytes(block)
   const size = kilobytes === null ? null : t('tool.preparing.content', { kilobytes })
+  const fileTargetContextMenuProps = useCallback((target: string) => getTriggerProps(() => ({
+    kind: 'file', value: { sessionId, path: resolveFilePath(target) },
+  })), [getTriggerProps, resolveFilePath, sessionId])
   return (
     <ToolRow
       fileContextMenuProps={getTriggerProps(path === undefined ? undefined : () => ({
@@ -58,6 +62,8 @@ export function FileMutationRow({
       diff={diff}
       state={model.state}
       filePath={model.filePath}
+      fileTargets={model.fileTargets}
+      fileTargetContextMenuProps={fileTargetContextMenuProps}
       onOpenFile={openFile}
       inspect={inspect}
     />
@@ -70,6 +76,7 @@ export const fileMutationToolview = {
   inject: ['slots', 'sessions'],
   apply(ctx: Context): void {
     ctx.slots.inject('tool.call.toolview', function* () {
+      yield ctx.slots.register({ name: 'tool.call.toolview', key: 'apply_patch', locale: NS, inject: toolFileInject(ctx) }, FileMutationRow)
       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'edit', locale: NS, inject: toolFileInject(ctx) }, FileMutationRow)
       yield ctx.slots.register({ name: 'tool.call.toolview', key: 'write', locale: NS, inject: toolFileInject(ctx) }, FileMutationRow)
     })

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { DEFAULT_DIFF_MAX_LINES, DiffBlock as LocalizedDiffBlock, type DiffHunk } from '../src/index.ts'
 import { diffBlockLabels } from './labels.client.ts'
@@ -28,47 +28,6 @@ function changeRows(container: HTMLElement): string[] {
 function added(count: number): string {
   return Array.from({ length: count }, (_v, i) => `line ${i + 1}`).join('\n')
 }
-
-describe('DiffBlock language highlighting', () => {
-  it('highlights changed lines with the changed file\'s language once its grammar loads', async () => {
-    const diffs: DiffHunk[] = [{ path: 'src/a.ts', oldText: 'const a = 1', newText: 'const a = 2' }]
-    const { container } = render(<DiffBlock diffs={diffs} />)
-    await waitFor(() => {
-      expect(container.querySelector('[class*="_add_"] span[style]')).not.toBeNull()
-    }, { timeout: 8_000 })
-    // Tokens keep the line's own text, and the removed side is highlighted too.
-    expect(changeRows(container)).toEqual(['const a = 1', 'const a = 2'])
-    expect(container.querySelector('[class*="_del_"] span[style]')).not.toBeNull()
-  })
-
-  it('highlights the folded tail rows as well as the head', async () => {
-    const lines = Array.from({ length: 30 }, (_v, i) => `const value${i} = ${i}`).join('\n')
-    const { container } = render(<DiffBlock diffs={[{ path: 'src/tail.ts', oldText: 'const a = 0', newText: lines }]} maxLines={4} />)
-    await waitFor(() => {
-      expect(container.querySelector('[class*="_add_"] span[style]')).not.toBeNull()
-    }, { timeout: 8_000 })
-    // The rows after the fold control are grammar tokens too, not plain text.
-    const rows = [...container.querySelectorAll('[class*="_add_"]')]
-    expect(rows.at(-1)?.querySelector('span[style]')).not.toBeNull()
-  })
-
-  it('leaves a file without a known grammar as plain text', () => {
-    const diffs: DiffHunk[] = [{ path: 'notes.unknown-ext', oldText: 'old', newText: 'new' }]
-    const { container } = render(<DiffBlock diffs={diffs} />)
-    expect(changeRows(container)).toEqual(['old', 'new'])
-    expect(container.querySelector('[class*="_add_"] span[style]')).toBeNull()
-  })
-
-  it('keeps a folded plain-text tail unhighlighted', () => {
-    const lines = Array.from({ length: 30 }, (_v, i) => `line ${i}`).join('\n')
-    const { container } = render(
-      <DiffBlock diffs={[{ path: 'notes.unknown-ext', oldText: 'old', newText: lines }]} maxLines={4} />,
-    )
-    const rows = [...container.querySelectorAll('[class*="_add_"]')]
-    expect(rows.length).toBeGreaterThan(0)
-    expect(rows.at(-1)?.querySelector('span[style]')).toBeNull()
-  })
-})
 
 describe('DiffBlock structure', () => {
   it('renders a create as a path header and an added block (no removed side)', () => {
@@ -116,18 +75,15 @@ describe('DiffBlock structure', () => {
   })
 
   it('treats a trailing newline as a terminator, not an extra blank line', () => {
-    // A create whose newText ends in a newline is one added line, not two, and
-    // the footer counts one — the phantom `+ ` empty line the naive split drew.
     const { container } = render(<DiffBlock diffs={[{ path: 'n.txt', oldText: null, newText: 'hello\n' }]} />)
     expect(changeRows(container)).toEqual(['hello'])
-    expect(screen.getByText('└ +1 -0 · 1 file')).toBeTruthy()
   })
 
   it('renders a full deletion as removed-only with no phantom added line', () => {
     // newText '' is zero added lines: an empty string must contribute nothing.
     const { container } = render(<DiffBlock diffs={[{ path: 'gone.ts', oldText: 'a\nb', newText: '' }]} />)
     expect(container.querySelectorAll('[class*="_add_"]').length).toBe(0)
-    expect(screen.getByText('└ +0 -2 · 1 file')).toBeTruthy()
+    expect(changeRows(container)).toEqual(['a', 'b'])
   })
 
   it('keeps a genuine interior blank line', () => {
@@ -146,7 +102,6 @@ describe('DiffBlock local changes', () => {
     const total = count === 128 ? count : count + 1
     render(<DiffBlock diffs={diffs} maxLines={1000} />)
     expect(diffTotals(diffs)).toEqual({ added: total, removed: total })
-    expect(screen.getByText(`└ +${total} -${total} · 1 file`)).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '复制' })) })
     expect(writeText).toHaveBeenCalledWith(count === 128
       ? ['large.txt', '  shared context', ...oldLines.slice(1).map(line => `- ${line}`), ...newLines.slice(1).map(line => `+ ${line}`)].join('\n')
@@ -173,7 +128,6 @@ describe('DiffBlock local changes', () => {
     render(<DiffBlock diffs={diffs} />)
     expect(screen.getAllByText('start')).toHaveLength(1)
     expect(screen.getAllByText('end')).toHaveLength(1)
-    expect(screen.getByText('└ +1 -1 · 1 file')).toBeTruthy()
     expect(diffTotals(diffs)).toEqual({ added: 1, removed: 1 })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '复制' })) })
     expect(writeText).toHaveBeenCalledWith('settings.ts\n  start\n- mode = 1\n+ mode = 2\n  end')
@@ -191,7 +145,6 @@ describe('DiffBlock local changes', () => {
       'item 40', 'changed 40', 'item 41', 'item 42', 'item 43',
     ])
     expect(changeRows(container)).toEqual(['item 10', 'changed 10', 'item 40', 'changed 40'])
-    expect(screen.getByText('└ +2 -2 · 1 file')).toBeTruthy()
   })
 
   it.each([
@@ -204,26 +157,10 @@ describe('DiffBlock local changes', () => {
     ['a\n\nb', 'a\nb', 0, 1],
   ])('counts ordered changes in %j → %j', (oldText, newText, added, removed) => {
     const diffs = [{ path: 'a.txt', oldText, newText }]
-    render(<DiffBlock diffs={diffs} />)
+    const { container } = render(<DiffBlock diffs={diffs} />)
     expect(diffTotals(diffs)).toEqual({ added, removed })
-    expect(screen.getByText(`└ +${added} -${removed} · 1 file`)).toBeTruthy()
-  })
-})
-
-describe('DiffBlock footer', () => {
-  it('counts added and removed lines and one file', () => {
-    const diffs: DiffHunk[] = [{ path: 'a.ts', oldText: 'a\nb', newText: 'c' }]
-    render(<DiffBlock diffs={diffs} />)
-    expect(screen.getByText('└ +1 -2 · 1 file')).toBeTruthy()
-  })
-
-  it('pluralizes the distinct-file count', () => {
-    const diffs: DiffHunk[] = [
-      { path: 'a.ts', oldText: null, newText: 'x' },
-      { path: 'b.ts', oldText: null, newText: 'y' },
-    ]
-    render(<DiffBlock diffs={diffs} />)
-    expect(screen.getByText('└ +2 -0 · 2 files')).toBeTruthy()
+    expect(container.querySelectorAll('[class*="_add_"]')).toHaveLength(added)
+    expect(container.querySelectorAll('[class*="_del_"]')).toHaveLength(removed)
   })
 })
 

@@ -33,6 +33,7 @@ function cordisDetails(name: string, args: Record<string, unknown>, value: unkno
   return null
 }
 
+// QiLin ships workflow and Ralph loop tools beyond the shared tool catalog.
 function workflowDetails(name: string, args: Record<string, unknown>, text: string, t: DetailTranslate): ToolDetailsModel | null {
   if (name === 'workflow') {
     const match = /^workflow "([\s\S]*?)" completed \((\d+) agents?\)\.\nReturn value:\n([\s\S]*)$/u.exec(text)
@@ -150,7 +151,7 @@ function traceDetails(name: string, text: string, t: DetailTranslate, locale: st
 }
 
 /**
- * Present successful inspection, query, and workflow text as named records.
+ * Present successful inspection and query text as named records.
  * @param name - Wire tool name.
  * @param args - Recorded argument object.
  * @param text - Recorded result text.
@@ -168,6 +169,7 @@ export function inspectionDetails(
     case 'cordis_inspect_list':
     case 'cordis_inspect_query':
     case 'cordis_inspect_self': return cordisDetails(name, args, json, t)
+    // QiLin ships workflow and Ralph loop tools beyond the shared tool catalog.
     case 'workflow':
     case 'ralph': return workflowDetails(name, args, text, t)
     case 'session_search':

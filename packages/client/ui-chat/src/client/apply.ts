@@ -72,6 +72,7 @@ export const CHAT_NODE_INJECT: ChatNodeInjected = {
     },
     disclosure: (_standard, { disclosureReset }) => bindDisclosure(disclosureReset),
     groupAction: (_standard, { useGroupAction }) => useGroupAction ?? useStandaloneGroupAction,
+    presentation: (_standard, { usePresentation }) => usePresentation,
   },
 }
 

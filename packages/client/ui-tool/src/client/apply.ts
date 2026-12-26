@@ -14,6 +14,8 @@ import { bashToolviewSample } from './tool/toolviews/bash-sample.tsx'
 import { fileMutationToolview } from './tool/toolviews/file-mutation-row.tsx'
 import { readToolview } from './tool/toolviews/read-row.tsx'
 import { readImageToolview } from './tool/toolviews/read-image-row.tsx'
+import { officeToolview } from './tool/toolviews/office-row.tsx'
+import { sourceCodeToolview } from './tool/toolviews/source-code-row.tsx'
 import { searchToolview } from './tool/toolviews/search-row.tsx'
 import { detailsToolview } from './tool/toolviews/details-row.tsx'
 import { todoToolview } from './tool/toolviews/todo-row.tsx'
@@ -27,9 +29,18 @@ export const inject = ['slots', 'remote', 'sessions']
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
+  // Every Tool row subscribes, so one listener fans out instead of one per row.
+  const remote = ctx.remote
+  const hostListeners = new Set<() => void>()
+  ctx.on('connection/reset', () => {
+    for (const listener of [...hostListeners]) listener()
+  })
   const hostInfo: HostObservable<RemoteHostFacts> = {
-    getSnapshot: () => ctx.remote.$host,
-    subscribe: listener => ctx.on('connection/reset', listener),
+    getSnapshot: () => remote.$host,
+    subscribe: (listener) => {
+      hostListeners.add(listener)
+      return () => { hostListeners.delete(listener) }
+    },
   }
   const fileInject = toolFileInject(ctx)
   const toolInject = (sessionId: Parameters<typeof fileInject>[0]) => ({ ...fileInject(sessionId), hooks: { hostInfo } })
@@ -46,8 +57,10 @@ export function apply(ctx: ClientContext): void {
   ctx.plugin(bashToolviewSample)
   ctx.plugin(readToolview)
   ctx.plugin(readImageToolview)
+  ctx.plugin(officeToolview)
   ctx.plugin(fileMutationToolview)
   ctx.plugin(searchToolview)
+  ctx.plugin(sourceCodeToolview)
   ctx.plugin(webToolview)
   ctx.plugin(todoToolview)
   ctx.plugin(detailsToolview)

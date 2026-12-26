@@ -36,6 +36,9 @@ usePinnedBrowserLanguages('zh-CN')
 
 const SID = 'session-1' as SessionId
 
+/** Presentation stub for hook contexts whose nodes never read the policy. */
+const NOOP_PRESENTATION = (() => undefined) as unknown as import('../src/client/contract/slots.ts').UsePresentation
+
 async function bench() {
   const runtime = await SlotTestRuntime.create()
   const chatSettings = stubConfigForm<ChatSettings>()
@@ -221,7 +224,10 @@ describe('Chat apply wiring', () => {
     const useChat = vi.fn(() => { throw new Error('Turn data must not read the Chat snapshot') })
     const useTurnData = spec.inject.hooks.turnData(
       { useChat } as unknown as Parameters<typeof spec.inject.hooks.turnData>[0],
-      { turnData: data, disclosureReset: createSnapshotStore(0), useGroupAction: () => ({ current: null }) },
+      {
+        turnData: data, disclosureReset: createSnapshotStore(0),
+        useGroupAction: () => ({ current: null }), usePresentation: NOOP_PRESENTATION,
+      },
     )
     const Probe = ({ useData }: { useData: UseChatNodeTurnData }) => (
       <output>{useData('metric') ?? 'missing'}</output>
@@ -239,7 +245,10 @@ describe('Chat apply wiring', () => {
 
     view.rerender(<Probe useData={spec.inject.hooks.turnData(
       { useChat } as unknown as Parameters<typeof spec.inject.hooks.turnData>[0],
-      { turnData: undefined, disclosureReset: createSnapshotStore(0), useGroupAction: () => ({ current: null }) },
+      {
+        turnData: undefined, disclosureReset: createSnapshotStore(0),
+        useGroupAction: () => ({ current: null }), usePresentation: NOOP_PRESENTATION,
+      },
     )} />)
     expect(view.getByText('missing')).toBeTruthy()
     expect(useChat).not.toHaveBeenCalled()

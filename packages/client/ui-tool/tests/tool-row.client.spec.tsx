@@ -346,7 +346,7 @@ describe('ToolRow', () => {
     expect(view.container.querySelector('[data-disclosure-row]')?.textContent).toContain('+1 -1')
     expect(view.container.querySelector('[data-diff]')).toBeNull()
     fireEvent.click(view.getByRole('button'))
-    expect(view.getByText(/└ \+1 -1/)).toBeTruthy()
+    expect(view.container.querySelector('[data-diff]')).not.toBeNull()
     expect(view.getAllByText('start')).toHaveLength(1)
     expect(view.getAllByText('end')).toHaveLength(1)
     expect(view.getByText('old', { exact: true })).toBeTruthy()
@@ -376,15 +376,13 @@ describe('ToolRow', () => {
     expect(view.queryByText(/"a": 1/)).toBeNull()
   })
 
-  it('running keeps the icon (the shimmer carries the signal); error swaps in a StateDot', () => {
+  it('running and error rows keep the business glyph and state the row state', () => {
     const runningView = render(<ToolRow {...rowProps} state="running" />)
     expect(runningView.queryByTestId('tool-icon')).not.toBeNull()
     expect(runningView.container.querySelector('[data-state="running"]')).not.toBeNull()
     const errorView = render(<ToolRow {...rowProps} state="error" />)
-    expect(errorView.container.querySelector('[data-testid="tool-icon"]')).toBeNull()
-    // The dot rides the idle slot, so an expandable error row keeps the
-    // icon→chevron hover preview instead of losing it with the icon.
-    expect(errorView.container.querySelector('[class*="chevronHover"]')).not.toBeNull()
+    expect(errorView.queryAllByTestId('tool-icon').length).toBeGreaterThan(0)
+    expect(errorView.container.querySelector('[data-state="error"]')).not.toBeNull()
   })
 
   it('an interrupted row keeps its summary but drops the suffix and path link', () => {
@@ -567,7 +565,7 @@ describe('GenericToolCard', () => {
 
   it('unknown tools land on the others variant titled Tool call', () => {
     const view = render(
-      <GenericToolCard {...props('todo_write', running({ name: 'todo_write', argsRaw: '{"note":"x"}' }))} />,
+      <GenericToolCard {...props('mystery_tool', running({ name: 'mystery_tool', argsRaw: '{"note":"x"}' }))} />,
     )
     expect(view.getByText('工具调用')).toBeTruthy()
     expect(view.container.querySelector('[data-variant="others"]')).not.toBeNull()
@@ -597,8 +595,6 @@ describe('GenericToolCard', () => {
     expect(view.getByText('src/x.ts')).toBeTruthy()
     expect(view.container.querySelector('[data-variant="write"]')).not.toBeNull()
     expect(view.container.querySelector('svg')).not.toBeNull()
-    // The operated-on file carries its type badge, like the turn-tail file rows.
-    expect(view.container.querySelector('[data-file-badge] svg')).not.toBeNull()
   })
 
   it('leaves a row without a file path free of the file badge', () => {

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ToolResultNode } from '@qilin-agent/client-ui-chat/client'
-import { IconUserOutlineRegular } from '@qilin-agent/client-ui-primitives'
+import { IconAgentsOutlineRegular } from '@qilin-agent/client-ui-primitives'
 import { makeTranslate } from '@qilin-agent/client-test-runtime'
 import { en } from '@qilin-agent/client-ui-conversation/src/client/locales.ts'
 import { en as commonEn } from '@qilin-agent/client-locale/src/locales/en.ts'
@@ -123,11 +123,12 @@ describe('DetailsRow', () => {
     expect(inspect).toHaveBeenCalledOnce()
   })
 
-  it('presents teammate-coordination tools under the two-person team icon', () => {
+  it('presents agent delegation and coordination tools under the dual-bot agents icon', () => {
     const inspect = vi.fn()
-    const expectedIcon = render(<IconUserOutlineRegular size={14} />).container.querySelector('svg')!.outerHTML
+    const expectedIcon = render(<IconAgentsOutlineRegular size={14} />).container.querySelector('svg')!.outerHTML
     const view = render(<DetailsRow {...{ useDisclosure, toolName: 'wait_agent', block: result('wait_agent', { timedOut: true }), inspect, t } as Parameters<typeof DetailsRow>[0]} />)
-    expect(screen.getByText('Wait for subagent')).toBeTruthy()
+    // A settled wait titles its row with the recorded outcome, not the tool title.
+    expect(screen.getByText('Wait timed out')).toBeTruthy()
     expect(view.container.querySelector('svg')?.outerHTML).toBe(expectedIcon)
   })
 
@@ -137,9 +138,16 @@ describe('DetailsRow', () => {
       for (const dispose of callback()) dispose()
     })
     detailsToolview.apply({ slots: { inject, register } } as never)
-    expect(register.mock.calls).toHaveLength(38)
+    expect(register.mock.calls).toHaveLength(42)
     expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'cordis_inspect', locale: 'conversation' })
     expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'cordis_inspect_query', locale: 'conversation' })
     expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'schedule_update', locale: 'conversation' })
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'schedule_view', locale: 'conversation' })
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'schedule_edit', locale: 'conversation' })
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'subagent_fork', locale: 'conversation' })
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'session_send_message', locale: 'conversation' })
+    // QiLin keeps workflow and Ralph loop tools beyond the shared tool catalog.
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'workflow', locale: 'conversation' })
+    expect(register.mock.calls.map(([spec]) => spec)).toContainEqual({ name: 'tool.call.toolview', key: 'ralph', locale: 'conversation' })
   })
 })

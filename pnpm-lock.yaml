@@ -7452,6 +7452,9 @@ importers:
       '@qilin-agent/experimental-tool-terminal':
         specifier: workspace:*
         version: link:../../experimental/tool-terminal
+      '@qilin-agent/fs-patch':
+        specifier: workspace:*
+        version: link:../../fs/fs-patch
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../../vendor/cordis

@@ -17,6 +17,7 @@ import { recordedAbsolutePath } from './recorded-path.ts'
  */
 export function terminalBlockLabels(t: TranslateNS<'conversation'>): TerminalBlockLabels {
   return {
+    commandLine: line => t('terminal.commandLine', { n: line }),
     signal: signal => t('terminal.signal', { signal }),
     exitCode: code => t('terminal.exitCode', { code }),
     noExitCode: t('terminal.noExitCode'),
@@ -26,7 +27,6 @@ export function terminalBlockLabels(t: TranslateNS<'conversation'>): TerminalBlo
     copy: t('copy'),
     copied: t('copied'),
     noOutput: t('terminal.noOutput'),
-    commandLine: line => t('terminal.commandLine', { n: line }),
     collapseAria: t('terminal.collapseAria'),
     collapse: t('collapse'),
     expandAria: hidden => t('terminal.expandAria', { n: hidden }),
@@ -87,8 +87,8 @@ export function localizeTerminalCardModel(
 
 /**
  * True when a settled terminal card reports a failing exit — a non-zero code,
- * an explicitly missing exit code, or a terminating signal. The bash tool settles a failing command as a
- * completed call (`isError` stays false: the exit status is result data), so
+ * an explicitly missing exit code, or a terminating signal. The bash tool settles
+ * a failing command as a completed call (`isError` stays false: the exit status is result data), so
  * the row retains that failure state alongside its exit capsule.
  * @param model - a derived terminal card.
  * @returns whether the card's exit status is a failure.
@@ -101,19 +101,15 @@ export function terminalFailed(model: TerminalCardModel): boolean {
 /**
  * Localize a settled foreground command's exit status without inventing a code.
  * @param model - terminal card, absent for generic execution errors.
- * @param t - conversation locale seat.
+ * @param t - conversation locale.
  * @returns the capsule label, or null for running, background, or successful calls.
  */
-export function terminalExitLabel(
-  model: TerminalCardModel | null | undefined,
-  t: TranslateNS<'conversation'>,
-): string | null {
-  if (model == null || model.card.running || model.card.background) return null
+export function terminalExitLabel(model: TerminalCardModel | null | undefined, t: TranslateNS<'conversation'>): string | null {
+  if (model == null || model.card.background || !terminalFailed(model)) return null
   const { exitCode, signal } = model.card
   if (signal !== undefined) return t('terminal.signal', { signal })
-  if (exitCode === null) return t('terminal.noExitCode')
-  if (exitCode !== undefined && exitCode !== 0) return t('terminal.exitCode', { code: exitCode })
-  return null
+  if (exitCode == null) return t('terminal.noExitCode')
+  return t('terminal.exitCode', { code: exitCode })
 }
 
 /**
@@ -132,14 +128,8 @@ function resolveTerminalCwd(workdir: string | undefined, sessionCwd: string | un
 }
 
 /**
- * Collapse `.` and `..` segments so the prompt label names the directory the
- * command actually ran in. The bash executor resolves the workdir before
- * running, so a joined `/w/app/..` must display as `w`, not as `..`. Separators
- * are preserved as authored (a Windows path keeps its backslashes) because this
- * value is only ever displayed; a `..` that would climb past the root is
- * dropped, which is what a filesystem does with it. A UNC path's `server` and
- * `share` are part of its root, not poppable segments: Windows cannot climb
- * above a share, so `\\\\server\\share` with a `..` stays there.
+ * Normalize dot segments for the prompt label while preserving the path's separators. A UNC server and
+ * share form the root and cannot be removed by parent traversal.
  * @param path - a joined or absolute path, possibly carrying `.`/`..` segments.
  * @returns the same path with those segments resolved.
  */
@@ -297,8 +287,8 @@ function terminalSendCall(name: string, args: Record<string, unknown>): Terminal
 }
 
 /**
- * Parse the marker literals owned by `@qilin-agent/shell/render` without
- * importing that Host-only package into the Client dependency graph.
+ * Parse the shell render marker literals without
+ * importing the Host-only package into the Client dependency graph.
  * @param text - rendered shell result text.
  * @returns output with a trailing exit-code or signal marker extracted.
  */
@@ -312,12 +302,12 @@ function parseExitStatus(text: string): { output: string; exitCode?: number | nu
 
 /**
  * Derive terminal props for supported shell and terminal-send calls, including
- * nested coding dispatch calls. Standard shell results parse their final status
+ * nested PTC dispatch calls. Standard shell results parse their final status
  * marker. Successful background shell launches retain only their command after
- * settlement; persistent shell results, spill previews, background terminal sends,
- * errors, and malformed input use the generic path. {@link isSettledPersistentShellCall}
- * lets that generic persistent result remain expandable without inventing one
- * process status.
+ * settlement; persistent shell results, spill previews, commands moved to a background job after
+ * their timeout, background terminal sends, errors, and malformed input use the generic path.
+ * {@link isSettledPersistentShellCall} lets that generic persistent result remain expandable
+ * without inventing one process status.
  * @param block - running or settled Tool block.
  * @param sessionCwd - original workspace root used only for old results without recorded cwd.
  * @returns locale-neutral terminal-card data, or null for the generic path.

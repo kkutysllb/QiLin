@@ -1,12 +1,21 @@
 .callRow {
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
 }
 
-.subCalls {
+.rows {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.omission {
+  cursor: pointer;
+  border-radius: var(--qilin-radius-sm);
+}
+
+/* Rows under a call's first row: indented past its icon, with a guide on its title edge. */
+.nested {
   margin: 4px 0 2px 22px;
   padding-left: 8px;
-  border-left: 1px solid var(--qilin-alias-border-l2);
+  border-left: 0.5px solid var(--qilin-alias-border-l2);
 }

@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { structuredPatch } from 'diff'
 import { FoldToggle } from './FoldToggle.tsx'
 import { writeClipboard } from './clipboard.ts'
-import { grammarLoadCount, highlightLines, subscribeGrammarLoaded, type HighlightSpan } from './markdown/highlight.ts'
+import { CodeToolbar, type CodeToolbarLabels } from './CodeToolbar.tsx'
 import { languageForPath } from './code-highlighting.ts'
+import cardCss from './CodeCard.module.css'
 import css from './DiffBlock.module.css'
 
 /** Output lines shown before the height cap collapses the middle. */
@@ -35,28 +36,22 @@ export interface DiffBlockProps {
 }
 
 /** Localized chrome for {@link DiffBlock}. */
-export interface DiffBlockLabels {
+export interface DiffBlockLabels extends CodeToolbarLabels {
   copy: string
   copied: string
   collapseAria: string
   expandAria: (hidden: number) => string
   collapse: string
   expand: (hidden: number) => string
-  files: (count: number) => string
 }
 
 /** A single rendered body line and its role, so the height cap slices a flat list. */
 interface DiffRow {
   kind: 'path' | 'del' | 'add' | 'context' | 'gap'
   text: string
-  /** Grammar tokens for a body line, or absent for chrome and plain-text fallbacks. */
-  spans?: readonly HighlightSpan[]
 }
 
-/** Resolve the lazy line highlighter for one changed file, from its own path. */
-type HighlighterFor = (path: string) => ((code: string) => HighlightSpan[][] | undefined) | undefined
-
-/** Local exhaustiveness helper — this package does not depend on `qilin-llm`. */
+/** Local exhaustiveness helper — this package does not depend on the LLM package. */
 /* v8 ignore next 3 -- closed-union backstop; only reached if a row kind is forged */
 function assertNever(value: never): never {
   throw new Error(`unreachable diff row kind: ${String(value)}`)
@@ -89,7 +84,7 @@ function localHunks(diff: DiffHunk) {
  * comparisons exceeding the edit limit count both complete fragments as replaced.
  * Text follows {@link contentLines}'s terminator rule.
  * @param diffs - the hunks to count.
- * @returns the +/- totals for summaries and the card footer.
+ * @returns the +/- totals for tool summaries.
  */
 export function diffTotals(diffs: DiffHunk[]): { added: number; removed: number } {
   let added = 0
@@ -106,48 +101,28 @@ export function diffTotals(diffs: DiffHunk[]): { added: number; removed: number 
 }
 
 /**
- * Flatten local patches into rows and count only added and removed lines.
+ * Flatten local patches into rows.
  * A path header opens each new file. A `⋯` gap separates consecutive same-file
- * fragments and distant patches within a fragment. File counts use distinct paths.
+ * fragments and distant patches within a fragment.
  * @param diffs - the hunks to render.
- * @returns the body rows, the +/- totals, and the distinct-file count.
+ * @returns the body rows.
  */
-function buildRows(
-  diffs: DiffHunk[],
-  highlighterFor: HighlighterFor,
-): { rows: DiffRow[]; added: number; removed: number; files: number } {
+function buildRows(diffs: DiffHunk[]): DiffRow[] {
   const rows: DiffRow[] = []
-  const paths = new Set<string>()
   let prevPath: string | undefined
   for (const diff of diffs) {
-    paths.add(diff.path)
     if (diff.path !== prevPath) rows.push({ kind: 'path', text: diff.path })
     else rows.push({ kind: 'gap', text: '⋯' })
     prevPath = diff.path
-    const highlight = highlighterFor(diff.path)
-    // Each hunk side is highlighted as one fragment, so constructs spanning
-    // lines (block comments, template strings) keep their grammar state.
     for (const [index, hunk] of localHunks(diff).entries()) {
       if (index > 0) rows.push({ kind: 'gap', text: '⋯' })
-      const oldSpans = highlight?.(contentLines(diff.oldText ?? '').join('\n'))
-      const newSpans = highlight?.(contentLines(diff.newText).join('\n'))
-      let oldLine = 0
-      let newLine = 0
       for (const line of hunk.lines) {
         const kind = line.startsWith('-') ? 'del' : line.startsWith('+') ? 'add' : 'context'
-        const spans = kind === 'del' ? oldSpans?.[oldLine] : newSpans?.[newLine] ?? oldSpans?.[oldLine]
-        rows.push({ kind, text: line.slice(1), ...spans === undefined ? {} : { spans } })
-        if (kind !== 'add') oldLine += 1
-        if (kind !== 'del') newLine += 1
+        rows.push({ kind, text: line.slice(1) })
       }
     }
   }
-  return {
-    rows,
-    added: rows.filter(row => row.kind === 'add').length,
-    removed: rows.filter(row => row.kind === 'del').length,
-    files: paths.size,
-  }
+  return rows
 }
 
 /**
@@ -191,15 +166,12 @@ function copyText(rows: DiffRow[]): string {
  * @returns the diff block element.
  */
 export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, className }: DiffBlockProps) {
-  // Grammars arrive lazily; the generation makes highlighted rows re-render
-  // once a grammar finishes loading.
-  const grammarGeneration = useSyncExternalStore(subscribeGrammarLoaded, grammarLoadCount, grammarLoadCount)
-  const { rows, added, removed, files } = useMemo(() => buildRows(diffs, (path) => {
-    const language = languageForPath(path)
-    return language === undefined ? undefined : (code: string) => highlightLines(code, language)
-  }), [diffs, grammarGeneration])
+  const rows = useMemo(() => buildRows(diffs), [diffs])
   const [expanded, setExpanded] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [wrapped, setWrapped] = useState(false)
+  const firstLanguage = diffs[0] === undefined ? undefined : languageForPath(diffs[0].path)
+  const language = diffs.every(diff => languageForPath(diff.path) === firstLanguage) ? firstLanguage : undefined
 
   const onCopy = useCallback(() => {
     if (copied) return
@@ -211,6 +183,8 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
   }, [copied, rows])
 
   const onToggle = useCallback(() => { setExpanded(value => !value) }, [])
+
+  const onWrap = useCallback(() => { setWrapped(value => !value) }, [])
 
   if (rows.length === 0) return null
 
@@ -224,15 +198,12 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
   const tail = capped ? rows.slice(rows.length - tailLines) : []
 
   return (
-    <div className={clsx(css.block, className)} data-diff="">
-      <button type="button" className={css.copyButton} onClick={onCopy}>
-        {copied ? labels.copied : labels.copy}
-      </button>
+    <div className={clsx(cardCss.card, css.block, className)} data-diff="" data-code-wrap={wrapped}>
+      <CodeToolbar lang={language} labels={labels} copyLabel={labels.copy} copiedLabel={labels.copied}
+        copied={copied} wrapped={wrapped} onCopy={onCopy} onWrap={onWrap} />
       <div className={css.body}>
         {head.map((row, index) => (
-          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.spans === undefined
-            ? row.text
-            : row.spans.map((span, spanIndex) => <span key={spanIndex} style={span.style}>{span.text}</span>)}</div>
+          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.text}</div>
         ))}
         {hidden > 0 && (
           <FoldToggle
@@ -244,12 +215,9 @@ export function DiffBlock({ diffs, labels, maxLines = DEFAULT_DIFF_MAX_LINES, cl
           />
         )}
         {tail.map((row, index) => (
-          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.spans === undefined
-            ? row.text
-            : row.spans.map((span, spanIndex) => <span key={spanIndex} style={span.style}>{span.text}</span>)}</div>
+          <div key={index} className={clsx(css.line, ROW_CLASS[row.kind])}>{row.text}</div>
         ))}
       </div>
-      <div className={css.footer}>└ +{added} -{removed} · {labels.files(files)}</div>
     </div>
   )
 }

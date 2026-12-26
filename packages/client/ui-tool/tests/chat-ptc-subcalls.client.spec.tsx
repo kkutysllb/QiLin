@@ -147,6 +147,13 @@ function mountApp(runtime: SlotTestRuntime) {
   return runtime.renderRoot()
 }
 
+/** The program row's own toggle; DisclosureRow exposes it as the whole row. */
+function programToggle(view: { container: HTMLElement }): HTMLElement {
+  const row = view.container.querySelector('[data-program-call] [data-expandable]')
+  expect(row).not.toBeNull()
+  return row as HTMLElement
+}
+
 describe('run_code sub-calls through the real chat machinery', () => {
   it('renders the code-variant parent row with the description summary and nested sub-rows', async () => {
     const parent = 'call-64'
@@ -157,20 +164,29 @@ describe('run_code sub-calls through the real chat machinery', () => {
     const b = await bench(snapshotWith([codeResult(10, parent)], subCalls))
     const view = mountApp(b.runtime)
 
-    // Parent row: the code variant with the model-authored description.
-    const codeRoot = view.container.querySelector('[data-variant="code"]')
-    expect(codeRoot).not.toBeNull()
-    expect(view.getByText('Code')).toBeTruthy()
+    // Parent row: a program call titled by the generic title (its sub-calls mix
+    // activities), the sub-call count, and the model-authored description.
+    const program = view.container.querySelector('[data-program-call="run_code"]')
+    expect(program).not.toBeNull()
+    expect(program!.getAttribute('data-state')).toBe('ok')
+    expect(view.getByText('Tool call')).toBeTruthy()
+    expect(view.getByText('×2')).toBeTruthy()
     expect(view.getByText('List the notes directory')).toBeTruthy()
 
+    // Collapsed by default: no source row or sub-call rows are mounted yet.
+    expect(view.container.querySelector('[data-variant="code"]')).toBeNull()
+    expect(view.container.querySelector('[data-subcalls]')).toBeNull()
+
+    fireEvent.click(programToggle(view))
+    expect(view.container.querySelector('[data-variant="code"]')).not.toBeNull()
+    expect(view.getByText('Source code')).toBeTruthy()
     const nest = view.container.querySelector('[data-subcalls]')
     expect(nest).not.toBeNull()
     expect(nest!.querySelector('[data-sample="bash"]')).not.toBeNull()
     expect(view.getByText('Bash')).toBeTruthy()
     expect(view.getByText('List notes')).toBeTruthy()
-    expect(view.getByText('Tool call')).toBeTruthy()
 
-    const bashRow = nest!.querySelector('[data-sample="bash"]')!
+    const bashRow = nest!.querySelector('[data-sample="bash"] [data-expandable]')!
     expect(bashRow.getAttribute('role')).toBe('button')
     fireEvent.click(bashRow)
     expect(nest!.querySelector('[data-terminal]')).not.toBeNull()
@@ -187,6 +203,7 @@ describe('run_code sub-calls through the real chat machinery', () => {
     ]
     const b = await bench(snapshotWith([codeResult(10, parent)], subCalls))
     const view = mountApp(b.runtime)
+    fireEvent.click(programToggle(view))
     const nest = view.container.querySelector('[data-subcalls]')!
 
     // Each run-control verb names its act and shows the package id; without the
@@ -203,10 +220,11 @@ describe('run_code sub-calls through the real chat machinery', () => {
     const parent = 'call-64'
     const b = await bench(snapshotWith([codeResult(10, parent)], []))
     const view = mountApp(b.runtime)
-    // The code row is expandable via the whole summary row (body = the program).
-    const toggle = view.container.querySelector('[data-variant="code"] [data-expandable]')
-    expect(toggle).not.toBeNull()
-    fireEvent.click(toggle!)
+    // The program row opens the source row (body = the program).
+    fireEvent.click(programToggle(view))
+    const codeRow = view.container.querySelector('[data-variant="code"] [data-expandable]')
+    expect(codeRow).not.toBeNull()
+    fireEvent.click(codeRow!)
     // Shiki splits the program into token spans inside one <pre class="shiki">:
     // assert the whole text and the highlighted tree rather than one node.
     const pre = view.container.querySelector('pre.shiki')
@@ -222,6 +240,8 @@ describe('run_code sub-calls through the real chat machinery', () => {
     ]
     const b = await bench(snapshotWith([codeResult(10, parent)], subCalls))
     const view = mountApp(b.runtime)
+    fireEvent.click(programToggle(view))
+    // A failed sub-call keeps the ordinary failed-row state on its own row.
     const nested = view.container.querySelector('[data-subcalls] [data-variant][data-state="error"]')
     expect(nested).not.toBeNull()
   })
@@ -234,6 +254,7 @@ describe('run_code sub-calls through the real chat machinery', () => {
     ]
     const b = await bench(snapshotWith([codeResult(10, parent)], subCalls))
     const view = mountApp(b.runtime)
+    fireEvent.click(programToggle(view))
     view.getByText('notes/demo.txt').click()
     await vi.waitFor(() => {
       expect(b.sidebarRight.openResource).toHaveBeenCalledWith('qilin-resource://file/session/s1//w/notes/demo.txt')
@@ -250,8 +271,11 @@ describe('run_code sub-calls through the real chat machinery', () => {
     ]
     const b = await bench(snapshotWith([], subCalls, [runningCode(parent)]))
     const view = mountApp(b.runtime)
-    const running = view.container.querySelector('[data-variant="code"][data-state="running"]')
-    expect(running).not.toBeNull()
+    // A running program call keeps the program glyph and stays collapsible.
+    const program = view.container.querySelector('[data-program-call="run_code"][data-state="running"]')
+    expect(program).not.toBeNull()
+    fireEvent.click(programToggle(view))
+    expect(view.container.querySelector('[data-variant="code"][data-state="running"]')).not.toBeNull()
     const nest = view.container.querySelector('[data-subcalls]')
     expect(nest).not.toBeNull()
     expect(nest!.querySelector('[data-sample="bash"]')).not.toBeNull()
@@ -266,6 +290,7 @@ describe('run_code sub-calls through the real chat machinery', () => {
     }
     const b = await bench(snapshotWith([], [runningSub], [runningCode(parent)]))
     const view = mountApp(b.runtime)
+    fireEvent.click(programToggle(view))
     // The nested row derives 'running' from the StartedToolCall shape — the
     // same data-state chrome (row sweep) a native in-flight row wears.
     const nested = view.container.querySelector('[data-subcalls] [data-variant][data-state="running"]')

@@ -337,6 +337,7 @@ function panelProps(data: WorkflowRunChatData, sessions = listState(), openSessi
     node: node(data),
     useDisclosure: () => ({ expanded: false, setExpanded: () => {}, toggle: () => {} }),
     useGroupAction: () => { throw new Error('unused') },
+    usePresentation: (() => undefined) as unknown as import('@qilin-agent/client-ui-chat/client').UsePresentation,
     sessionId: PARENT_ID,
     useSessions: selector => selector(sessions),
     usePanelInfo, useResource, useContextMenu: contextMenuHook(), ...allowAllAccess,

@@ -4,7 +4,7 @@ import css from './ExitCodeBadge.module.css'
 
 /**
  * Render a neutral capsule with a failure dot and a localized exit status.
- * @param props.label - localized exit code or terminating signal label.
+ * @param props - localized exit code or terminating signal label.
  * @returns the exit status capsule.
  */
 export function ExitCodeBadge({ label }: { label: string }) {

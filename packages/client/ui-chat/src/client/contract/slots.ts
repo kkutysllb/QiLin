@@ -133,8 +133,8 @@ export interface ChatFlowInjected {
 export interface ChatNodeHookContext {
   readonly turnData: ConversationLocationDataStore<ConversationTurnDataMap> | undefined
   readonly disclosureReset: ObservableSnapshot<number>
-  /** Live presentation policy hook; renderers whose presentation depends on the mode read it here. */
-  readonly usePresentation?: UsePresentation | undefined
+  /** Live work-details policy hook; renderers whose presentation depends on the mode read it here. */
+  readonly usePresentation: UsePresentation
   /** Absent for standalone rendering without a Chat flow. */
   readonly useGroupAction?: UseGroupAction | undefined
 }
@@ -145,6 +145,8 @@ export interface ChatNodeInjected {
     turnData: SlotHookFactory<'conversation.chat.node', UseChatNodeTurnData>
     disclosure: SlotHookFactory<'conversation.chat.node', UseDisclosure>
     groupAction: SlotHookFactory<'conversation.chat.node', UseGroupAction>
+    /** Live work-details policy, for renderers whose presentation depends on the mode. */
+    presentation: SlotHookFactory<'conversation.chat.node', UsePresentation>
   }
 }
 

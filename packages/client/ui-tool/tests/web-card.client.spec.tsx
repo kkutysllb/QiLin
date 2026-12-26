@@ -15,6 +15,9 @@ import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
 import { zh } from '@qilin-agent/client-ui-conversation/src/client/locales.ts'
 import { PartialArguments } from '@qilin-agent/util-values'
 
+/** WebRow reads its context-menu seat directly; the tests stub one menu-less trigger. */
+const stubMenu = () => ({ getTriggerProps: () => ({}) })
+
 afterEach(cleanup)
 
 
@@ -157,7 +160,7 @@ describe('chat row web body', () => {
 
   it('the WebRow collapses to the summary row, expanding to the full search card', () => {
     const globe = render(<IconGlobeOutlineRegular />).container.querySelector('svg')!.outerHTML
-    const view = render(<WebRow {...rowProps(settledSearch(), 'web_search')} />)
+    const view = render(<WebRow {...rowProps(settledSearch(), 'web_search')} useContextMenu={stubMenu} sessionId={'s1' as never} />)
     // Collapsed: the summary row alone, no card in the DOM.
     expect(view.getByText('网页搜索')).toBeTruthy()
     expect(view.container.querySelector('svg')?.outerHTML).toBe(globe)
@@ -172,7 +175,7 @@ describe('chat row web body', () => {
   })
 
   it('the WebRow expands to the fetch card, titled Fetch', () => {
-    const view = render(<WebRow {...rowProps(settledFetch(), 'web_fetch')} />)
+    const view = render(<WebRow {...rowProps(settledFetch(), 'web_fetch')} useContextMenu={stubMenu} sessionId={'s1' as never} />)
     expect(view.getByText('网页获取')).toBeTruthy()
     expect(view.container.querySelector('[data-web]')).toBeNull()
     toggleRow(view)
@@ -183,7 +186,7 @@ describe('chat row web body', () => {
   })
 
   it('a running web call is the summary row alone, with nothing to expand', () => {
-    const view = render(<WebRow {...rowProps(runningSearch(), 'web_search')} />)
+    const view = render(<WebRow {...rowProps(runningSearch(), 'web_search')} useContextMenu={stubMenu} sessionId={'s1' as never} />)
     expect(view.getByText('网页搜索')).toBeTruthy()
     expect(view.queryByText('Titled')).toBeNull()
     // No card material and no expandable body: clicking the row reveals nothing.
@@ -194,7 +197,7 @@ describe('chat row web body', () => {
   it('a failed web call keeps the summary row without the card', () => {
     const view = render(<WebRow {...rowProps(settledSearch({
       isError: true,
-    }), 'web_search')} />)
+    }), 'web_search')} useContextMenu={stubMenu} sessionId={'s1' as never} />)
     expect(view.getByText('网页搜索')).toBeTruthy()
     expect(view.container.querySelector('[data-web]')).toBeNull()
     // The row reflects the error state so the summary line still reads as failed.

@@ -44,11 +44,11 @@ function bashProps(block: StartedToolCall | ToolResultNode): BashRowProps {
 }
 
 describe('Tool presentation tails', () => {
-  it('ToolRow stopped state renders the warning dot in the leading slot', () => {
+  it('ToolRow stopped state keeps the business glyph and marks the row state', () => {
     const view = render(
       <ToolRow useDisclosure={useDisclosure} t={t} variant="bash" icon={<i data-testid="icon" />} title="Bash" summary="s" state="stopped" />,
     )
-    expect(view.queryByTestId('icon')).toBeNull()
+    expect(view.queryByTestId('icon')).not.toBeNull()
     expect(view.container.querySelector('[data-state="stopped"]')).not.toBeNull()
   })
 
