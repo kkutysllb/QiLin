@@ -137,7 +137,6 @@ export class ForgePanelController extends TypertRemoteService {
     maxOutputBytes: z.number().default(1_048_576),
     readinessTimeoutMs: z.number().default(15_000),
     maxBranches: z.number().default(50),
-    worktreePrefix: z.string().default('dsh-'),
     maxDiffBytes: z.number().default(8_388_608),
     maxUntrackedFiles: z.number().default(100),
     maxCachedDiffBytes: z.number().default(16_777_216),
@@ -212,8 +211,10 @@ export class ForgePanelController extends TypertRemoteService {
     if (resolved.reviewMaxBackoffMs < Math.max(resolved.reviewListIntervalMs, resolved.reviewCountIntervalMs)) {
       throw new Error('forge-panel: reviewMaxBackoffMs must be at least reviewListIntervalMs and reviewCountIntervalMs')
     }
-    // Generated names append hexadecimal digits, so the prefix followed by one digit must be a valid branch name.
-    if (branchNameProblem(`${resolved.worktreePrefix}0`) !== null) throw new Error('forge-panel: worktreePrefix must start a valid Git branch name')
+    // The removed `worktreePrefix` option stays loadable: the released default is ignored, and any other value warns.
+    if (config.worktreePrefix !== undefined && config.worktreePrefix !== 'dsh-') {
+      ctx.logger.warn('forge-panel: the removed worktreePrefix option is ignored; the worktree row\'s namePrefix names generated branches')
+    }
     for (const key of ['testPaths', 'interfacePaths'] as const) {
       if (resolved[key].some(glob => glob.trim() === '')) throw new Error(`forge-panel: ${key} entries must not be empty`)
     }
@@ -262,7 +263,7 @@ export class ForgePanelController extends TypertRemoteService {
     })
     await stateOwner
     // Inbox insertions, step proposals, and Session events read the worktree state, so they start once its reader is ready.
-    this.creations = new WorktreeCreations(ctx, this.worktreeStates, this.config.worktreePrefix, (session) => {
+    this.creations = new WorktreeCreations(ctx, this.worktreeStates, (session) => {
       this.panels.get(session)?.updateWorktree()
     })
     const inbox = ctx.on('agent/inbox/inserted', ({ agent, message }) => {

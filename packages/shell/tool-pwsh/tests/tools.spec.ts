@@ -388,6 +388,21 @@ describe('registration', () => {
 })
 
 describe('argument validation', () => {
+  it('rejects a missing command or a non-string description at the schema', async () => {
+    const { ctx, bash } = await setup()
+    bash.handler = () => runResult('ok\n')
+    const missing = await call(ctx, 'pwsh', { description: 'd' })
+    expect(missing.isError).toBe(true)
+    expect(text(missing)).toContain('command')
+    expect(bash.requests).toEqual([])
+    for (const description of [null, 7]) {
+      const result = await call(ctx, 'pwsh', { command: 'Write-Output hi', description })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('"description" must be a string')
+    }
+    expect(bash.requests).toEqual([])
+  })
+
   it('rejects a blank command or description and a non-positive timeoutMs', async () => {
     const { ctx } = await setup()
     expect(text(await call(ctx, 'pwsh', { command: '  ', description: 'd' }))).toContain('expected a non-empty string')
@@ -471,6 +486,8 @@ describe('execution through the bash seam', () => {
     if (result.isError) throw new Error('expected pwsh success')
     expect(result.value).toEqual({
       kind: 'foreground',
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- vitest expect.any is an asymmetric matcher.
+      cwd: expect.any(String),
       exitCode: 2,
       signal: null,
       timedOut: false,
@@ -870,6 +887,25 @@ describe('background execution through the job runtime', () => {
 })
 
 describe('UI presentation', () => {
+  it('runs without a description and presents the call without a description block', async () => {
+    const { ctx, bash } = await setup()
+    bash.handler = () => runResult('ok\n')
+    const args = { command: 'Write-Output ok' }
+    const result = await call(ctx, 'pwsh', args)
+    expect(text(result)).toBe('ok\n')
+    expect(bash.requests.map(request => request.command)).toEqual([args.command])
+    const pwsh = ctx.tools.get('pwsh')!
+    expect(pwsh.presentCall?.(args)).toStrictEqual({ card: 'terminal', title: args.command })
+    expect(pwsh.presentResult?.(args, result)).toEqual({ card: 'terminal', output: 'ok\n', exitCode: 0 })
+  })
+
+  it('a background pending call without a description carries no content block', async () => {
+    const { ctx } = await setup()
+    const definition = ctx.tools.get('pwsh')
+    expect(definition?.presentCall?.({ command: 'Get-Process', run_in_background: true }))
+      .toStrictEqual({ card: 'generic', title: 'Get-Process', kind: 'execute', rawInput: 'Get-Process' })
+  })
+
   it('a real execute presents a completed foreground run as a terminal card with the parsed exit pill', async () => {
     const { ctx, bash } = await setup()
     bash.handler = () => runResult('hi\n')

@@ -636,6 +636,17 @@ describe('fetching the remote base branch first', () => {
     expect(await git(clone, 'rev-parse', 'refs/remotes/team/fork/main')).toBe(fetched)
   })
 
+  it('fetches from a remote whose name contains an at sign', async () => {
+    const { clone, fetched } = await behindClone('us@er')
+    ctx = await harness(clone)
+    const agent = await testAgent(ctx, clone)
+
+    const result = await ctx.worktrees.create(agent, { name: 'at-remote', from: 'refs/remotes/us@er/main', fetch: true })
+
+    expect(result.baseCommit).toBe(fetched)
+    expect(await git(clone, 'rev-parse', 'refs/remotes/us@er/main')).toBe(fetched)
+  })
+
   it('refuses a base that is not a remote-tracking branch of a configured remote', async () => {
     const { clone } = await behindClone()
     ctx = await harness(clone)

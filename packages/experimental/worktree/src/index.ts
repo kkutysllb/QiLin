@@ -20,7 +20,7 @@ import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
 import { within, WorktreeReclamation } from './archive.ts'
 import { WorktreeError } from './error.ts'
 import { PREPARE_DIRECTORY } from './directory.ts'
-import { generatedWorktreeName } from './name.ts'
+import { DEFAULT_NAME_PREFIX, generatedWorktreeName } from './name.ts'
 import { runCommand, scanCommand } from './process.ts'
 import type { ProcessConfig } from './process.ts'
 import { CREATED_RECORD, ENTERED_RECORD, worktreeProjection } from './projection.ts'
@@ -36,7 +36,7 @@ export type {
   CreatedWorktree, CreateWorktreePhase, CreateWorktreeRequest, EnteredWorktree, EnterWorktreeRequest, RestoredWorktree,
   RestoreWorktreeRequest, WorktreeCleanup, WorktreeCreation,
 } from './types.ts'
-export { generatedWorktreeName } from './name.ts'
+export { DEFAULT_NAME_PREFIX, generatedWorktreeName } from './name.ts'
 export { CREATED_RECORD, createdWorktreeSchema, worktreeProjection } from './projection.ts'
 export type { WorktreeProjectionState } from './projection.ts'
 export { WorktreeError, type WorktreeErrorCode } from './error.ts'
@@ -104,7 +104,7 @@ export class WorktreeService extends Service {
   static Config = z.object({
     retainOnArchive: z.boolean().default(false).volatile(),
     directory: z.string().default('.agents/worktrees'),
-    namePrefix: z.string().default('qilin-'),
+    namePrefix: z.string().default(DEFAULT_NAME_PREFIX),
     gitCommand: z.string().default('git'),
     nodeCommand: z.string().default('node'),
     timeoutMs: z.number().default(300_000),
@@ -141,6 +141,11 @@ export class WorktreeService extends Service {
     })
     // The Forge panel draws the retain switch on this row's Plugins page.
     ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Prefix generated branch and checkout names start from: the resolved `namePrefix` config. */
+  get namePrefix(): string {
+    return this.config.namePrefix
   }
 
   protected async [Service.init](): Promise<void> {

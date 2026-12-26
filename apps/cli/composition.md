@@ -32,6 +32,8 @@ flowchart LR
   cfg --> plugin_qilin_base_typert_gateway
   plugin_qilin_base_remote_access["remote-access<br/>@qilin-agent/api-remote-access"]
   cfg --> plugin_qilin_base_remote_access
+  plugin_qilin_base_session_environment["session-environment<br/>@qilin-agent/session-environment"]
+  cfg --> plugin_qilin_base_session_environment
   plugin_qilin_base_session_title["session-title<br/>@qilin-agent/session-title"]
   cfg --> plugin_qilin_base_session_title
   plugin_qilin_base_session_title_llm["session-title-llm<br/>@qilin-agent/session-title-first-prompt-llm"]
@@ -218,6 +220,7 @@ flowchart LR
 | `typert-loader` | `@qilin-agent/typert-loader` |
 | `typert-gateway` | `@qilin-agent/api-gateway` |
 | `remote-access` | `@qilin-agent/api-remote-access` |
+| `session-environment` | `@qilin-agent/session-environment` |
 | `session-title` | `@qilin-agent/session-title` |
 | `session-title-llm` | `@qilin-agent/session-title-first-prompt-llm` |
 | `user-questions` | `@qilin-agent/user-questions` |

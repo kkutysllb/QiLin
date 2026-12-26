@@ -5,6 +5,9 @@ import type { Agent } from '@qilin-agent/agent'
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
+/** The name prefix the Config schema defaults to; consumers without a mounted service project it too. */
+export const DEFAULT_NAME_PREFIX = 'qilin-'
+
 /**
  * Generate a branch and checkout name: the prefix, the first eight hexadecimal digits of the
  * first UUID in the Session id, a hyphen, and four random hexadecimal digits. A Session id

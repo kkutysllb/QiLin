@@ -1,7 +1,9 @@
-import { access, readFile, rm, writeFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { chmod, mkdir, access, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@qilin-agent/kylin'
+import { promisify } from 'node:util'
 import { SubprocessExecutableNotFoundError } from '@qilin-agent/subprocess'
 import { contents, filterCommand, git, harness, repository, testAgent } from './harness.ts'
 
@@ -21,7 +23,36 @@ async function repo(): Promise<string> {
   return root
 }
 
+/** The harness `git` disables hooks itself, so the control worktree runs through plain Git. */
+const plainGit = promisify(execFile)
+
 describe('worktree checkout Git configuration', () => {
+  it('creates and restores a worktree without running checkout hooks, which an ordinary worktree add runs', async () => {
+    const root = await repo()
+    const hooks = join(root, 'hooks')
+    await mkdir(hooks)
+    const marker = join(root, 'hook-marker')
+    await writeFile(join(hooks, 'post-checkout'), `#!/bin/sh\necho executed >> '${marker}'\n`)
+    await chmod(join(hooks, 'post-checkout'), 0o755)
+    await git(root, 'config', 'core.hooksPath', hooks)
+
+    const control = join(root, 'ordinary-checkout')
+    await plainGit('git', ['worktree', 'add', '-b', 'ordinary', control], { cwd: root })
+    expect(await contents(marker)).toContain('executed')
+    await rm(marker)
+
+    ctx = await harness(root)
+    const agent = await testAgent(ctx, root)
+    const created = await ctx.worktrees.create(agent, { name: 'hookless' })
+    await expect(access(marker)).rejects.toMatchObject({ code: 'ENOENT' })
+
+    await rm(created.path, { recursive: true, force: true })
+    await ctx.worktrees.restore(agent, {
+      path: created.path, branch: created.branch, baseCommit: created.baseCommit, repositoryRoot: root,
+    })
+    await expect(access(marker)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it.each(['some.nested.driver', 'x=y', 'lfs'])('disables required clean and smudge filters named %s without changing repository configuration', async (driver) => {
     const root = await repo()
     const committed = driver === 'lfs'

@@ -8548,7 +8548,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ImportSourceKind',
-    declaration: 'export type ImportSourceKind = \'codex\' | \'claude-code\' | \'kimi-code\' | \'zcode\';',
+    declaration: 'export type ImportSourceKind = \'codex\' | \'claude-code\' | \'kimi-code\' | \'zcode\' | \'antigravity\';',
   },
   {
     name: 'IncompatiblePlugin',

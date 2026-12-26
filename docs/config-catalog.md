@@ -1336,8 +1336,8 @@ export interface Config {
   /** Most local branches listed as worktree bases, and most branches in each group of base branches listed for the `branch` scope. */
   maxBranches?: number
   /**
-   * Prefix of the branch and checkout directory created for a Session worktree; the first eight
-   * hexadecimal digits of the Session id's UUID, a hyphen, and four random hexadecimal digits follow it.
+   * Removed option kept loadable: the released default is ignored, and any other value logs a warning. Generated
+   * branch names start from the worktree row's `namePrefix`.
    */
   worktreePrefix?: string
   /** Largest diff, file read to show unchanged lines, or list of base branch refs, in bytes. */
@@ -3561,7 +3561,7 @@ export interface Config {
 ## `@qilin-agent/schedule`
 
 - `inject`: `agents` · `sessions` · `storageDomain` · `sessionPersistence`
-- `source`: [`packages/schedule/schedule/src/index.ts:89`](../packages/schedule/schedule/src/index.ts)
+- `source`: [`packages/schedule/schedule/src/index.ts:91`](../packages/schedule/schedule/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the Host Schedule domain. */
@@ -4389,7 +4389,7 @@ export interface Config {
 
 ## `@qilin-agent/system-prompt`
 
-- `source`: [`packages/core/system-prompt/src/index.ts:260`](../packages/core/system-prompt/src/index.ts)
+- `source`: [`packages/core/system-prompt/src/index.ts:261`](../packages/core/system-prompt/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: the deployment-authored fragment of the system prompt (see {@link Config.personaPrefix} for its contract). */
@@ -5469,6 +5469,26 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/working-directory -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/workspace -->
+<a id="qilin-agentworkspace"></a>
+
+## `@qilin-agent/workspace`
+
+- `inject`: `storageDomain` · `sessionPersistence`
+- `source`: [`packages/workspace/workspace/src/index.ts:199`](../packages/workspace/workspace/src/index.ts)
+
+```ts config-catalog
+/** Workspace registry deployment policy. */
+export interface Config {
+  /**
+   * Maximum Session cwd resolutions (`realpath` and `stat`) in flight while the
+   * one-time history bootstrap groups stored Sessions by directory. Defaults to 4.
+   */
+  readonly indexConcurrency?: number
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/workspace -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/workspace-changes -->
 <a id="qilin-agentworkspace-changes"></a>
 
@@ -5610,6 +5630,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/sandbox-ssh` | `ssh` | [`packages/ssh/sandbox-ssh/src/index.ts`](../packages/ssh/sandbox-ssh/src/index.ts) |
 | `@qilin-agent/session` | — | [`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts) |
 | `@qilin-agent/session-checkpoint-policy` | `llm` · `sessionPersistence` · `sessions` · `tools` | [`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts) |
+| `@qilin-agent/session-environment` | `agents` · `fs` · `sessionProjections` · `systemPrompt` | [`packages/session/session-environment/src/index.ts`](../packages/session/session-environment/src/index.ts) |
 | `@qilin-agent/session-projection` | — | [`packages/session/session-projection/src/index.ts`](../packages/session/session-projection/src/index.ts) |
 | `@qilin-agent/session-stats` | `sessionProjections` | [`packages/session/session-stats/src/index.ts`](../packages/session/session-stats/src/index.ts) |
 | `@qilin-agent/session-turn-outline` | `sessionProjections` | [`packages/session/session-turn-outline/src/index.ts`](../packages/session/session-turn-outline/src/index.ts) |
@@ -5628,7 +5649,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/usage-local` | `sessionQuery` · `connection` | [`packages/session/usage-local/src/index.ts`](../packages/session/usage-local/src/index.ts) |
 | `@qilin-agent/usage-report` | — | [`packages/session/usage-report/src/index.ts`](../packages/session/usage-report/src/index.ts) |
 | `@qilin-agent/user-questions` | — | [`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts) |
-| `@qilin-agent/workspace` | `storageDomain` · `sessionPersistence` | [`packages/workspace/workspace/src/index.ts`](../packages/workspace/workspace/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam packages (not directly loadable)

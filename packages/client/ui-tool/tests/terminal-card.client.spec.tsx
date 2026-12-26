@@ -248,6 +248,24 @@ describe('terminalCardModel', () => {
     expect(terminalCardModel({ ...block, meta: { cwd: 'relative' } })).toBeNull()
   })
 
+  it('recognizes a one-shot PowerShell result without a description by its recorded cwd', () => {
+    const argsRaw = JSON.stringify({ command: 'Write-Output failed' })
+    const block = settled({
+      call: { name: 'pwsh', argsRaw }, meta: { cwd: '/work' },
+      content: [{ type: 'text', text: 'failed\n[exit code: 3]' }],
+    })
+    expect(terminalCardModel(block)?.card).toMatchObject({ cwd: '/work', output: 'failed', exitCode: 3 })
+  })
+
+  it('keeps a foreground command moved to a background job on the generic path without an exit code', () => {
+    const argsRaw = JSON.stringify({ command: 'Start-Sleep 60', description: 'long wait' })
+    const block = settled({
+      call: { name: 'pwsh', argsRaw },
+      content: [{ type: 'text', text: '[still running after 500ms; moved to background job job-1]' }],
+    })
+    expect(terminalCardModel(block)).toBeNull()
+  })
+
   it('shows a background Bash result without a description as a job acknowledgement', () => {
     const argsRaw = JSON.stringify({ command: 'pwd', run_in_background: true })
     const block = settled({

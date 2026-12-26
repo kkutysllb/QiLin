@@ -22,20 +22,21 @@ timestamp: "2026-12-26T00:00:00.000Z"
 
 -----
 
-<a id="使用本包"></a>
+<a id="use-this-package"></a>
 ## 使用本包
 
 把本插件挂载到任何运行 agent 且挂载了工作区注册表的组合中。在 turn 的第一步，它判定 Session 跟随哪个环境：记账该 Session 的工作区的默认环境；对 subagent Session，则是其存活创建者跟随的环境。日志尚未命名环境的 Session 会得到一条 `environment/change` 事件，写明该环境的 id；该事件为 required-on-read，因此旧构建会拒绝包含它的日志，除非信封带 `ignorable`。
 
 环境的其余目录（除 Session 自身起始目录外的每个资源）经执行世界文件系统检查后列进一个提示上下文段。缺失、相对、位于 Session 主文件夹内或位于另一个已选目录内的目录不会被列出；列表在每个 turn 开始时刷新，检查每次列表只运行一次。
 
+<a id="model-experience"></a>
 ### 模型体验
 
 - **提示上下文段：**`session-environment:other-directories`，当 Session 跟随的环境还有至少一个可用目录时渲染：`Other directories of this session: ["/a", "/b"].`
 - **会话事件：**每个 Session 写一次 `environment/change`，写在 Session 首次跟随环境的那个 turn。事件只命名环境 id，从不进入模型 transcript。
 - **Token：**对没有跟随环境或没有可用其余目录的 Session，上下文段为空，因此未 attach 的 Session 保持原有上下文。
 
-<a id="理解实现"></a>
+<a id="understand-the-implementation"></a>
 ## 理解实现
 
 | 入口 | 职责 |
@@ -44,13 +45,13 @@ timestamp: "2026-12-26T00:00:00.000Z"
 | [`src/follow.ts`](src/follow.ts) | 纯查找：从注册表当前记录读出其余目录 |
 | [`src/directories.ts`](src/directories.ts) | 纯选择规则：哪些已列目录此刻可用 |
 
-<a id="进一步探索"></a>
+<a id="further-exploration"></a>
 ## 进一步探索
 
 - 环境本身存于[工作区注册表](../../workspace/workspace/README.zh.md)：`ctx.workspaceRegistry.environments`。
 - 该事件的持久化确认见 [2026-12-26-environment-change-event](../../../docs/persistence-changes/2026-12-26-environment-change-event.zh.md)。
 
-<a id="已知限制与延期工作"></a>
+<a id="known-limitations-and-deferred-work"></a>
 ## 已知限制与延期工作
 
 - 本插件把所跟随环境的其余目录列进模型上下文，但尚未把 Session 的 `workspace-write` 沙箱根扩展到这些目录；QiLin 的 sandbox-policy 服务没有按目录注册可写根的能力。在其他目录中工作的 Session 仍需其宿主级读写策略覆盖该目录。

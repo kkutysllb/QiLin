@@ -1021,7 +1021,7 @@ interface ForgePanelWorktree {
   readonly editable: boolean
   /** Why the checkout cannot host a worktree, or null when it can, before the first inspection, and after a failed one. */
   readonly blocker: ForgeWorktreeBlocker | null
-  /** Prefix of generated branch names, the Config `worktreePrefix`, which a name the user types starts from. */
+  /** Prefix of generated branch names, the worktree row's `namePrefix`, which a name the user types starts from. */
   readonly namePrefix: string
   /** Open request, or null without one. */
   readonly request: ForgeWorktreeRequest | null

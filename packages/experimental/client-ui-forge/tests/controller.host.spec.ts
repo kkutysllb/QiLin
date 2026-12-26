@@ -63,11 +63,11 @@ const ready = (state: ForgePanelState): boolean => state.checkout.state === 'rea
 /** Worktree facts of a Session without a worktree service, request, or creation, whose checkout can host a worktree. */
 const UNAVAILABLE = {
   editable: false, blocker: null, request: null, created: null, creation: null, failure: null, missing: null, restoration: null,
-  waiting: null, namePrefix: 'dsh-',
+  waiting: null, namePrefix: 'qilin-',
 }
 
 /** Matches a generated branch name with the default prefix. */
-const GENERATED_BRANCH: unknown = expect.stringMatching(/^dsh-[0-9a-f]{8}$/)
+const GENERATED_BRANCH: unknown = expect.stringMatching(/^qilin-[0-9a-f]{8}$/)
 /** Abbreviated commit object name Git prints for HEAD. */
 const COMMIT: unknown = expect.stringMatching(/^[0-9a-f]{7,}$/)
 
@@ -1678,7 +1678,7 @@ describe('forgePanel leaving a worktree', () => {
     expect(queued(opened)).toEqual(['next'])
     expect(moved.checkout).toEqual({ state: 'ready', checkout: { root: repo, branch: 'main', linked: false, commit: COMMIT } })
     expect(moved.worktree).toEqual({ ...UNAVAILABLE, request: { from: null, name: null }, created })
-    expect(await branches(repo)).toEqual([created.branch, 'main'])
+    expect(await branches(repo)).toEqual(['main', created.branch])
   })
 
   it('moves the Session to the source checkout as Agent maintenance while no message waits', async () => {
@@ -1729,9 +1729,10 @@ describe('forgePanel worktree service changes', () => {
     await follower.until(state => !state.worktree.editable)
   })
 
-  it('accepts a prefix that Git accepts', async () => {
+  it('warns and loads when the removed worktreePrefix option holds another value', async () => {
     const opened = await open(await plain(), { worktreePrefix: 'team/dsh-' })
     expect(opened.ctx.forgePanel).toBeDefined()
+    expect(opened.warnings).toContain('forge-panel: the removed worktreePrefix option is ignored; the worktree row\'s namePrefix names generated branches')
   })
 })
 
@@ -2052,8 +2053,6 @@ describe('forgePanel lifecycle', () => {
 })
 
 describe('forgePanel configuration', () => {
-  const prefix = 'forge-panel: worktreePrefix must start a valid Git branch name'
-
   it.each([
     [{ gitCommand: ' ' }, 'forge-panel: gitCommand must not be empty'],
     [{ gitTimeoutMs: 0 }, 'forge-panel: gitTimeoutMs must be a positive integer no greater than 2147483647'],
@@ -2070,30 +2069,22 @@ describe('forgePanel configuration', () => {
     [{ maxAnnotationsPerFile: 1.5 }, 'forge-panel: maxAnnotationsPerFile must be a positive integer'],
     [{ testPaths: ['**/*.spec.*', ' '] }, 'forge-panel: testPaths entries must not be empty'],
     [{ interfacePaths: [''] }, 'forge-panel: interfacePaths entries must not be empty'],
-    [{ worktreePrefix: '-dsh/' }, prefix],
-    [{ worktreePrefix: 'dsh /' }, prefix],
-    [{ worktreePrefix: 'dsh:' }, prefix],
-    [{ worktreePrefix: 'dsh\\' }, prefix],
-    [{ worktreePrefix: '/dsh/' }, prefix],
-    [{ worktreePrefix: 'dsh//' }, prefix],
-    [{ worktreePrefix: './' }, prefix],
-    [{ worktreePrefix: 'dsh/../' }, prefix],
-    [{ worktreePrefix: '.x/' }, prefix],
-    [{ worktreePrefix: 'a..b/' }, prefix],
-    [{ worktreePrefix: 'x.lock/' }, prefix],
-    [{ worktreePrefix: 'x~' }, prefix],
-    [{ worktreePrefix: 'x^' }, prefix],
-    [{ worktreePrefix: 'x?' }, prefix],
-    [{ worktreePrefix: 'x*' }, prefix],
-    [{ worktreePrefix: 'x[' }, prefix],
-    [{ worktreePrefix: 'x@{' }, prefix],
-    [{ worktreePrefix: 'x\u007f' }, prefix],
-    [{ worktreePrefix: 'x\t' }, prefix],
   ])('rejects %j at load', async (config, message) => {
     const opened = await open(await plain())
     await opened.panel.dispose()
 
     await expect(opened.ctx.plugin(ForgePanelController, config)).rejects.toThrow(message)
+  })
+
+  it('loads the removed worktreePrefix option at its released default without a warning', async () => {
+    const opened = await open(await plain())
+    await opened.panel.dispose()
+    const warning = vi.spyOn(opened.ctx.logger, 'warn').mockImplementation(() => undefined)
+
+    const panel = await opened.ctx.plugin(ForgePanelController, { worktreePrefix: 'dsh-' })
+
+    expect(warning).not.toHaveBeenCalled()
+    await panel.dispose()
   })
 })
 

@@ -228,14 +228,12 @@ export class WorktreeCreations {
   /**
    * @param ctx - context that optionally provides `worktrees`.
    * @param states - reads the `forgeWorktree` projection of a Session.
-   * @param prefix - branch name prefix that `generatedWorktreeName` combines with the Session id and random digits.
    * @param changed - called after the creation or restoration of a Session starts, changes phase, or ends, after its
    * failure changes, and after a wait starts or ends.
    */
   constructor(
     private readonly ctx: Context,
     private readonly states: ProjectionHandle<ForgeWorktreeState>,
-    private readonly prefix: string,
     private readonly changed: (session: Session) => void,
   ) {
     ctx.on('agent/pre-step', async ({ agent, step, signal }, next): Promise<PreStepDecision> => await this.preStep(agent, step, signal, next))
@@ -439,7 +437,7 @@ export class WorktreeCreations {
     if (worktrees === undefined) throw new Error('No worktree service is mounted')
     const session = agent.session
     let status: ForgeWorktreeCreation = {
-      phase: fetch ? 'fetch' : 'prepare', branch: name ?? generatedWorktreeName(this.prefix, session.id), from, fetch, held,
+      phase: fetch ? 'fetch' : 'prepare', branch: name ?? generatedWorktreeName(worktrees.namePrefix, session.id), from, fetch, held,
     }
     this.failures.delete(session)
     this.live.set(session, status)

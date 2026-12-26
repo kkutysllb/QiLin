@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import type { Context } from '@qilin-agent/kylin'
 import type { ChangeRequestRef, ChangeRequestSnapshot, ForgeReadiness, ForgeRepository } from '@qilin-agent/experimental-forge'
 import type { SessionChangeRequest } from '@qilin-agent/experimental-forge-session'
-import type {} from '@qilin-agent/experimental-worktree'
+import { DEFAULT_NAME_PREFIX } from '@qilin-agent/experimental-worktree'
 import type {} from '@qilin-agent/sandbox-policy'
 import { pluginRecordOf } from '@qilin-agent/session'
 import type { Session, SessionEvent } from '@qilin-agent/session'
@@ -29,8 +29,6 @@ export interface PanelConfig extends DiffConfig {
   readonly readinessTimeoutMs: number
   /** Age in milliseconds past which the status of the Session's change requests is read at once when the panel starts. */
   readonly statusMaxAgeMs: number
-  /** Prefix of generated worktree branch names, which a name the user types starts from. */
-  readonly worktreePrefix: string
 }
 
 /** The checkout's upstream branch and the remote URL its change requests are looked up at. */
@@ -291,7 +289,7 @@ export class SessionPanel {
     return {
       editable: this.ctx.get('worktrees') !== undefined && !state.locked && state.created === null,
       blocker: this.blocker,
-      namePrefix: this.config.worktreePrefix,
+      namePrefix: this.ctx.get('worktrees')?.namePrefix ?? DEFAULT_NAME_PREFIX,
       request: state.request,
       created: state.created,
       creation: this.creations.of(this.session),

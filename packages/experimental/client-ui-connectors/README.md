@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This experimental optional bundle adds a **Connectors** tab to the Plugins page. The tab lists the official connectors with their brand icons, installs a missing connector through the plugin page's install dialog, switches an installed connector on or off, and opens its bundle page. Below the official list, the tab manages custom MCP servers stored as `mcp-client` rows in QiLin's home patch layer, and imports servers from Codex and Claude Code configuration files.
+This experimental optional bundle adds a **Connectors** tab to the Plugins page. The tab lists the official connectors with their brand icons, installs a missing connector through the plugin page's install dialog, switches an installed connector on or off, and opens its bundle page. Below the official list, the tab manages custom MCP servers stored as `mcp-client` rows in QiLin's home patch layer, and imports servers from the Codex, Claude Code, Kimi Code, ZCode, and Antigravity configuration files.
 
 ## Table of Contents
 
@@ -26,7 +26,7 @@ This experimental optional bundle adds a **Connectors** tab to the Plugins page.
 
 Enable **Connectors** under **Plugins → Experimental plugins**. The **Connectors** tab then appears beside the plugin lists. Each official row shows a brand icon, name, and description; when the running QiLin version is known, a missing connector shows **Install**, which opens the plugin install dialog with `package@version`. Installed connectors carry an enable switch and their title opens the bundle page.
 
-**Add MCP server** opens an inline form for a local command or a remote URL. Local commands require explicit acknowledgement that QiLin runs them with the user's privileges; remote URLs must use http or https. Saved rows live in `$QILIN_HOME/cordis.patch.yml`. **Import MCP servers** scans `$CODEX_HOME/config.toml` (or `~/.codex/config.toml`) and `.claude.json` under `$CLAUDE_CONFIG_DIR` (or the home directory), previews user and project servers, marks unsupported or name-conflicting entries, and writes the selected remote URLs or commands only — headers, environment variables, tokens, and OAuth are not copied.
+**Add MCP server** opens an inline form for a local command or a remote URL. Local commands require explicit acknowledgement that QiLin runs them with the user's privileges; remote URLs must use http or https. Saved rows live in `$QILIN_HOME/cordis.patch.yml`. **Import MCP servers** scans `$CODEX_HOME/config.toml` (or `~/.codex/config.toml`), `.claude.json` under `$CLAUDE_CONFIG_DIR` (or the home directory), `mcp.json` under `$KIMI_CODE_HOME` (or `~/.kimi-code`), `config.json` under `~/.zcode/cli`, and `mcp_config.json` under `~/.gemini/config`, previews user and project servers, marks unsupported or name-conflicting entries, and writes the selected remote URLs or commands only — headers, environment variables, tokens, and OAuth are not copied. The five files' lists share one source switch on a track: a thumb slides to the pressed button, the buttons keep one line, and the track scrolls sideways where the dialog is too narrow for them.
 
 -----
 

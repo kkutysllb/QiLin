@@ -5,7 +5,7 @@ import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import AgentRegistry, { agentEvents } from '@qilin-agent/agent'
 import type { Agent, PreStepDecision } from '@qilin-agent/agent'
@@ -93,10 +93,11 @@ export async function commitAt(repo: string, file: string, date: string): Promis
 /**
  * List the local branches of a repository.
  * @param repo - repository path.
- * @returns short branch names in ref name order.
+ * @returns short branch names in sorted order, independent of where the configured prefix falls alphabetically.
  */
 export async function branches(repo: string): Promise<string[]> {
-  return (await git(repo, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/')).split('\n')
+  // Sorted, so an expectation does not depend on where the configured prefix falls alphabetically.
+  return (await git(repo, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/')).split('\n').sort()
 }
 
 /**
@@ -546,12 +547,16 @@ export interface Bench extends Runtime {
   readonly panel: ReturnType<Context['plugin']>
   /** Reads the `forgeWorktree` projection without holding a registration, so the panel's own registration decides its lifetime. */
   readonly worktreeStates: ProjectionHandle<ForgeWorktreeState>
+  /** Every warning the composition logged, in order. */
+  readonly warnings: readonly string[]
 }
 
 /** Optional services of a {@link runtime} or {@link bench}. */
 export interface BenchOptions {
   /** Mount the worktree service. */
   readonly worktrees?: boolean
+  /** Prefix of the branch and checkout directory the mounted worktree service generates. */
+  readonly namePrefix?: string
 }
 
 /**
@@ -578,7 +583,9 @@ export async function runtime(cwd: string, options: BenchOptions = {}): Promise<
     await ctx.plugin({ inject: ['forge'], apply(child: Context) { child.forge.register(provider) } })
     await ctx.plugin(ForgeSessionService, {})
     ctx.forgeSession.registerCommands(GH_COMMANDS)
-    const worktrees = options.worktrees === true ? ctx.plugin(WorktreeService, {}) : undefined
+    const worktrees = options.worktrees === true
+      ? ctx.plugin(WorktreeService, options.namePrefix === undefined ? {} : { namePrefix: options.namePrefix })
+      : undefined
     if (worktrees !== undefined) await worktrees
     const session = ctx.sessions.create(brandString<SessionId>(`forge-panel-${Math.random().toString(36).slice(2)}`), { meta: { cwd } })
     const records: unknown[] = []
@@ -607,6 +614,8 @@ export async function runtime(cwd: string, options: BenchOptions = {}): Promise<
  */
 export async function bench(cwd: string, config: Config = {}, options: BenchOptions = {}): Promise<Bench> {
   const base = await runtime(cwd, options)
+  const warnings: string[] = []
+  vi.spyOn(base.ctx.logger, 'warn').mockImplementation((message) => { warnings.push(String(message)) })
   const panel = base.ctx.plugin(ForgePanelController, config)
   try {
     await panel
@@ -616,7 +625,7 @@ export async function bench(cwd: string, config: Config = {}, options: BenchOpti
   }
   const worktreeStates = await base.ctx.sessionProjections.register(forgeWorktreeProjection)
   await worktreeStates.dispose()
-  return { ...base, panel, worktreeStates }
+  return { ...base, panel, worktreeStates, warnings }
 }
 
 /** A panel stream reader that keeps every state it has pulled. */

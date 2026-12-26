@@ -69,7 +69,8 @@ export const Config: z<Config> = z.object({
 /** Parsed tool args; execute validates value constraints absent from ParameterSchemaSpec. */
 interface PwshToolArgs {
   command: string
-  description: string
+  /** The model schema requires this label, but execution accepts its omission. */
+  description?: string
   timeoutMs?: number
   workdir?: string
   run_in_background?: boolean
@@ -80,6 +81,7 @@ interface PwshToolArgs {
 /** The canonical foreground result of one pwsh call (the `output.schema` value shape). */
 interface PwshForegroundResult {
   kind: 'foreground'
+  cwd: string
   exitCode: number | null
   signal: NodeJS.Signals | null
   timedOut: boolean
@@ -95,7 +97,7 @@ function validatePwshArgs(args: PwshToolArgs): void {
   if (args.command.trim().length === 0) {
     throw new Error('invalid command: expected a non-empty string')
   }
-  if (args.description.trim().length === 0) {
+  if (args.description?.trim().length === 0) {
     throw new Error('invalid description: expected a non-empty string')
   }
   if (args.timeoutMs !== undefined && (!Number.isFinite(args.timeoutMs) || args.timeoutMs <= 0)) {
@@ -165,7 +167,7 @@ function resolveWorkdir(modelWorkdir: string | undefined, exec: { agent?: Agent 
 }
 
 /** Detach the executor DTO from readonly Service Definition types into plain JSON data. */
-function canonicalPwshResult(result: ShellRunResult): PwshForegroundResult {
+function canonicalPwshResult(result: ShellRunResult, cwd: string): PwshForegroundResult {
   const output = (stream: ShellRunResult['stdout']) => ({
     text: stream.text,
     truncated: stream.truncated,
@@ -173,6 +175,7 @@ function canonicalPwshResult(result: ShellRunResult): PwshForegroundResult {
   })
   return {
     kind: 'foreground',
+    cwd,
     exitCode: result.exitCode,
     signal: result.signal,
     timedOut: result.timedOut,
@@ -204,6 +207,7 @@ type AttachedForegroundResult =
   | { kind: 'promoted'; cwd: string; jobId: JobId; timeoutMs: number; output: string }
   | {
     kind: 'foreground'
+    cwd: string
     exitCode: number | null
     signal: NodeJS.Signals | null
     timedOut: false
@@ -379,6 +383,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     const sandbox = proc?.sandbox ?? (spec.sandboxPolicy !== undefined ? { mode: spec.sandboxPolicy.mode, denied: false } : undefined)
     return {
       kind: 'foreground' as const,
+      cwd: spec.workdir,
       exitCode: proc?.exitCode ?? null,
       signal: proc?.signal ?? null,
       timedOut: false,
@@ -401,7 +406,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
 
   /* jscpd:ignore-end */
-  ctx.tools.register(defineTool({
+  const tool = defineTool({
     name: 'pwsh',
     description: pwshDescription(backgroundEnabled, escalationModes),
     /* jscpd:ignore-start -- deliberate mirror of qilin-tool-bash's parameter surface (pwsh-tool-and-executor Agent Note). */
@@ -409,7 +414,6 @@ export function apply(ctx: Context, config: Config = {}): void {
       command: { type: 'string', required: true, description: 'The PowerShell command to execute.' },
       description: {
         type: 'string',
-        required: true,
         description: 'Clear, concise description of what this command does in active voice, '
           + '5-10 words (shown in the UI). Examples: "ls" → "List files in current directory"; '
           + '"git status" → "Show working tree status"; "Get-Process" → "List running processes".',
@@ -463,6 +467,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             additionalProperties: false,
             properties: {
               kind: { type: 'string', required: true, const: 'foreground' },
+              cwd: { type: 'string', required: true },
               exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
               signal: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
               timedOut: { type: 'boolean', required: true },
@@ -511,6 +516,11 @@ export function apply(ctx: Context, config: Config = {}): void {
             ? renderPwshPromoted(value as { jobId: string; timeoutMs: number; output: string })
             : renderPwshResult(value as RenderablePwshResult, escalationModes),
       }],
+      // Foreground cwd travels to the Web terminal card so a one-shot result
+      // without a description still identifies itself (see presentCall).
+      presentationMeta: (args, value) => args.description === undefined && value.kind === 'foreground'
+        ? { cwd: (value as { cwd: string }).cwd }
+        : undefined,
     },
     /* jscpd:ignore-start -- the execute path mirrors qilin-tool-bash's by design (see the pwsh-tool-and-executor Agent Note). */
     async execute(args: PwshToolArgs, exec) {
@@ -572,16 +582,17 @@ export function apply(ctx: Context, config: Config = {}): void {
         }
       }
 
-      const result = await ctx.shell.run(ctx.shell.resolve({
+      const spec = ctx.shell.resolve({
         ...request,
         signal: exec.signal,
-      }))
+      })
+      const result = await ctx.shell.run(spec)
       if (result.aborted) {
         const error = new HarnessError('tool call aborted', TOOL_ABORTED)
         error.name = 'AbortError'
         throw error
       }
-      return canonicalPwshResult(result)
+      return canonicalPwshResult(result, spec.workdir)
     },
     /* jscpd:ignore-end */
     /* jscpd:ignore-start -- the background call card mirrors presentBashCall's by design (Agent Note). */
@@ -594,13 +605,13 @@ export function apply(ctx: Context, config: Config = {}): void {
           title: args.command,
           kind: 'execute',
           rawInput: args.command,
-          content: [{ type: 'text', text: args.description }],
+          ...args.description !== undefined ? { content: [{ type: 'text' as const, text: args.description }] } : {},
         }
       }
       return {
         card: 'terminal',
         title: args.command,
-        description: args.description,
+        ...args.description !== undefined ? { description: args.description } : {},
         ...args.workdir !== undefined ? { cwd: args.workdir } : {},
       }
     },
@@ -621,5 +632,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       return { card: 'terminal', output: body, ...exit }
     },
     /* jscpd:ignore-end */
-  }))
+  })
+  // Keep the model's required fields separate from the schema defineTool uses for execution and replay.
+  ctx.tools.register({ ...tool, parameters: { ...tool.parameters, required: ['command', 'description'] } })
 }

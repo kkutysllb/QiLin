@@ -9,7 +9,7 @@ import type { ToolCallViewProps } from '../../contract/slots.ts'
 import {
   isBackgroundShellCall,
   isSettledPersistentShellCall,
-  isSpilledShellCall,
+  isStatuslessShellCall,
   localizeTerminalCardModel,
   terminalBlockLabels,
   terminalCardModel,
@@ -70,7 +70,7 @@ export function BashRow({ toolName, block, sessionId, useSessions, inspect, useD
   // Failed or interrupted background launches retain raw input/output, as do
   // other execution failures, persistent results, and spill previews.
   const genericBody = terminal === null
-    && (model.state === 'error' || isSettledPersistentShellCall(block) || isSpilledShellCall(block) || background)
+    && (model.state === 'error' || isSettledPersistentShellCall(block) || isStatuslessShellCall(block) || background)
     && (model.bodyRaw !== null || model.output !== null)
   const expandable = terminal !== null || genericBody
   const open = expanded && expandable
