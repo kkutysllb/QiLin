@@ -21,7 +21,10 @@ it('defaults the new-preview switch to off and accepts explicit values', () => {
   expect(Config({}).newFilePreview.get()).toBe(false)
   expect(Config({ newFilePreview: true }).newFilePreview.get()).toBe(true)
   expect(Config({ newFilePreview: false }).newFilePreview.get()).toBe(false)
-  expect(() => Config({ newFilePreview: 'yes' as unknown as boolean })).toThrow()
+  // The Host config arrives as untyped YAML; the invalid shape reaches the
+  // validator with its declared input type from that boundary.
+  const malformed: unknown = JSON.parse('{"newFilePreview":"yes"}')
+  expect(() => Config(malformed as { newFilePreview?: boolean })).toThrow()
 })
 
 it('embeds YAML cache settings in browser pages and withdraws them on disposal', async () => {

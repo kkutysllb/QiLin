@@ -3,12 +3,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { bindSnapshotSelector, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
+import type { ConversationNode } from '@qilin-agent/client-ui-chat/client'
+import type { ChatNode, ChatNodeDataMap, ChatNodeKind } from '../src/client/contract/chat-nodes.ts'
+import type { ChatNodeOwnerProps } from '../src/client/contract/slots.ts'
 import type {
-  ChatConversationViewNode, ConversationNode,
-} from '@qilin-agent/client-ui-chat/client'
-import type { ChatNodeViewProps } from '../src/client/contract/slots.ts'
+  ChatNodeViewProps, UseChatNodeTurnData, UseDisclosure, UseGroupAction, UsePresentation,
+} from '../src/client/contract/slots.ts'
+import type { MessageImagesOwnerProps } from '@qilin-agent/client-ui-conversation/client'
+import type { GlobalStandardProps, PropsLocale, PropsRenderFactories, PropsRenderSlots, SessionStandardProps, SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import {
   formatMessageClock, msUntilNextLocalMidnight, startOfLocalDay,
 } from '../src/client/chat/message-chrome.ts'
@@ -23,8 +27,23 @@ import { ActivityPill, UsagePill, type StatPillProps } from '../src/client/chat/
 import { zh } from '../src/client/locale.ts'
 import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
 
-const AnyUserContent = UserContent as unknown as React.ComponentType<Record<string, unknown>>
-const AnyUserTextEntry = UserTextEntry as unknown as React.ComponentType<Record<string, unknown>>
+/** Fail-loud stand-in for framework hooks an isolated render never reads. */
+const unused = (): never => { throw new Error('This isolated component does not consume framework hooks') }
+
+const standard: GlobalStandardProps & SessionStandardProps = {
+  ...themeHooks(),
+  ...responsiveHooks(),
+  sessionId: 'session-branch-tails' as ChatNodeViewProps['sessionId'],
+  useSession: unused, useProjection: unused, useConversation: unused,
+  useInput: unused, useChat: unused, useSessions: unused,
+  useSessionRetainInfo: unused, useSessionAccess: unused, useWorkspaces: unused,
+  useAccess: unused, usePanelInfo: unused, useRemoteAccess: unused,
+  useSessionStatus: unused, useResource: unused, useWorkspaceAccess: unused,
+  useTrajectory: unused, useContextMenu: contextMenuHook(),
+  inputActions: { captureInsertion: unused, insertText: unused, setDraft: unused,
+    persistDraft: () => {}, addAttachments: unused, removeAttachment: unused, pruneAttachments: unused, submit: unused },
+}
+
 
 
 afterEach(() => {
@@ -35,6 +54,57 @@ afterEach(() => {
 
 const t: ChatNodeViewProps['t'] = makeTranslate(zh, commonZh)
 const renderMessageImages: AssistantMarkdownProps['renderMessageImages'] = () => null
+
+/** Every Factory input props visible to this program, for `'in'` narrowing in the fixture dispatcher. */
+type FactoryInputOf<F extends keyof SlotFactoryMap> =
+  SlotFactoryMap[F] extends { props: infer P extends object } ? P : object
+type FactoryInputs = { [F in keyof SlotFactoryMap]: FactoryInputOf<F> }[keyof SlotFactoryMap]
+
+/** Framework seats an isolated render never exercises. */
+const useContentFactorySlot: React.ComponentProps<typeof UserContent>['useFactorySlot'] = () => () => null
+const useTextFactorySlot: React.ComponentProps<typeof UserTextEntry>['useFactorySlot'] = () => () => null
+const SessionProvider: React.ComponentProps<typeof UserContent>['SessionProvider'] = ({ children }) => children
+
+const renderUserImagesSlot: PropsRenderSlots<'conversation.chat.user.images'>['renderSlot'] =
+  (_key, owner: object) => renderMessageImages(owner as Omit<MessageImagesOwnerProps, 'loadImage'>)
+
+/**
+ * Serve Chat's user-content and user-text Factories with their typed inputs;
+ * other Factory names render nothing in the isolated fixture.
+ */
+function serveUserFactories(name: keyof SlotFactoryMap, inner: FactoryInputs): React.ReactNode {
+  if (name === 'conversation.chat.user.content' && 'content' in inner && 'loadImage' in inner) {
+    return (
+      <UserContent
+        {...standard} SessionProvider={SessionProvider} useFactorySlot={useContentFactorySlot}
+        {...inner} renderSlot={renderUserImagesSlot} renderFactorySlot={serveUserFactories} t={t}
+      />
+    )
+  }
+  if (name === 'conversation.user.text' && 'text' in inner && 'facts' in inner && 'interactive' in inner) {
+    return (
+      <UserTextEntry
+        {...standard} useFactorySlot={useTextFactorySlot}
+        {...inner} renderFactorySlot={serveUserFactories} t={t}
+      />
+    )
+  }
+  return null
+}
+
+/** Build one fixture Chat view node for a supported renderer kind and its payload. */
+function viewNodeOf<K extends ChatNodeKind>(kind: K, seq: number, data: ChatNodeDataMap[K]): ChatNode<K> {
+  return {
+    key: `fixture:${kind}:${seq}`,
+    kind,
+    id: String(seq),
+    target: 'chat',
+    anchorSeq: seq,
+    location: { kind: 'session' },
+    visibility: 'visible',
+    data,
+  }
+}
 const RETRY_ID = 'retry-fixture' as Extract<ConversationNode, { kind: 'model-retry' }>['retryId']
 
 // Recency scans the whole transcript; a detached fixture is its own latest row.
@@ -52,64 +122,67 @@ interface MessageItemProps {
 
 /** Legacy-node fixture adapter for the independently registered renderers. */
 function MessageItem({ node, t: translate, referenceLabels, skillNames }: MessageItemProps) {
-  const kind = node.kind === 'assistant' ? 'assistant-step' : node.kind
-  const viewNode: ChatConversationViewNode = {
-    key: `fixture:${node.kind}:${node.seq}`,
-    kind,
-    id: String(node.seq),
-    target: 'chat',
-    anchorSeq: node.seq,
-    location: { kind: 'session' },
-    visibility: 'visible',
-    data: node.kind === 'model-retry'
-      ? { attempts: [node], current: node }
-      : (node.kind === 'user' || node.kind === 'steering') && (referenceLabels !== undefined || skillNames !== undefined)
-        ? {
-          ...node,
-          ...(referenceLabels === undefined ? {} : { referenceLabels }),
-          ...(skillNames === undefined ? {} : { skillNames }),
-        }
-        : node,
-  }
-  const props = {
-    node: viewNode, t: translate, renderMessageImages, openFile: vi.fn(), openSkill: vi.fn(), useChat: useDetachedChat,
-  } as unknown as ChatNodeViewProps
+  const renderFactorySlot: PropsRenderFactories['renderFactorySlot'] = serveUserFactories
   // The content factory renders itself for the user-text Factory; the ref keeps that recursion typed.
-  const factoryRendererRef: {
-    current: ((name: string, inner: Record<string, unknown>) => React.ReactNode) | undefined
-  } = { current: undefined }
-  factoryRendererRef.current = (name, inner) => {
-    if (name === 'conversation.chat.user.content') {
-      return (
-        <AnyUserContent
-          {...(inner as unknown as Record<string, unknown>)}
-          renderSlot={((_k: string, owner: never) => renderMessageImages(owner)) as never}
-          renderFactorySlot={factoryRendererRef.current as never} t={t}
-        />
-      )
-    }
-    if (name === 'conversation.user.text') return <AnyUserTextEntry {...(inner as unknown as Record<string, unknown>)} t={t} />
-    return null
+  const factoryRendererRef: { current: PropsRenderFactories['renderFactorySlot'] | undefined } = { current: undefined }
+  factoryRendererRef.current = renderFactorySlot
+  const baseProps: ChatNodeOwnerProps & PropsRenderFactories & PropsLocale<'chat'> & GlobalStandardProps & SessionStandardProps & {
+    useTurnData: UseChatNodeTurnData
+    useDisclosure: UseDisclosure
+    useGroupAction: UseGroupAction
+    usePresentation: UsePresentation
+  } = {
+    ...standard,
+    t: translate,
+    renderMessageImages,
+    openFile: vi.fn(),
+    openSkill: vi.fn(),
+    inspectCall: vi.fn(),
+    forkAt: vi.fn(),
+    loadImage: Object.assign(async () => 'loaded', { peek: () => undefined }),
+    useChat: useDetachedChat,
+    useTurnData: unused,
+    useDisclosure: unused,
+    useGroupAction: unused,
+    usePresentation: unused,
+    renderFactorySlot,
   }
-  const renderFactorySlot = factoryRendererRef.current as never
-  const props2 = { ...props, renderFactorySlot } as unknown as Record<string, unknown>
   switch (node.kind) {
     case 'user':
-    case 'steering':
-      const AnyUserView = UserMessageNodeView as unknown as React.ComponentType<Record<string, unknown>>
-      return <AnyUserView {...(props2 as unknown as Record<string, unknown>)}
-        renderSlotChain={() => null} renderSlot={() => null} />
+    case 'steering': {
+      // The keyed union distributes its props per kind, so build the view node per kind.
+      const userProps: React.ComponentProps<typeof UserMessageNodeView> =
+        node.kind === 'user'
+          ? { ...baseProps, node: viewNodeOf('user', node.seq, (referenceLabels !== undefined || skillNames !== undefined)
+            ? {
+              ...node,
+              ...(referenceLabels === undefined ? {} : { referenceLabels }),
+              ...(skillNames === undefined ? {} : { skillNames }),
+            }
+            : node), renderSlotChain: () => null, renderSlot: () => null }
+          : { ...baseProps, node: viewNodeOf('steering', node.seq, (referenceLabels !== undefined || skillNames !== undefined)
+            ? {
+              ...node,
+              ...(referenceLabels === undefined ? {} : { referenceLabels }),
+              ...(skillNames === undefined ? {} : { skillNames }),
+            }
+            : node), renderSlotChain: () => null, renderSlot: () => null }
+      return <UserMessageNodeView {...userProps} />
+    }
     case 'context':
-      return <ContextMessageNodeView {...props as ChatNodeViewProps<'context'>} />
-    case 'compaction':
-      const AnyCompaction = CompactionNodeView as unknown as React.ComponentType<Record<string, unknown>>
-      return <AnyCompaction {...(props2 as unknown as Record<string, unknown>)}
-        useCompactionPreview={(() => false) as unknown as
-          React.ComponentProps<typeof CompactionNodeView>['useCompactionPreview']} />
+      return <ContextMessageNodeView {...{ ...baseProps, node: viewNodeOf('context', node.seq, node) }} />
+    case 'compaction': {
+      const compactionProps: React.ComponentProps<typeof CompactionNodeView> = {
+        ...baseProps, node: viewNodeOf('compaction', node.seq, node), useCompactionPreview: select => select(false),
+      }
+      return <CompactionNodeView {...compactionProps} />
+    }
     case 'model-retry':
-      return <RetryNodeView {...props as ChatNodeViewProps<'model-retry'>} />
+      return <RetryNodeView
+        {...{ ...baseProps, node: viewNodeOf('model-retry', node.seq, { attempts: [node], current: node, inFlight: false, failed: false }) }} />
     case 'unknown':
-      return <UnknownNodeView {...props as ChatNodeViewProps<'unknown'>} />
+      return <UnknownNodeView
+        {...{ ...baseProps, node: viewNodeOf('unknown', node.seq, node) }} />
     default:
       throw new Error(`unsupported MessageItem fixture kind: ${node.kind}`)
   }

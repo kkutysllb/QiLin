@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /** CodeBody branches between the legacy CodeBlock body and the `code.viewer` Factory on the new-preview switch. */
 import { createElement } from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
 import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import type { TranslateNS } from '@qilin-agent/client-locale/client'
+import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import { sessionFileAddress } from '@qilin-agent/util-workspace-path'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
@@ -40,8 +42,13 @@ type Stub = ReturnType<typeof stubConfigForm<NewFilePreviewSettings>>
 /** Selector-bound stub of the renderer's framework hook over the stub form. */
 function useSection(form: Stub): CodeBodyProps['useNewFilePreview'] {
   return <S,>(selector: (snapshot: ConfigFormSnapshot<NewFilePreviewSettings>) => S): S =>
-    selector(form.scope.getSnapshot() as ConfigFormSnapshot<NewFilePreviewSettings>)
+    selector(form.scope.getSnapshot())
 }
+
+/** Every Factory input props visible to this program, for `'in'` narrowing in the stub dispatcher. */
+type FactoryInputOf<F extends keyof SlotFactoryMap> =
+  SlotFactoryMap[F] extends { props: infer P extends object } ? P : object
+type FactoryInputs = { [F in keyof SlotFactoryMap]: FactoryInputOf<F> }[keyof SlotFactoryMap]
 
 /** One recorded stub Factory occurrence for `code.viewer`. */
 interface StubCall {
@@ -52,23 +59,15 @@ interface StubCall {
   scrollportRef?: unknown
 }
 
-interface FactoryInput {
-  code: string
-  path?: string | undefined
-  wrap?: boolean | undefined
-  partial?: boolean | undefined
-  scrollportRef: (node: unknown) => void
-  onLoadFailure: () => void
-}
 
 function stubFactory(options: { failPaths?: ReadonlySet<string>; absent?: boolean } = {}) {
   const calls: StubCall[] = []
   const failures = options.failPaths ?? new Set<string>()
   const scrollportRef = vi.fn()
-  const renderFactorySlot = (name: string, input: FactoryInput, opts: { fallback?: unknown }) => {
-    if (name !== 'code.viewer') return null
+  const renderFactorySlot = (name: keyof SlotFactoryMap, input: FactoryInputs, opts?: { fallback?: ReactNode }): ReactNode => {
+    if (name !== 'code.viewer' || !('code' in input) || !('onLoadFailure' in input)) return null
     calls.push({ code: input.code, path: input.path, wrap: input.wrap, partial: input.partial, scrollportRef: input.scrollportRef })
-    if (options.absent === true) return opts.fallback
+    if (options.absent === true) return opts?.fallback
     if (input.path !== undefined && failures.has(input.path)) input.onLoadFailure()
     return createElement('div', { 'data-stub-code-viewer': input.path }, input.code)
   }
@@ -85,8 +84,13 @@ function props(
   form: Stub,
   overrides: Partial<CodeBodyProps> = {},
 ): CodeBodyProps {
-  return {
-    ...harness().props(),
+  // The text-preview harness carries the toolbar's tab-aware resource writers;
+  // the code body reads the body-owner's narrower writer face.
+  const { addResource: _tabAddResource, setResources: _tabSetResources, ...harnessProps } = harness().props()
+  const bodyProps: CodeBodyProps = {
+    ...harnessProps,
+    addResource: vi.fn(),
+    setResources: vi.fn(),
     resourceAddress: ADDRESS,
     content: contents(text, true),
     wrap: true,
@@ -95,7 +99,8 @@ function props(
     useNewFilePreview: useSection(form),
     t,
     ...overrides,
-  } as unknown as CodeBodyProps
+  }
+  return bodyProps
 }
 
 describe('code preview switching on the new-preview switch', () => {

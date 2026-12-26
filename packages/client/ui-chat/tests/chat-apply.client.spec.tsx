@@ -37,7 +37,7 @@ usePinnedBrowserLanguages('zh-CN')
 const SID = 'session-1' as SessionId
 
 /** Presentation stub for hook contexts whose nodes never read the policy. */
-const NOOP_PRESENTATION = (() => undefined) as unknown as import('../src/client/contract/slots.ts').UsePresentation
+const NOOP_PRESENTATION: import('../src/client/contract/slots.ts').UsePresentation = () => { throw new Error('presentation policy is not read in this fixture') }
 
 async function bench() {
   const runtime = await SlotTestRuntime.create()

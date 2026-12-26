@@ -331,6 +331,10 @@ const listState = (overrides: Partial<SessionListState> = {}): SessionListState 
   ...overrides,
 })
 
+/** Fail-loud stand-in for the presentation-policy hook; workflow-run panels never read the policy. */
+const unusedPresentation: import('@qilin-agent/client-ui-chat/client').UsePresentation =
+  () => { throw new Error('presentation policy is not read in this fixture') }
+
 function panelProps(data: WorkflowRunChatData, sessions = listState(), openSession = vi.fn()): WorkflowRunPanelProps {
   return {
     ...themeHooks(),
@@ -338,7 +342,7 @@ function panelProps(data: WorkflowRunChatData, sessions = listState(), openSessi
     node: node(data),
     useDisclosure: () => ({ expanded: false, setExpanded: () => {}, toggle: () => {} }),
     useGroupAction: () => { throw new Error('unused') },
-    usePresentation: (() => undefined) as unknown as import('@qilin-agent/client-ui-chat/client').UsePresentation,
+    usePresentation: unusedPresentation,
     sessionId: PARENT_ID,
     useSessions: selector => selector(sessions),
     usePanelInfo, useResource, useContextMenu: contextMenuHook(), ...allowAllAccess,

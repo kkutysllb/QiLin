@@ -117,12 +117,13 @@ function deliver(observer: (input: ShortcutFixedInput) => void, target: Element 
 function themeSnapshot(options: { colorScheme?: 'light' | 'dark' } = {}): ThemeSnapshot {
   const colorScheme = options.colorScheme ?? 'light'
   const theme: ThemeDefinition = Object.freeze({ id: colorScheme, colorScheme, tokens: Object.freeze({}) })
-  return Object.freeze({
-    preference: 'light', skin: '', skins: Object.freeze([]),
-    fontSizes: Object.freeze({ text: 14, code: 11, terminal: 13 }),
-    fontFamilies: Object.freeze({ text: '', code: '', terminal: '' }),
-    density: 'default', active: theme, themes: Object.freeze([theme]), revision: 0,
-  }) as unknown as ThemeSnapshot
+  const snapshot: ThemeSnapshot = {
+    preference: 'light', skin: '', skins: [],
+    fontSizes: { text: 14, code: 11, terminal: 13 },
+    fontFamilies: { text: '', code: '', terminal: '' },
+    density: 'standard', active: theme, themes: [theme], revision: 0,
+  }
+  return Object.freeze(snapshot)
 }
 
 /** Mount the production keyboard service as it starts on a `platform` browser. */

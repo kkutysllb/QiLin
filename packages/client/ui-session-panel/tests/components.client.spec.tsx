@@ -1039,6 +1039,8 @@ function installStyles(sheets: readonly (readonly [file: string, classes: Record
   }
 }
 
+const enTranslate: ProjectRowProps['t'] = makeTranslate(en)
+
 describe('ProjectRow', () => {
   function rowProps(over: {
     /** What the working directory projection answers: `null` records none, `undefined` has not arrived. */
@@ -1231,7 +1233,7 @@ describe('ProjectRow', () => {
 
     it('names the count, the other folders and their More buttons in the reader\'s language', () => {
       const { props } = rowProps({ cwd: '/srv/app', workspacePath: '/srv/app', folders: ['/srv/app', '/srv/api'] })
-      const view = render(<ProjectRow {...props} t={makeTranslate(en) as unknown as ProjectRowProps['t']} />)
+      const view = render(<ProjectRow {...props} t={enTranslate} />)
       expect(mainButton(view.container).getAttribute('aria-label')).toBe('Main folder app, and 1 more')
       fireEvent.click(mainButton(view.container))
       expect(screen.getByRole('button', { name: 'Actions for api' })).toBeTruthy()
@@ -1415,7 +1417,7 @@ describe('ProjectRow', () => {
 
     it('names the tag and the state in the reader\'s language', () => {
       const { props } = rowProps({ cwd: '/srv/app', workspacePath: '/srv/app', folders: ['/srv/app', '/srv/api'], unavailable: ['/srv/app', '/srv/api'] })
-      const view = render(<ProjectRow {...props} t={makeTranslate(en) as unknown as ProjectRowProps['t']} />)
+      const view = render(<ProjectRow {...props} t={enTranslate} />)
       expect(shownOf(rowsOf(view.container)[0] as HTMLElement).texts).toEqual(['app', 'Unavailable', '+1'])
       expect(mainButton(view.container).getAttribute('aria-label')).toBe('Main folder app, and 1 more, 1 unavailable')
       expect(tooltipOf(mainButton(view.container))).toBe('Main folder unavailable\n/srv/app')
@@ -1427,7 +1429,7 @@ describe('ProjectRow', () => {
 
   it('names the row and its More button in the reader\'s language', () => {
     const { props } = rowProps({ cwd: '/srv/app' })
-    const view = render(<ProjectRow {...props} t={makeTranslate(en) as unknown as ProjectRowProps['t']} />)
+    const view = render(<ProjectRow {...props} t={enTranslate} />)
     expect(screen.getByRole('button', { name: 'Main folder actions' })).toBeTruthy()
     fireEvent.keyDown(document.body, { key: 'Tab' })
     fireEvent.focus(view.container.querySelector('[data-session-panel-project] [tabindex="0"]') as HTMLElement)
@@ -1437,7 +1439,7 @@ describe('ProjectRow', () => {
 
 describe('ProjectEnvironmentRow', () => {
   const wid = (id: string) => id as WorkspaceId
-  const translate = makeTranslate(zh) as unknown as ProjectEnvironmentRowProps['t']
+  const translate: ProjectEnvironmentRowProps['t'] = makeTranslate(zh)
 
   /**
    * Props of the row for the test Session.

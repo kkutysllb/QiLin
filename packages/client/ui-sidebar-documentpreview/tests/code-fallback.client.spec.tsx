@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /** CodeBody delegates to the `code.viewer` Factory while the new preview is on, falling back to plain text on absence or failure. */
 import { createElement } from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import type { TranslateNS } from '@qilin-agent/client-locale/client'
+import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import { sessionFileAddress } from '@qilin-agent/util-workspace-path'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
@@ -39,7 +41,7 @@ type Stub = ReturnType<typeof stubConfigForm<NewFilePreviewSettings>>
 /** Selector-bound stub of the renderer's framework hook over the stub form. */
 function useSection(form: Stub): CodeBodyProps['useNewFilePreview'] {
   return <S,>(selector: (snapshot: ConfigFormSnapshot<NewFilePreviewSettings>) => S): S =>
-    selector(form.scope.getSnapshot() as ConfigFormSnapshot<NewFilePreviewSettings>)
+    selector(form.scope.getSnapshot())
 }
 
 function enabledForm(enabled: boolean): Stub {
@@ -52,6 +54,11 @@ function contents(text: string, eof = false): DocumentContent {
   return { kind: 'text', text, eof, pages: [{ offset: 1, text, lines: text.split('\n').length }] }
 }
 
+/** Every Factory input props visible to this program, for `'in'` narrowing in the stub dispatcher. */
+type FactoryInputOf<F extends keyof SlotFactoryMap> =
+  SlotFactoryMap[F] extends { props: infer P extends object } ? P : object
+type FactoryInputs = { [F in keyof SlotFactoryMap]: FactoryInputOf<F> }[keyof SlotFactoryMap]
+
 /** One recorded stub Factory occurrence for `code.viewer`. */
 interface StubCall {
   code: string
@@ -61,21 +68,14 @@ interface StubCall {
   fallback?: unknown
 }
 
-interface FactoryInput {
-  code: string
-  path?: string | undefined
-  wrap?: boolean | undefined
-  partial?: boolean | undefined
-  onLoadFailure: () => void
-}
 
 function stubFactory(options: { failPaths?: ReadonlySet<string> } = {}) {
   const calls: StubCall[] = []
   const failures = options.failPaths ?? new Set<string>()
   const scrollportRef = vi.fn()
-  const renderFactorySlot = (name: string, input: FactoryInput, opts: { fallback?: unknown }) => {
-    if (name !== 'code.viewer') return null
-    calls.push({ code: input.code, path: input.path, wrap: input.wrap, partial: input.partial, fallback: opts.fallback })
+  const renderFactorySlot = (name: keyof SlotFactoryMap, input: FactoryInputs, opts?: { fallback?: ReactNode }): ReactNode => {
+    if (name !== 'code.viewer' || !('code' in input) || !('onLoadFailure' in input)) return null
+    calls.push({ code: input.code, path: input.path, wrap: input.wrap, partial: input.partial, fallback: opts?.fallback })
     if (input.path !== undefined && failures.has(input.path)) input.onLoadFailure()
     return createElement('div', { 'data-stub-code-viewer': input.path }, input.code)
   }
@@ -89,8 +89,13 @@ function props(
   options: { enabled?: boolean; resourceAddress?: string; wrap?: boolean } = {},
   overrides: Partial<CodeBodyProps> = {},
 ): CodeBodyProps {
-  return {
-    ...harness().props(),
+  // The text-preview harness carries the toolbar's tab-aware resource writers;
+  // the code body reads the body-owner's narrower writer face.
+  const { addResource: _tabAddResource, setResources: _tabSetResources, ...harnessProps } = harness().props()
+  const bodyProps: CodeBodyProps = {
+    ...harnessProps,
+    addResource: vi.fn(),
+    setResources: vi.fn(),
     resourceAddress: options.resourceAddress ?? sessionFileAddress(SESSION, 'source.ts'),
     content,
     wrap: options.wrap ?? false,
@@ -99,7 +104,8 @@ function props(
     useNewFilePreview: useSection(enabledForm(options.enabled ?? true)),
     t,
     ...overrides,
-  } as unknown as CodeBodyProps
+  }
+  return bodyProps
 }
 
 describe('CodeBody delegation and fallback while the new preview is enabled', () => {
@@ -107,7 +113,7 @@ describe('CodeBody delegation and fallback while the new preview is enabled', ()
     const t = await boot()
     const stub = stubFactory()
     expect(() => CodeBody(props(contents('plain'), stub, t, { resourceAddress: 'not-a-file-address' }))).toThrow('not a file address')
-    const view = render(CodeBody(props({ kind: 'bytes', data: new Uint8Array() } as DocumentContent, stub, t)))
+    const view = render(CodeBody(props({ kind: 'bytes', data: new Uint8Array() }, stub, t)))
     expect(view.container.textContent).toBe('')
     view.unmount()
   })
@@ -132,7 +138,7 @@ describe('CodeBody delegation and fallback while the new preview is enabled', ()
   it('renders the factory fallback body when the factory slot is unregistered', async () => {
     const t = await boot()
     const stub = stubFactory()
-    stub.renderFactorySlot = (_name, _input, opts) => (opts.fallback as never)
+    stub.renderFactorySlot = (_name, _input, opts) => (opts?.fallback as never)
     const view = render(CodeBody(props(contents(text, true), stub, t)))
     expect(view.container.querySelector('[data-textpreview-plain]')).not.toBeNull()
     expect(view.container.textContent).toContain(text)

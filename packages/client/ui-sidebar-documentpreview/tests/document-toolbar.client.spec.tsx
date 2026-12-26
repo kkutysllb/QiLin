@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import type { DocumentPreviewDefinition } from '../src/client/document/registry.ts'
+import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
-import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
 import { textBodyDefinition, PLAIN_BODY_ID } from '../src/client/text/index.ts'
 import { pdfBodyDefinition } from '../src/client/pdf/index.ts'
 import { imageBodyDefinition } from '../src/client/image/index.ts'
@@ -19,6 +20,16 @@ const binary: DocumentPreviewDefinition = {
   id: 'complete-document', extensions: ['md'], title: () => 'Complete document', loading: 'bytes-complete',
 }
 
+/** Every Factory input props visible to this program, for `'in'` narrowing in the stub dispatcher. */
+type FactoryInputOf<F extends keyof SlotFactoryMap> =
+  SlotFactoryMap[F] extends { props: infer P extends object } ? P : object
+type FactoryInputs = { [F in keyof SlotFactoryMap]: FactoryInputOf<F> }[keyof SlotFactoryMap]
+
+function toolbarCodeFactory(name: keyof SlotFactoryMap, input: FactoryInputs): ReactNode {
+  if (name !== 'code.viewer' || !('code' in input)) return null
+  return <div data-code-preview data-code-viewer><pre>{input.code}</pre></div>
+}
+
 function codeProps(h: ReturnType<typeof harness>): TextPreviewProps {
   const props = h.props()
   const definition: DocumentPreviewDefinition = {
@@ -27,13 +38,11 @@ function codeProps(h: ReturnType<typeof harness>): TextPreviewProps {
   const codeView: TextPreviewProps = {
     ...props,
     useDocumentPreviews: selector => selector([definition]),
-    renderFactorySlot: ((name: string, factoryProps: { code: string }) => name === 'code.viewer'
-      ? <div data-code-preview data-code-viewer><pre>{factoryProps.code}</pre></div>
-      : null) as unknown as TextPreviewProps['renderFactorySlot'],
+    renderFactorySlot: toolbarCodeFactory,
   }
   return {
     ...codeView,
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...codeView} {...owner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} />),
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...codeView} {...owner} useNewFilePreview={newFilePreviewOff} t={t} />),
   }
 }
 

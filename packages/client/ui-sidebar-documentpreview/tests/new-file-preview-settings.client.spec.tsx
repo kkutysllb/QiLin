@@ -3,9 +3,10 @@
 import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, responsiveHooks, SlotTestRuntime, stubConfigForm, themeHooks } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import type { TranslateNS } from '@qilin-agent/client-locale/client'
+import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { SettingsRow } from '../src/client/code/SettingsRow.tsx'
 import type { SettingsRowProps } from '../src/client/code/SettingsRow.tsx'
 import type { ConfigFormSnapshot } from '@qilin-agent/client-ui-settings/client'
@@ -34,15 +35,27 @@ async function boot(): Promise<TranslateNS<'sidebarCodePreview'>> {
 /** Selector-bound stub of the renderer's framework hook over the stub form. */
 function useSection(form: Stub): SettingsRowProps['useNewFilePreview'] {
   return <S,>(selector: (snapshot: ConfigFormSnapshot<NewFilePreviewSettings>) => S): S =>
-    selector(form.scope.getSnapshot() as ConfigFormSnapshot<NewFilePreviewSettings>)
+    selector(form.scope.getSnapshot())
+}
+
+/** Fail-loud stand-ins for framework hooks an isolated settings row never reads. */
+const unused = (): never => { throw new Error('This isolated settings row does not consume framework hooks') }
+const standard: GlobalStandardProps = {
+  ...themeHooks(),
+  ...responsiveHooks(),
+  useSessions: unused, useSessionRetainInfo: unused, useSessionAccess: unused,
+  useWorkspaces: unused, usePanelInfo: unused, useRemoteAccess: unused,
+  useResource: unused, useSessionStatus: unused, useWorkspaceAccess: unused,
+  useContextMenu: contextMenuHook(),
 }
 
 function props(t: TranslateNS<'sidebarCodePreview'>, form: Stub): SettingsRowProps {
   return {
+    ...standard,
     useNewFilePreview: useSection(form),
     setEnabled: (enabled: boolean) => form.scope.set('newFilePreview', enabled),
     t,
-  } as unknown as SettingsRowProps
+  }
 }
 
 function ready(form: Stub, value: NewFilePreviewSettings, writable = true): void {
@@ -87,7 +100,7 @@ describe('new file preview settings row', () => {
     const form = stubConfigForm<NewFilePreviewSettings>()
     ready(form, { newFilePreview: true })
     let settle: ((accepted: boolean) => void) | undefined
-    form.set.mockImplementation(() => new Promise<boolean>((resolve) => { settle = resolve }))
+    form.set.mockReturnValue(new Promise<boolean>((resolve) => { settle = resolve }))
     const view = render(createElement(SettingsRow, props(t, form)))
     expect(screen.getByRole('switch').hasAttribute('disabled')).toBe(false)
     fireEvent.click(screen.getByRole('switch'))

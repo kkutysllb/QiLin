@@ -18,7 +18,7 @@ import type { TabId } from '@qilin-agent/client-ui-dockkit'
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
-import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
+import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import type { DocumentPreviewDefinition } from '../src/client/document/registry.ts'
 import { TextBody } from '../src/client/text/TextBody.tsx'
 import { PLAIN_BODY_ID } from '../src/client/text/index.ts'
@@ -83,8 +83,13 @@ class PendingIntersectionObserver {
 }
 
 /** Stub `code.viewer` Factory renderer: a plain scrollport over the accumulated source. */
-function codeFactorySlot(name: string, input: { code: string; scrollportRef?: ((el: HTMLElement | null) => void) | undefined }): ReactNode {
-  if (name !== 'code.viewer') return null
+/** Every Factory input props visible to this program, for `'in'` narrowing in the stub dispatcher. */
+type FactoryInputOf<F extends keyof SlotFactoryMap> =
+  SlotFactoryMap[F] extends { props: infer P extends object } ? P : object
+type FactoryInputs = { [F in keyof SlotFactoryMap]: FactoryInputOf<F> }[keyof SlotFactoryMap]
+
+function codeFactorySlot(name: keyof SlotFactoryMap, input: FactoryInputs): ReactNode {
+  if (name !== 'code.viewer' || !('code' in input) || !('scrollportRef' in input)) return null
   return <CodeViewerStub code={input.code} scrollportRef={input.scrollportRef} />
 }
 
@@ -107,11 +112,11 @@ function codeProps(h: ReturnType<typeof harness>, navigation: { params?: unknown
   const code: TextPreviewProps = {
     ...props,
     useDocumentPreviews: selector => selector([definition]),
-    renderFactorySlot: codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot'],
+    renderFactorySlot: codeFactorySlot,
   }
   return {
     ...code,
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} />),
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} useNewFilePreview={newFilePreviewOff} t={t} />),
   }
 }
 
@@ -524,7 +529,7 @@ describe('TextPreview — navigation and view', () => {
       useDocumentPreviews: selector => selector(definitions),
       renderSlot: documentSlots((_key, owner, opts) => {
         const documentOwner = owner
-        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} renderFactorySlot={codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot']} />
+        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} useNewFilePreview={newFilePreviewOff} t={t} renderFactorySlot={codeFactorySlot} />
         if (opts.entryKey === PLAIN_BODY_ID) return <TextBody {...base} {...documentOwner} />
         return <div data-test-no-lines />
       }),
