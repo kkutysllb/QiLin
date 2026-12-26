@@ -16,7 +16,7 @@
     "lib/types/*.d.ts"
   ],
     "dependencies": {
-    "@deepseek-ai/libreoffice-kit": "^0.1.0",
+    "@deepseek-ai/libreoffice-kit": "0.2.5",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/app-boot": "workspace:*",
     "@qilin-agent/cli": "workspace:*",
