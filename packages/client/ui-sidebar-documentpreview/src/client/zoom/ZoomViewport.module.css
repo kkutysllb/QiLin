@@ -8,6 +8,8 @@
 .scrollport {
   height: 100%;
   overflow: auto;
+  /* Zooming re-lays the page out under the pointer; anchoring would drag the view while it does. */
+  overflow-anchor: none;
 }
 
 .surface {

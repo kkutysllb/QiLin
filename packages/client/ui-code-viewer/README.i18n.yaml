@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-code-viewer/README.md
+/:
+  en: 6a4033c6948b9a8d
+  zh: b072d303348afd11
+/qilin-agent-client-ui-code-viewer:
+  en: bbace0711aa341fb
+  zh: 939da883e77824ad
+/qilin-agent-client-ui-code-viewer/summary:
+  en: a89d4e249144448e
+  zh: f4aaa8f76e8a4092
+/qilin-agent-client-ui-code-viewer/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-client-ui-code-viewer/use-this-package:
+  en: 2a4f1fc31901adef
+  zh: bb51807b0c689692
+/qilin-agent-client-ui-code-viewer/use-this-package/syntax-highlighting-diff-lines-search-and-copy:
+  en: 1d955ca5ab491f5f
+  zh: 04d51c81f60d56c6
+/qilin-agent-client-ui-code-viewer/understand-the-implementation:
+  en: 4d436c81d96d6b56
+  zh: 134c1e81f39c775a
+/qilin-agent-client-ui-code-viewer/further-exploration:
+  en: 8b9da20d9d75c279
+  zh: 444db6250096f1d4
+/qilin-agent-client-ui-code-viewer/model-experience:
+  en: ca80097c41f2e7cd
+  zh: faa690ab3167d5f2
+/qilin-agent-client-ui-code-viewer/model-experience/kv-cache-effect:
+  en: ca75c51c89c2c9b0
+  zh: f57cc48a1b5cbfa9
+/qilin-agent-client-ui-code-viewer/known-limitations-and-deferred-work:
+  en: 24573b04e2f098ed
+  zh: aae7e747777469c2
+/qilin-agent-client-ui-code-viewer/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

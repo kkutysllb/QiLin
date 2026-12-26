@@ -296,6 +296,8 @@
       "@qilin-agent/client-ui-approval/client": ["./packages/client/ui-approval/src/client/index.ts"],
       "@qilin-agent/client-ui-chat": ["./packages/client/ui-chat/src"],
       "@qilin-agent/client-ui-chat/client": ["./packages/client/ui-chat/src/client/index.ts"],
+      "@qilin-agent/client-ui-code-viewer": ["./packages/client/ui-code-viewer/src"],
+      "@qilin-agent/client-ui-code-viewer/client": ["./packages/client/ui-code-viewer/src/client/index.ts"],
       "@qilin-agent/client-ui-conversation": ["./packages/client/ui-conversation/src"],
       "@qilin-agent/client-ui-conversation/client": ["./packages/client/ui-conversation/src/client/index.ts"],
       "@qilin-agent/client-ui-tool": ["./packages/client/ui-tool/src"],

@@ -10,6 +10,8 @@
  * over them.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { useCallback } from 'react'
+import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
 import type { TabId } from '@qilin-agent/client-ui-dockkit'
@@ -79,15 +81,36 @@ class PendingIntersectionObserver {
   }
 }
 
+/** Stub `code.viewer` Factory renderer: a plain scrollport over the accumulated source. */
+function codeFactorySlot(name: string, input: { code: string; scrollportRef?: ((el: HTMLElement | null) => void) | undefined }): ReactNode {
+  if (name !== 'code.viewer') return null
+  return <CodeViewerStub code={input.code} scrollportRef={input.scrollportRef} />
+}
+
+type CodeViewerStubProps = { code: string; scrollportRef?: ((el: HTMLElement | null) => void) | undefined }
+
+function CodeViewerStub({ code, scrollportRef }: CodeViewerStubProps): ReactNode {
+  const bind = useCallback((el: HTMLElement | null) => { scrollportRef?.(el) }, [scrollportRef])
+  return (
+    <div data-code-preview data-code-viewer data-code-block-content ref={bind}>
+      <pre>{code.split('\n').map((row, index) => <div key={index} className="line">{row}</div>)}</pre>
+    </div>
+  )
+}
+
 function codeProps(h: ReturnType<typeof harness>, navigation: { params?: unknown; revision: number }): TextPreviewProps {
   const props = h.props(navigation)
   const definition: DocumentPreviewDefinition = {
     id: 'code', extensions: ['md'], title: () => 'Code', loading: 'text-pages', wrap: true,
   }
-  return {
+  const code: TextPreviewProps = {
     ...props,
     useDocumentPreviews: selector => selector([definition]),
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...props} {...owner} t={key => key} />),
+    renderFactorySlot: codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot'],
+  }
+  return {
+    ...code,
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} />),
   }
 }
 
@@ -500,7 +523,7 @@ describe('TextPreview — navigation and view', () => {
       useDocumentPreviews: selector => selector(definitions),
       renderSlot: documentSlots((_key, owner, opts) => {
         const documentOwner = owner
-        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} t={key => key} />
+        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} renderFactorySlot={codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot']} />
         if (opts.entryKey === PLAIN_BODY_ID) return <TextBody {...base} {...documentOwner} />
         return <div data-test-no-lines />
       }),
@@ -514,13 +537,10 @@ describe('TextPreview — navigation and view', () => {
     expect(scrollport(view.container).scrollTop).toBe(expectedScrollTop)
   })
 
-  it('lands on code lines before and after syntax highlighting is ready', async () => {
-    PendingIntersectionObserver.instances = []
-    vi.stubGlobal('IntersectionObserver', PendingIntersectionObserver)
+  it('lands on code lines and records the landing through the renderer scrollport', async () => {
     const h = harness({ 1: page(1, ['const a = 1', 'const b = 2', 'const c = 3'], true) })
     const view = render(<TextPreview {...codeProps(h, { params: { line: 2 }, revision: 1 })} />)
     await settle()
-    expect(view.container.querySelector('[data-code-preview] pre.shiki')).toBeNull()
     expect(view.container.querySelectorAll('[data-code-preview] pre .line')).toHaveLength(3)
     expect(body(view.container).scrollTop).toBe(0)
     const codeScrollport = scrollport(view.container)
@@ -531,10 +551,6 @@ describe('TextPreview — navigation and view', () => {
     fireEvent.scroll(codeScrollport, { target: { scrollTop: 300 } })
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.scrollTop).toBe(300)
 
-    const block = view.container.querySelector('[data-code-preview] .md-code-block')!
-    act(() => { PendingIntersectionObserver.instances[0]!.intersect(block) })
-    await waitFor(() => { expect(view.container.querySelector('[data-code-preview] pre.shiki')).not.toBeNull() })
-    expect(scrollport(view.container)).toBe(codeScrollport)
     view.rerender(<TextPreview {...codeProps(h, { params: { line: 3 }, revision: 2 })} />)
     expect(codeScrollport.scrollTop).toBe(2 * LINE_HEIGHT)
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(2)

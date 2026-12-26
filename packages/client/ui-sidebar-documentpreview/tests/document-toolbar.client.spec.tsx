@@ -23,10 +23,16 @@ function codeProps(h: ReturnType<typeof harness>): TextPreviewProps {
   const definition: DocumentPreviewDefinition = {
     id: 'code', extensions: ['md'], title: () => 'Code', loading: 'text-pages', wrap: true,
   }
-  return {
+  const codeView: TextPreviewProps = {
     ...props,
     useDocumentPreviews: selector => selector([definition]),
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...props} {...owner} t={key => key} />),
+    renderFactorySlot: ((name: string, factoryProps: { code: string }) => name === 'code.viewer'
+      ? <div data-code-preview data-code-viewer><pre>{factoryProps.code}</pre></div>
+      : null) as unknown as TextPreviewProps['renderFactorySlot'],
+  }
+  return {
+    ...codeView,
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...codeView} {...owner} />),
   }
 }
 

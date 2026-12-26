@@ -37,6 +37,7 @@ import { binaryDocumentPath, matchingDocumentPreviews } from './document/registr
 import type { DocumentPreviewDefinition } from './document/registry.ts'
 import { unviewableBinaryPath } from './document/unviewable.ts'
 import { PLAIN_BODY_ID } from './text/index.ts'
+import type { DocumentScrollNavigation } from './document/contract.ts'
 import { loadedPages, lastLineLoaded, scrollToLine } from './text/lines.ts'
 import { buildSelectionInsert, linesOfSelection } from './selection-payload.ts'
 import { useSelectionPopup } from './selection-popup.ts'
@@ -114,7 +115,9 @@ export function TextPreview({
     set([])
   }, [set, selected?.id])
   const bodyRef = useRef<HTMLDivElement | null>(null)
-  const scrollportRef = useRef<HTMLElement | null>(null)
+  const [scrollport, setScrollport] = useState<HTMLElement | null>(null)
+  const [scrollportRevision, setScrollportRevision] = useState(0)
+  const navigationRef = useRef<DocumentScrollNavigation | undefined>(undefined)
   const storedScrollTopRef = useRef(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const absolutePath = meta.value?.absolutePath ?? current?.complete?.absolutePath
@@ -132,12 +135,15 @@ export function TextPreview({
   const bindBody = useCallback((body: HTMLDivElement | null): void => {
     const previous = bodyRef.current
     bodyRef.current = body
-    if (scrollportRef.current === null || scrollportRef.current === previous) scrollportRef.current = body
+    setScrollport(current => current === null || current === previous ? body : current)
   }, [])
-  const bindScrollport = useCallback((scrollport: HTMLElement | null): void => {
-    const next = scrollport ?? bodyRef.current
-    scrollportRef.current = next
-    if (next !== null) next.scrollTop = storedScrollTopRef.current
+  const bindScrollport = useCallback((next: HTMLElement | null, owned?: DocumentScrollNavigation): void => {
+    const resolved = next ?? bodyRef.current
+    setScrollport(resolved)
+    setScrollportRevision(revision => revision + 1)
+    navigationRef.current = owned
+    if (owned !== undefined) owned.restoreScroll(storedScrollTopRef.current)
+    else if (resolved !== null) resolved.scrollTop = storedScrollTopRef.current
   }, [])
 
   // First mount reads the first page; a body coming back to a tab with content
@@ -157,22 +163,28 @@ export function TextPreview({
   // lies past the pages already loaded. Scroll writes preserve every identity
   // here, so they never re-land.
   useEffect(() => {
-    const body = scrollportRef.current
+    const body = scrollport
     if (!hasContent || body === null || state === undefined) return
     if (mode === 'text-pages' && line !== undefined && current?.revision !== navigation.revision) return
-    body.scrollTop = Math.max(body.scrollTop, state.scrollTop)
-    if (mode === 'text-pages' && body.scrollTop + 1 < state.scrollTop && current !== undefined
+    const top = Math.max(body.scrollTop, state.scrollTop)
+    // A renderer-owned scrollport lands after its own layout measurement; its
+    // current height bounds the offset the loaded pages can reach.
+    const owned = navigationRef.current
+    if (owned !== undefined) owned.restoreScroll(top)
+    else body.scrollTop = top
+    const reached = owned === undefined ? body.scrollTop : body.scrollHeight - body.clientHeight
+    if (mode === 'text-pages' && reached + 1 < state.scrollTop && current !== undefined
       && !current.eof && !current.loading && current.failure === undefined && canRead) {
       loadPage(tab.id, file, loadedThrough + 1, signal, meta.value?.version)
     }
-  }, [hasContent, selected?.id, pages, current?.revision])
+  }, [hasContent, selected?.id, pages, current?.revision, scrollport])
 
   // Answer a navigation once: a line the pages do not reach yet loads the next
   // page (again, until the pages cover it or the file ends); a line they hold
   // is scrolled to and marked. The store remembers the answer, so a remount
   // restores the reader's place instead.
   useEffect(() => {
-    const body = scrollportRef.current
+    const body = scrollport
     if (current === undefined || body === null || current.revision === navigation.revision) return
     if (line === undefined || mode !== 'text-pages') {
       actions.navigated(tab.id, navigation.revision)
@@ -184,15 +196,20 @@ export function TextPreview({
       }
       return
     }
-    const landed = scrollToLine(body, line)
-    if (!landed && line <= loadedThrough) return
+    if (navigationRef.current !== undefined) {
+      navigationRef.current.revealLine(line)
+    } else {
+      const landed = scrollToLine(body, line)
+      if (!landed && line <= loadedThrough) return
+    }
     actions.navigated(tab.id, navigation.revision)
     // Recorded here as well as by the scroll event, so the store holds the
-    // landing before any later navigation reads it.
-    actions.scrolled(tab.id, body.scrollTop)
+    // landing before any later navigation reads it; a renderer-owned reveal
+    // scrolls after its next measurement, and its scroll event records that.
+    if (navigationRef.current === undefined) actions.scrolled(tab.id, body.scrollTop)
   }, [
     navigation.revision, line, loadedThrough, current?.eof, current?.loading, current?.failure, started,
-    selected?.id, mode, file, canRead, meta.value?.version,
+    selected?.id, mode, file, canRead, meta.value?.version, scrollport, scrollportRevision,
   ])
 
   const rendererReload = useCallback((): void => {
@@ -435,7 +452,7 @@ export function TextPreview({
         })}
         onMouseUp={showSelection}
         onScrollCapture={(event) => {
-          const body = scrollportRef.current
+          const body = scrollport
           /* v8 ignore next -- callback refs bind the scrollport during commit, before user input. */
           if (body === null) return
           if (event.target !== body) return

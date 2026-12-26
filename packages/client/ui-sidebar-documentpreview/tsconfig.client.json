@@ -11,7 +11,9 @@
     "src/css-modules.d.ts"
   ],
   "references": [
-    { "path": "../ui-sidebar-files" },
+    {
+      "path": "../ui-sidebar-files"
+    },
     {
       "path": "../../api/gateway/tsconfig.client.json"
     },
@@ -71,6 +73,9 @@
     },
     {
       "path": "../../document/office-to-pdf"
+    },
+    {
+      "path": "../ui-code-viewer"
     }
   ]
 }

@@ -66,6 +66,7 @@
     "@qilin-agent/client-ui-agent-preset": "workspace:*",
     "@qilin-agent/client-ui-approval": "workspace:*",
     "@qilin-agent/client-ui-attachment": "workspace:*",
+    "@qilin-agent/client-ui-code-viewer": "workspace:*",
     "@qilin-agent/client-ui-chat": "workspace:*",
     "@qilin-agent/client-ui-commands": "workspace:*",
     "@qilin-agent/client-ui-context-menu": "workspace:*",

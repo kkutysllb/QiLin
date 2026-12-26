@@ -312,6 +312,11 @@
     - id: office-to-pdf
       name: '@qilin-agent/office-to-pdf'
 
+    # The reusable read-only code viewer: provider of the code.viewer
+    # Component Factory that code previews delegate to.
+    - id: ui-code-viewer
+      name: '@qilin-agent/client-ui-code-viewer'
+
     # The right Sidebar's document tab: bounded file reads with selectable
     # Markdown, code, HTML, PDF, Office, and plain-text renderers.
     - id: ui-sidebar-documentpreview

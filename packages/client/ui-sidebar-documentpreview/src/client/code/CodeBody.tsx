@@ -1,34 +1,58 @@
-/** Incrementally highlighted source; the document owner supplies the accumulated text and wrap preference. */
+/**
+ * Code body: delegates read-only code rendering to the `code.viewer` Component Factory, falling back to the plain-text
+ * body when the factory is absent or reports a load or mount failure.
+ */
+import { useCallback, useLayoutEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { PropsLocale } from '@qilin-agent/client-ui-slots'
-import { CodeBlock } from '@qilin-agent/client-ui-primitives'
+import type {} from '@qilin-agent/client-ui-code-viewer/client'
+import type { PropsRenderFactories } from '@qilin-agent/client-ui-slots'
 import { parseFileAddress } from '@qilin-agent/util-workspace-path'
 import type { DocumentPreviewProps } from '../document/contract.ts'
-import { languageForPath } from './languages.ts'
-import type {} from './locales.ts'
-import css from './CodeBody.module.css'
+import { TextBody } from '../text/TextBody.tsx'
 
-/** Document owner props and this renderer's localized controls. */
-export type CodeBodyProps = DocumentPreviewProps & PropsLocale<'sidebarCodePreview'>
+/** Document owner props and the Factory renderer used to delegate code presentation. */
+export type CodeBodyProps = DocumentPreviewProps & PropsRenderFactories
 
-/** @param props - accumulated document contents and framework props. @returns one stable CodeBlock, or no body for byte contents. */
-export function CodeBody({ resourceAddress, content, wrap, scrollportRef, t }: CodeBodyProps): ReactNode {
-  if (content.kind !== 'text') return null
-  const file = parseFileAddress(resourceAddress)
-  if (file === undefined) throw new Error(`ui-sidebar-documentpreview: not a file address "${resourceAddress}"`)
-  const language = languageForPath(file.path)
-  return (
-    <div className={css.renderer} data-code-preview data-wrap={wrap}>
-      <CodeBlock
-        className={css.code}
-        contentRef={scrollportRef}
-        code={content.text}
-        lang={language}
-        streaming={!content.eof}
-        lineNumbers
-        copyLabel={t('copy')}
-        copiedLabel={t('copied')}
-      />
-    </div>
-  )
+/**
+ * One file's code viewer occurrence; switches to plain text for this address if the editor fails to load or mount.
+ * @param props - document contents, display options, and the Factory renderer.
+ * @returns the code viewer occurrence, the plain-text fallback, or nothing.
+ */
+function CodeFile(props: CodeBodyProps & {
+  content: Extract<CodeBodyProps['content'], { kind: 'text' }>
+  path: string
+}): ReactNode {
+  const { content, wrap, scrollportRef, path, renderFactorySlot } = props
+  const [failed, setFailed] = useState(false)
+  const onLoadFailure = useCallback(() => { setFailed(true) }, [])
+  // Re-notify the tab scrollport after plain-text rows mount so a pending initial line navigation lands on them.
+  useLayoutEffect(() => {
+    if (failed) scrollportRef(null)
+  }, [failed, scrollportRef])
+  if (failed) return <TextBody {...props} />
+  return renderFactorySlot('code.viewer', {
+    code: content.text,
+    path,
+    wrap,
+    partial: !content.eof,
+    scrollportRef,
+    onLoadFailure,
+  }, {
+    fallback: <TextBody {...props} />,
+  })
+}
+
+/**
+ * Render accumulated text pages through the `code.viewer` Factory, falling back to plain text on absence or failure.
+ * @param props - accumulated file contents and framework props.
+ * @returns code viewer occurrence, plain-text fallback, or nothing for non-text contents.
+ */
+export function CodeBody(props: CodeBodyProps): ReactNode {
+  if (props.content.kind !== 'text') return null
+  const file = parseFileAddress(props.resourceAddress)
+  if (file === undefined) {
+    throw /* plain-error: the document type only routes file addresses here. */ new Error(
+      `ui-sidebar-documentpreview: not a file address "${props.resourceAddress}"`)
+  }
+  return <CodeFile key={props.resourceAddress} {...props} content={props.content} path={file.path} />
 }

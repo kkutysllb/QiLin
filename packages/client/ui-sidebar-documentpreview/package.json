@@ -40,7 +40,8 @@
         "@qilin-agent/client-ui-conversation",
         "@qilin-agent/api-remotes",
         "@qilin-agent/client-locale",
-        "@qilin-agent/client-ui-settings"
+        "@qilin-agent/client-ui-settings",
+        "@qilin-agent/client-ui-code-viewer"
       ],
       "platform": "web"
     }
@@ -93,7 +94,8 @@
     "react-dom": "^18.2.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yaml": "^2.9.0",
-    "@qilin-agent/office-to-pdf": "workspace:*"
+    "@qilin-agent/office-to-pdf": "workspace:*",
+    "@qilin-agent/client-ui-code-viewer": "workspace:*"
   },
   "files": [
     "lib/index.js",

@@ -1,9 +1,9 @@
-/** Locale-owned code renderer name and CodeBlock controls. */
+/** Locale-owned code renderer name across the shipped languages. */
 import type {} from '@qilin-agent/client-ui-slots'
 
 declare module '@qilin-agent/client-ui-slots' {
   interface LocaleNamespaceMap {
-    /** Code document implementation name and copy controls. */
+    /** Code document renderer name shown in the viewer switcher. */
     sidebarCodePreview: keyof typeof zh
   }
 }
@@ -11,13 +11,9 @@ declare module '@qilin-agent/client-ui-slots' {
 /** Simplified Chinese dictionary and key source. */
 export const zh = {
   title: '代码',
-  copy: '复制',
-  copied: '已复制',
 }
 
 /** English dictionary with the same keys. */
 export const en = {
   title: 'Code',
-  copy: 'Copy',
-  copied: 'Copied',
 } satisfies Record<keyof typeof zh, string>

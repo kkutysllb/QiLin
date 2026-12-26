@@ -128,7 +128,7 @@
 | `slash/input-insert-reference` | - | `ui-conversation` |
 | `slash/input-insert-text` | - | `ui-conversation` |
 | `slots/changed` | `ui-renderer` (`emit`) | - |
-| `theme/change` | `ui-theme` (`emit`) | `ui-layout`, `ui-theme` |
+| `theme/change` | `ui-theme` (`emit`) | `ui-code-viewer`, `ui-layout`, `ui-theme` |
 | `workspace/archive-notice` | `ui-workspace` (`waterfall`) | - |
 <!-- END GENERATED event-producer-consumer:undeclared -->
 Maintenance mode: generated: Cordis event declarations and producer/listener edges are resolved from the repository TypeScript Program.
