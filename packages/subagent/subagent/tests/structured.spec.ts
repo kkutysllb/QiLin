@@ -634,10 +634,9 @@ describe('in-process structured output', () => {
     const request = adapter.requests[0]!
     expect(toolNames(request)).toEqual([RUN_CODE_NAME])
     const system = requestSystem(request)
-    expect(system).toContain('interface ToolArgsMap')
-    expect(system).toContain('interface ToolOutputMap')
-    expect(system).toContain('recorded: true;')
-    expect(system).toContain('Promise<ToolOutputMap[K]>')
+    expect(system).toContain('Writing code for run_code')
+    expect(system).toContain('type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }')
+    expect(system).toContain('declare class ToolCallError extends Error {')
     expect(system).toContain(STRUCTURED_OUTPUT_INSTRUCTION)
     await run.dispose()
   })

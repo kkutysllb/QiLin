@@ -39,12 +39,15 @@ it('loads the shipped Office rows with separately patched settings and authorize
     .flatMap(patch => patch.insert ?? []).filter(row => row.id !== undefined && Object.hasOwn(expectedRows, row.id))
   expect(rows.map(row => [row.id, row.name])).toEqual(Object.entries(expectedRows))
   const providerConfig = { maxInputBytes: 4096, maxConcurrentConversions: 1, fontFallbacks: [['Missing Serif', 'Available Serif']] }
-  const clientConfig = DocumentPreview.Config({ office: { maxCachedEntries: 3, maxCachedBytes: 8192 } })
+  // Plain serializable loader input: volatile schema output wraps values for config forms.
+  const loaderConfig = { office: { maxCachedEntries: 3, maxCachedBytes: 8192 } }
+  // The Client broadcast carries the schema-processed config, including volatile form values.
+  const clientConfig = DocumentPreview.Config(loaderConfig)
   const configured = applyEntryPatches(rows, [
     { id: 'office-to-pdf', config: providerConfig },
-    { id: 'ui-sidebar-documentpreview', config: clientConfig },
+    { id: 'ui-sidebar-documentpreview', config: loaderConfig },
   ], (message) => { throw new Error(message) }).data
-  expect(configured.find(row => row.id === 'ui-sidebar-documentpreview')!.config).toEqual(clientConfig)
+  expect(configured.find(row => row.id === 'ui-sidebar-documentpreview')!.config).toEqual(loaderConfig)
   await writeFile(configPath, JSON.stringify([
     { name: '@qilin-agent/session' },
     { name: '@qilin-agent/session-projection' },
@@ -93,9 +96,16 @@ it('loads the shipped Office rows with separately patched settings and authorize
   for (const row of configured) await entries.get(row.id)!.fiber!.await()
   const injections: IndexInjection[] = []
   ctx.emit('webserver/index-inject', injections)
-  expect(injections).toEqual([
-    { kind: 'global', name: '__QILIN_DOCUMENT_PREVIEW_CONFIG__', value: clientConfig },
-  ])
+  // Each Config() call closes over its own volatile accessor, so compare the broadcast field-wise.
+  expect(injections).toHaveLength(1)
+  const injection = injections[0]!
+  expect(injection.kind).toBe('global')
+  if (injection.kind !== 'global') throw new Error('Expected the document preview global injection')
+  expect(injection.name).toBe('__QILIN_DOCUMENT_PREVIEW_CONFIG__')
+  const broadcast = injection.value as DocumentPreview.Config
+  expect(broadcast.office).toEqual(clientConfig.office)
+  expect(broadcast.excel).toEqual(clientConfig.excel)
+  expect(typeof (broadcast.newFilePreview as { get?: unknown }).get).toBe('function')
 
   const id = SessionId('office-loader')
   const session = ctx.sessions.create(id, { meta: { cwd: directory } })

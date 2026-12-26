@@ -72,7 +72,8 @@
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/util-values": "workspace:*"
+    "@qilin-agent/util-values": "workspace:*",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",

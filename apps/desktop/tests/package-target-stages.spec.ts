@@ -1,5 +1,8 @@
-import { writeFileSync } from 'node:fs'
-import { afterEach, expect, it, vi } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { packageTarget, parseDesktopPackageInvocation } from '../scripts/package-target.ts'
 import { withMacOSNotarizationProxy } from '../scripts/macos-notarization-proxy.ts'
 import { packageMacOSArtifacts } from '../scripts/package-macos.ts'
@@ -34,8 +37,12 @@ const environment = { QILIN_DESKTOP_APP_ID: 'com.example.test', QILIN_DESKTOP_AU
 
 function supervisor(failure?: string) {
   vi.stubEnv('npm_execpath', 'fixture-pnpm.cjs')
+  // The journal appends through the real filesystem (only rm/mkdir/write are mocked above),
+  // so the run directory must exist for the record-first events.
+  const directory = mkdtempSync(join(tmpdir(), 'qilin-package-target-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
   const stages: string[] = []
-  const run = { directory: 'fixture-record', finish: vi.fn(),
+  const run = { directory, finish: vi.fn(),
     run: vi.fn(async (stage: string, _executable: string, _args: readonly string[], _options: { env: NodeJS.ProcessEnv }) => {
       stages.push(stage)
       if (stage === failure) throw new Error('stage refused')

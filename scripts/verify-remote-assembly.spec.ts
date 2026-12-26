@@ -86,7 +86,7 @@ describe('this repository', () => {
 
   it('rejects this repository once the assembly drops a face it mounts today', () => {
     const source = readFileSync(new URL('../packages/api/remotes/src/client/index.ts', import.meta.url), 'utf8')
-    const dropped = source.replace('      sidebarOpensRemote,\n', '')
+    const dropped = source.replace('sidebarOpensRemote, webRemote,', 'webRemote,')
     expect(dropped).not.toBe(source)
     expect(assemblyImportProblems(readAssemblyMounts(dropped)))
       .toContain('assembly imports @qilin-agent/sidebar-opens/remote as sidebarOpensRemote but never mounts it')

@@ -99,7 +99,7 @@ it('builds the helper from matching checkout sources, publishes into the runtime
   })
   await expect(buildCuaMacOSHelper(path, { platform: 'darwin', arch: 'arm64' }, identity, sources))
     .resolves.toBe(join(layout.directory, generation, application))
-  const [command, argv, options] = vi.mocked(execFileSync).mock.calls[0]! as unknown as [string, string[], { cwd: string }]
+  const [command, argv, options] = vi.mocked(execFileSync).mock.calls[0]! as [string, string[], { cwd: string }]
   expect(command).toBe('/usr/bin/xcrun')
   expect(argv.slice(0, 3)).toEqual(['python3', join(sources, 'native', 'build_app.py'), '--arch'])
   expect(argv[argv.indexOf('--output-directory') + 1]).toBe(layout.directory)

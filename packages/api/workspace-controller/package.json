@@ -72,6 +72,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/deque": "workspace:*",
     "zod": "^4.4.3"
   },

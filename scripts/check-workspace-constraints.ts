@@ -192,6 +192,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@qilin-agent/dingtalk': ['skills'],
   // The shipped preset compositions travel inside the roster package.
   '@qilin-agent/agent-presets': ['presets'],
+  // The plugin manager's official previews are build-time bundle assets under docs/.
+  '@qilin-agent/experimental-voice-input-bundle': ['docs'],
   // The Web Host mounts the default-off settings owner independently of each
   // Agent-scoped delegation-tool instance.
   '@qilin-agent/tool-subagent': ['lib/model-selection-settings.js'],

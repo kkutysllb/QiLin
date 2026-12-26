@@ -372,6 +372,8 @@ export const OPTIONAL_BUNDLES: readonly string[] = [
   '@qilin-agent/animations-bundle',
   '@qilin-agent/skills-bundle',
   '@qilin-agent/experimental-voice-input-bundle',
+  '@qilin-agent/experimental-read-aloud-bundle',
+  '@qilin-agent/experimental-office-frame-forwarding-bundle',
   '@qilin-agent/experimental-auto-review',
   '@qilin-agent/experimental-forge-bundle',
   '@qilin-agent/experimental-tool-worktree',
