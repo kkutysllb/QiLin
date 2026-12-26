@@ -41,12 +41,12 @@
     "@qilin-agent/storage": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/util-error": "workspace:*",
-    "p-limit": "^7.3.3"
+    "@qilin-agent/util-error": "workspace:*"
   },
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "p-limit": "^7.3.3"
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
@@ -55,7 +55,6 @@
     "@qilin-agent/storage": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/util-error": "workspace:*",
-    "p-limit": "^7.3.3"
+    "@qilin-agent/util-error": "workspace:*"
   }
 }
