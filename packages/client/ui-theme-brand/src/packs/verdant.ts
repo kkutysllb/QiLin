@@ -23,6 +23,13 @@ export const VERDANT_TOKENS: ThemeTokenOverrides = Object.freeze({
   '--qilin-alias-bg-layer-1': { light: '#fbfdfb', dark: '#101a14' },
   '--qilin-alias-bg-layer-2': { light: '#fbfdfb', dark: '#16221a' },
   '--qilin-alias-bg-layer-3': { light: '#fbfdfb', dark: '#1d2b21' },
+  /* Module and card fills reuse this pack's recessed selector and hover-solid
+     steps so cards, tabs, tags, and form fields follow the selected pack. */
+  '--qilin-alias-bg-layer-4': { light: '#eaf2ec', dark: '#1d2b21' },
+  '--qilin-alias-bg-module-platform': { light: '#eef4ef', dark: '#1d2b21' },
+  '--qilin-alias-bg-multi-select': { light: '#eef4ef', dark: '#1d2b21' },
+  '--qilin-alias-card-fill': { light: '#fbfdfb', dark: '#16221a' },
+  '--qilin-alias-card-fill-hover': { light: '#eef4ef', dark: '#1d2b21' },
   '--qilin-alias-bg-overlay': { light: '#e2ebe4', dark: '#3c4f43' },
   '--qilin-alias-bg-skeleton': { light: 'rgba(20, 60, 40, 0.06)', dark: 'rgba(210, 235, 220, 0.08)' },
   '--qilin-specific-sidebar-fill': { light: '#e9f1ea', dark: '#0a120e' },

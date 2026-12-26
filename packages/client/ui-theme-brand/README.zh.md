@@ -34,7 +34,7 @@ kind: "package-reference"
 | `verdant` | 墨绿 / Verdant | `#f1f6f2` | `#0a120e` | `#2f6b4b` / `#8fd0a8` |
 | `blush` | 浅樱 / Blush | `#fbf6f4` | `#141010` | `#b25b74` / `#f2bccb` |
 
-每个包在两套 scheme 下覆盖同一组语义家族——强调色、链接、画布与层级表面、侧栏、组件填充、墨阶文字、细线与悬停、次级按钮族、代码与滚动条阅读面——因此切换包不会让任何组件停在上一套调色上。包里未声明的令牌留在基础配色。
+每个包在两套 scheme 下覆盖同一组语义家族——强调色、链接、画布与层级表面、侧栏、组件填充、墨阶文字、细线与悬停、次级按钮族、代码与滚动条阅读面——因此切换包不会让任何组件停在上一套调色上。模块与卡片填充（`--qilin-alias-bg-module-platform`、`--qilin-alias-card-fill`、`--qilin-alias-bg-layer-4`）沿用各包的凹陷选择器填充或悬停实色填充，因此卡片、标签页、标签和表单字段会随皮肤重绘。包里未声明的令牌留在基础配色。
 
 玄金包是「玄金」暗金 landing VI 的双 scheme 版本：深色值逐字移植 landing 令牌，浅色值推导暖纸对应版（[决策笔记](../../../.agents/notes/implemented/architecture/2026-09-14-xuanjin-dual-scheme-palette.zh.md)），令牌按族分组在 [packs/qilin.ts](src/packs/qilin.ts)。
 

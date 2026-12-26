@@ -34,7 +34,7 @@ The `qilin` profile mounts this package through its bundle patch, so no configur
 | `mono` | 黑白 / Mono | `#f4f4f4` | `#000000` | `#1a1a1a` / `#f2f2f2` |
 | `verdant` | 墨绿 / Verdant | `#f1f6f2` | `#0a120e` | `#2f6b4b` / `#8fd0a8` |
 
-A pack covers the same semantic families in every scheme — accent, link, canvas and layer surfaces, sidebar, component fills, ink labels, hairlines and hovers, the secondary button family, and the code/scrollbar reading surfaces — so switching packs never leaves a component on the previous palette. Tokens a pack does not name stay with the base palettes.
+A pack covers the same semantic families in every scheme — accent, link, canvas and layer surfaces, sidebar, component fills, ink labels, hairlines and hovers, the secondary button family, and the code/scrollbar reading surfaces — so switching packs never leaves a component on the previous palette. Module and card fills (`--qilin-alias-bg-module-platform`, `--qilin-alias-card-fill`, `--qilin-alias-bg-layer-4`) follow each pack's recessed selector or hover-solid fill, so cards, tabs, tags, and form fields repaint with the skin. Tokens a pack does not name stay with the base palettes.
 
 The dark-gold pack is the "Xuanjin" landing VI in both schemes: the dark values transplant the landing tokens verbatim, the light values derive the warm-paper counterpart ([decision note](../../../.agents/notes/implemented/architecture/2026-09-14-xuanjin-dual-scheme-palette.md)). Its tokens are grouped by family in [packs/qilin.ts](src/packs/qilin.ts).
 

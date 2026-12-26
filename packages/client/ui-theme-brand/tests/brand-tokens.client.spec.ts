@@ -21,6 +21,9 @@ import { QILIN_TOKENS } from '../src/packs/qilin.ts'
 const BRAND = '--qilin-alias-brand-primary'
 const SIDEBAR = '--qilin-specific-sidebar-fill'
 const SEAL = '--qilin-specific-brand-seal-fill'
+const MODULE_FILL = '--qilin-alias-bg-module-platform'
+const CARD_FILL = '--qilin-alias-card-fill'
+const CARD_FILL_HOVER = '--qilin-alias-card-fill-hover'
 
 /**
  * The seal body gradient stops, read from the source that owns them
@@ -82,6 +85,23 @@ describe('qilin brand theme plugin', () => {
         expect(pack.tokens[token], `${pack.id} ${token}`).toBeDefined()
       }
     }
+    // Module and card fills follow each pack's recessed selector and hover-solid
+    // fills instead of the platform's warm neutral, so cards, tabs, tags, and
+    // form fields repaint when the user switches skins.
+    const moduleFills = {
+      qilin: { light: '#f4f0e6', dark: '#26211c' },
+      blush: { light: '#f9efee', dark: '#2e2024' },
+      mono: { light: '#f0f0f0', dark: '#1c1c1c' },
+      verdant: { light: '#eef4ef', dark: '#1d2b21' },
+    } as const
+    for (const pack of SKIN_PACKS) {
+      for (const token of [MODULE_FILL, '--qilin-alias-bg-multi-select', '--qilin-alias-bg-layer-4', CARD_FILL, CARD_FILL_HOVER] as const) {
+        expect(pack.tokens[token], `${pack.id} ${token}`).toBeDefined()
+      }
+      expect(pack.tokens[MODULE_FILL], pack.id).toEqual(moduleFills[pack.id])
+      expect(pack.tokens[CARD_FILL]?.light, pack.id).not.toBe(pack.tokens[CARD_FILL]?.dark)
+    }
+    expect(new Set(SKIN_PACKS.map(pack => pack.tokens[MODULE_FILL]?.light)).size).toBe(SKIN_PACKS.length)
     expect(SKIN_PACKS.map(pack => pack.id)).toEqual(['qilin', 'blush', 'mono', 'verdant'])
     expect(QILIN_TOKENS[SIDEBAR]).toEqual({ light: '#f1ece0', dark: '#0d0b09' })
     // Landing VI pins: the dark accent is the landing gold-500 and the dark
@@ -113,16 +133,22 @@ describe('qilin brand theme plugin', () => {
     theme.setSkin(QILIN_SKIN_ID)
     expect(theme.getTheme().active.tokens[BRAND]).toBe(QILIN_TOKENS[BRAND]?.light)
     expect(theme.getTheme().active.tokens[SIDEBAR]).toBe(QILIN_TOKENS[SIDEBAR]?.light)
+    expect(theme.getTheme().active.tokens[MODULE_FILL]).toBe('#f4f0e6')
+    expect(theme.getTheme().active.tokens[CARD_FILL]).toBe('#fdfbf5')
 
     theme.setTheme('dark')
     expect(theme.getTheme().active.tokens[BRAND]).toBe(QILIN_TOKENS[BRAND]?.dark)
+    expect(theme.getTheme().active.tokens[MODULE_FILL]).toBe('#26211c')
+    expect(theme.getTheme().active.tokens[CARD_FILL_HOVER]).toBe('#26211c')
 
     // Switching to another pack replaces the whole alias surface.
     theme.setSkin('mono')
     expect(theme.getTheme().active.tokens[BRAND]).toBe('#f2f2f2')
     expect(theme.getTheme().active.tokens['--qilin-specific-sidebar-fill']).toBe('#000000')
+    expect(theme.getTheme().active.tokens[MODULE_FILL]).toBe('#1c1c1c')
     theme.setSkin('verdant')
     expect(theme.getTheme().active.tokens[SIDEBAR]).toBe('#0a120e')
+    expect(theme.getTheme().active.tokens[MODULE_FILL]).toBe('#1d2b21')
 
     await fiber.dispose()
     expect(theme.getTheme().skins).toEqual([])

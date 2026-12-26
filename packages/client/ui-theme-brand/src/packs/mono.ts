@@ -22,6 +22,13 @@ export const MONO_TOKENS: ThemeTokenOverrides = Object.freeze({
   '--qilin-alias-bg-layer-1': { light: '#ffffff', dark: '#0d0d0d' },
   '--qilin-alias-bg-layer-2': { light: '#ffffff', dark: '#141414' },
   '--qilin-alias-bg-layer-3': { light: '#ffffff', dark: '#1c1c1c' },
+  /* Module and card fills reuse this pack's recessed selector and hover-solid
+     steps so cards, tabs, tags, and form fields follow the selected pack. */
+  '--qilin-alias-bg-layer-4': { light: '#ededed', dark: '#1c1c1c' },
+  '--qilin-alias-bg-module-platform': { light: '#f0f0f0', dark: '#1c1c1c' },
+  '--qilin-alias-bg-multi-select': { light: '#f0f0f0', dark: '#1c1c1c' },
+  '--qilin-alias-card-fill': { light: '#ffffff', dark: '#141414' },
+  '--qilin-alias-card-fill-hover': { light: '#f0f0f0', dark: '#1c1c1c' },
   '--qilin-alias-bg-overlay': { light: '#e6e6e6', dark: '#3f3f3f' },
   '--qilin-alias-bg-skeleton': { light: 'rgba(20, 20, 20, 0.06)', dark: 'rgba(242, 242, 242, 0.08)' },
   '--qilin-specific-sidebar-fill': { light: '#ececec', dark: '#000000' },
