@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/tool-document",
   "description": "Model-facing document_render, document_convert, and document_recalculate tools over the shared Office service",
-  "version": "3.1.15-rc.2",
+  "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
   },

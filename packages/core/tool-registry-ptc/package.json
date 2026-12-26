@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/tool-registry-ptc",
   "description": "Coding tool registry compatibility row; waits for the coding runtime and presents the registry through the generated coding SDK.",
-  "version": "3.1.15-rc.2",
+  "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
   },

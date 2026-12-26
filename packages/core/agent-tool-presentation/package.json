@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/agent-tool-presentation",
   "description": "[Deprecated] Per-agent tool-presentation selector for presets; prefer the direct registry rows @qilin-agent/tool-registry-native and @qilin-agent/tool-registry-ptc.",
-  "version": "3.1.15-rc.2",
+  "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
   },

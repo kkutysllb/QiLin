@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/frame-forwarding",
   "description": "Native frame forwarding: transferable channels whose producer processes present frames through Desktop shared textures",
-  "version": "3.1.15-rc.2",
+  "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
   },

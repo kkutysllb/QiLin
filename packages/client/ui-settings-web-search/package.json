@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/client-ui-settings-web-search",
   "description": "Settings page for web search and fetch on the qilin web client's Plugins page: the Search and Fetch provider menus, the Search API result count, and legacy Messages search settings",
-  "version": "3.1.15-rc.2",
+  "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
   },
