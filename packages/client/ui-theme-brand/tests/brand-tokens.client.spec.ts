@@ -88,12 +88,12 @@ describe('qilin brand theme plugin', () => {
     // Module and card fills follow each pack's recessed selector and hover-solid
     // fills instead of the platform's warm neutral, so cards, tabs, tags, and
     // form fields repaint when the user switches skins.
-    const moduleFills = {
+    const moduleFills: Record<string, { light: string; dark: string }> = {
       qilin: { light: '#f4f0e6', dark: '#26211c' },
       blush: { light: '#f9efee', dark: '#2e2024' },
       mono: { light: '#f0f0f0', dark: '#1c1c1c' },
       verdant: { light: '#eef4ef', dark: '#1d2b21' },
-    } as const
+    }
     for (const pack of SKIN_PACKS) {
       for (const token of [MODULE_FILL, '--qilin-alias-bg-multi-select', '--qilin-alias-bg-layer-4', CARD_FILL, CARD_FILL_HOVER] as const) {
         expect(pack.tokens[token], `${pack.id} ${token}`).toBeDefined()
