@@ -8,7 +8,8 @@
   "include": [
     "src/index.ts",
     "src/animator.ts",
-    "src/cue.ts"
+    "src/cue.ts",
+    "src/locales.ts"
   ],
   "references": [
     {
@@ -34,6 +35,9 @@
     },
     {
       "path": "../../core/agent"
+    },
+    {
+      "path": "../../settings/settings"
     },
     {
       "path": "../../subprocess/subprocess"

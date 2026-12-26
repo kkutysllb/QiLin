@@ -480,6 +480,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SubagentModelSelectionSettings: 'subagent.md',
   AgentOptions: 'core.md',
   AgentStatus: 'core.md',
+  AgentPauseId: 'core.md',
   AssistantStreamFrame: 'core.md',
   ContentBlock: 'llm-streaming.md',
   AgentStartRequest: 'core.md',

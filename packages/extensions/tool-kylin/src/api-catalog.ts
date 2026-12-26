@@ -5927,6 +5927,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'payload', description: '.message - the inserted message. Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.' }],
   },
   {
+    name: 'agent/paused',
+    mode: 'emit',
+    signature: '\'agent/paused\'(this: Scoped<Agent>, payload: { agent: Agent; id: AgentPauseId }): void',
+    summary: 'One blocking wait began on a live agent (for example, awaiting an approval decision or user answer during a turn or maintenance run).',
+    description: 'One blocking wait began on a live agent (for example, awaiting an approval decision or user answer during a turn or maintenance run). Multiple waits may overlap concurrently; each is paired by `agent/resumed` with the same `id` when that wait settles, aborts, or expires.',
+    parameters: [{ name: 'payload', description: '.id - unique identity of this pause, paired with `agent/resumed`. Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.' }],
+  },
+  {
     name: 'agent/pre-step',
     mode: 'waterfall',
     signature: '\'agent/pre-step\'(this: Scoped<Agent>, payload: { agent: Agent; messages: UserMessage[]; turn: number; step: number; signal: AbortSignal }, next: () => Promise<PreStepDecision>): Promise<PreStepDecision>',
@@ -5957,6 +5965,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Decide on one finished model request whose stream ended in a success reason (`stop`, `tool-calls`, `max-tokens`, or a merge-extensible adapter-specific reason) before the loop settles its reply.',
     description: 'Decide on one finished model request whose stream ended in a success reason (`stop`, `tool-calls`, `max-tokens`, or a merge-extensible adapter-specific reason) before the loop settles its reply. The reply a listener retries never becomes model-visible history: it is durably recorded as an `assistant/attempt`, then the step is rebuilt and the request is sent again. A listener returns `{ kind: \'retry\' }` without calling `next()` when it owns recovery, or calls `next()` to delegate; the default `undefined` lands the reply normally. Error-side finishes go to `agent/request-error` instead.',
     parameters: [{ name: 'payload', description: '.signal - the turn abort signal. Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.' }],
+  },
+  {
+    name: 'agent/resumed',
+    mode: 'emit',
+    signature: '\'agent/resumed\'(this: Scoped<Agent>, payload: { agent: Agent; id: AgentPauseId; cancelled?: boolean }): void',
+    summary: 'One blocking wait previously announced by `agent/paused` ended (settled, aborted, or timed out).',
+    description: 'One blocking wait previously announced by `agent/paused` ended (settled, aborted, or timed out). Other overlapping waits on the same agent may still be active.',
+    parameters: [{ name: 'payload', description: '.cancelled - true when the wait ended because its cancellation signal aborted. Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only that agent.' }],
   },
   {
     name: 'agent/status',
@@ -6673,6 +6689,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AgentOptions',
     declaration: 'export interface AgentOptions {\n    provider?: string;\n    model?: string;\n    reasoningEffort?: ReasoningEffortId;\n    maxTokens?: number;\n}',
+  },
+  {
+    name: 'AgentPauseId',
+    declaration: 'export type AgentPauseId = Branded<\'AgentPauseId\'>;',
   },
   {
     name: 'AgentPreset',

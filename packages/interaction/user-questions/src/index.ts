@@ -10,13 +10,12 @@
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { Context } from '@qilin-agent/kylin'
-import type {} from '@qilin-agent/agent'
+import { emitAgentEvent, type Agent, type AgentPauseId } from '@qilin-agent/agent'
 import { brandString } from '@qilin-agent/brand'
 import { createUserMessage, HarnessError, type MessageId, type ToolCallId, type UserMessage } from '@qilin-agent/llm'
 import type { Session } from '@qilin-agent/session'
 import { scopeTarget } from '@qilin-agent/scope'
 import { Remote, TypertRemoteService } from '@qilin-agent/typert-protocol'
-import type { Agent } from '@qilin-agent/agent'
 import type {} from '@qilin-agent/session-projection'
 import z from '@qilin-agent/schemastery'
 import { userQuestionProjectionDefinition } from './projection.ts'
@@ -292,16 +291,20 @@ export class UserQuestionService extends TypertRemoteService {
     calls.set(callId, wait)
     this.waits.set(request.agent, calls)
     try {
-      try {
-        return await this.ask({ ...request, signal: wait.signal, wait: { callId, timed: true } })
-      } catch (error) {
-        if (wait.signal.aborted) throw wait.signal.reason
-        if (error instanceof UserQuestionError && error.code === 'NO_PROVIDER') {
-          await wait.done
-          throw wait.signal.reason
+      const inner: AskUserQuestionRequest = { ...request, signal: wait.signal, wait: { callId, timed: true } }
+      this.validateAsk(inner)
+      return await this.withPause(request.agent, request.signal, async () => {
+        try {
+          return await this.executeAsk(inner)
+        } catch (error) {
+          if (wait.signal.aborted) throw wait.signal.reason
+          if (error instanceof UserQuestionError && error.code === 'NO_PROVIDER') {
+            await wait.done
+            throw wait.signal.reason
+          }
+          throw error
         }
-        throw error
-      }
+      })
     } catch (error) {
       if (error instanceof UserQuestionError && error.code === 'ASK_TIMED_OUT') return { pending: true, callId }
       if (wait.signal.aborted) throw abortedQuestion(error)
@@ -334,6 +337,29 @@ export class UserQuestionService extends TypertRemoteService {
    *   and `code`.
    */
   async ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer> {
+    this.validateAsk(request)
+    if (request.agent === undefined) return this.executeAsk(request)
+    return this.withPause(request.agent, request.signal, () => this.executeAsk(request))
+  }
+
+  private async withPause<T>(
+    agent: Agent,
+    signal: AbortSignal | undefined,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    const pauseId = brandString<AgentPauseId>(randomUUID())
+    emitAgentEvent(this.ctx, agent, 'agent/paused', { id: pauseId })
+    try {
+      return await run()
+    } finally {
+      emitAgentEvent(this.ctx, agent, 'agent/resumed', {
+        id: pauseId,
+        ...(signal?.aborted ? { cancelled: true } : {}),
+      })
+    }
+  }
+
+  private validateAsk(request: AskUserQuestionRequest): void {
     if (request.signal?.aborted) {
       throw abortedQuestion()
     }
@@ -388,10 +414,15 @@ export class UserQuestionService extends TypertRemoteService {
         }
       }
     }
-    if (request.timeoutMs === undefined) return this.dispatch(request)
+    if (request.timeoutMs !== undefined) validateTimeout(request.timeoutMs)
+  }
+
+  private async executeAsk(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer> {
+    const agent = request.agent
+    if (request.signal?.aborted) throw abortedQuestion()
+    if (request.timeoutMs === undefined) return await this.dispatch(request)
 
     const { timeoutMs, ...question } = request
-    validateTimeout(timeoutMs)
     const id = brandString<QuestionTimeoutId>(randomUUID())
     const expired = new UserQuestionError('user question timed out before the user answered', 'ASK_TIMED_OUT')
     const deadline = new QuestionDeadline(timeoutMs, expired)

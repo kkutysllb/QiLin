@@ -59,6 +59,7 @@
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/settings": "workspace:*",
     "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/subprocess": "workspace:*",

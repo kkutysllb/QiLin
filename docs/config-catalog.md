@@ -1025,7 +1025,7 @@ export interface Config {
 ## `@qilin-agent/cua-animations`
 
 - `inject`: `subprocess`
-- `source`: [`packages/computer-use/cua-animations/src/index.ts:25`](../packages/computer-use/cua-animations/src/index.ts)
+- `source`: [`packages/computer-use/cua-animations/src/index.ts:27`](../packages/computer-use/cua-animations/src/index.ts)
 
 ```ts config-catalog
 /** Animation limits. */
@@ -5214,7 +5214,7 @@ export interface Config {
 
 ## `@qilin-agent/user-approval`
 
-- `source`: [`packages/interaction/user-approval/src/index.ts:135`](../packages/interaction/user-approval/src/index.ts)
+- `source`: [`packages/interaction/user-approval/src/index.ts:136`](../packages/interaction/user-approval/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config. All optional — `static Config` supplies the defaults. */

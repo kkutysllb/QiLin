@@ -8482,6 +8482,9 @@ importers:
       '@qilin-agent/session':
         specifier: workspace:*
         version: link:../../core/session
+      '@qilin-agent/settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@qilin-agent/subprocess':
         specifier: workspace:*
         version: link:../../subprocess/subprocess
