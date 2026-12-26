@@ -12,7 +12,7 @@ import SessionTitleService from '@qilin-agent/session-title'
 import { RemoteError } from '@qilin-agent/typert-protocol'
 import { ScheduleId } from '../src/domain.ts'
 import { createRRuleScheduleRecord } from '../src/domain.ts'
-import { ScheduleRuntime, type ScheduleRuntimeLimits } from '../src/runtime.ts'
+import { ScheduleRuntime, type ScheduleRuntimeLimits, type TargetWorkspace } from '../src/runtime.ts'
 import type { ScheduleTask } from '../src/storage.ts'
 import { agentFor, harness, seededTask, type HarnessAgent } from './harness.ts'
 
@@ -52,9 +52,15 @@ async function setup(tasks: ScheduleTask[], limits = LIMITS, options: Parameters
     const index = tasks.findIndex(item => item.record.id === next.record.id)
     tasks[index] = next
   })
-  const runtime = new ScheduleRuntime(test.ctx, () => tasks, work => work(), commit, () => {}, limits, test.resolveAgent)
+  // The delivery-time Workspace lookup of a directory written before Schedule version 3; tests replace it.
+  const noWorkspace: (directory: string) => Promise<TargetWorkspace | undefined> = async () => undefined
+  let directoryWorkspace: (directory: string) => Promise<TargetWorkspace | undefined> = noWorkspace
+  const runtime = new ScheduleRuntime(
+    test.ctx, () => tasks, work => work(), commit, () => {}, limits, test.resolveAgent, undefined,
+    directory => directoryWorkspace(directory),
+  )
   runtimes.push(runtime)
-  return { ...test, agents, commit, runtime }
+  return { ...test, agents, commit, runtime, setDirectoryWorkspace: (fn: typeof directoryWorkspace) => { directoryWorkspace = fn } }
 }
 
 /**
@@ -65,13 +71,14 @@ async function setup(tasks: ScheduleTask[], limits = LIMITS, options: Parameters
 async function placement(test: Awaited<ReturnType<typeof setup>>) {
   await test.ctx.plugin(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
   const attachSession = vi.fn<(sessionId: SessionId) => Promise<void>>(async () => {})
-  const resolveByPath = vi.fn(async (path: string) => {
+  // The legacy directory lookup the runtime reaches through its `directoryWorkspace` constructor argument.
+  const directoryWorkspace = vi.fn(async (path: string): Promise<TargetWorkspace | undefined> => {
     if (path === '/missing') throw new Error(`ENOENT: ${path}`)
-    return path === '/work' ? { attachSession } : undefined
+    return path === '/work' ? { id: 'legacy-workspace' as never, attachSession, sessionIds: [] } : undefined
   })
-  test.ctx.provide('workspaceRegistry', { resolveByPath, archivedSessionIds: [] })
+  test.setDirectoryWorkspace(directoryWorkspace)
   const title = (id: SessionId): string | undefined => test.ctx.sessionTitle.get(test.agents.get(id)!.session)?.title
-  return { attachSession, resolveByPath, title }
+  return { attachSession, directoryWorkspace, title }
 }
 
 /**
@@ -587,7 +594,7 @@ it('names each per-occurrence Session with its launch minute in the task time zo
   expect(await test.runtime.runNow(tasks[0]!.record.id)).toMatchObject({ admitted: true })
   expect(placed.title(tasks[0]!.lastDelivery!.targetSessionId)).toBe('Task · 2026-09-16 13:42')
   // A Session without a requested directory uses the Host directory and joins no Workspace.
-  expect(placed.resolveByPath).not.toHaveBeenCalled()
+  expect(placed.directoryWorkspace).not.toHaveBeenCalled()
 })
 
 it('delivers to the Session that an earlier delivery attempt created and keeps its title', async () => {
@@ -613,7 +620,7 @@ it('leaves a created Session outside every Workspace when no Workspace owns its 
   const placed = await placement(test)
   test.runtime.requestDrive()
   await vi.advanceTimersByTimeAsync(1000)
-  expect(placed.resolveByPath).toHaveBeenCalledExactlyOnceWith('/elsewhere')
+  expect(placed.directoryWorkspace).toHaveBeenCalledExactlyOnceWith('/elsewhere')
   expect(placed.attachSession).not.toHaveBeenCalled()
   expect(placed.title(reserved)).toBe('Task')
 })
@@ -634,7 +641,7 @@ it('delivers when the Workspace join and the naming of a created Session fail', 
   expect(tasks[0]).toMatchObject({ status: 'ended', target: { kind: 'session', sessionId: reserved } })
   expect(placed.title(reserved)).toBeUndefined()
   expect(warn.mock.calls).toEqual([
-    ['schedule: Session reserved did not join the Workspace at /missing: Error: ENOENT: /missing'],
+    ['schedule: Session reserved joins no Workspace, because the directory "/missing" could not be inspected: Error: ENOENT: /missing'],
     ['schedule: Session reserved was not named: SessionTitleInvalidError: session title must contain visible characters'],
   ])
 })

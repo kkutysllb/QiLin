@@ -47,6 +47,7 @@ function workspace(
 ): WorkspaceView {
   return {
     workspaceId: wid(id),
+    defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'],
     path: `/w/${id}`,
     kind: 'directory',
     title: id,
@@ -169,6 +170,19 @@ class FakeSessions implements ISessions {
 
 class FakeWorkspaces implements IWorkspaces {
   readonly list: MutableSource<WorkspaceSnapshot>
+  readonly environments = {
+    getSnapshot: () => [] as IWorkspaces['environments']['getSnapshot'] extends () => infer R ? R : never,
+    subscribe: (_listener: () => void) => () => {},
+  }
+  readonly unavailableDirectories = {
+    getSnapshot: () => new Set<string>(),
+    subscribe: (_listener: () => void) => () => {},
+  }
+  updateEnvironment: IWorkspaces['updateEnvironment'] = async () => {
+    throw new Error('unused')
+  }
+
+  checkResources: IWorkspaces['checkResources'] = async () => false
   readonly archiveCalls: SessionId[] = []
   readonly unarchiveCalls: SessionId[] = []
   /** Delete requests recorded by the face. */

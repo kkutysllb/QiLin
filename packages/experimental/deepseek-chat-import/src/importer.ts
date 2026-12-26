@@ -62,7 +62,7 @@ export interface DeepseekChatImportDependencies {
 export interface DeepseekChatImportWorkspace {
   /** Workspace id reported in the result. */
   readonly id: string
-  /** Canonical existing directory, used as every imported Session's working directory. */
+  /** Main directory of the Workspace's default environment, used as every imported Session's working directory. */
   readonly path: string
   /**
    * Record one stored Session as a member.

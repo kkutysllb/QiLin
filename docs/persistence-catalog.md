@@ -37,6 +37,7 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 | `event:compaction/summary` | event | `870649c8ab0dd25e5f0824ee27e86e89fb1439a1c34a92b944c00f7e6066e25c` | [`{ type: "compaction/summary" }`](#persistence-type-sha256-870649c8ab0dd25e5f0824ee27e86e89fb1439a1c34a92b944c00f7e6066e25c) |
 | `event:deliverables/presented` | event | `84a6a6dc424edd2a676fb032be113dba3864b458b776e4bb626492f3a60effb6` | [`{ type: "deliverables/presented" }`](#persistence-type-sha256-84a6a6dc424edd2a676fb032be113dba3864b458b776e4bb626492f3a60effb6) |
 | `event:developer/message` | event | `49a1696e143c992025067e9cbf5be60bc2a2d783831489930286110e51b4c807` | [`{ type: "developer/message" }`](#persistence-type-sha256-49a1696e143c992025067e9cbf5be60bc2a2d783831489930286110e51b4c807) |
+| `event:environment/change` | event | `4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48` | [`{ type: "environment/change" }`](#persistence-type-sha256-4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48) |
 | `event:feedback/message-delete` | event | `a5720e04949032e747f8720a40d9c24835cd482db77e5de8b172e3c665e4d79a` | [`{ type: "feedback/message-delete" }`](#persistence-type-sha256-a5720e04949032e747f8720a40d9c24835cd482db77e5de8b172e3c665e4d79a) |
 | `event:feedback/message-put` | event | `d15919d5a460a430af34e61697f3d3a37a7e37087f62c83140364fb23e2383db` | [`{ type: "feedback/message-put" }`](#persistence-type-sha256-d15919d5a460a430af34e61697f3d3a37a7e37087f62c83140364fb23e2383db) |
 | `event:feedback/record` | event | `ff61c86dabd35785849deda1f6eec9a9b264ef1130bf8a3f54aa89fbd2aac71c` | [`{ type: "feedback/record" }`](#persistence-type-sha256-ff61c86dabd35785849deda1f6eec9a9b264ef1130bf8a3f54aa89fbd2aac71c) |
@@ -517,6 +518,28 @@ Source: [`packages/deliverables/tool-present/src/types.ts:15`](../packages/deliv
 
 Source: [`packages/core/session/src/types.ts:320`](../packages/core/session/src/types.ts)
 
+### `environment/*`
+
+<a id="environmentchange--log-only"></a>
+
+#### `environment/change` — log-only
+
+```ts persistence-catalog
+/**
+ * The saved environment the Session follows from this event on. The last event alone answers which
+ * one; a Session without the event follows none, and no writer removes a recorded environment. The
+ * event names the environment only: its resources stay in the workspace registry, so the event
+ * grants nothing, and it never enters the model transcript.
+ * @param data - the environment identity.
+ */
+'environment/change': {
+  /** Identity of the saved environment. */
+  id: string
+}
+```
+
+Source: [`packages/session/session-environment/src/index.ts:32`](../packages/session/session-environment/src/index.ts)
+
 ### `feedback/*`
 
 <a id="feedbackmessage-delete--log-only"></a>
@@ -820,7 +843,7 @@ Source: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/s
 
 Types: [ScheduleChange](subsystems/schedule.md)
 
-Source: [`packages/schedule/schedule/src/types.ts:631`](../packages/schedule/schedule/src/types.ts)
+Source: [`packages/schedule/schedule/src/types.ts:639`](../packages/schedule/schedule/src/types.ts)
 
 ### `session/*`
 
@@ -1834,6 +1857,14 @@ SHA-256: `6567755acc08324c6bbb090f71512a5a8bf54052554a28c4fa76027fa374bd70`
 SHA-256: `db0353ae26e2fad9bcca1e4321d81d2cd18eaa4f2290009d6e95d2bb99c1505c`
 
 `"edit"`
+
+<a id="persistence-type-sha256-16a052e9dae8e652e3b979aedc31fd54cb1f6b0c929b2f23ecd7c631cc56410f"></a>
+
+### `"environment/change"`
+
+SHA-256: `16a052e9dae8e652e3b979aedc31fd54cb1f6b0c929b2f23ecd7c631cc56410f`
+
+`"environment/change"`
 
 <a id="persistence-type-sha256-e9f7adb2639c1d5f27141efe582d4f85dfff3f60d0e50f4e62dc1ae7da6a6f3f"></a>
 
@@ -6528,6 +6559,18 @@ Sources: [`packages/attachment/attachment/src/types.ts:28`](../packages/attachme
 | `height` | required | `number` |
 | `width` | required | `number` |
 
+<a id="persistence-type-sha256-41e5c40b7415177079a8e37b6aec49b3881536751fa2418bb1b42542710ee2e2"></a>
+
+### `{ id }`
+
+SHA-256: `41e5c40b7415177079a8e37b6aec49b3881536751fa2418bb1b42542710ee2e2`
+
+Sources: [`packages/session/session-environment/src/index.ts:32`](../packages/session/session-environment/src/index.ts)
+
+| Property | Presence | Type |
+|---|---|---|
+| `id` | required | `string` |
+
 <a id="persistence-type-sha256-3ad68040510b7e7cca2ba387cd8002ce6926eb5f73b3dabc1978987f0a26a8ae"></a>
 
 ### `{ id, outcome }`
@@ -7974,7 +8017,7 @@ Sources: [`packages/interaction/user-questions/src/types.ts:135`](../packages/in
 
 SHA-256: `17cf1b7509cb53d07d899b2b18dcbe38a0915c8d6faea06b693d954db40c20ad`
 
-Sources: [`packages/experimental/webhook/src/types.ts:74`](../packages/experimental/webhook/src/types.ts)
+Sources: [`packages/experimental/webhook/src/types.ts:83`](../packages/experimental/webhook/src/types.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8562,6 +8605,22 @@ Sources: [`packages/web/web-search-deepseek/src/provider.ts:82`](../packages/web
 | Property | Presence | Type |
 |---|---|---|
 | `type` | required | `"disabled"` |
+
+<a id="persistence-type-sha256-4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48"></a>
+
+<a id="persistence-type-eventenvironmentchange"></a>
+
+### `{ type: "environment/change" }`
+
+SHA-256: `4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48`
+
+| Property | Presence | Type |
+|---|---|---|
+| `data` | required | [`{ id }`](#persistence-type-sha256-41e5c40b7415177079a8e37b6aec49b3881536751fa2418bb1b42542710ee2e2) |
+| `ignorable` | optional | `true` |
+| `seq` | required | `number` |
+| `time` | required | `number` |
+| `type` | required | `"environment/change"` |
 
 <a id="persistence-type-sha256-a5720e04949032e747f8720a40d9c24835cd482db77e5de8b172e3c665e4d79a"></a>
 

@@ -7,6 +7,10 @@ import { DirectoryPickerController } from './directory-picker.ts'
 import { WorkspaceFeed } from './feed.ts'
 import { WorkspaceKinds } from './kinds.ts'
 import type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
@@ -69,13 +73,42 @@ export class WorkspaceController extends TypertRemoteService {
   }
 
   /**
-   * Rename one Workspace to a unique non-blank title.
+   * Rename one Workspace to a non-blank title, which other Workspaces may also hold.
    * @param request - Workspace identity and proposed title.
    * @returns the updated Workspace projection.
    */
   @Remote('rename')
   rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue> {
     return this.commands.rename(request)
+  }
+
+  /**
+   * Replace the resources of one saved environment with a complete list, the
+   * main directory first. Each resource names its `kind`; a directory is the
+   * only kind. An unknown environment is refused as
+   * `workspace/environment-not-found`, and a list that is empty, repeats a
+   * directory, or names a new entry that is not an existing directory as
+   * `workspace/environment-resources-invalid`.
+   * @param request - environment identity and the complete new resource list.
+   * @returns the stored environment after the change.
+   */
+  @Remote('updateEnvironment')
+  updateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue> {
+    return this.commands.updateEnvironment(request)
+  }
+
+  /**
+   * Report which of the given resources are unavailable on this Host now: a
+   * directory whose path does not resolve to an existing directory, by the
+   * rule a write applies to a new entry. The list need not be stored, so a
+   * caller can ask about the list a refused write named. The Host watches no
+   * directory: the answer describes the moment of the call.
+   * @param request - resources to check.
+   * @returns the unavailable ones, in the given order.
+   */
+  @Remote('checkResources')
+  checkResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue> {
+    return this.commands.checkResources(request)
   }
 
   /**

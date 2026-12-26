@@ -3,7 +3,7 @@ import { allowAllAccess, contextMenuHook, makeTranslate } from '@qilin-agent/cli
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionListState, SessionSummary } from '@qilin-agent/api-session-controller/client'
-import type { WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type { WorkspaceId, WorkspaceSnapshot, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import type { SessionId } from '@qilin-agent/session/types'
 import { ImportSessionsAction } from '../src/client/ImportSessions.tsx'
@@ -22,7 +22,7 @@ function hook<T>(snapshot: T) {
 }
 
 const view = (id: string, title: string, sessionIds: SessionId[]) => ({
-  workspaceId: id as WorkspaceId, title, kind: 'directory' as const, path: `/home/a/${title}`, sessionIds,
+  workspaceId: id as WorkspaceId, defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], title, kind: 'directory' as const, path: `/home/a/${title}`, sessionIds,
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaces: WorkspaceSnapshot = {

@@ -413,7 +413,8 @@ describe('web e2e: workspace management (create / rename / grouping / hover affo
     const fresh = scaffold.ctx.workspaceRegistry.list().find(workspace => workspace.title === title)
     expect(fresh?.id).toBeDefined()
     expect(fresh?.id).not.toBe(oldWorkspace.id)
-    expect(fresh?.path).toBe(join(scaffold.workspaceCwd, title))
+    const environments = scaffold.ctx.workspaceRegistry.environments
+    expect(environments.mainDirectory(fresh!.defaultEnvironmentId)).toBe(join(scaffold.workspaceCwd, title))
     expect(transientErrors).toEqual([])
     expect(consoleErrors).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
@@ -663,7 +664,8 @@ describe('web e2e: workspace management (create / rename / grouping / hover affo
 
     const matchingWorkspaces = scaffold.ctx.workspaceRegistry.list()
       .filter(workspace => workspace.title === 'xx')
-    expect(matchingWorkspaces.map(workspace => workspace.path).sort())
+    const environments = scaffold.ctx.workspaceRegistry.environments
+    expect(matchingWorkspaces.map(workspace => environments.mainDirectory(workspace.defaultEnvironmentId)).sort())
       .toEqual([firstPath, secondPath].sort())
     await expect.poll(
       () => page.locator('button[aria-label="Workspace actions for xx"]').count(),

@@ -30,7 +30,8 @@ const withMain = (state: SessionListState, id: SessionId): SessionListState => (
   },
 })
 const workspace = (id: string, sessionIds: string[], title = id, kind: WorkspaceView['kind'] = 'directory'): WorkspaceView => ({
-  workspaceId: wid(id), path: `/projects/${id}`, kind, title,
+  workspaceId: wid(id),
+  defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind, title,
   sessionIds: sessionIds.map(sid), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const view = (expandedGroups: readonly string[] = [], ungroupedOrder?: readonly string[]) => ({

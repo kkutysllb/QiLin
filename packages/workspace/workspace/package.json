@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/workspace",
-  "description": "Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for the QiLin",
+  "description": "Workspace entity registry (ctx.workspaceRegistry): durable workspace records, per-workspace environments, and session membership by id over the domain data form for the QiLin",
   "version": "3.1.15-rc.3",
   "publishConfig": {
     "access": "public"
@@ -40,7 +40,9 @@
     "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
-    "@qilin-agent/typert-protocol": "workspace:*"
+    "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
+    "p-limit": "^7.3.3"
   },
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
@@ -52,6 +54,8 @@
     "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
-    "@qilin-agent/typert-protocol": "workspace:*"
+    "@qilin-agent/typert-protocol": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
+    "p-limit": "^7.3.3"
   }
 }

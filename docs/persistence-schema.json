@@ -9809,6 +9809,76 @@
       }
     },
     {
+      "key": "event:environment/change",
+      "kind": "event",
+      "event": "environment/change",
+      "surface": false,
+      "digest": "4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48",
+      "schema": {
+        "root": 0,
+        "nodes": [
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "data",
+                "type": 1,
+                "optional": false
+              },
+              {
+                "name": "ignorable",
+                "type": 3,
+                "optional": true
+              },
+              {
+                "name": "seq",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "time",
+                "type": 4,
+                "optional": false
+              },
+              {
+                "name": "type",
+                "type": 5,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "object",
+            "properties": [
+              {
+                "name": "id",
+                "type": 2,
+                "optional": false
+              }
+            ],
+            "indices": []
+          },
+          {
+            "kind": "primitive",
+            "type": "string"
+          },
+          {
+            "kind": "literal",
+            "value": true
+          },
+          {
+            "kind": "primitive",
+            "type": "number"
+          },
+          {
+            "kind": "literal",
+            "value": "environment/change"
+          }
+        ]
+      }
+    },
+    {
       "key": "event:feedback/message-delete",
       "kind": "event",
       "event": "feedback/message-delete",
@@ -23715,6 +23785,11 @@
       ]
     },
     {
+      "digest": "16a052e9dae8e652e3b979aedc31fd54cb1f6b0c929b2f23ecd7c631cc56410f",
+      "names": [],
+      "sources": []
+    },
+    {
       "digest": "16d395fe37e669407b02158fcf207383c6e30ed63e482fff5f68fe7ee8a461b4",
       "names": [],
       "sources": []
@@ -23723,7 +23798,7 @@
       "digest": "17cf1b7509cb53d07d899b2b18dcbe38a0915c8d6faea06b693d954db40c20ad",
       "names": [],
       "sources": [
-        "packages/experimental/webhook/src/types.ts:74"
+        "packages/experimental/webhook/src/types.ts:83"
       ]
     },
     {
@@ -24468,6 +24543,13 @@
       "sources": []
     },
     {
+      "digest": "41e5c40b7415177079a8e37b6aec49b3881536751fa2418bb1b42542710ee2e2",
+      "names": [],
+      "sources": [
+        "packages/session/session-environment/src/index.ts:32"
+      ]
+    },
+    {
       "digest": "41e7a1d053788f8d385cde23ad47c44ff703e3497e9dc8a02e74b711b479bfd6",
       "names": [
         "packages/core/session/src/types.ts#SessionHeader"
@@ -24617,6 +24699,11 @@
     },
     {
       "digest": "4c57bc110e1d6821c423e7abb5b07887c7aefa4c85d54e9c68ebbcfc477a17b9",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "4d13dc1a7baea97829a93e28695221ee552c7b4cb29edfe9da30087703858b48",
       "names": [],
       "sources": []
     },

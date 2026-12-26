@@ -1,8 +1,9 @@
 /** Test-owned workspaces face: the renderer standard-kit observable plus recorded actions. */
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type {
-  IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
+  EnvironmentSource, IWorkspaces, UnavailableDirectorySource, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@qilin-agent/api-workspace-controller/client'
+import type { EnvironmentId, EnvironmentResource, EnvironmentView } from '@qilin-agent/api-workspace-controller/types'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { SnapshotStore } from '@qilin-agent/client-store'
 import { workspaceSnapshot } from './fixtures.ts'
@@ -32,6 +33,18 @@ export class TestWorkspaces implements IWorkspaces {
   /** The useWorkspaces standard feed. */
   readonly list: SnapshotStore<WorkspaceFixtureSnapshot>
 
+  /** Saved environments the test installed; the production follow stream owns them for real. */
+  readonly environments: EnvironmentSource
+
+  /** Paths the test marked unavailable through {@link checkResources}. */
+  readonly unavailableDirectories: UnavailableDirectorySource
+
+  /** Environment rows the test installed through {@link updateEnvironment}. */
+  private readonly environmentRows: EnvironmentView[] = []
+
+  /** Paths a test check reported unavailable. */
+  private readonly unavailablePaths = new Set<string>()
+
   /** Calls observed on the action face, newest last. */
   readonly calls: { method: string; args: unknown[] }[] = []
 
@@ -43,6 +56,58 @@ export class TestWorkspaces implements IWorkspaces {
    */
   constructor(private readonly stabilize: Stabilizer) {
     this.list = createSnapshotStore<WorkspaceFixtureSnapshot>({ ...workspaceSnapshot() })
+    this.environments = {
+      getSnapshot: () => this.environmentRows,
+      subscribe: listener => this.list.subscribe(listener),
+    }
+    this.unavailableDirectories = {
+      getSnapshot: () => this.unavailablePaths,
+      subscribe: listener => this.list.subscribe(listener),
+    }
+  }
+
+  /**
+   * Replace a saved environment (recorded). The default echoes the request as the stored row.
+   * @param environmentId - environment to change.
+   * @param resources - the complete new resource list, main directory first.
+   * @returns the echoed environment.
+   */
+  async updateEnvironment(environmentId: EnvironmentId, resources: readonly EnvironmentResource[]): Promise<EnvironmentView> {
+    this.calls.push({ method: 'updateEnvironment', args: [environmentId, resources] })
+    const stub = this.stubs.get('updateEnvironment')
+    if (stub !== undefined) return await (stub(environmentId, resources) as Promise<EnvironmentView>)
+    const environment: EnvironmentView = {
+      environmentId,
+      resources: [...resources],
+      createdAt: '1970-01-01T00:00:00.000Z',
+      updatedAt: '1970-01-01T00:00:00.000Z',
+    }
+    const index = this.environmentRows.findIndex(row => row.environmentId === environmentId)
+    if (index === -1) this.environmentRows.push(environment)
+    else this.environmentRows[index] = environment
+    return environment
+  }
+
+  /**
+   * Check resource availability (recorded). The default reports every resource whose path names no existing
+   * directory unavailable; stub to script the answer.
+   * @param resources - resources to check.
+   * @returns whether the check ran (always true).
+   */
+  async checkResources(resources: readonly EnvironmentResource[]): Promise<boolean> {
+    this.calls.push({ method: 'checkResources', args: [resources] })
+    const stub = this.stubs.get('checkResources')
+    if (stub !== undefined) return await (stub(resources) as Promise<boolean>)
+    const { stat } = await import('node:fs/promises')
+    for (const resource of resources) {
+      const available = await stat(resource.path).then(
+        entry => entry.isDirectory(),
+        () => false,
+      )
+      if (available) this.unavailablePaths.delete(resource.path)
+      else this.unavailablePaths.add(resource.path)
+    }
+    return true
   }
 
   /**

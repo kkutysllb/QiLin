@@ -205,7 +205,8 @@ export class SessionCommandController {
         })
       }
     }
-    const cwd = workspace?.path ?? request.cwd ?? this.defaultCwd
+    let cwd = request.cwd ?? this.defaultCwd
+    if (workspace !== undefined) cwd = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
     let adopted: Agent
     try {
       adopted = await this.agents.ensureSession(

@@ -52,6 +52,7 @@ export function err<T>(error: RemoteFailure): RemoteResult<T> {
 export function workspace(id: string, overrides: Partial<WorkspaceView> = {}): WorkspaceView {
   return {
     workspaceId: id as WorkspaceId,
+    defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'],
     path: `/work/${id}`,
     kind: 'directory',
     title: id,
@@ -70,7 +71,17 @@ export function workspace(id: string, overrides: Partial<WorkspaceView> = {}): W
 export function baseline(...ids: readonly string[]): WorkspaceBaselineFrame {
   return {
     type: 'baseline',
-    value: { items: ids.map(id => workspace(id)), archivedSessionIds: [], pinnedSessionIds: [] },
+    value: {
+      items: ids.map(id => workspace(id)),
+      environments: ids.map(id => ({
+        environmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'],
+        resources: [{ kind: 'dir' as const, path: `/work/${id}` }],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      })),
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+    },
   }
 }
 

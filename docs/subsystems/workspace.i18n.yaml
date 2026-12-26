@@ -6,14 +6,17 @@
   en: 8e1658b9656c652d
   zh: 703faec1fa717dd2
 /workspaces/identity:
-  en: 9507b440fd6443c8
-  zh: 68dfa1372dd63281
+  en: 4e35a258cf561f5f
+  zh: a21ef5474653b1cb
+/workspaces/the-environment-entity:
+  en: 286558937579a527
+  zh: e3715543dcc92125
 /workspaces/the-workspace-entity:
-  en: 697698bc46adc477
-  zh: 73d073933ed68c53
+  en: 29e8a1ea0ade9edb
+  zh: 8dbf801afc4787d8
 /workspaces/the-registry-ctx-workspaceregistry:
-  en: 45cb736e033cbea6
-  zh: 0f99ee8ede4ffc00
+  en: e88b7b09fd4b6a96
+  zh: f7febcd9978ce1ee
 /workspaces/consumers:
-  en: 2c397c9116054c4c
-  zh: 802eeed21d5c10a7
+  en: 49c628fd63a36728
+  zh: bac53680f7c442f8

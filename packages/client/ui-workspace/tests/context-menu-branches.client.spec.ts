@@ -12,7 +12,7 @@ import { MenuRegistry } from '@qilin-agent/client-ui-context-menu/src/client/reg
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { SessionId } from '@qilin-agent/session/types'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type { WorkspaceId, WorkspaceSnapshot, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
 import { en, zh } from '../src/client/locales.ts'
 import { registerWorkspaceMenus, type WorkspaceMenuActions } from '../src/client/context-menus.tsx'
 
@@ -157,7 +157,7 @@ it('renames, archives all sessions, and deletes the clicked Workspace through th
     rename?.run?.()
     expect(b.actions.requestWorkspaceAction).toHaveBeenCalledWith('ws-1', 'Project', 'rename')
 
-    b.list.set({ items: [{ workspaceId: 'ws-1' as WorkspaceId, path: '/projects/one', kind: 'directory', title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], createdAt: '', updatedAt: '' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [{ workspaceId: 'ws-1' as WorkspaceId, defaultEnvironmentId: 'env-1' as WorkspaceView['defaultEnvironmentId'], path: '/projects/one', kind: 'directory', title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], createdAt: '', updatedAt: '' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
     const [archiveAll] = b.resolve('workspace.archiveAllSessions', workspace)
     expect(archiveAll).toMatchObject({ id: 'archiveAllSessions', label: 'Archive all sessions', icon: { key: 'workspace.archive' } })
     expect(archiveAll?.disabled).toBe(false)
@@ -204,7 +204,7 @@ it('marks a Session read or unread and restores archived Sessions', async () => 
 it('offers Copy Session ID in the Session header menu', async () => {
   const b = await bench()
   try {
-    const [copy] = await b.resolve('workspace.session.header.id', { sessionId: SessionId('s1') })
+    const [copy] = b.resolve('workspace.session.header.id', { sessionId: SessionId('s1') })
     expect(copy).toMatchObject({ id: 'copy', label: 'Copy Session ID' })
     copy?.run?.()
     expect(b.actions.copySessionId).toHaveBeenCalledWith(SessionId('s1'))

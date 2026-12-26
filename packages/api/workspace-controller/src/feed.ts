@@ -4,7 +4,7 @@ import type { Context } from '@qilin-agent/kylin'
 import type { SessionId } from '@qilin-agent/session'
 import { Deque } from '@qilin-agent/deque'
 import type { DomainChanged } from '@qilin-agent/storage-domain'
-import type { Workspace, WorkspaceRecord } from '@qilin-agent/workspace'
+import type { Environment, EnvironmentId, EnvironmentStore, Workspace, WorkspaceRecord } from '@qilin-agent/workspace'
 import {
   workspaceDomainState,
   workspaceRecord,
@@ -12,6 +12,7 @@ import {
 } from '@qilin-agent/workspace'
 import { WorkspaceKinds } from './kinds.ts'
 import type {
+  EnvironmentView,
   WorkspaceBaseline,
   WorkspaceDirectoryKind,
   WorkspaceFollowFrame,
@@ -19,20 +20,49 @@ import type {
 } from './types.ts'
 
 /**
+ * The later of a Workspace record's last change and its environment's. A view shows both records, and a client
+ * keeps the newer of two views by this instant, so a view from before an environment change must compare as older.
+ */
+function viewUpdatedAt(updatedAt: string, environments: EnvironmentStore, environmentId: EnvironmentId): string {
+  const environment = environments.require(environmentId).updatedAt
+  return Date.parse(environment) > Date.parse(updatedAt) ? environment : updatedAt
+}
+
+/**
  * Project one authoritative Workspace entity into its Remote value.
  * @param workspace - authoritative registry entity.
- * @param kind - Git classification of the Workspace directory.
+ * @param environments - the registry's environments, which hold the Workspace's main directory.
+ * @param kind - Git classification of the Workspace's main directory.
  * @returns detached Workspace projection for Remote consumers.
  */
-export function workspaceView(workspace: Workspace, kind: WorkspaceDirectoryKind): WorkspaceView {
+export function workspaceView(
+  workspace: Workspace,
+  environments: EnvironmentStore,
+  kind: WorkspaceDirectoryKind,
+): WorkspaceView {
   return {
     workspaceId: workspace.id,
-    path: workspace.path,
+    defaultEnvironmentId: workspace.defaultEnvironmentId,
+    path: environments.mainDirectory(workspace.defaultEnvironmentId),
     kind,
     title: workspace.title,
     sessionIds: [...workspace.sessionIds],
     createdAt: workspace.createdAt,
-    updatedAt: workspace.updatedAt,
+    updatedAt: viewUpdatedAt(workspace.updatedAt, environments, workspace.defaultEnvironmentId),
+  }
+}
+
+/**
+ * Project one saved environment into its Remote value.
+ * @param environment - registry snapshot.
+ * @returns detached environment projection for Remote consumers.
+ */
+export function environmentView(environment: Environment): EnvironmentView {
+  return {
+    environmentId: environment.id,
+    resources: environment.resources,
+    createdAt: environment.createdAt,
+    updatedAt: environment.updatedAt,
   }
 }
 
@@ -41,24 +71,26 @@ export function workspaceView(workspace: Workspace, kind: WorkspaceDirectoryKind
  * comes from the committed payload rather than a registry re-read: the domain
  * event fires before the entity's in-memory mutation settles.
  * @param workspaceId - committed Workspace identity.
- * @param value - the committed durable record.
- * @param kind - Git classification of the Workspace directory.
+ * @param record - the committed durable record.
+ * @param environments - the registry's environments.
+ * @param kind - Git classification of the Workspace's main directory.
  * @returns detached Workspace projection for Remote consumers.
  */
 function changedWorkspaceView(
   workspaceId: string,
-  value: unknown,
+  record: WorkspaceRecord,
+  environments: EnvironmentStore,
   kind: WorkspaceDirectoryKind,
 ): WorkspaceView {
-  const record: WorkspaceRecord = workspaceRecord.parse(value)
   return {
     workspaceId: WorkspaceId(workspaceId),
-    path: record.path,
+    defaultEnvironmentId: record.defaultEnvironmentId,
+    path: environments.mainDirectory(record.defaultEnvironmentId),
     kind,
     title: record.title,
     sessionIds: [...record.sessionIds],
     createdAt: record.createdAt,
-    updatedAt: record.updatedAt,
+    updatedAt: viewUpdatedAt(record.updatedAt, environments, record.defaultEnvironmentId),
   }
 }
 
@@ -69,6 +101,7 @@ function changedWorkspaceView(
  */
 type PlannedFrame =
   | { readonly kind: 'upsert'; readonly workspaceId: string; readonly value?: unknown }
+  | { readonly kind: 'environment' | 'environmentRemoved'; readonly environmentId: string }
   | { readonly kind: 'remove'; readonly workspaceId: string }
   | { readonly kind: 'order' | 'archived' | 'pinned' }
 
@@ -108,10 +141,14 @@ export class WorkspaceFeed {
    * @returns all active Workspaces, archived Session identities, and the pin set.
    */
   async baseline(signal?: AbortSignal): Promise<WorkspaceBaseline> {
+    const environments = this.ctx.workspaceRegistry.environments
     const workspaces = this.ctx.workspaceRegistry.list()
-    await this.kinds.resolveAll(workspaces.map(workspace => workspace.path), signal)
+    const paths = workspaces.map(workspace => environments.mainDirectory(workspace.defaultEnvironmentId))
+    await this.kinds.resolveAll(paths, signal)
     return {
-      items: workspaces.map(workspace => workspaceView(workspace, this.kinds.kindOf(workspace.path) ?? 'directory')),
+      items: workspaces.map(workspace =>
+        workspaceView(workspace, environments, this.kinds.kindOf(environments.mainDirectory(workspace.defaultEnvironmentId)) ?? 'directory')),
+      environments: workspaces.map(workspace => environmentView(environments.require(workspace.defaultEnvironmentId))),
       archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
       pinnedSessionIds: [...this.ctx.workspaceRegistry.pinnedSessionIds],
     }
@@ -185,6 +222,11 @@ export class WorkspaceFeed {
       }
       return frames.length === 0 ? undefined : frames
     }
+    if (change.table === 'environments') {
+      // An environment deletion reaches every client as the id alone; a put
+      // also republishes the Workspace rows that name it (see publishPlanned).
+      return [{ kind: change.operation === 'put' ? 'environment' : 'environmentRemoved', environmentId: change.key }]
+    }
     if (change.table !== 'workspaces') return undefined
     if (change.operation === 'deleted') {
       if (!this.knownIds.delete(change.key)) return undefined
@@ -207,16 +249,44 @@ export class WorkspaceFeed {
           if (!this.knownIds.has(frame.workspaceId)) break
           const workspace = this.ctx.workspaceRegistry.get(WorkspaceId(frame.workspaceId))
           if (workspace === undefined) break
-          const path = frame.value === undefined ? workspace.path : workspaceRecord.parse(frame.value).path
+          const environments = this.ctx.workspaceRegistry.environments
+          // A deleted environment reaches the client through its own removal
+          // frame; the row waits for it instead of publishing a dangling id.
+          const environmentId = frame.value === undefined
+            ? workspace.defaultEnvironmentId
+            : workspaceRecord.parse(frame.value).defaultEnvironmentId
+          const path = environments.get(environmentId)?.resources[0].path
+          if (path === undefined) break
           const kind = await this.kinds.resolve(path)
           this.publish({
             type: 'upsert',
             workspace: frame.value === undefined
-              ? workspaceView(workspace, kind)
-              : changedWorkspaceView(frame.workspaceId, frame.value, kind),
+              ? workspaceView(workspace, environments, kind)
+              : changedWorkspaceView(frame.workspaceId, workspaceRecord.parse(frame.value), environments, kind),
           })
           break
         }
+        case 'environment': {
+          const environments = this.ctx.workspaceRegistry.environments
+          const environment = environments.get(frame.environmentId as EnvironmentId)
+          if (environment === undefined) break
+          this.publish({ type: 'environment', environment: environmentView(environment) })
+          // A changed environment can move the main directory of the Workspace that names it. The registry stores a
+          // new Workspace's environment before the Workspace itself, and that write finds no listed Workspace.
+          for (const workspace of this.ctx.workspaceRegistry.list()) {
+            if (String(workspace.defaultEnvironmentId) !== frame.environmentId) continue
+            if (!this.knownIds.has(String(workspace.id))) continue
+            const kind = await this.kinds.resolve(environment.resources[0].path)
+            this.publish({
+              type: 'upsert',
+              workspace: workspaceView(workspace, environments, kind),
+            })
+          }
+          break
+        }
+        case 'environmentRemoved':
+          this.publish({ type: 'environmentRemoved', environmentId: frame.environmentId as EnvironmentId })
+          break
         case 'remove':
           this.publish({ type: 'remove', workspaceId: WorkspaceId(frame.workspaceId) })
           break

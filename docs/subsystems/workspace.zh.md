@@ -10,13 +10,17 @@
 
 ```ts type-equiv
 /**
- * Identifies one workspace record. A generated uuid, never the path: path
- * normalization rewrites paths, and a reference anchor must stay stable.
+ * Identifies one workspace record. A generated uuid, never a directory: the
+ * record names no directory of its own, and a reference anchor must stay stable.
  */
 type WorkspaceId = Branded<'WorkspaceId'>
 ```
 
-`WorkspaceId` 是[品牌化 id](core.zh.md#branded-ids)。路径标识与之分离：`realpathNormalize`（`fs.realpath`；尾部斜杠、`..` 与符号链接全部解析）是唯一的一套唯一性规范——工作区路径以规范化形式存储，唯一性即规范路径的字符串相等（指向已被拥有目录的符号链接会与之冲突），attach 时的会话 cwd 检查也走同一套规范。
+`WorkspaceId` 是[品牌化 id](core.zh.md#branded-ids)。目录标识与之分离且更轻：工作区的默认环境持有一个有序目录列表（至少一个；第一个是主目录），`realpathNormalize`（`fs.realpath`；尾部斜杠、`..` 与符号链接全部解析）是唯一的目录规范——环境资源以规范化形式存储，`create` 与 `resolveByPath` 用规范化路径的字符串相等查找从某目录开始的工作区。多个工作区可以从同一目录开始，会话成员关系不比较任何目录。
+
+## 环境实体
+
+每个工作区恰好拥有一个已保存环境，存于域的 `environments` 表，以 `EnvironmentId` 为键。消费方通过 `ctx.workspaceRegistry.environments`（`EnvironmentStore`）读取环境：`get`/`require` 读快照，`mainDirectory` 读新 Session 的起始目录，`setResources` 持久化地替换目录列表（已存储的目录不经文件系统检查保留其路径；任何新条目必须解析为一个存在的目录），`unavailable` 报告当前哪些资源无法解析。注册表与工作区一起创建环境，也随其一起删除。
 
 ## 工作区实体
 
@@ -24,23 +28,28 @@ type WorkspaceId = Branded<'WorkspaceId'>
 
 ```ts type-equiv
 /**
- * One workspace: a stable id over an existing directory, a display title, and
- * an ordered candidate account of sessions. Membership requires both an id in
- * that account and a session header whose canonical cwd equals the workspace
- * path. Consumers only see this interface; the implementation stays private.
+ * One workspace: a stable id, a display title, an ordered account of
+ * Sessions, and the default environment new Sessions of the group start in. The
+ * record names no directory: a Session belongs to the workspace that accounts
+ * its id, whatever directory it works in. Consumers only see this interface;
+ * the implementation stays private.
  */
 interface Workspace {
   /** Stable record id (generated uuid). */
   readonly id: WorkspaceId
 
   /**
-   * Canonical directory path: the `fs.realpath` of the path given at create
-   * time (trailing slashes, `..`, and symlinks all resolved). Never rewritten
-   * afterwards, even when the directory disappears (see {@link status}).
+   * Identity of the default environment: the one this workspace owns and its
+   * new Sessions follow. It always names a stored environment, which
+   * `environments.require` reads; `environments.mainDirectory` gives the
+   * directory a new Session of this workspace starts in.
    */
-  readonly path: string
+  readonly defaultEnvironmentId: EnvironmentId
 
-  /** Display title. Defaults to the final path segment, or a filesystem root's own spelling; duplicates are allowed. */
+  /**
+   * Display title. Defaults to the final path segment of the directory the workspace was created for, or a
+   * filesystem root's own spelling; duplicates are allowed.
+   */
   readonly title: string
 
   /** ISO-8601 creation instant, stamped at create and never rewritten. */
@@ -50,14 +59,20 @@ interface Workspace {
   readonly updatedAt: string
 
   /**
-   * Header-validated sessions in manually owned order: a new session is
-   * prepended at attach, explicit reordering goes through
-   * `insertSessionBefore`, and activity never reorders. The durable candidate
-   * account is filtered synchronously: missing headers, invalid cwd values,
-   * and canonical cwd mismatches are never returned. A subsequent workspace
-   * mutation prunes those filtered candidates durably.
+   * Accounted Sessions in manually owned order: a new Session is prepended at
+   * attach, explicit reordering goes through `insertSessionBefore`, and
+   * activity never reorders. The durable account is filtered synchronously:
+   * an id whose Session header the registry has not indexed is never
+   * returned, and a subsequent mutation prunes it. A Session's directory
+   * decides nothing here.
    */
   readonly sessionIds: readonly SessionId[]
+
+  /**
+   * List the stored headers of the current members.
+   * @returns a new array with one header per entry of {@link sessionIds}, in the same order.
+   */
+  getSessionHeaders(): readonly SessionHeader[]
 
   /**
    * Replace the display title durably.
@@ -67,13 +82,12 @@ interface Workspace {
   setTitle(title: string): Promise<void>
 
   /**
-   * Prepend a session to this workspace's candidate account. An already
-   * accounted id resolves without writing, aside from the durable
-   * filtered-candidate prune every accepted mutation performs. A new id's
-   * live or persisted
-   * header cwd must resolve to an existing directory equal to {@link path};
-   * unknown ids, missing or invalid cwd values, and mismatches reject without
-   * writing.
+   * Prepend a session to this workspace's account. An already accounted id
+   * resolves without writing, aside from the durable filtered-candidate prune
+   * every accepted mutation performs. A new id must name a live or persisted
+   * Session that no other workspace accounts; an unknown id and an id another
+   * workspace accounts reject without writing. The Session's directory is not
+   * compared with anything.
    * @param sessionId - The session to record.
    * @returns resolution after durability.
    */
@@ -102,28 +116,21 @@ interface Workspace {
    * @returns resolution after durability.
    */
   detachSession(sessionId: SessionId): Promise<void>
-
-  /**
-   * Live directory check, uncached: whether {@link path} currently exists and
-   * is a directory. A missing directory never mutates the record — the
-   * directory may only be temporarily moved.
-   * @returns `'ok'` when the directory exists, `'missing-dir'` otherwise.
-   */
-  status(): Promise<'ok' | 'missing-dir'>
 }
 ```
 
-所有权的真源是记录中有序的 `sessionIds`，绝不从会话 cwd 派生——但成员资格要求两者同时成立：账本上有其 id，且 header 的规范 cwd 等于工作区路径，因此一个会话在结构上至多属于一个工作区。失败的写入会拒绝（`insertSessionBefore` 的账本错误以 `WorkspaceMoveInvalidError` 拒绝，存储失败以普通错误拒绝）；每次被接受的变更都盖上 `updatedAt` 时间戳，并持久修剪不再通过成员资格检查的候选项。
+所有权就是记录内有序的 `sessionIds` 本身：attach 接受任何已存在的 Session，并以 `WorkspaceSessionOwnedError`（代码 `WORKSPACE_SESSION_OWNED`）拒绝已被另一工作区记账的 Session，因此一个 Session 至多被一个工作区记账，且 Session 的目录不参与判定。写入失败会拒绝（`insertSessionBefore` 的账本错误以 `WorkspaceMoveInvalidError` 拒绝，存储失败以普通错误拒绝）；每次被接受的变更都盖上 `updatedAt` 时间戳，并持久修剪注册表尚未索引其 Session 头的账本条目。
 
 ## 注册表：`ctx.workspaceRegistry`
 
-`WorkspaceRegistry`（[签名](#ctxworkspaceregistry--workspaceregistry)）拥有注册与解析。`create(path, title?)` 要求完全限定路径并将其规范化，拒绝不存在的路径（原样传出原始 `ENOENT`）或非目录；当规范路径已被拥有时原样返回既有实体；否则创建一条标题为 `title ?? defaultWorkspaceTitle(path)` 的记录并前插到持久的注册表顺序中（不同规范路径可以共享同一显示标题，没有最终路径段时使用根路径拼写）。`get(id)` 与有序的 `list()` 是同步缓存读取；`resolveByPath(path)` 应用同一套完全限定 realpath 规范但不创建。`delete(id)` 只移除注册记录、顺序条目和会话账本——目录、用户文件、实时会话和已持久化日志一概不动，因此这些会话变为 Ungrouped（[决策](../../.agents/notes/implemented/feature/2026-07-27-workspace-registration-deletion.zh.md)）；未知 id 返回 `false`。create 与 delete 会在其两次写入（记录 + 顺序）可能分叉之前先持久写入一个待定变更标记；启动时恰好解决被标记的那次变更——通过删除被标记的表行：这会补完被中断的 delete，并回滚被中断的 create（注册可以重建，因此回滚是安全方向）——而没有标记的顺序/表不一致则作为损坏大声失败。
+`WorkspaceRegistry`（[签名](#ctxworkspaceregistry--workspaceregistry)）拥有注册与解析。`create(path, title?)` 要求完全限定路径并将其规范化，拒绝不存在的路径（原样传出原始 `ENOENT`）或非目录；当某注册的主目录正是该路径时返回其中的第一个，否则创建一条标题为 `title ?? defaultWorkspaceTitle(path)` 的记录和一个全新的单目录环境，并前插到持久的注册表顺序中。`get(id)` 与有序的 `list()` 是同步缓存读取；`resolveByPath(path)` 返回其中第一个，`findByMainDirectory(path)` 返回全部，`resolveBySession(sessionId)` 读取记账某会话的工作区——都不做持久化读取。`delete(id)` 同时移除注册记录**及其环境**、顺序条目和会话账本——目录、用户文件、实时会话和已持久化日志一概不动，因此这些会话变为 Ungrouped（[决策](../../.agents/notes/implemented/feature/2026-07-27-workspace-registration-deletion.zh.md)）；未知 id 返回 `false`。create 与 delete 会在其写入（环境 + 记录 + 顺序）可能分叉之前先持久写入一个待定变更标记；启动时恰好解决被标记的那次变更，并把任何存储版本 2 的目录记录重写为「工作区 + 环境」一对（forward-only：首次启动之后，旧构建会以 version-mismatch 拒绝已升级的单元），而没有标记的顺序/表不一致则作为损坏大声失败。
 
-会话的 cwd 在创建时由创建者赋予，而不是由本注册表赋予——API 网关从所选工作区的 `path` 解析新会话的 cwd（回退到显式或默认 cwd），先创建会话使 cwd 落入其不可变的 [`SessionHeader`](persistence.zh.md#sessionheader--metadata-beside-the-log)，再调用 `attachSession`，后者会把已存储的 header cwd 与工作区路径重新校验一遍。首次成功启动时，注册表仅凭已持久化的 header（`id`、`cwd`、`createdAt`——绝不读事件正文）引导历史：把规范 cwd 有效的会话按目录分组为工作区，最新的排在最前；「已初始化」标记最后写入，因此被中断的引导可以安全续跑。引导只发生这一次：没有 cwd 的历史遗留会话保持 Ungrouped，此后创建的会话只能通过 `attachSession` 加入工作区。
+会话的 cwd 在创建时由创建者赋予，而不是由本注册表赋予——API 网关从所选工作区的默认环境（`environments.mainDirectory`；回退到显式或默认 cwd）解析新会话的 cwd，先创建会话使 cwd 落入其不可变的 [`SessionHeader`](persistence.zh.md#sessionheader--metadata-beside-the-log)，再调用 `attachSession`，后者不比较任何目录，只拒绝已被另一工作区记账的 Session。首次成功启动时，注册表仅凭已持久化的 header（`id`、`cwd`、`createdAt`——绝不读事件正文）引导历史：把规范 cwd 有效的会话按目录分组为工作区，最新的排在最前；「已初始化」标记最后写入，因此被中断的引导可以安全续跑。引导只发生这一次：没有 cwd 的历史遗留会话保持 Ungrouped，此后创建的会话只能通过 `attachSession` 加入工作区。
 
 ## 消费方
 
-[`qilin-workspace-controller`](../../packages/api/workspace-controller) 经 `ctx.workspaceRegistry` 向 GUI 客户端提供工作区 CRUD，[`qilin-session-controller`](../../packages/api/session-controller) 执行上文「先建会话再 attach」的流程。[qilin-agent-instructions](../../packages/context/agent-instructions) 尽管名字如此，却**不是**消费方：它在 agent 自己的 cwd 下发现 AGENTS.md 风格的指令文件，从不触碰 `ctx.workspaceRegistry`——两者共用的这个词指的是用户的工作目录，而非本注册表的实体。
+[`qilin-workspace-controller`](../../packages/api/workspace-controller) 经 `ctx.workspaceRegistry` 向 GUI 客户端提供工作区 CRUD 与环境资源编辑（follow 流的 `environment`/`environmentRemoved` 帧携带已保存环境），[`qilin-session-controller`](../../packages/api/session-controller) 执行上文「先建会话再 attach」的流程，[`qilin-session-environment`](../../packages/session/session-environment) 记录每个 Session 跟随的环境（在其首个 turn 写入 `environment/change`），并把所跟随环境的其余目录列进模型上下文。[qilin-agent-instructions](../../packages/context/agent-instructions) 尽管名字如此，却**不是**消费方：它在 agent 自己的 cwd 下发现 AGENTS.md 风格的指令文件，从不触碰 `ctx.workspaceRegistry`——两者共用的这个词指的是用户的工作目录，而非本注册表的实体。
+
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 
@@ -334,11 +341,34 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('create') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>
 
 /**
- * Rename one Workspace to a unique non-blank title.
+ * Rename one Workspace to a non-blank title, which other Workspaces may also hold.
  * @param request - Workspace identity and proposed title.
  * @returns the updated Workspace projection.
  */
 @Remote('rename') rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue>
+
+/**
+ * Replace the resources of one saved environment with a complete list, the
+ * main directory first. Each resource names its `kind`; a directory is the
+ * only kind. An unknown environment is refused as
+ * `workspace/environment-not-found`, and a list that is empty, repeats a
+ * directory, or names a new entry that is not an existing directory as
+ * `workspace/environment-resources-invalid`.
+ * @param request - environment identity and the complete new resource list.
+ * @returns the stored environment after the change.
+ */
+@Remote('updateEnvironment') updateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue>
+
+/**
+ * Report which of the given resources are unavailable on this Host now: a
+ * directory whose path does not resolve to an existing directory, by the
+ * rule a write applies to a new entry. The list need not be stored, so a
+ * caller can ask about the list a refused write named. The Host watches no
+ * directory: the answer describes the moment of the call.
+ * @param request - resources to check.
+ * @returns the unavailable ones, in the given order.
+ */
+@Remote('checkResources') checkResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue>
 
 /**
  * Remove one Workspace registration while retaining files and Sessions.
@@ -823,17 +853,18 @@ Source: [`packages/api/workspace-git/src/index.ts`](../../packages/api/workspace
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`
 
-Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.
+Durable workspace registry. Startup waits for `sessionPersistence`, gives every version 2 record a default environment, indexes the stored Session headers, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.
 
 ```ts cordis-catalog
 /**
- * Create or reuse a workspace for an existing directory. The fully qualified
- * path is canonicalized through `fs.realpath`; a relative, nonexistent, or
- * non-directory path rejects. Repeated calls for the same canonical path
- * return the existing entity without changing its title.
- * A newly created workspace is prepended to the durable registry order.
- * Different canonical paths may share a display title.
- * @param path - Existing directory to own, in a fully qualified path spelling.
+ * Create a workspace for an existing directory, or return the first one in
+ * registry order whose default environment has that directory as its main
+ * directory. The fully qualified path is canonicalized through
+ * `fs.realpath`; a relative, nonexistent, or non-directory path rejects. A
+ * returned existing workspace keeps its title. A new workspace gets a new
+ * environment of its own whose only resource is the directory, and is
+ * prepended to the durable registry order.
+ * @param path - Existing directory new Sessions start in, in a fully qualified path spelling.
  * @param title - Display title used only when a new record is created.
  * @returns the existing or newly durable workspace.
  */
@@ -861,16 +892,19 @@ get(id: WorkspaceId): Workspace | undefined
 /**
  * Synchronous workspace projection in durable registry order. Every
  * entity's `sessionIds` getter is already filtered by the startup/live
- * canonical-cwd header index; this method performs no persistence reads.
+ * header index; this method performs no persistence reads.
  * @returns a fresh ordered array of workspace entities.
  */
 list(): Workspace[]
 
 /**
- * Delete one workspace registration while retaining its directory and every
- * session log. The durable order is updated before the table deletion; a
- * failed table write restores the prior order and keeps the entity
- * published. Unknown ids are an idempotent no-op for domain callers.
+ * Delete one workspace registration and its environment while retaining
+ * every directory and every session log. A Session that followed the
+ * environment keeps its own directory and the record in its log, and has
+ * no other directory from then on. The durable order is updated before
+ * the table deletion; a failed table write restores the prior order and
+ * keeps the entity published. Unknown ids are an idempotent no-op for
+ * domain callers.
  * @param id - Workspace registration to remove.
  * @returns `true` when a record was deleted, `false` when it was unknown.
  */
@@ -959,13 +993,30 @@ pinSession(sessionId: SessionId): Promise<void>
 unpinSession(sessionId: SessionId): Promise<void>
 
 /**
- * Resolve by canonical directory path without creating or mutating a
- * workspace. A missing path rejects during `realpath`; an existing unowned
- * directory returns `undefined`.
+ * Find the workspace new Sessions in a directory belong to, without creating
+ * or mutating anything. A missing path rejects during `realpath`.
  * @param path - Existing directory path in a fully qualified spelling.
- * @returns the workspace owning the canonical path, when one exists.
+ * @returns the first workspace in registry order whose default environment has the canonical path as its
+ *   main directory, or `undefined` when none has.
  */
 async resolveByPath(path: string): Promise<Workspace | undefined>
+
+/**
+ * Find every workspace that starts in a directory, without creating or mutating anything. Several
+ * workspaces may start in one directory, so a caller that needs exactly one decides what several mean.
+ * A missing path rejects during `realpath`.
+ * @param path - Existing directory path in a fully qualified spelling.
+ * @returns the workspaces, in registry order, whose default environment has the canonical path as its
+ *   main directory; empty when none has.
+ */
+async findByMainDirectory(path: string): Promise<readonly Workspace[]>
+
+/**
+ * Find the workspace that accounts a Session, without persistence reads.
+ * @param sessionId - Session id.
+ * @returns the owning workspace, or `undefined` when no workspace accounts the id.
+ */
+resolveBySession(sessionId: SessionId): Workspace | undefined
 ```
 
 Types: [SessionId](core.zh.md)

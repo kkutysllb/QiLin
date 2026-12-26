@@ -580,6 +580,7 @@
       "@qilin-agent/sdk-minimal": ["./packages/bundle/sdk-minimal/src"],
       "@qilin-agent/session": ["./packages/core/session/src"],
       "@qilin-agent/session-checkpoint-policy": ["./packages/session/session-checkpoint-policy/src"],
+      "@qilin-agent/session-environment": ["./packages/session/session-environment/src"],
       "@qilin-agent/session-format": ["./packages/session/session-format/src"],
       "@qilin-agent/session-format-catalog": ["./packages/session/session-format-catalog/src"],
       "@qilin-agent/session-format-v0-to-v1": ["./packages/session/session-format-v0-to-v1/src"],

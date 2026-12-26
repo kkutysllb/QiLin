@@ -89,6 +89,7 @@ describe('Session creation failures', () => {
     failed.provide('workspaceRegistry', {
       get: () => workspace,
       list: () => [workspace],
+      environments: { mainDirectory: () => '/workspace' },
     } as never)
     const failedController = new SessionCommandController(
       failed,

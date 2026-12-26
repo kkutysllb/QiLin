@@ -1,8 +1,11 @@
 /** Workspace command implementation and stable Remote failure mapping. */
 
 import type { Context } from '@qilin-agent/kylin'
+import { brandString } from '@qilin-agent/brand'
 import type { Workspace } from '@qilin-agent/workspace'
 import {
+  EnvironmentResourcesInvalidError,
+  EnvironmentUnknownError,
   WorkspaceActiveSessionError,
   WorkspaceArchivedSessionPinError,
   WorkspaceId,
@@ -17,9 +20,13 @@ import {
   SessionPersistenceDeletionUnsupportedError,
 } from '@qilin-agent/session-persistence'
 import { RemoteError, remoteErrorOf } from '@qilin-agent/typert-protocol'
-import { workspaceView } from './feed.ts'
+import { environmentView, workspaceView } from './feed.ts'
 import type { WorkspaceKinds } from './kinds.ts'
 import type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
@@ -77,7 +84,7 @@ export class WorkspaceCommands {
   }
 
   /**
-   * Rename one Workspace after serializing title ownership checks.
+   * Rename one Workspace. Other Workspaces may hold the same title; a Workspace is identified by its id.
    * @param request - Workspace identity and proposed title.
    * @returns the updated Workspace projection.
    */
@@ -88,19 +95,54 @@ export class WorkspaceCommands {
     }
     return this.enqueue(async () => {
       const workspace = this.requireWorkspace(request.workspaceId)
-      if (title !== workspace.title) {
-        if (this.ctx.workspaceRegistry.list().some(candidate =>
-          candidate.id !== workspace.id && candidate.title === title)) {
-          throw new RemoteError(
-            'workspace/name-conflict',
-            `Workspace name '${title}' is already in use`,
-            { name: title },
-          )
-        }
-        await workspace.setTitle(title)
-      }
+      if (title !== workspace.title) await workspace.setTitle(title)
       return { workspace: await this.viewOf(workspace) }
     })
+  }
+
+  /**
+   * Ask the registry which of the given resources are unavailable on this Host now. Reads the filesystem
+   * alone; no record changes.
+   * @param request - resources to check.
+   * @returns the unavailable ones, in the given order.
+   */
+  async checkResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue> {
+    return { unavailable: await this.ctx.workspaceRegistry.environments.unavailable(request.resources) }
+  }
+
+  /**
+   * Replace the resources of one saved environment with a complete list. No
+   * Session changes: one that follows the environment takes the new
+   * directories when its next turn starts.
+   * @param request - environment identity and the complete new resource list.
+   * @returns the stored environment after the change.
+   */
+  async updateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue> {
+    try {
+      const environment = await this.ctx.workspaceRegistry.environments.setResources(
+        brandString(request.environmentId),
+        request.resources,
+      )
+      return { environment: environmentView(environment) }
+    } catch (error) {
+      if (error instanceof EnvironmentUnknownError) {
+        throw new RemoteError(
+          'workspace/environment-not-found',
+          `environment "${error.environmentId}" not found`,
+          { environmentId: error.environmentId },
+          { cause: error },
+        )
+      }
+      if (error instanceof EnvironmentResourcesInvalidError) {
+        throw new RemoteError(
+          'workspace/environment-resources-invalid',
+          error.message,
+          { resources: request.resources },
+          { cause: error },
+        )
+      }
+      throw error
+    }
   }
 
   /**
@@ -170,7 +212,8 @@ export class WorkspaceCommands {
    * @returns the Remote row a mutation echo carries.
    */
   private async viewOf(workspace: Workspace): Promise<WorkspaceView> {
-    return workspaceView(workspace, await this.kinds.resolve(workspace.path))
+    const path = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+    return workspaceView(workspace, this.ctx.workspaceRegistry.environments, await this.kinds.resolve(path))
   }
 
   /**

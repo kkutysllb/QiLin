@@ -74,7 +74,16 @@ export default class DeepseekChatImportService extends TypertRemoteService {
       maxUploadBytes: config.maxUploadBytes,
       claim: () => this.claim(),
       // The registry lookup validates the wire id; an unknown id answers undefined.
-      workspace: id => ctx.workspaceRegistry.get(id as WorkspaceId),
+      workspace: (id) => {
+        const workspace = ctx.workspaceRegistry.get(id as WorkspaceId)
+        return workspace === undefined
+          ? undefined
+          : {
+            id: workspace.id,
+            path: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
+            attachSession: workspace.attachSession.bind(workspace),
+          }
+      },
       import: (archive, workspace, onProgress, signal) => importDeepseekChatExport({
         persistence: ctx.sessionPersistence,
         projectionCache: ctx.get('sessionProjectionCache'),

@@ -57,6 +57,9 @@
     - id: remote-access
       name: '@qilin-agent/api-remote-access'
 
+    - id: session-environment
+      name: '@qilin-agent/session-environment'
+
     - id: session-title
       name: '@qilin-agent/session-title'
       config:

@@ -3,6 +3,10 @@ import {
   ClientWorkspaceModel, type WorkspaceRemote,
 } from '../src/client/index.ts'
 import type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
@@ -41,6 +45,7 @@ function workspace(
 ): WorkspaceView {
   return {
     workspaceId: wid(id),
+    defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'],
     path: `/w/${id}`,
     kind: 'directory',
     title: id,
@@ -111,6 +116,31 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     _request: WorkspaceUnpinSessionRequest,
   ) => Promise<RemoteResult<WorkspacePinValue>> = () =>
     Promise.resolve(remoteOk({ pinnedSessionIds: [] }))
+  onCheckResources: (
+    request: EnvironmentResourcesCheckRequest,
+  ) => Promise<RemoteResult<EnvironmentResourcesCheckValue>> = request =>
+    Promise.resolve(remoteOk({ unavailable: request.resources }))
+  onUpdateEnvironment: (
+    request: EnvironmentUpdateRequest,
+  ) => Promise<RemoteResult<EnvironmentValue>> = request =>
+    Promise.resolve(remoteOk({
+      environment: {
+        environmentId: request.environmentId,
+        resources: [...request.resources],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    }))
+
+  checkResources(request: EnvironmentResourcesCheckRequest): Promise<RemoteResult<EnvironmentResourcesCheckValue>> {
+    this.record('checkResources', request)
+    return this.onCheckResources(request)
+  }
+
+  updateEnvironment(request: EnvironmentUpdateRequest): Promise<RemoteResult<EnvironmentValue>> {
+    this.record('updateEnvironment', request)
+    return this.onUpdateEnvironment(request)
+  }
 
   create(request: WorkspaceCreateRequest): Promise<RemoteResult<WorkspaceCreateValue>> {
     this.record('create', request)
@@ -181,7 +211,7 @@ function baseline(
   archivedSessionIds: readonly SessionId[] = [],
   pinnedSessionIds: readonly SessionId[] = [],
 ): void {
-  model.replaceBaseline({ items, archivedSessionIds, pinnedSessionIds })
+  model.replaceBaseline({ items, environments: [], archivedSessionIds, pinnedSessionIds })
 }
 
 describe('ClientWorkspaceModel', () => {

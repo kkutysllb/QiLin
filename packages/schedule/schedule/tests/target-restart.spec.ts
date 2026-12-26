@@ -41,13 +41,24 @@ it('reopens Host tasks of every target kind byte-identical without activating a 
   const file = join(root, 'schedule.json')
   const bytes = await readFile(file, 'utf8')
   const document = storedUnit(bytes)
-  expect(document.unit).toEqual({ name: 'schedule', version: 2 })
+  expect(document.unit).toEqual({ name: 'schedule', version: 3 })
   expect(document.global).toBeNull()
   expect(Object.keys(document.tables.tasks).sort()).toEqual(created.map(entry => entry.id).sort())
+  // The store holds the creation destination by kind; the management API reports `workspaceId`/`cwd`.
+  const storedCreate = (create: { workspaceId?: string; cwd?: string; agentPreset?: string }): object => ({
+    destination: create.workspaceId !== undefined
+      ? { kind: 'workspace', workspaceId: create.workspaceId }
+      : create.cwd !== undefined
+        ? { kind: 'directory', cwd: create.cwd }
+        : { kind: 'default' },
+    ...(create.agentPreset === undefined ? {} : { agentPreset: create.agentPreset }),
+  })
   for (const entry of created) {
     const { target, involvedSessionIds, status, createdAt, updatedAt, ...record } = entry
     expect(document.tables.tasks[entry.id]).toEqual({
-      record, target, involvedSessionIds, status, createdAt, updatedAt,
+      record,
+      target: target.kind === 'session' ? target : { ...target, create: storedCreate(target.create) },
+      involvedSessionIds, status, createdAt, updatedAt,
       deliveryHistory: { records: [], earlierRecordsUnavailable: false, earlierRecordsPruned: false },
     })
   }

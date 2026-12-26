@@ -119,8 +119,9 @@ describe('WorkspaceController commands', () => {
     await expect(controller.rename({ workspaceId: first.workspace.workspaceId, title: '  ' }))
       .rejects.toMatchObject({ code: 'gateway/bad-request' })
     await controller.rename({ workspaceId: first.workspace.workspaceId, title: 'occupied' })
+    // A title is no longer unique: workspaces are identified by id, so the second rename shares it.
     await expect(controller.rename({ workspaceId: second.workspace.workspaceId, title: ' occupied ' }))
-      .rejects.toMatchObject({ code: 'workspace/name-conflict' })
+      .resolves.toMatchObject({ workspace: { title: 'occupied' } })
     await expect(controller.delete({ workspaceId: 'missing' as WorkspaceId }))
       .rejects.toMatchObject({ code: 'workspace/not-found' })
   })
@@ -304,8 +305,13 @@ describe('WorkspaceController follow', () => {
     const existing = await ctx.workspaceRegistry.create(stageDir(root, 'existing'))
     const feed = new WorkspaceFeed(ctx, new WorkspaceKinds(ctx))
     expect(await feed.baseline()).toMatchObject({
+      environments: [expect.objectContaining({ resources: [expect.objectContaining({})] })],
       items: [{ workspaceId: existing.id }],
     })
+    const environments = await feed.baseline()
+    expect(environments.environments).toHaveLength(1)
+    const { realpath } = await import('node:fs/promises')
+    expect(environments.environments[0]?.resources[0]?.path).toBe(await realpath(stageDir(root, 'existing')))
 
     expect(() => {
       ctx.emit('domain/changed', {
@@ -319,9 +325,12 @@ describe('WorkspaceController follow', () => {
           archivedSessionIds: [],
         },
       })
-    }).toThrow(expect.objectContaining({
-      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('references missing Workspace "missing"') })]),
-    }))
+    }).toThrow(
+      expect.objectContaining({
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- vitest types arrayContaining as any; the matcher is the assertion.
+        errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('references missing Workspace "missing"') })]),
+      }),
+    )
   })
 
   it('starts with a complete baseline and emits committed increments in domain order', async () => {
@@ -330,10 +339,14 @@ describe('WorkspaceController follow', () => {
     const iterator = controller.follow(abort.signal)[Symbol.asyncIterator]()
     await expect(nextFrame(iterator)).resolves.toEqual({
       type: 'baseline',
-      value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] },
+      value: { items: [], environments: [], archivedSessionIds: [], pinnedSessionIds: [] },
     })
 
     const first = await controller.create({ path: stageDir(root, 'first') })
+    // The registry stores the new Workspace's environment before the Workspace itself.
+    await expect(nextFrame(iterator)).resolves.toMatchObject({
+      type: 'environment', environment: { resources: [expect.objectContaining({})] },
+    })
     await expect(nextFrame(iterator)).resolves.toMatchObject({
       type: 'upsert', workspace: { workspaceId: first.workspace.workspaceId },
     })
@@ -346,6 +359,9 @@ describe('WorkspaceController follow', () => {
     })
 
     const second = await controller.create({ path: stageDir(root, 'second') })
+    await expect(nextFrame(iterator)).resolves.toMatchObject({
+      type: 'environment', environment: { resources: [expect.objectContaining({})] },
+    })
     await expect(nextFrame(iterator)).resolves.toMatchObject({
       type: 'upsert', workspace: { workspaceId: second.workspace.workspaceId },
     })
@@ -412,7 +428,9 @@ describe('WorkspaceController follow', () => {
     })
     const pending = iterator.next()
     const created = await controller.create({ path: stageDir(root, 'visible') })
-    await expect(pending).resolves.toMatchObject({ value: { type: 'upsert' } })
+    // The registry stores the new Workspace's environment first: the frame order is environment, then upsert.
+    await expect(pending).resolves.toMatchObject({ value: { type: 'environment' } })
+    await expect(iterator.next()).resolves.toMatchObject({ value: { type: 'upsert' } })
     await expect(iterator.next()).resolves.toEqual({
       done: false,
       value: { type: 'order', workspaceIds: [created.workspace.workspaceId] },

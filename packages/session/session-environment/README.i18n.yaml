@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session/session-environment/README.md
+/:
+  en: c33fbade7e216a05
+  zh: 62ecc3a45e94e22e
+/qilin-agent-session-environment:
+  en: bec9b3a6c6000701
+  zh: a5acf797d693e1ac
+/qilin-agent-session-environment/summary:
+  en: 0c0e8008988bda60
+  zh: 4fcd535a2f3469c2
+/qilin-agent-session-environment/table-of-contents:
+  en: b563e4ec4727d0de
+  zh: 5ffa41bfad9fac88
+/qilin-agent-session-environment/use-this-package:
+  en: f913b113c3814e9c
+  zh: 186104cdc2493319
+/qilin-agent-session-environment/use-this-package/model-experience:
+  en: 514afa38d63719c2
+  zh: adc3d7b362d455a7
+/qilin-agent-session-environment/understand-the-implementation:
+  en: a15797da6d1ac4e6
+  zh: 061c1c0a8bac8568
+/qilin-agent-session-environment/further-exploration:
+  en: 102d3350d5366483
+  zh: f608b2bf610da713
+/qilin-agent-session-environment/known-limitations-and-deferred-work:
+  en: 6bb0d45508069aee
+  zh: fda787a9868eb9a0
