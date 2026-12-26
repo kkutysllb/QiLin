@@ -1917,6 +1917,35 @@ describe('ActivitySection', () => {
     expect(view.container.querySelector('[data-activity-row="c1"] [data-activity-time]')?.textContent).toBe('1分钟前')
   })
 
+  it('places an activity row\'s hover card left of a right-docked panel instead of covering its rows', () => {
+    vi.useFakeTimers()
+    const view = render(
+      <ActivitySection
+        activityId="placement"
+        sectionTitle="Placement"
+        items={[{ id: 'bash', status: 'running', text: 'Bash task', description: 'cd /tmp && run', time: 4_000 }]}
+        dismissOverlay={vi.fn()}
+        renderSlot={renderSlot}
+        useContextMenu={contextMenuHook()}
+        t={t}
+      />,
+    )
+    const row = view.container.querySelector('[data-activity-row="bash"]')!
+    const anchor = row.parentElement as HTMLElement
+    // The right-docked panel starts 8px in from the window edge; its row column
+    // starts one 8px panel inset further, so this row spans x=320..580 in a 640px window.
+    anchor.getBoundingClientRect = () => ({
+      left: 320, right: 580, top: 100, bottom: 128, width: 260, height: 28, x: 320, y: 100, toJSON: () => ({}),
+    })
+    fireEvent.pointerEnter(row, { pointerType: 'mouse' })
+    act(() => { vi.advanceTimersByTime(500) })
+    const card = document.querySelector('[data-session-panel-details]')?.parentElement as HTMLElement
+    Object.defineProperty(card, 'offsetWidth', { configurable: true, value: 244 })
+    act(() => { fireEvent.resize(window) })
+    // 320 - 244 - 16 = 60: the card's right edge (304) clears the panel's left edge (312) by 8px.
+    expect(card.style.left).toBe('60px')
+  })
+
   it('puts an activity\'s row-end controls in place of the goto arrow after the stop button and before the expand chevron', () => {
     vi.useFakeTimers()
     const dismissOverlay = vi.fn()
