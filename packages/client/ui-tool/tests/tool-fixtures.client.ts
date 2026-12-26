@@ -56,13 +56,6 @@ export function toolChatSnapshot(
     },
     navigation: { items: () => [] },
     timeline: { turnOrder: [], turns: new Map() },
-    legacy: {
-      nodes: settled,
-      runningCalls: running,
-      partial: null,
-      turnTimings: new Map(),
-      turnEnds: new Map(),
-    },
   }
 }
 

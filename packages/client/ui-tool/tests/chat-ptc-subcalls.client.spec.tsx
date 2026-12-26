@@ -78,10 +78,10 @@ function snapshotWith(
   nodes: ToolResultNode[],
   subCalls: readonly ToolCallBlock[],
   runningCalls: StartedToolCall[] = [],
-): ChatSnapshot {
+) {
   const nestedNodes = nodes.map(node => ({ ...node, subCalls }))
   const nestedRunningCalls = runningCalls.map(call => ({ ...call, subCalls }))
-  return toolChatSnapshot(nestedNodes, nestedRunningCalls)
+  return { snapshot: toolChatSnapshot(nestedNodes, nestedRunningCalls), running: runningCalls.length > 0 }
 }
 
 /** Test-owned AppFrame role: declares and renders the Chat view list. */
@@ -99,14 +99,14 @@ const ROOT_CHILDREN = {
  * Same real-stack bench as the toolview-slot spec: renderer, Chat target, and
  * Tool registrations; fakes only at service boundaries.
  */
-async function bench(snapshot: ChatSnapshot) {
+async function bench(fixture: { snapshot: ChatSnapshot; running: boolean }) {
   const runtime = await SlotTestRuntime.create()
   // Menu gestures are a renderer-wide seat: the real composition supplies one
   // the way the menu plugin does, without mounting its Web overlay.
   runtime.ctx.slots.provideRoot({ props: { useContextMenu: contextMenuHook() } })
   runtimes.push(runtime)
   const ctx = runtime.ctx
-  const chat = createSnapshotStore(snapshot)
+  const chat = createSnapshotStore(fixture.snapshot)
   const conversation = createSnapshotStore(EMPTY_CONVERSATION_SNAPSHOT)
   const events = new ConversationEventRegistry(ctx)
   const views = new ConversationViewRegistry(ctx)
@@ -128,7 +128,7 @@ async function bench(snapshot: ChatSnapshot) {
   await runtime.sessions.add({
     id: SID,
     summary: { title: 'S', displayTitle: 'S', cwd: '/w' },
-    snapshot: { running: snapshot.legacy.runningCalls.length > 0 },
+    snapshot: { running: fixture.running },
   })
   await runtime.sessions.retainFor(runtime.ctx, SID, { source: 'mainView' }).ready
   const layout = { openDetails: vi.fn(), closeDetails: vi.fn() }

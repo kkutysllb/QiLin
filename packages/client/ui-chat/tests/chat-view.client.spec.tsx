@@ -10,7 +10,7 @@ import type {
   AssistantMessageNode, ChatFlowHookContext, ChatFlowOwnerProps, ChatFlowSlotProps,
   ChatNode, ChatNodeHookContext, ChatNodeOwnerProps, ChatSnapshot,
   ChatViewSlotProps, CommandNode, CompactionSummaryNode, ContextMessageNode, ConversationNode,
-  LegacyConversationSlice, ModelRetryNode, StartedToolCall, SteeringMessageNode,
+  ModelRetryNode, StartedToolCall, SteeringMessageNode,
   ToolCallBlock, ToolResultNode, TurnErrorNode, TurnMaxTokensNode,
   TranscriptViewMode, UserMessageNode,
 } from '@qilin-agent/client-ui-chat/client'
@@ -53,7 +53,7 @@ import { formatRunDuration as durationParts } from '../src/client/chat/message-c
 import { ChatSnapshotBuilder } from '../src/client/conversation-nodes/chat-snapshot-builder.ts'
 import { ProcessState } from '../src/client/conversation-nodes/process-groups.ts'
 import type { TurnProcessSpec } from '../src/client/contract/turn-process.ts'
-import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
+import { chatSnapshotFixture, type ChatFixtureInput } from './chat-snapshot-fixture.client.ts'
 import { installTurnNavigatorObserver } from './turn-navigator-fixture.ts'
 import { ConversationGroupStore } from '../../ui-conversation/src/client/conversation/group-store.ts'
 
@@ -145,18 +145,18 @@ function makeSessionSource(init: Partial<TestSessionSnapshot> = {}) {
   }
 }
 
-type ChatSlice = Partial<LegacyConversationSlice> & {
-  readonly turnUsages?: NonNullable<Parameters<typeof chatSnapshotFixture>[0]>['turnUsages']
-}
+type ChatSlice = Omit<ChatFixtureInput, 'turnEndReasons'>
 type HarnessUpdate = ChatSlice & Partial<TestSessionSnapshot> & { readonly chat?: ChatSnapshot }
 
 /** Scripted Chat target source, independent from Session lifecycle state. */
 function makeChatSource(init: ChatSlice = {}, snapshot?: ChatSnapshot) {
-  let snap = snapshot ?? chatSnapshotFixture(init)
+  let input = init
+  let snap = snapshot ?? chatSnapshotFixture(input)
   const subs = new Set<() => void>()
   return {
     set: (next: ChatSlice) => {
-      snap = chatSnapshotFixture({ ...snap.legacy, ...next }, snap)
+      input = { ...input, ...next }
+      snap = chatSnapshotFixture(input, snap)
       for (const fn of [...subs]) fn()
     },
     replace: (next: ChatSnapshot) => {
@@ -182,7 +182,7 @@ const user = (seq: number, text: string): UserMessageNode => ({
 })
 const userInTurn = (seq: number, text: string, turn: number): ConversationNode => ({
   ...user(seq, text),
-  // The production Location index owns this association. The legacy fixture
+  // The production Location index owns this association. The component fixture
   // accepts the extra coordinate so component tests can build the same view.
   turn,
 } as unknown as ConversationNode)

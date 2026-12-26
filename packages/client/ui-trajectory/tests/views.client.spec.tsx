@@ -20,9 +20,7 @@ import type {
   InputActions, InputState, RequestView,
 } from '@qilin-agent/client-ui-conversation/client'
 import { EMPTY_CHAT_SNAPSHOT } from '@qilin-agent/client-ui-chat/client'
-import type {
-  ChatSnapshot, LegacyConversationSlice,
-} from '@qilin-agent/client-ui-chat/client'
+import type { ChatSnapshot } from '@qilin-agent/client-ui-chat/client'
 import type { MessageImageLoader } from '@qilin-agent/client-ui-conversation/client'
 import type {
   SidebarRightTabInfo, SidebarRightTabNavigation,
@@ -113,7 +111,7 @@ beforeEach(() => {
 })
 
 /** Node fixture: user prologue, two turns, one tool result inside turn 1. */
-const NODES: LegacyConversationSlice['nodes'] = [
+const NODES: TrajectorySnapshot['eventNodes'] = [
   { kind: 'user', seq: 1, time: 1_000, content: [], source: null },
   {
     kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1, blocks: [],
@@ -130,7 +128,7 @@ const NODES: LegacyConversationSlice['nodes'] = [
 ]
 
 function historySnapshot(
-  nodes: LegacyConversationSlice['nodes'],
+  nodes: TrajectorySnapshot['eventNodes'],
   inspection: Partial<TrajectorySnapshot> = {},
 ): TrajectorySnapshot {
   return {
@@ -144,7 +142,7 @@ function historySnapshot(
   }
 }
 
-function sessionSnapshot(nodes: LegacyConversationSlice['nodes']): SessionSnapshot {
+function sessionSnapshot(nodes: TrajectorySnapshot['eventNodes']): SessionSnapshot {
   return {
     sessionId: SID,
     pendingSubmissions: [],
@@ -242,7 +240,7 @@ type StandaloneBaseProps = Omit<
 
 /** Standalone view props: the session-scope standard kit the outlet would bake. */
 function standaloneProps(
-  nodes: LegacyConversationSlice['nodes'],
+  nodes: TrajectorySnapshot['eventNodes'],
 ): StandaloneBaseProps {
   const trajectory = historySnapshot(nodes)
   const input = createSnapshotStore<InputState>({
@@ -586,7 +584,7 @@ describe('trajectory Sidebar tab body', () => {
   })
 
   it('labels a standalone compaction as between-turn work in the ledger and inspector', async () => {
-    const nodes: LegacyConversationSlice['nodes'] = [
+    const nodes: TrajectorySnapshot['eventNodes'] = [
       { kind: 'user', seq: 1, time: 1_000, content: [], source: null },
       {
         kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
@@ -620,7 +618,7 @@ describe('trajectory Sidebar tab body', () => {
   })
 
   it('activates only the selected standalone compaction section', async () => {
-    const nodes: LegacyConversationSlice['nodes'] = [
+    const nodes: TrajectorySnapshot['eventNodes'] = [
       { kind: 'user', seq: 1, time: 1_000, content: [], source: null },
       {
         kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
@@ -751,7 +749,7 @@ describe('trajectory Sidebar tab body', () => {
   })
 
   it('reloads a graph attachment thumbnail once when its blob URL fails', async () => {
-    const nodes: LegacyConversationSlice['nodes'] = [
+    const nodes: TrajectorySnapshot['eventNodes'] = [
       { kind: 'user', seq: 1, time: 1_000, content: [], source: null },
       {
         kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
@@ -1369,7 +1367,7 @@ describe('timeline projection', () => {
 })
 
 describe('TrajectoryView state', () => {
-  const nestedCallNodes: LegacyConversationSlice['nodes'] = [
+  const nestedCallNodes: TrajectorySnapshot['eventNodes'] = [
     { kind: 'user', seq: 1, time: 1_000, content: [], source: null },
     {
       kind: 'assistant', seq: 2, time: 2_000, turn: 1, step: 1,
@@ -1482,7 +1480,7 @@ describe('TrajectoryView state', () => {
   })
 
   it('reveals resident history one bounded page at a time', async () => {
-    const nodes: LegacyConversationSlice['nodes'] = Array.from({ length: 5_000 }, (_, index) => ({
+    const nodes: TrajectorySnapshot['eventNodes'] = Array.from({ length: 5_000 }, (_, index) => ({
       kind: 'user' as const,
       seq: index + 1,
       time: index + 1,
@@ -1515,7 +1513,7 @@ describe('TrajectoryView state', () => {
   })
 
   it('keeps a replacement window bounded when its predecessor tail is absent', () => {
-    const nodes = (start: number): LegacyConversationSlice['nodes'] => Array.from(
+    const nodes = (start: number): TrajectorySnapshot['eventNodes'] => Array.from(
       { length: 100 },
       (_, index) => ({
         kind: 'user' as const,
@@ -1546,7 +1544,7 @@ describe('TrajectoryView state', () => {
       configurable: true,
       value: vi.fn(),
     })
-    const visibleNodes: LegacyConversationSlice['nodes'] = Array.from(
+    const visibleNodes: TrajectorySnapshot['eventNodes'] = Array.from(
       { length: 10 },
       (_, index) => ({
         kind: 'assistant' as const,
@@ -1557,7 +1555,7 @@ describe('TrajectoryView state', () => {
         blocks: [{ kind: 'text' as const, text: `visible response ${String(index + 1)}` }],
       }),
     )
-    const nodes: LegacyConversationSlice['nodes'] = [{
+    const nodes: TrajectorySnapshot['eventNodes'] = [{
       kind: 'assistant', seq: 2, time: 2, turn: 1, step: 1,
       blocks: [{ kind: 'tool-call', callId: 'boundary-call', name: 'bash', argsRaw: '{}' }],
     }, {
@@ -1628,7 +1626,7 @@ describe('TrajectoryView state', () => {
       }],
     }, 'hidden-child'],
   ])('reveals a hidden resident %s call for cross-view inspection', (_kind, target, focus) => {
-    const nodes: LegacyConversationSlice['nodes'] = [
+    const nodes: TrajectorySnapshot['eventNodes'] = [
       { kind: 'user', seq: 1, time: 1, content: [], source: null },
       {
         kind: 'tool-result', seq: 2, time: 2, callId: 'unrelated', name: '', args: PartialArguments.EMPTY, call: null, callTime: null,
@@ -1701,11 +1699,11 @@ describe('TrajectoryView state', () => {
 
 
   it('keeps ledger and timeline selection on the same event after prepend', () => {
-    const older: LegacyConversationSlice['nodes'][number] = {
+    const older: TrajectorySnapshot['eventNodes'][number] = {
       kind: 'user', seq: 1, time: 1_000,
       content: [{ type: 'text', text: 'older prompt' }], source: null,
     }
-    const current: LegacyConversationSlice['nodes'][number] = {
+    const current: TrajectorySnapshot['eventNodes'][number] = {
       kind: 'assistant', seq: 100, time: 5_000, turn: 2, step: 1,
       blocks: [{ kind: 'text', text: 'selected current response' }],
     }

@@ -5,7 +5,6 @@ import { AttachmentId } from '@qilin-agent/attachment'
 import type { ContentBlock } from '@qilin-agent/api-remotes/client'
 import {
   displayFailure, emptyAssistantBlock, toAssistantBlock, toAssistantBlocks,
-  isTokenDelta,
 } from '../src/client/conversation-nodes/event-projection.ts'
 
 describe('toAssistantBlock', () => {
@@ -49,11 +48,4 @@ describe('toAssistantBlock', () => {
     expect(displayFailure(null)).toEqual({ message: 'null' })
   })
 
-  it('recognizes only non-empty token deltas', () => {
-    expect(isTokenDelta({ type: 'text-delta', index: 0, text: 'x' } as never)).toBe(true)
-    expect(isTokenDelta({ type: 'reasoning-delta', index: 0, text: '' } as never)).toBe(false)
-    expect(isTokenDelta({ type: 'tool-call-delta', index: 0, id: 'c', argumentsDelta: '', name: 'tool' } as never)).toBe(true)
-    expect(isTokenDelta({ type: 'tool-call-delta', index: 0, id: 'c', argumentsDelta: '' } as never)).toBe(false)
-    expect(isTokenDelta({ type: 'finish', reason: 'stop' } as never)).toBe(false)
-  })
 })
