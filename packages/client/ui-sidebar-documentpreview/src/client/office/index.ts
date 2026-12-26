@@ -13,7 +13,8 @@ import { en, zh, type OfficePreviewKey } from './locales.ts'
 import { OfficePreviewCache, type ReadOfficeBytes, type ReadOfficeDocument } from './cache.ts'
 import { pdfBodyRegistration } from '../pdf/index.ts'
 import { LazyPdfBody } from '../pdf/LazyPdfBody.tsx'
-import { OfficeBody, type OfficeBodyInjected } from './OfficeBody.tsx'
+import { LazyExcelBody } from '../excel/LazyExcelBody.tsx'
+import { OfficeBody, OfficeNativeAction, type OfficeBodyInjected } from './OfficeBody.tsx'
 import { createOfficeStore } from './store.ts'
 import type { Config } from '../../config.ts'
 
@@ -28,7 +29,7 @@ declare module '@qilin-agent/client-ui-slots' {
  * @param ctx - Client renderer registry, localized copy, and optional Host Remotes.
  * @param config - Resolved Office preview cache limits.
  */
-export function apply(ctx: Context, config: Config['office']): void {
+export function apply(ctx: Context, config: Config['office'], excelLimits: Config['excel']): void {
   const id = '@qilin-agent/client-ui-sidebar-documentpreview/office'
   const extensions = ['doc', 'docx', 'ppt', 'pptx']
   ctx.effect(() => ctx.locale.register('sidebarOffice', { zh, en }))
@@ -48,19 +49,36 @@ export function apply(ctx: Context, config: Config['office']): void {
   const documentT = ctx.locale.bind('sidebarDocumentPreview')
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
     name: 'sidebar.right.tab.document', key: id, locale: 'sidebarOffice', store,
-    children: { 'sidebar.right.tab.document.office.pdf': {
-      kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
-    } },
+    children: {
+      'sidebar.right.tab.document.office.pdf': {
+        kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+      'sidebar.right.tab.document.office.spreadsheet': {
+        kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+      'sidebar.right.tab.document.office.native': {
+        kind: 'single', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+    },
     inject: (_sessionId, actions): OfficeBodyInjected => ({
       read: (file, signal) => read(file, signal),
       describeFailure: failure => 'code' in failure ? failureLine(documentT, failure) : documentT('error.unavailable', { message: failure.message }),
       retainTab: (tabId, signal) => { retainTab(tabId, signal, actions.forget) },
     }),
   }, OfficeBody)))
+  ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.spreadsheet', () => ctx.slots.register({
+    name: 'sidebar.right.tab.document.office.spreadsheet', key: id, locale: 'sidebarExcel', inject: () => ({ limits: excelLimits }),
+  }, LazyExcelBody)))
   const pdfPresentation = pdfBodyRegistration(ctx)
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.office.pdf', () => ctx.slots.register({
     name: 'sidebar.right.tab.document.office.pdf', key: id, locale: 'sidebarPdf', ...pdfPresentation,
   }, LazyPdfBody)))
+  ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.action', () => ctx.slots.register({
+    name: 'sidebar.right.tab.document.action', key: id, locale: 'sidebarOffice', store,
+    children: { 'sidebar.right.tab.document.office.native.action': {
+      kind: 'single', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+    } },
+  }, OfficeNativeAction)))
   ctx.inject(['remote', 'remote:officeToPdf', 'remote:workspaceFiles'], (scope) => {
     const convert: ReadOfficeBytes = async (file, signal, priority) => {
       signal.throwIfAborted()

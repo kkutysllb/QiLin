@@ -34,6 +34,8 @@ The experimental group contains prototype capabilities whose contracts can chang
 | [`read-aloud`](read-aloud/README.md) | Paced read-aloud Remote for assistant replies | `ctx.readAloud` |
 | [`client-ui-read-aloud`](client-ui-read-aloud/README.md) | Read-aloud control in the message action row | — |
 | [`read-aloud-bundle`](read-aloud-bundle/README.md) | Default-disabled optional read-aloud composition | — |
+| [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.md) | Desktop native read-only Office preview client and Host service | `ctx.officePreview` |
+| [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.md) | Default-disabled Desktop-only Office preview composition | — |
 | [`forge`](forge/README.md) | Provider-neutral registry of code-host change requests with one shared polling loop | `ctx.forge` |
 | [`forge-github`](forge-github/README.md) | GitHub provider reading the host `gh` CLI | — |
 | [`forge-session`](forge-session/README.md) | Binds a Session to the change requests its commands touch | `ctx.forgeSession` |

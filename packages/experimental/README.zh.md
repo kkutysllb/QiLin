@@ -34,6 +34,8 @@ kind: "package-group"
 | [`read-aloud`](read-aloud/README.zh.md) | 助手回复的分段朗读 Remote | `ctx.readAloud` |
 | [`client-ui-read-aloud`](client-ui-read-aloud/README.zh.md) | 消息操作栏中的朗读按钮 | — |
 | [`read-aloud-bundle`](read-aloud-bundle/README.zh.md) | 默认禁用的可选朗读组合 | — |
+| [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.zh.md) | Desktop 原生 Office 只读预览的客户端与 Host 服务 | `ctx.officePreview` |
+| [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.zh.md) | 默认禁用、仅 Desktop 的 Office 预览组合 | — |
 | [`forge`](forge/README.zh.md) | 提供方无关的代码托管平台变更请求注册表与共享轮询循环 | `ctx.forge` |
 | [`forge-github`](forge-github/README.zh.md) | 通过宿主 `gh` CLI 读取 GitHub 的提供方 | — |
 | [`forge-session`](forge-session/README.zh.md) | 把 Session 与它命令涉及的变更请求绑定 | `ctx.forgeSession` |

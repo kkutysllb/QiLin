@@ -11,6 +11,7 @@ The [document package family](../../packages/document/README.md) converts Office
 | [office-to-pdf](../../packages/document/office-to-pdf/README.md) | `ctx.officeToPdf`: shared LibreOffice conversion, bounded admission, and PDF caching |
 | [Web bundle](../../packages/bundle/web-app/README.md) | One configurable conversion provider shared by Host consumers |
 | [Office preview Client](../../packages/client/ui-sidebar-documentpreview/README.md#office-preview) | Office extension selection, PDF reuse, and missing-font notices |
+| [Experimental Desktop Office preview](../../packages/experimental/client-ui-office-frame-forwarding/README.md) | `ctx.officePreview`: native read-only document sessions over Desktop frame forwarding |
 
 ## Requests and results
 
@@ -40,6 +41,10 @@ The `api/remotes` assembly mounts the conversion service's generated Remote desc
 The external [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-harness/libreoffice-kit) Node API selects its precompiled engines. The kit has an independent version and release workflow, defined by the [release ownership decision](../../.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.md). Application builds install the published npm packages. Application packaging requires the target’s declared native engine, or Node WASM when the kit declares no native engine for that target. The [platform engine decision](../../.agents/notes/implemented/architecture/2026-09-15-platform-office-engines.md) defines installation and packaging. Invalid metadata, missing required assets, and conversion errors reject without switching engines. Conversion uses disk input and output paths on the Host, with no browser conversion engine or font RPC.
 
 The [Host provider configuration](../../packages/document/office-to-pdf/README.md#use-this-package) owns concurrency, deadlines, input/output limits, archive limits, image resolution, and font access. Native/WASM implementation and asset distribution belong to the kit workspace. System LibreOffice discovery, runtime engine downloads, persistent PDF caching, and model-facing rendering are outside this provider.
+
+## Interactive editor sessions
+
+`OfficeToPdf.openDocument(request)` opens one interactive native DOCX, XLSX, or PPTX document directly through the provider's Kit installation, without the conversion queue or cache; the caller owns the returned editor document and closes it. `discoverRuntime()` reports whether the installed Kit offers native preview, so callers can pick the interactive path only on a capable Host. Kit and its editor entry load lazily and per provider lifetime; a missing or unloadable Kit rejects as an `unavailable` `OfficeToPdfError` without changing converter behavior. The [experimental Desktop Office preview](../../packages/experimental/client-ui-office-frame-forwarding/README.md) is the only consumer and renders through the Desktop frame-forwarding transport.
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 
@@ -86,6 +91,25 @@ async recalculate( request: OfficeRecalculateRequest, owner: string, name: strin
  * @throws {OfficeToPdfError} Invalid input, an unreadable source, or an output beyond the request's bounds.
  */
 renderImages(request: OfficeImagesRequest, signal?: AbortSignal): Promise<OfficeImagesResult>
+
+/**
+ * Inspect installed LibreOffice Kit runtime metadata without starting an engine.
+ * @returns Runtime metadata when Kit and an engine are available; `undefined` when the provider is disposed,
+ * Kit is missing or unloadable, or Kit reports its runtime unavailable (each distinct failure is logged once).
+ * @throws Unexpected discovery or non-`unavailable` Kit errors.
+ */
+async discoverRuntime(): Promise<RuntimeInfo | undefined>
+
+/**
+ * Open an interactive native Office document through the provider's Kit installation without using the conversion
+ * queue or cache. The caller owns the returned document and must call `close()` when finished.
+ * @param request - Document bytes, format, rendering backend, cancellation signal, progress callback, and optional
+ * per-document limit overrides applied on top of this provider's configured Kit font and archive settings.
+ * @returns Caller-owned interactive editor document.
+ * @throws {OfficeToPdfError} `unavailable` when the provider is disposed or Kit cannot be loaded; cancellation
+ * rejects with its signal reason; engine opening failures propagate from Kit.
+ */
+async openDocument(request: OfficeEditorRequest): Promise<EditorDocument>
 
 /**
  * Delete every stored file of one owner.

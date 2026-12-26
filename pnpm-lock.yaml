@@ -476,6 +476,9 @@ importers:
       '@qilin-agent/experimental-forge-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/forge-bundle
+      '@qilin-agent/experimental-office-frame-forwarding-bundle':
+        specifier: workspace:*
+        version: link:../../packages/experimental/office-frame-forwarding-bundle
       '@qilin-agent/experimental-ralph-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/ralph-bundle
@@ -1079,6 +1082,9 @@ importers:
       '@qilin-agent/experimental-client-ui-connectors':
         specifier: workspace:*
         version: link:../../packages/experimental/client-ui-connectors
+      '@qilin-agent/experimental-office-frame-forwarding-bundle':
+        specifier: workspace:*
+        version: link:../../packages/experimental/office-frame-forwarding-bundle
       '@qilin-agent/experimental-read-aloud-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/read-aloud-bundle
@@ -9891,8 +9897,8 @@ importers:
   packages/document/office-to-pdf:
     dependencies:
       '@deepseek-ai/libreoffice-kit':
-        specifier: ^0.1.5
-        version: 0.1.5
+        specifier: 0.2.5
+        version: 0.2.5
       '@qilin-agent/brand':
         specifier: workspace:*
         version: link:../../util/brand
@@ -10868,6 +10874,103 @@ importers:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
 
+  packages/experimental/client-ui-office-frame-forwarding:
+    dependencies:
+      '@qilin-agent/brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@qilin-agent/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@qilin-agent/typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@qilin-agent/util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+    devDependencies:
+      '@qilin-agent/api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@qilin-agent/api-workspace-files':
+        specifier: workspace:*
+        version: link:../../api/workspace-files
+      '@qilin-agent/client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@qilin-agent/client-resources':
+        specifier: workspace:*
+        version: link:../../client/resources
+      '@qilin-agent/client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@qilin-agent/client-ui-dockkit':
+        specifier: workspace:*
+        version: link:../../client/ui-dockkit
+      '@qilin-agent/client-ui-open-in-app':
+        specifier: workspace:*
+        version: link:../../client/ui-open-in-app
+      '@qilin-agent/client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@qilin-agent/client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@qilin-agent/client-ui-sidebar-documentpreview':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar-documentpreview
+      '@qilin-agent/client-ui-sidebar-right':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar-right
+      '@qilin-agent/client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@qilin-agent/frame-forwarding':
+        specifier: workspace:*
+        version: link:../../shared-texture/frame-forwarding
+      '@qilin-agent/fs':
+        specifier: workspace:*
+        version: link:../../fs/fs
+      '@qilin-agent/host-webserver':
+        specifier: workspace:*
+        version: link:../../host/webserver
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/office-to-pdf':
+        specifier: workspace:*
+        version: link:../../document/office-to-pdf
+      '@qilin-agent/sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@qilin-agent/session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@qilin-agent/shared-texture':
+        specifier: workspace:*
+        version: link:../../shared-texture/shared-texture
+      '@qilin-agent/util-crypto':
+        specifier: workspace:*
+        version: link:../../util/crypto
+      '@qilin-agent/util-workspace-path':
+        specifier: workspace:*
+        version: link:../../util/workspace-path
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ~18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
   packages/experimental/client-ui-read-aloud:
     devDependencies:
       '@qilin-agent/api-gateway':
@@ -11562,6 +11665,28 @@ importers:
       '@qilin-agent/tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/experimental/office-frame-forwarding-bundle:
+    dependencies:
+      '@qilin-agent/experimental-client-ui-office-frame-forwarding':
+        specifier: workspace:*
+        version: link:../client-ui-office-frame-forwarding
+      '@qilin-agent/frame-forwarding':
+        specifier: workspace:*
+        version: link:../../shared-texture/frame-forwarding
+    devDependencies:
+      '@qilin-agent/app-boot':
+        specifier: workspace:*
+        version: link:../../boot/app-boot
+      '@qilin-agent/kylin':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@qilin-agent/kylin-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
 
   packages/experimental/plugin-market-bundle:
     dependencies:

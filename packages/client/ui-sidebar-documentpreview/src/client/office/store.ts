@@ -13,6 +13,9 @@ export interface OfficeView {
 /** Office-owned content, isolated by tab identity. */
 export interface OfficeState {
   byTab: Record<TabId, OfficeView>
+  /** Revision per tab whose native rendering reported itself unavailable;
+   *  the body keeps the format-specific fallback until the revision changes. */
+  nativeUnavailable: Record<TabId, number | undefined>
 }
 
 type OfficeActions = {
@@ -20,6 +23,7 @@ type OfficeActions = {
   complete: (state: OfficeState, tab: TabId, revision: number, file: OfficeFileBytes) => void
   failed: (state: OfficeState, tab: TabId, revision: number, failure: NonNullable<OfficeView['failure']>) => void
   forget: (state: OfficeState, tab: TabId) => void
+  nativeUnavailable: (state: OfficeState, tab: TabId, revision: number) => void
 }
 
 /**
@@ -28,7 +32,7 @@ type OfficeActions = {
  */
 export function createOfficeStore(): EngineStoreHandle<OfficeState, OfficeActions> {
   return defineStore({
-    init: (): OfficeState => ({ byTab: {} }),
+    init: (): OfficeState => ({ byTab: {}, nativeUnavailable: {} }),
     actions: {
       /** @param state - draft. @param tab - owning tab. @param revision - new content revision. */
       loading(state, tab: TabId, revision: number) { state.byTab[tab] = { revision } },
@@ -43,8 +47,15 @@ export function createOfficeStore(): EngineStoreHandle<OfficeState, OfficeAction
       /** @param state - draft. @param tab - closed tab. */
       forget(state, tab: TabId) {
         const { [tab]: _closed, ...remaining } = state.byTab
+        const { [tab]: _unavailable, ...remainingUnavailable } = state.nativeUnavailable
         state.byTab = remaining
+        state.nativeUnavailable = remainingUnavailable
       },
+      /**
+       * @param state - draft. @param tab - owning tab. @param revision - revision whose native rendering cannot open
+       *   or stopped rendering; a superseded report is ignored by the body.
+       */
+      nativeUnavailable(state, tab: TabId, revision: number) { state.nativeUnavailable[tab] = revision },
     },
   })
 }

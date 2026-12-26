@@ -70,6 +70,7 @@ export const MORE_BUNDLES: readonly string[] = [
   '@qilin-agent/experimental-deepseek-chat-import',
   '@qilin-agent/experimental-session-auto-resume',
   '@qilin-agent/experimental-read-aloud-bundle',
+  '@qilin-agent/experimental-office-frame-forwarding-bundle',
 ]
 
 /**
@@ -93,6 +94,7 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@qilin-agent/experimental-timeline',
   '@qilin-agent/experimental-session-auto-resume',
   '@qilin-agent/experimental-read-aloud-bundle',
+  '@qilin-agent/experimental-office-frame-forwarding-bundle',
 ])
 
 /**

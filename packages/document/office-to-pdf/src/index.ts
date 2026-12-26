@@ -1,10 +1,11 @@
-/** Host LibreOffice kit provider with reusable converters and private disk input/output. */
+/** Host LibreOffice kit provider with reusable converters, interactive document sessions, and private disk input/output. */
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, isAbsolute, join } from 'node:path'
 import { Context } from '@qilin-agent/kylin'
-import { createConverter, type Converter, type ConverterOptions } from '@deepseek-ai/libreoffice-kit'
+import { createConverter, type Converter, type ConverterOptions, type RuntimeInfo } from '@deepseek-ai/libreoffice-kit'
+import type { EditorDocument, OpenDocumentOptions } from '@deepseek-ai/libreoffice-kit/editor'
 import z from '@qilin-agent/schemastery'
 import type { WorkspaceFileScope, WorkspaceFileStat } from '@qilin-agent/api-workspace-files'
 import type {} from '@qilin-agent/fs'
@@ -21,11 +22,37 @@ import { readPdf } from './output.ts'
 import { OutputStore } from './outputs.ts'
 import { OperationGate, convertDocument, recalculateWorkbook, renderDocumentImages } from './operations.ts'
 import { ConversionQueue } from './queue.ts'
+import { resolveKitModule } from './locate.ts'
 
 export * from './errors.ts'
 export * from './identity.ts'
 export * from './types.ts'
 export { OutputStore } from './outputs.ts'
+export type { RuntimeInfo } from '@deepseek-ai/libreoffice-kit'
+export type {
+  EditorDocument, EditorEvent, EditorInfo, EditorViewport, OpenDocumentOptions, PresentationControl,
+} from '@deepseek-ai/libreoffice-kit/editor'
+export type { EnginePackageResolver, KitEntryLookup, KitModuleResolution } from './locate.ts'
+
+/** Caller-owned options for opening an interactive native document through the provider's Kit installation. */
+export interface OfficeEditorRequest extends Omit<OpenDocumentOptions, 'options'> {
+  /** Per-document limit overrides applied on top of this provider's configured Kit options; engine resolution belongs to the provider. */
+  readonly options?: Omit<ConverterOptions, 'resolveEnginePackage'>
+}
+
+/** Kit operations loaded from the provider's Kit entry. */
+type KitModule = Pick<typeof import('@deepseek-ai/libreoffice-kit'), 'ConversionError' | 'discoverRuntime'>
+
+/** Interactive editor operations loaded lazily from the provider's Kit installation. */
+type KitEditorModule = Pick<typeof import('@deepseek-ai/libreoffice-kit/editor'), 'openDocument'>
+
+/** Imported Kit operations with the engine resolver anchored at the same Kit entry. */
+interface LoadedKit {
+  readonly module: KitModule
+  readonly resolveEnginePackage: NonNullable<ConverterOptions['resolveEnginePackage']>
+}
+
+const KIT_INSTALL_HINT = 'This deployment does not provide LibreOffice Kit; install or enable it as this deployment requires, then retry.'
 
 declare module '@qilin-agent/kylin' {
   interface Context {
@@ -127,6 +154,9 @@ export class OfficeToPdf extends TypertRemoteService {
   readonly outputDirectory: string
   private readonly outputs: OutputStore
   private readonly gate: OperationGate
+  private loadedKit?: Promise<LoadedKit>
+  private loadedEditor?: Promise<KitEditorModule>
+  private readonly reportedKitFailures = new Set<string>()
 
   /**
    * @param ctx - owning Host context.
@@ -212,6 +242,114 @@ export class OfficeToPdf extends TypertRemoteService {
   renderImages(request: OfficeImagesRequest, signal?: AbortSignal): Promise<OfficeImagesResult> {
     return this.runOperation(request, signal, (converter, directory, upstream) =>
       renderDocumentImages(converter, request, directory, upstream))
+  }
+
+  /**
+   * Inspect installed LibreOffice Kit runtime metadata without starting an engine.
+   * @returns Runtime metadata when Kit and an engine are available; `undefined` when the provider is disposed,
+   * Kit is missing or unloadable, or Kit reports its runtime unavailable (each distinct failure is logged once).
+   * @throws Unexpected discovery or non-`unavailable` Kit errors.
+   */
+  async discoverRuntime(): Promise<RuntimeInfo | undefined> {
+    if (this.remoteLifetime.signal.aborted) return undefined
+    const kit = await this.loadKit().catch(() => undefined)
+    if (kit === undefined) return undefined
+    try {
+      return await kit.module.discoverRuntime({ resolveEnginePackage: kit.resolveEnginePackage })
+    } catch (cause) {
+      if (cause instanceof kit.module.ConversionError && cause.code === 'unavailable') {
+        this.unavailableKit('LibreOffice Kit reported its runtime unavailable.', cause)
+        return undefined
+      }
+      throw cause
+    }
+  }
+
+  /**
+   * Open an interactive native Office document through the provider's Kit installation without using the conversion
+   * queue or cache. The caller owns the returned document and must call `close()` when finished.
+   * @param request - Document bytes, format, rendering backend, cancellation signal, progress callback, and optional
+   * per-document limit overrides applied on top of this provider's configured Kit font and archive settings.
+   * @returns Caller-owned interactive editor document.
+   * @throws {OfficeToPdfError} `unavailable` when the provider is disposed or Kit cannot be loaded; cancellation
+   * rejects with its signal reason; engine opening failures propagate from Kit.
+   */
+  async openDocument(request: OfficeEditorRequest): Promise<EditorDocument> {
+    const checkActive = (): void => {
+      if (this.remoteLifetime.signal.aborted) throw new OfficeToPdfError('unavailable', 'Office kit has been disposed.')
+      request.signal?.throwIfAborted()
+    }
+    checkActive()
+    const { resolveEnginePackage } = await this.loadKit()
+    checkActive()
+    const { openDocument } = await this.loadEditor()
+    checkActive()
+    return openDocument({
+      ...request,
+      options: { ...this.options, ...request.options, resolveEnginePackage },
+    })
+  }
+
+  /**
+   * Locate and import Kit for a converter. A successful import is reused for the provider lifetime; a missing or
+   * unloadable Kit rejects as `unavailable` without being retained, so the next converter request locates Kit again.
+   */
+  private loadKit(): Promise<LoadedKit> {
+    if (this.loadedKit !== undefined) return this.loadedKit
+    const loading = this.importKit()
+    this.loadedKit = loading
+    loading.catch(() => { delete this.loadedKit })
+    return loading
+  }
+
+  private async importEntry(
+    lookup: () => string | URL, subject: string,
+  ): Promise<{ readonly module: unknown; readonly resolveEnginePackage: LoadedKit['resolveEnginePackage'] }> {
+    const kit = resolveKitModule(lookup)
+    if (kit.kind === 'missing') throw this.unavailableKit(`${subject} is not installed.`, kit.error)
+    try {
+      const module: unknown = await import(kit.entry)
+      return { module, resolveEnginePackage: kit.resolveEnginePackage }
+    } catch (cause) {
+      throw this.unavailableKit(`${subject} could not be loaded.`, cause)
+    }
+  }
+
+  private async importKit(): Promise<LoadedKit> {
+    const { module, resolveEnginePackage } = await this.importEntry(
+      () => import.meta.resolve('@deepseek-ai/libreoffice-kit'), 'LibreOffice Kit',
+    )
+    return { module: module as KitModule, resolveEnginePackage }
+  }
+
+  /**
+   * Locate and import Kit's interactive editor entry lazily. A successful import is reused for the provider lifetime;
+   * a missing or unloadable entry rejects as `unavailable` without being retained, so a later open retries.
+   */
+  private loadEditor(): Promise<KitEditorModule> {
+    if (this.loadedEditor !== undefined) return this.loadedEditor
+    const loading = this.importEditor()
+    this.loadedEditor = loading
+    loading.catch(() => { delete this.loadedEditor })
+    return loading
+  }
+
+  private async importEditor(): Promise<KitEditorModule> {
+    const { module } = await this.importEntry(
+      () => import.meta.resolve('@deepseek-ai/libreoffice-kit/editor'), 'LibreOffice Kit editor',
+    )
+    return { openDocument: (module as KitEditorModule).openDocument }
+  }
+
+  /** Classify a Kit failure as `unavailable`, logging each distinct message and cause once per provider lifetime. */
+  private unavailableKit(message: string, cause: unknown): OfficeToPdfError {
+    const error = new OfficeToPdfError('unavailable', `${message} ${KIT_INSTALL_HINT}`, { cause })
+    const key = `${message}\n${cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause)}`
+    if (!this.reportedKitFailures.has(key)) {
+      this.reportedKitFailures.add(key)
+      this.ctx.logger.warn(error)
+    }
+    return error
   }
 
   /**

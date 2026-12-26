@@ -133,7 +133,7 @@ export function apply(ctx: ClientContext): void {
   registerImage(ctx)
   registerPdf(ctx)
   registerCode(ctx)
-  registerOffice(ctx, config.office)
+  registerOffice(ctx, config.office, config.excel)
   registerExcel(ctx, config.excel)
   registerVideo(ctx)
 }
@@ -144,3 +144,5 @@ declare module '@qilin-agent/client-ui-sidebar-right/client' {
     file: { line?: number }
   }
 }
+
+export type { OfficeBodyProps, OfficeNativeOwner, OfficeNativeActionProps } from './office/OfficeBody.tsx'

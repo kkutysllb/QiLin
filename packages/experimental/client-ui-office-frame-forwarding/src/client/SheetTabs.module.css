@@ -1,0 +1,10 @@
+.navigation { display: flex; align-items: center; flex: 0 0 40px; min-width: 0; padding: 0 8px; border-top: 0.5px solid var(--qilin-alias-border-l3); background: var(--qilin-alias-bg-layer-1); }
+.scroller { flex: 1; min-width: 0; height: 40px; overflow-x: auto; overflow-y: hidden; }
+.tabs { display: flex; align-items: center; width: max-content; min-width: 100%; height: 40px; gap: 4px; }
+.tabAnchor { display: inline-flex; flex: 0 0 auto; }
+button.tab { position: relative; flex: 0 0 auto; height: 30px; max-width: 180px; padding: 0 12px; border-radius: var(--qilin-radius-sm); color: var(--qilin-alias-label-secondary); white-space: nowrap; }
+button.tab[aria-selected=true] { --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2); --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2); color: var(--qilin-alias-label-primary); background: var(--qilin-alias-bg-layer-2); box-shadow: inset 0 0 0 0.5px var(--qilin-alias-border-l3); font-weight: 500; }
+button.tab:focus-visible { outline-offset: -2px; }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu { display: inline-flex; flex: 0 0 auto; margin-left: 4px; }
+button.listButton { width: 30px; height: 30px; padding: 0; border-radius: var(--qilin-radius-sm); color: var(--qilin-alias-label-secondary); }

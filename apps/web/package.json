@@ -66,6 +66,7 @@
     "@qilin-agent/experimental-auto-review": "workspace:*",
     "@qilin-agent/experimental-speech-to-text": "workspace:*",
     "@qilin-agent/experimental-read-aloud-bundle": "workspace:*",
+    "@qilin-agent/experimental-office-frame-forwarding-bundle": "workspace:*",
     "@qilin-agent/experimental-voice-input-bundle": "workspace:*",
     "@qilin-agent/experimental-client-ui-connectors": "workspace:*",
     "@qilin-agent/cua": "workspace:*",

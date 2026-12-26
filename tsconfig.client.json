@@ -165,6 +165,7 @@
     { "path": "./packages/client/ui-responsive" },
     { "path": "./packages/client/config" },
     { "path": "./packages/experimental/client-ui-connectors/tsconfig.client.json" },
+    { "path": "./packages/experimental/client-ui-office-frame-forwarding/tsconfig.client.json" },
     { "path": "./packages/client/ui-plugin-market" },
     { "path": "./packages/client/ui-settings-unarchive-sessions" },
     { "path": "./packages/client/locale" },

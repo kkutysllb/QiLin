@@ -11,6 +11,7 @@
 | [office-to-pdf](../../packages/document/office-to-pdf/README.zh.md) | `ctx.officeToPdf`：共享 LibreOffice 转换、有界准入和 PDF 缓存 |
 | [Web bundle](../../packages/bundle/web-app/README.zh.md) | 由宿主消费者共享的单个可配置转换提供方 |
 | [Office 预览 Client](../../packages/client/ui-sidebar-documentpreview/README.zh.md#office-preview) | Office 扩展名选择、PDF 复用和缺失字体提示 |
+| [实验性 Desktop Office 预览](../../packages/experimental/client-ui-office-frame-forwarding/README.zh.md) | `ctx.officePreview`：经 Desktop frame forwarding 的原生只读文档会话 |
 
 ## 请求和结果
 
@@ -40,6 +41,10 @@
 外部 [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-harness/libreoffice-kit) Node API 选择其预编译引擎。kit 独立维护版本和发布流程，具体归属由[发布归属决策](../../.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.zh.md)定义。应用构建时安装已发布的 npm 包。应用打包要求目标已声明的原生引擎；kit 未为该目标声明原生引擎时使用 Node WASM。[平台引擎决策](../../.agents/notes/implemented/architecture/2026-09-15-platform-office-engines.zh.md)定义安装和打包规则。元数据无效、必需资源缺失和转换错误都会拒绝请求，不切换引擎。转换在 Host 使用磁盘输入输出路径，不使用浏览器转换引擎或字体 RPC。
 
 [Host 提供方配置](../../packages/document/office-to-pdf/README.zh.md#use-this-package)负责并发、期限、输入输出上限、归档上限、图像分辨率和字体访问。原生/WASM 实现和资产分发属于 kit 工作区。系统 LibreOffice 探测、运行时引擎下载、持久 PDF 缓存和面向模型的渲染不属于此提供方。
+
+## 交互式编辑器会话
+
+`OfficeToPdf.openDocument(request)` 直接通过提供方的 Kit 安装打开一个交互式原生 DOCX、XLSX 或 PPTX 文档，不经转换队列与缓存；调用方持有返回的编辑器文档并负责关闭。`discoverRuntime()` 报告已安装 Kit 是否具备原生预览能力，调用方据此只在有能力的 Host 上走交互路径。Kit 与其编辑器入口按提供方生命周期惰性加载；Kit 缺失或无法加载时以 `unavailable` 的 `OfficeToPdfError` 拒绝，不影响转换器行为。[实验性 Desktop Office 预览](../../packages/experimental/client-ui-office-frame-forwarding/README.zh.md) 是唯一消费者，经 Desktop 的 frame-forwarding 通道渲染。
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 
@@ -86,6 +91,25 @@ async recalculate( request: OfficeRecalculateRequest, owner: string, name: strin
  * @throws {OfficeToPdfError} Invalid input, an unreadable source, or an output beyond the request's bounds.
  */
 renderImages(request: OfficeImagesRequest, signal?: AbortSignal): Promise<OfficeImagesResult>
+
+/**
+ * Inspect installed LibreOffice Kit runtime metadata without starting an engine.
+ * @returns Runtime metadata when Kit and an engine are available; `undefined` when the provider is disposed,
+ * Kit is missing or unloadable, or Kit reports its runtime unavailable (each distinct failure is logged once).
+ * @throws Unexpected discovery or non-`unavailable` Kit errors.
+ */
+async discoverRuntime(): Promise<RuntimeInfo | undefined>
+
+/**
+ * Open an interactive native Office document through the provider's Kit installation without using the conversion
+ * queue or cache. The caller owns the returned document and must call `close()` when finished.
+ * @param request - Document bytes, format, rendering backend, cancellation signal, progress callback, and optional
+ * per-document limit overrides applied on top of this provider's configured Kit font and archive settings.
+ * @returns Caller-owned interactive editor document.
+ * @throws {OfficeToPdfError} `unavailable` when the provider is disposed or Kit cannot be loaded; cancellation
+ * rejects with its signal reason; engine opening failures propagate from Kit.
+ */
+async openDocument(request: OfficeEditorRequest): Promise<EditorDocument>
 
 /**
  * Delete every stored file of one owner.

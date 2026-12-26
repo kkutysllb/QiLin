@@ -12,7 +12,7 @@ import { Context } from '@qilin-agent/kylin'
 import { SidebarRightTabRegistry } from '@qilin-agent/client-ui-sidebar-right/src/client/tab-registry.ts'
 import { TEXTPREVIEW_ID, TEXTPREVIEW_KIND } from '../src/client/definition.ts'
 import { apply, inject } from '../src/client/index.ts'
-import { OfficeBody } from '../src/client/office/OfficeBody.tsx'
+import { OfficeBody, OfficeNativeAction } from '../src/client/office/OfficeBody.tsx'
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewInjected } from '../src/client/TextPreview.tsx'
 import { TextTitle } from '../src/client/TextTitle.tsx'
@@ -114,7 +114,9 @@ describe('ui-sidebar-documentpreview apply', () => {
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/code', 'sidebarCodePreview', CodeBody],
       ['settings.general.item', 'new-file-preview', 'sidebarCodePreview', SettingsRow],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeBody],
+      ['sidebar.right.tab.document.office.spreadsheet', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document.office.pdf', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarPdf', LazyPdfBody],
+      ['sidebar.right.tab.document.action', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeNativeAction],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/excel', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/video', 'sidebarVideo', VideoBody],
     ])

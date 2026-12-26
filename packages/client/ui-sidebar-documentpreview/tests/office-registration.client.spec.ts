@@ -68,7 +68,7 @@ async function harness(config: Partial<Config['office']> = {}, missing?: 'remote
     if (missing !== 'render') ctx.provide('remote:officeToPdf', { render, generation: rendererGeneration } as never)
   }
   const fiber = ctx.plugin({ apply: (scope: Context) => {
-    apply(scope, Config({ office: config }).office)
+    apply(scope, Config({ office: config }).office, Config({}).excel)
   } })
   await fiber.await()
   const entry = recorded.find(entry => entry.component === OfficeBody)!.options
@@ -100,7 +100,7 @@ it.each(['remote', 'render', 'files'] as const)('keeps Word and PowerPoint regis
   expect(h.register).toHaveBeenCalledWith(expect.objectContaining({
     name: 'sidebar.right.tab.document', key: '@qilin-agent/client-ui-sidebar-documentpreview/office', locale: 'sidebarOffice',
   }), OfficeBody)
-  expect(h.removeNotice).toHaveBeenCalledTimes(2)
+  expect(h.removeNotice).toHaveBeenCalledTimes(4)
 })
 
 it('requests a Host PDF with source identity and borrows the same binary cache result', async () => {

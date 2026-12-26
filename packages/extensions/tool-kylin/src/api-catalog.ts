@@ -2873,6 +2873,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{OfficeToPdfError} Invalid input, an unreadable source, or an output beyond the request\'s bounds.'],
       },
       {
+        signature: 'async discoverRuntime(): Promise<RuntimeInfo | undefined>',
+        description: 'Inspect installed LibreOffice Kit runtime metadata without starting an engine.',
+        parameters: [],
+        returns: 'Runtime metadata when Kit and an engine are available; `undefined` when the provider is disposed, Kit is missing or unloadable, or Kit reports its runtime unavailable (each distinct failure is logged once).',
+        throws: ['Unexpected discovery or non-`unavailable` Kit errors.'],
+      },
+      {
+        signature: 'async openDocument(request: OfficeEditorRequest): Promise<EditorDocument>',
+        description: 'Open an interactive native Office document through the provider\'s Kit installation without using the conversion queue or cache. The caller owns the returned document and must call `close()` when finished.',
+        parameters: [{ name: 'request', description: 'Document bytes, format, rendering backend, cancellation signal, progress callback, and optional per-document limit overrides applied on top of this provider\'s configured Kit font and archive settings.' }],
+        returns: 'Caller-owned interactive editor document.',
+        throws: ['{OfficeToPdfError} `unavailable` when the provider is disposed or Kit cannot be loaded; cancellation rejects with its signal reason; engine opening failures propagate from Kit.'],
+      },
+      {
         signature: 'releaseOutputs(owner: string): Promise<void>',
         description: 'Delete every stored file of one owner.',
         parameters: [{ name: 'owner', description: 'owner whose files are released.' }],
@@ -9348,6 +9362,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'OfficeDocumentExtension',
     declaration: 'export type OfficeDocumentExtension = \'doc\' | \'docx\' | \'odt\' | \'xls\' | \'xlsx\' | \'ods\' | \'ppt\' | \'pptx\' | \'odp\';',
+  },
+  {
+    name: 'OfficeEditorRequest',
+    declaration: 'export interface OfficeEditorRequest extends Omit<OpenDocumentOptions, \'options\'> {\n    readonly options?: Omit<ConverterOptions, \'resolveEnginePackage\'>;\n}',
   },
   {
     name: 'OfficeExtension',

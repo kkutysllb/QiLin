@@ -60,6 +60,7 @@
     "@qilin-agent/experimental-timeline": "workspace:*",
     "@qilin-agent/experimental-tool-worktree": "workspace:*",
     "@qilin-agent/experimental-read-aloud-bundle": "workspace:*",
+    "@qilin-agent/experimental-office-frame-forwarding-bundle": "workspace:*",
     "@qilin-agent/experimental-voice-input-bundle": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
     "@qilin-agent/goal": "workspace:*",
