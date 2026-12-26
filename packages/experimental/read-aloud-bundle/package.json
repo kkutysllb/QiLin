@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-read-aloud-bundle",
   "description": "Experimental read-aloud with DeepSeek speech synthesis and the message action row",
-  "version": "3.1.15-rc.3",
+  "version": "3.1.15-rc.4",
   "publishConfig": {
     "access": "public"
   },

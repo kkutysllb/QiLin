@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-client-ui-read-aloud",
   "description": "Read assistant replies aloud from the message action row",
-  "version": "3.1.15-rc.3",
+  "version": "3.1.15-rc.4",
   "publishConfig": {
     "access": "public"
   },
