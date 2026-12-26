@@ -29,12 +29,6 @@ Mount the plugin in any composition that runs agents with the workspace registry
 
 The environment's other directories (every resource except the Session's own start directory) are inspected through the execution-world filesystem and listed in one prompt context section. A directory that is missing, relative, inside the Session's main folder, or inside another chosen directory is not listed; the listing refreshes at the start of each turn and the inspection runs once per listed turn.
 
-### Model Experience
-
-- **Prompt context section:** `session-environment:other-directories`, rendered when the Session follows an environment with at least one other usable directory: `Other directories of this session: ["/a", "/b"].`
-- **Session events:** writes `environment/change` once per Session, at the turn where the Session first follows an environment. The event names the environment id only and never enters the model transcript.
-- **Tokens:** the context section is empty for Sessions without a followed environment or without usable other directories, so unattached Sessions keep the context they had.
-
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
@@ -50,7 +44,35 @@ The environment's other directories (every resource except the Session's own sta
 - The environments themselves live in the [workspace registry](../../workspace/workspace/README.md): `ctx.workspaceRegistry.environments`.
 - The event's persistence acknowledgement is [2026-12-26-environment-change-event](../../../docs/persistence-changes/2026-12-26-environment-change-event.md).
 
-<a id="known-limitations-and-deferred-work"></a>
+<a id="model-experience"></a>
+## Model Experience
+
+### Followed-environment context
+
+#### What the model sees
+
+One prompt context section, `session-environment:other-directories`, rendered when the Session follows an environment with at least one other usable directory: `Other directories of this session: ["/a", "/b"].`
+
+#### Token effect
+
+The context section is empty for Sessions without a followed environment or without usable other directories, so unattached Sessions keep the context they had. The `environment/change` event names the environment id only and never enters the model transcript.
+
+#### KV Cache effect
+
+The section text changes only when the usable other-directory set changes, so it refreshes in place at the start of each turn without invalidating the conversation's reusable prefix beyond that section.
+
 ## Known Limitations and Deferred Work
 
+<a id="known-limitations-and-deferred-work"></a>
+
 - The plugin lists the followed environment's other directories in the model context but does not yet extend the session's `workspace-write` sandbox roots to them; QiLin's sandbox-policy service has no per-directory writable-root registration. A Session working in one of the other directories still needs its host-level read/write policy to cover that directory.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+None.
+
+</details>

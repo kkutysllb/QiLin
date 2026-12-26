@@ -23,7 +23,7 @@ Schedule 在修改 FIFO 内检查准入，确认 Session 收件箱 flush 及持�
 <a id="storage-versioning"></a>
 ## 存储版本
 
-README 定义[任务何时升级](../../packages/schedule/schedule/README.zh.md#storage-format)、SQLite 不变的物理 schema、修改成本以及未来兼容 v3。`compatibleVersions` 允许旧单元版本戳进入当前解码；正常编辑与投递持久化当前行。读取保持存储不变。共享的[领域版本策略](storage.zh.md#domain-versioning)同时适用于 JSON 和 SQLite。
+README 定义[任务何时升级](../../packages/schedule/schedule/README.zh.md#storage-format)、SQLite 不变的物理 schema、修改成本，以及版本 3 的 workspace-id 目标。`compatibleVersions` 允许旧单元版本戳进入当前解码；正常编辑与投递持久化当前行。读取保持存储不变。共享的[领域版本策略](storage.zh.md#domain-versioning)同时适用于 JSON 和 SQLite。
 
 <a id="recurrence-rules"></a>
 ## 重复规则
@@ -90,7 +90,7 @@ RRULE 接受有界的 RFC 5545 子集，以共享的 [`rrule.ts` 解析器](../.
 | `new_once` | 首次投递前预留 Session id，需要时创建该 Session，然后保存为 `session` 并复用。重试和重启保留该预留标识。 |
 | `new` | 每次投递创建 Session。创建前持久化 `pendingDelivery.targetSessionId`，使失败尝试重用同一 Session。 |
 
-创建时省略目标则默认 `new_once`。新增或替换 `new`、`new_once` 目标需要嵌入环境提供 Session 创建能力。SDK 组合缺少该能力时，在保存前以 `invalid_rule` 拒绝这些请求；已有 `session` 目标仍可使用。创建值 `cwd` 和 `agentPreset` 可省略，使用 Host 默认值。创建的 Session 会加入其目录已注册的 Workspace（如有），且尚无标题时使用任务标题；`new` 另加该规则时区中的创建分钟。加入或重命名失败会记录日志，但不阻断投递。
+创建时省略目标则默认 `new_once`。新增或替换 `new`、`new_once` 目标需要嵌入环境提供 Session 创建能力。SDK 组合缺少该能力时，在保存前以 `invalid_rule` 拒绝这些请求；已有 `session` 目标仍可使用。创建值接受 `workspaceId` 或 `cwd` —— 至多其一 —— 并可与可选的 `agentPreset` 同用；两者都可用 Host 默认值。`workspaceId` 让创建的 Session 从该工作区环境的主目录开始并属于该工作区；`cwd` 表示一个不属于任何工作区的 Session 的目录，更早版本存下的 `cwd` 在能确定时仍解析到从该目录开始的唯一 Workspace。创建的 Session 尚无标题时使用任务标题；`new` 另加该规则时区中的创建分钟。加入或重命名失败会记录日志，但不阻断投递。
 
 <a id="task-management"></a>
 ## 任务管理

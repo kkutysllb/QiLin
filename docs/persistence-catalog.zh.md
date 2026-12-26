@@ -275,7 +275,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }
 ```
 
-来源：[`packages/interaction/user-approval/src/index.ts:40`](../packages/interaction/user-approval/src/index.ts)
+来源：[`packages/interaction/user-approval/src/index.ts:41`](../packages/interaction/user-approval/src/index.ts)
 
 ### `assistant/*`
 
@@ -3328,7 +3328,7 @@ SHA-256: `67ef8596ff79c48952463a09524c5def082ab53682064dad6b5f777a9307868d`
 
 SHA-256: `2efaaa859f3c22525d3c44318a914f9d7c0e4b40577731aac527ceace92e3646`
 
-来源：[`packages/interaction/user-approval/src/index.ts:67`](../packages/interaction/user-approval/src/index.ts)
+来源：[`packages/interaction/user-approval/src/index.ts:68`](../packages/interaction/user-approval/src/index.ts)
 
 以下类型之一：
 
@@ -8148,7 +8148,7 @@ SHA-256: `8604b737cddc70ef203f1590686e0f31ad7ad63540434e20458a58a2718a26bf`
 
 SHA-256: `30d2c9573ded8ef020a3398ac91631c8ec72dfffc6c1a87dc278b481af9a0542`
 
-来源：[`packages/interaction/user-approval/src/index.ts:40`](../packages/interaction/user-approval/src/index.ts)
+来源：[`packages/interaction/user-approval/src/index.ts:41`](../packages/interaction/user-approval/src/index.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|

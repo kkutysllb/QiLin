@@ -39,8 +39,8 @@
   en: 1e65aa4c24a595ee
   zh: fe7f527c5e45d6a6
 /session-persistence-event-catalog/events/approval/approval-policy-log-only:
-  en: d520080fbb669b54
-  zh: a4459a534c1c96c5
+  en: 13ecb3c4d92a39e2
+  zh: 98ca36fea1b799ec
 /session-persistence-event-catalog/events/assistant:
   en: 44426b6cd0dc01cf
   zh: 44426b6cd0dc01cf
@@ -1020,8 +1020,8 @@
   en: 2d28096542a35c32
   zh: bd0dc5c358d85714
 /session-persistence-event-catalog/resolved-persistence-types/approvalpolicy:
-  en: 8acfc10c19048970
-  zh: 3c0e81d2cfe111d5
+  en: e95d4041fc46085f
+  zh: 5f78882e3efb823a
 /session-persistence-event-catalog/resolved-persistence-types/assistantmessage:
   en: cf16ddeaeea29d25
   zh: 02f7a39e8a943019
@@ -1977,8 +1977,8 @@
   en: 40420967fb262588
   zh: 2bbc7e5ed4052a19
 /session-persistence-event-catalog/resolved-persistence-types/policy-source:
-  en: 0b37ada88c8de515
-  zh: b0ff4a923e00513e
+  en: 5b2a3853b214a313
+  zh: b93c740110f02f63
 /session-persistence-event-catalog/resolved-persistence-types/preset:
   en: 7a239f7cfb8f6c30
   zh: 03136c4ed42472f4

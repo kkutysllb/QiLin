@@ -10,22 +10,37 @@
   zh: a5acf797d693e1ac
 /qilin-agent-session-environment/summary:
   en: 0c0e8008988bda60
-  zh: 4fcd535a2f3469c2
+  zh: 7d11dbc855f35856
 /qilin-agent-session-environment/table-of-contents:
   en: b563e4ec4727d0de
   zh: 44ebe7ceeda3dff6
 /qilin-agent-session-environment/use-this-package:
-  en: f913b113c3814e9c
-  zh: c03661b6660ce8fd
-/qilin-agent-session-environment/use-this-package/model-experience:
-  en: 514afa38d63719c2
-  zh: 17d809d134c17c5e
+  en: 3b0d5e68a178dcf8
+  zh: 3bb9ea947ed2312d
 /qilin-agent-session-environment/understand-the-implementation:
   en: a15797da6d1ac4e6
   zh: 584ab54f2bd44536
 /qilin-agent-session-environment/further-exploration:
-  en: 102d3350d5366483
-  zh: c12711323482d3d3
+  en: 94776e2929fa037f
+  zh: bbf511323997bf4a
+/qilin-agent-session-environment/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-session-environment/model-experience/followed-environment-context:
+  en: 66b90703bf5c4f66
+  zh: 0bfde6ff9f76db6c
+/qilin-agent-session-environment/model-experience/followed-environment-context/what-the-model-sees:
+  en: 7ddf321ca177a6c4
+  zh: 9b6f2de30f2fe156
+/qilin-agent-session-environment/model-experience/followed-environment-context/token-effect:
+  en: cce03310289d0c42
+  zh: 23c875b1f7cbdf3d
+/qilin-agent-session-environment/model-experience/followed-environment-context/kv-cache-effect:
+  en: 36e590bb721c9f14
+  zh: 90b54498a0544432
 /qilin-agent-session-environment/known-limitations-and-deferred-work:
-  en: 6bb0d45508069aee
-  zh: fda787a9868eb9a0
+  en: a320598197cf7d6c
+  zh: 2b968e5d1e28d48b
+/qilin-agent-session-environment/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 83780964e5de2f54

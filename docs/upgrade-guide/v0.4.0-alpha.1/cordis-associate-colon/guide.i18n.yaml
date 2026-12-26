@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.1/cordis-associate-colon/guide.md
+/:
+  en: 3c89fcfe7d2dddfe
+  zh: f3ea2b06f03417c7
+/kylin-associated-service-keys-use-instead-of:
+  en: 0e583bd39090848e
+  zh: 85d269f998aa1a8f
+/kylin-associated-service-keys-use-instead-of/change:
+  en: 7722b8d1c29dec5a
+  zh: 8cd641e5c962682d
+/kylin-associated-service-keys-use-instead-of/migration:
+  en: 8a588d774df58d7a
+  zh: 27c1a0d8586c7d53

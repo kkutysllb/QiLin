@@ -24214,7 +24214,7 @@
         "packages/interaction/user-approval/src/index.ts#ApprovalPolicy"
       ],
       "sources": [
-        "packages/interaction/user-approval/src/index.ts:67"
+        "packages/interaction/user-approval/src/index.ts:68"
       ]
     },
     {
@@ -24240,7 +24240,7 @@
       "digest": "30d2c9573ded8ef020a3398ac91631c8ec72dfffc6c1a87dc278b481af9a0542",
       "names": [],
       "sources": [
-        "packages/interaction/user-approval/src/index.ts:40"
+        "packages/interaction/user-approval/src/index.ts:41"
       ]
     },
     {
