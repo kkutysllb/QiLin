@@ -27,10 +27,11 @@ import { IMAGE_BODY_ID } from '../src/client/image/index.ts'
 import { LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
 import { PDF_BODY_ID } from '../src/client/pdf/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
+import { SettingsRow } from '../src/client/code/SettingsRow.tsx'
 import { LazyExcelBody } from '../src/client/excel/LazyExcelBody.tsx'
 import { VideoBody } from '../src/client/video/VideoBody.tsx'
 import { en, zh } from '../src/client/locales.ts'
-import { RemoteError } from '@qilin-agent/client-test-runtime'
+import { RemoteError, stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { textFace } from '../src/client/face.ts'
 import type { TextStore } from '../src/client/store.ts'
@@ -39,6 +40,7 @@ import { FILE, SESSION, TAB_ID, createResources, page } from './fixtures.client.
 interface Recorded {
   name: string
   key: string
+  id?: string
   locale?: string
   store?: unknown
   inject?: unknown
@@ -48,7 +50,12 @@ interface Recorded {
 async function boot() {
   const ctx = new Context()
   ctx.provide('resources', createResources())
-  ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) } } as never)
+  ctx.provide('configForms', {
+    developerTools: { enabled: createSnapshotStore(true) },
+    get: () => stubConfigForm<{ newFilePreview: boolean }>().scope,
+    whileServed: (_namespaces: readonly string[], register: (served: ReadonlySet<string>) => () => void) =>
+      register(new Set(['ui-sidebar-documentpreview'])),
+  } as never)
   const tabs = new SidebarRightTabRegistry(ctx)
   const registered: Recorded[] = []
   const slots = {
@@ -96,7 +103,7 @@ describe('ui-sidebar-documentpreview apply', () => {
     expect(dictionaries.get('sidebarDocumentPreview')).toEqual({ zh, en })
     // The seat key is the implementation's id, not the kind: an extension may
     // take the kind over, and the seat must still find this body.
-    expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
+    expect(registered.map(entry => [entry.name, entry.key ?? entry.id, entry.locale, entry.component])).toEqual([
       ['sidebar.right.pane.tab', TEXTPREVIEW_ID, 'sidebarDocumentPreview', TextPreview],
       ['sidebar.right.pane.tab.title', TEXTPREVIEW_ID, undefined, TextTitle],
       ['sidebar.right.tab.document', PLAIN_BODY_ID, undefined, TextBody],
@@ -105,6 +112,7 @@ describe('ui-sidebar-documentpreview apply', () => {
       ['sidebar.right.tab.document', IMAGE_BODY_ID, 'sidebarImage', ImageBody],
       ['sidebar.right.tab.document', PDF_BODY_ID, 'sidebarPdf', LazyPdfBody],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/code', 'sidebarCodePreview', CodeBody],
+      ['settings.general.item', 'new-file-preview', 'sidebarCodePreview', SettingsRow],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeBody],
       ['sidebar.right.tab.document.office.pdf', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarPdf', LazyPdfBody],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/excel', 'sidebarExcel', LazyExcelBody],

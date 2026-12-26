@@ -1,4 +1,4 @@
-/** Host configuration supplies bounded Office reuse settings to browser pages. */
+/** Host configuration supplies bounded Office reuse settings and the new-preview switch to browser pages. */
 import { Context } from '@qilin-agent/kylin'
 import type { IndexInjection } from '@qilin-agent/host-webserver'
 import { expect, it, onTestFinished } from 'vitest'
@@ -7,23 +7,37 @@ import * as host from '../src/index.ts'
 
 it('exposes Client cache and spreadsheet limits on the Host entry', () => {
   expect(host.Config).toBe(Config)
-  expect(Config({})).toEqual({ office: {
+  const resolved = Config({})
+  expect(resolved.office).toEqual({
     maxCachedEntries: 8, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32,
-  }, excel: { maxBytes: 16 * 1024 * 1024, maxCells: 250_000, timeoutMs: 15_000 } })
+  })
+  expect(resolved.excel).toEqual({ maxBytes: 16 * 1024 * 1024, maxCells: 250_000, timeoutMs: 15_000 })
   for (const key of ['maxCachedEntries', 'maxCachedBytes']) expect(() => Config({ office: { [key]: 0 } })).toThrow()
   for (const key of ['maxBytes', 'maxCells', 'timeoutMs']) expect(() => Config({ excel: { [key]: 0 } })).toThrow()
   expect(() => Config({ excel: { timeoutMs: 2_147_483_648 } })).toThrow()
 })
 
+it('defaults the new-preview switch to off and accepts explicit values', () => {
+  expect(Config({}).newFilePreview.get()).toBe(false)
+  expect(Config({ newFilePreview: true }).newFilePreview.get()).toBe(true)
+  expect(Config({ newFilePreview: false }).newFilePreview.get()).toBe(false)
+  expect(() => Config({ newFilePreview: 'yes' as unknown as boolean })).toThrow()
+})
+
 it('embeds YAML cache settings in browser pages and withdraws them on disposal', async () => {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  const config = Config({ office: { maxCachedEntries: 2 } })
-  const fiber = ctx.plugin(host, config)
+  const fiber = ctx.plugin(host, { office: { maxCachedEntries: 2 } })
   await fiber.await()
   const rows: IndexInjection[] = []
   ctx.emit('webserver/index-inject', rows)
-  expect(rows).toEqual([{ kind: 'global', name: '__QILIN_DOCUMENT_PREVIEW_CONFIG__', value: config }])
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ kind: 'global', name: '__QILIN_DOCUMENT_PREVIEW_CONFIG__' })
+  const embedded = (rows[0] as { value: Config }).value
+  expect(embedded.office).toEqual({
+    maxCachedEntries: 2, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32,
+  })
+  expect(embedded.newFilePreview.get()).toBe(false)
   await fiber.dispose()
   const after: IndexInjection[] = []
   ctx.emit('webserver/index-inject', after)

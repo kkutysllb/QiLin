@@ -732,7 +732,8 @@ export interface Config {
 
 ## `@qilin-agent/client-ui-sidebar-documentpreview`
 
-- `source`: [`packages/client/ui-sidebar-documentpreview/src/config.ts:5`](../packages/client/ui-sidebar-documentpreview/src/config.ts)
+- `refs`: `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/client/ui-sidebar-documentpreview/src/config.ts:6`](../packages/client/ui-sidebar-documentpreview/src/config.ts)
 
 ```ts config-catalog
 /** Transient Office conversion reuse within one Client connection. */
@@ -757,6 +758,8 @@ export interface Config {
     /** Maximum parser Worker lifetime in milliseconds. */
     timeoutMs: number
   }
+  /** Whether code files preview in the new read-only editor; the browser observes changes without reloading. */
+  newFilePreview: Volatile<boolean>
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/client-ui-sidebar-documentpreview -->

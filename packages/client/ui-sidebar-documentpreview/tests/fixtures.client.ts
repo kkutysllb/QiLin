@@ -30,6 +30,7 @@ import type { TextStore } from '../src/client/store.ts'
 import type { DocumentBodyOwner, DocumentPreviewProps } from '../src/client/document/contract.ts'
 import { TextBody } from '../src/client/text/TextBody.tsx'
 import { textBodyDefinition } from '../src/client/text/index.ts'
+import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
 import type { TabId } from '@qilin-agent/client-ui-dockkit'
 
 /** One document-body dispatch, with the file owner and the enclosing tab hook a body fixture reads. */
@@ -99,6 +100,12 @@ function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapsho
 export function t(key: string, params?: Record<string, unknown>): string {
   return params === undefined ? key : `${key}(${Object.entries(params).map(([k, v]) => `${k}=${String(v)}`).join(',')})`
 }
+
+/** Selector hook pinning the new-preview switch off: these specs exercise the legacy code body. */
+export const newFilePreviewOff: CodeBodyProps['useNewFilePreview'] = selector => selector({
+  status: 'ready', value: { newFilePreview: false }, base: undefined, user: undefined,
+  revision: 1, writable: true, mode: 'host',
+})
 
 /** Flush page reads that resolved since the last render, then React's work. */
 export async function settle(): Promise<void> {

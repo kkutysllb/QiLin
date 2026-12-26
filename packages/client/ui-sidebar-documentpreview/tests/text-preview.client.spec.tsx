@@ -18,10 +18,11 @@ import type { TabId } from '@qilin-agent/client-ui-dockkit'
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
+import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
 import type { DocumentPreviewDefinition } from '../src/client/document/registry.ts'
 import { TextBody } from '../src/client/text/TextBody.tsx'
 import { PLAIN_BODY_ID } from '../src/client/text/index.ts'
-import { documentSlots, ABSOLUTE_PATH, ADDRESS, PATH, SESSION, TAB_ID, failure, harness, page, settle } from './fixtures.client.ts'
+import { documentSlots, ABSOLUTE_PATH, ADDRESS, PATH, SESSION, TAB_ID, failure, harness, newFilePreviewOff, page, settle, t } from './fixtures.client.ts'
 
 const LINE_HEIGHT = 20
 
@@ -110,7 +111,7 @@ function codeProps(h: ReturnType<typeof harness>, navigation: { params?: unknown
   }
   return {
     ...code,
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} />),
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} />),
   }
 }
 
@@ -523,7 +524,7 @@ describe('TextPreview — navigation and view', () => {
       useDocumentPreviews: selector => selector(definitions),
       renderSlot: documentSlots((_key, owner, opts) => {
         const documentOwner = owner
-        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} renderFactorySlot={codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot']} />
+        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} renderFactorySlot={codeFactorySlot as unknown as TextPreviewProps['renderFactorySlot']} />
         if (opts.entryKey === PLAIN_BODY_ID) return <TextBody {...base} {...documentOwner} />
         return <div data-test-no-lines />
       }),

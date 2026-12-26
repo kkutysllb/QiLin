@@ -1,4 +1,5 @@
 /** Cache limits shared by the Host configuration and browser document previews. */
+import type { Volatile } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 
 /** Transient Office conversion reuse within one Client connection. */
@@ -23,10 +24,12 @@ export interface Config {
     /** Maximum parser Worker lifetime in milliseconds. */
     timeoutMs: number
   }
+  /** Whether code files preview in the new read-only editor; the browser observes changes without reloading. */
+  newFilePreview: Volatile<boolean>
 }
 
 /** Deployment limits applied before Office preview registration. */
-export const Config: z<{ office?: Partial<Config['office']>; excel?: Partial<Config['excel']> }, Config> = z.object({
+export const Config: z<{ office?: Partial<Config['office']>; excel?: Partial<Config['excel']>; newFilePreview?: boolean }, Config> = z.object({
   office: z.object({
     maxCachedEntries: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(8),
     maxCachedBytes: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(64 * 1024 * 1024),
@@ -38,4 +41,5 @@ export const Config: z<{ office?: Partial<Config['office']>; excel?: Partial<Con
     maxCells: z.natural().min(1).max(Number.MAX_SAFE_INTEGER).default(250_000),
     timeoutMs: z.natural().min(1).max(2_147_483_647).default(15_000),
   }),
+  newFilePreview: z.boolean().default(false).volatile(),
 })

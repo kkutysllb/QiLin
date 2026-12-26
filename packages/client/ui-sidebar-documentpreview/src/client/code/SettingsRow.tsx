@@ -1,0 +1,55 @@
+/** General settings row for the switch that turns on the new file preview. */
+import { useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Switch } from '@qilin-agent/client-ui-primitives'
+import type { ObservableSnapshot } from '@qilin-agent/client-store'
+import type { ConfigFormSnapshot } from '@qilin-agent/client-ui-settings/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
+import type {} from './locales.ts'
+import css from './SettingsRow.module.css'
+
+/** The Host `ui-sidebar-documentpreview` field this row edits. */
+export interface NewFilePreviewSettings {
+  newFilePreview: boolean
+}
+
+/** Accepted settings and the writer supplied by the plugin. */
+export interface SettingsRowInjected {
+  hooks: { newFilePreview: ObservableSnapshot<ConfigFormSnapshot<NewFilePreviewSettings>> }
+  /**
+   * Write the switch.
+   * @param enabled - requested value.
+   * @returns whether the Host accepted it; transport failures reject.
+   */
+  setEnabled(enabled: boolean): Promise<boolean>
+}
+
+/** Full settings-row props. */
+export type SettingsRowProps =
+  PropsRuntime<'settings.general.item'>
+  & PropsLocale<'sidebarCodePreview'>
+  & InjectFace<SettingsRowInjected>
+
+/**
+ * Render the accepted value; a refused or failed write keeps it and shows an error.
+ * @param props - settings hook, writer, and localized copy.
+ * @returns the General settings row.
+ */
+export function SettingsRow({ useNewFilePreview, setEnabled, t }: SettingsRowProps): ReactNode {
+  const { value, status, writable } = useNewFilePreview(snapshot => snapshot)
+  const [write, setWrite] = useState<'idle' | 'pending' | 'failed'>('idle')
+  const change = useCallback((enabled: boolean): void => {
+    setWrite('pending')
+    void setEnabled(enabled)
+      .then(accepted => accepted ? 'idle' as const : 'failed' as const, () => 'failed' as const)
+      .then(setWrite)
+  }, [setEnabled])
+  return <div className={css.row}>
+    <div>
+      <div className={css.title}>{t('settings.title')}</div>
+      {write === 'failed' && <div className={css.error} role="alert">{t('settings.error')}</div>}
+    </div>
+    <Switch label={t('settings.title')} checked={value?.newFilePreview === true}
+      disabled={write === 'pending' || status !== 'ready' || !writable} onChange={change} />
+  </div>
+}

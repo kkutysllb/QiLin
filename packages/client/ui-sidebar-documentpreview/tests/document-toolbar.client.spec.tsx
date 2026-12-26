@@ -6,11 +6,12 @@ import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import type { DocumentPreviewDefinition } from '../src/client/document/registry.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
+import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
 import { textBodyDefinition, PLAIN_BODY_ID } from '../src/client/text/index.ts'
 import { pdfBodyDefinition } from '../src/client/pdf/index.ts'
 import { imageBodyDefinition } from '../src/client/image/index.ts'
 import { htmlBodyDefinition } from '../src/client/html/index.ts'
-import { documentSlots, ABSOLUTE_PATH, ADDRESS, FILE, harness, page, settle, TAB_ID } from './fixtures.client.ts'
+import { documentSlots, ABSOLUTE_PATH, ADDRESS, FILE, harness, newFilePreviewOff, page, settle, t, TAB_ID } from './fixtures.client.ts'
 
 afterEach(cleanup)
 
@@ -32,7 +33,7 @@ function codeProps(h: ReturnType<typeof harness>): TextPreviewProps {
   }
   return {
     ...codeView,
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...codeView} {...owner} />),
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...codeView} {...owner} useNewFilePreview={newFilePreviewOff} t={t as unknown as CodeBodyProps['t']} />),
   }
 }
 

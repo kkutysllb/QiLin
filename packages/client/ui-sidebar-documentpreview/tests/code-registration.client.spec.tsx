@@ -2,7 +2,7 @@
 /** Code renderer registration lifetimes through the production document and Slot registries. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
-import { SlotTestRuntime } from '@qilin-agent/client-test-runtime'
+import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { apply } from '../src/client/code/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
@@ -12,7 +12,7 @@ import { documentTabInfoFactory } from '../src/client/document/contract.ts'
 
 const ID = '@qilin-agent/client-ui-sidebar-documentpreview/code'
 const SLOT = 'sidebar.right.tab.document'
-const plugin = { inject: ['slots', 'locale', 'documentPreviews'], apply }
+const plugin = { inject: ['slots', 'locale', 'documentPreviews', 'configForms'], apply }
 let runtime: SlotTestRuntime | undefined
 
 afterEach(async () => {
@@ -23,6 +23,10 @@ afterEach(async () => {
 async function boot() {
   const rt = await SlotTestRuntime.create()
   runtime = rt
+  rt.ctx.provide('configForms', {
+    get: () => stubConfigForm<{ newFilePreview: boolean }>().scope,
+    whileServed: () => () => {},
+  } as never)
   const locale = new LocaleRuntime(rt.ctx)
   rt.ctx.provide('locale', locale)
   rt.slots.installLocale(locale)

@@ -2,7 +2,7 @@
 /** Document extension registration and dispatch through the production Sidebar and Slot renderer. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { SlotTestRuntime } from '@qilin-agent/client-test-runtime'
+import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -39,7 +39,11 @@ async function boot() {
   const rt = await SlotTestRuntime.create()
   runtime = rt
   rt.ctx.provide('layout', { openRightbar: vi.fn(), closeRightbar: vi.fn(), panelInfo: rt.panelInfo } as never)
-  rt.ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) } } as never)
+  rt.ctx.provide('configForms', {
+    developerTools: { enabled: createSnapshotStore(true) },
+    get: () => stubConfigForm<{ newFilePreview: boolean }>().scope,
+    whileServed: () => () => {},
+  } as never)
   // The retained Session Views follow the Workspace UI's main selection. One
   // frozen reading: an observable source returns the same reference until the
   // fact moves, and a fresh object per `getSnapshot` re-renders the seat's
