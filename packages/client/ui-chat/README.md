@@ -14,6 +14,8 @@ Render a browser chat from recorded Session conversations: historical images, lo
 
 - [Reference previews](#reference-previews)
 - [Quoted excerpts](#quoted-excerpts)
+- [Markdown fences and text gestures](#markdown-fences-and-text-gestures)
+- [Quota notice host](#quota-notice-host)
 - [Hidden Chat rows](#system-prompt-row)
 - [Turn token usage](#turn-token-usage)
 - [Completed-turn footer](#completed-turn-footer)
@@ -43,6 +45,16 @@ HTTP(S) links in Assistant Markdown open a new right-Sidebar Browser tab on ordi
 ## Quoted excerpts
 
 A sent user message may carry Markdown blockquotes. Each consecutive `> ` run renders as one quote surface instead of literal markers: the excerpt, a copy control that writes exactly the quoted characters, and — when the block's first line names a source as `[quoted](qilin-quote:<node-key>)` — a jump control that scrolls that Chat row into view. The jump does nothing while the quoted message sits outside the loaded window. The scanner, decoder, and the insertion serializer live in [`ui-primitives`' quote-text](../ui-primitives/src/quote-text.ts); Chat owns the localized control names and the jump, because it is the layer that knows the rendered rows. A recognized credential inside a quote keeps its masking: that span stays plain text instead of becoming a quote surface, so the excerpt never prints a value the bubble would otherwise mask.
+
+<a id="markdown-fences-and-text-gestures"></a>
+## Markdown fences and text gestures
+
+Every code fence in the flow dispatches by language through the `conversation.chat.markdown.fence` hoc slot, with the plain code block as the innermost content. Chat registers the `math` layer (display TeX once the document settles, the source code block while streaming) and the `diff`/`patch` layer (unified-diff rows with per-file grammar tokens); a language without a layer renders the plain code block. Assistant prose and expanded reasoning bodies are text-gesture sources: Chat validates the browser selection against rendered text (`text-selection`), owns area-local placement and dismissal (`text-interaction`), and offers each gesture to the Conversation interaction registry, which dispatches it to registered consumers; the one selected consumer renders in the `conversation.chat.text-interaction` keyed slot over the transcript.
+
+<a id="quota-notice-host"></a>
+## Quota notice host
+
+One live quota failure (`QUOTA` or `ACCOUNT_QUOTA` on a `turn/end` error) publishes a frame-wide notice through the `shell.overlay`-mounted host, so it survives leaving the Chat panel; it publishes only while a main-view reference retains the Session, never for history replacement or paging, and a `shell.quota-notice` chain consumer can claim the notice for codes it renders itself. Dismissal clears every hold; `keepOpen` holds suppress later failures without replaying them.
 
 <a id="system-prompt-row"></a>
 ## Hidden Chat rows
@@ -130,7 +142,7 @@ None; Chat presentation does not assemble or mutate provider requests.
 
 - **The transcript reflects the loaded Session window** — older transcript nodes become available only after Session Controller loads the preceding event page. Turn navigation is wider than the window: the rail merges the loaded Turns with the host `turnOutline` projection, so every started Turn gets a fixed-pitch mark (10px apart; the rail virtualizes, mounting only the marks near its own viewport, and a ladder taller than the frame scrolls inside it with gradient fades without consuming transcript wheel input), and activating an unloaded mark pages history through the Turn's `turn/start` seq before landing on its row. Without the projection (assemblies not mounting `qilin-session-turn-outline`) the rail falls back to loaded Turns only.
 - **Rail previews are card-sized** — one prompt line (50 characters) and up to three response lines (120), on loaded and unloaded Turns alike; an unloaded Turn's response arrives from the outline only once the Turn settled, so an open Turn previews its prompt (or just the Turn number) until then.
-- **Inserting a quote into the composer is not wired** — selecting message text and inserting it as a blockquote needs a text-interaction seat declared on the conversation side; the upstream composition registers a `conversation.chat.text-interaction` slot and an `InputActions.insertQuote` verb. Today `InputActions.insertText(text, span)` is the available entry point and `quoteInsertionOf(fragment)` produces the exact draft text, but no seat offers the gesture, so a quote reaches a message by being typed or pasted.
+- **Inserting a quote into the composer is not wired** — Chat declares the `conversation.chat.text-interaction` keyed slot and dispatches selection and context-menu gestures on message text through the Conversation interaction registry, but no package registers a consumer that offers quote insertion, and `InputActions` has no `insertQuote` verb. `InputActions.insertText(text, span)` remains the available entry point and `quoteInsertionOf(fragment)` produces the exact draft text, so a quote reaches a message by being typed or pasted.
 
 
 <a id="dev-note"></a>

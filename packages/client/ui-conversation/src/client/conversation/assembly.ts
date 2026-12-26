@@ -24,6 +24,7 @@ import type { SessionInputResolver } from '../contract/input.ts'
 import { ConversationEventRegistry } from './event-registry.ts'
 import { DEFAULT_MAX_CACHED_IMAGE_BYTES, HistoricalImageCache } from './historical-images.ts'
 import { ConversationGroupRegistry } from './group-registry.ts'
+import { ConversationInteractionRegistry } from './interaction-registry.ts'
 import { ConversationViewRegistry } from './view-registry.ts'
 
 /** Observable faces published for one Session's Conversation assembly. */
@@ -207,6 +208,8 @@ export class UiConversation extends Service {
   readonly views: ConversationViewRegistry
   /** Business grouping rules over already materialized target Nodes. */
   readonly groups: ConversationGroupRegistry
+  /** Registry of plugin-owned text gesture handlers. */
+  readonly interactions: ConversationInteractionRegistry
   private readonly bindings = new WeakMapWithValues<SessionBinding, BindingRecord>()
   private readonly images: HistoricalImageCache
   private viewSelection: ConversationViewSelection | undefined
@@ -229,6 +232,7 @@ export class UiConversation extends Service {
     this.events = new ConversationEventRegistry(ctx)
     this.views = new ConversationViewRegistry(ctx)
     this.groups = new ConversationGroupRegistry(ctx, this.views)
+    this.interactions = new ConversationInteractionRegistry(ctx)
     this.images = new HistoricalImageCache(ctx, sessions, maxConcurrentImageReads, maxCachedImageBytes)
     const rebuild = (): void => {
       for (const record of this.bindings.values) record.binding.rebuild()

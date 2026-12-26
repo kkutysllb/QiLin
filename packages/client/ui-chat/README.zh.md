@@ -14,6 +14,8 @@ kind: "package-reference"
 
 - [引用预览](#reference-previews)
 - [引文](#quoted-excerpts)
+- [Markdown 围栏与文本手势](#markdown-fences-and-text-gestures)
+- [额度提示宿主](#quota-notice-host)
 - [隐藏的 Chat 行](#system-prompt-row)
 - [轮次 token 用量](#turn-token-usage)
 - [已完成轮次的页脚](#completed-turn-footer)
@@ -43,6 +45,16 @@ Assistant Markdown 中的 HTTP(S) 链接在普通点击时会在该类型已注�
 ## 引文
 
 已发送的用户消息可以携带 Markdown blockquote。每一段连续的 `> ` 行渲染为一个引文界面而不是字面标记：引文文本、一个按其字符原样写入的复制控件，以及——当该段首行以 `[quoted](qilin-quote:<node-key>)` 指明来源时——一个把对应 Chat 行滚动进视窗的跳转控件。被引用的消息不在已加载窗口内时，跳转不做任何事。扫描、解码与插入序列化位于 [`ui-primitives` 的 quote-text](../ui-primitives/src/quote-text.ts)；本地化控件文案与跳转由 Chat 拥有，因为只有它知道已渲染的行。引文内被识别的凭据保持遮蔽：该段仍是纯文本而不是变成引文界面，因此引文永远不会打印出气泡本应遮蔽的值。
+
+<a id="markdown-fences-and-text-gestures"></a>
+## Markdown 围栏与文本手势
+
+transcript 中的每个代码围栏按语言经 `conversation.chat.markdown.fence` hoc slot 派发，最内层内容是普通代码块。Chat 注册了 `math` 层（文档落定后渲染行间公式，流式期间保持源码块）和 `diff`/`patch` 层（统一 diff 行，按文件语言的语法着色）；没有对应层的语言渲染普通代码块。助手正文与展开的推理体是文本手势来源：Chat 针对渲染后文本校验浏览器选区（`text-selection`），拥有区域级的定位与关闭（`text-interaction`），并把每个手势交给会话交互注册表分发给已注册消费者；获选的消费者在 transcript 上方的 `conversation.chat.text-interaction` keyed slot 中渲染。
+
+<a id="quota-notice-host"></a>
+## 额度提示宿主
+
+一次活跃的额度失败（`turn/end` 错误中的 `QUOTA` 或 `ACCOUNT_QUOTA`）经由挂在 `shell.overlay` 上的宿主发布一条全框架提示，离开 Chat 面板也不会消失；只有 main-view 引用保留该 Session 时才发布，历史替换与翻页从不发布，`shell.quota-notice` chain 消费者可以认领自己渲染的提示码。关闭会清除全部 hold；`keepOpen` hold 会抑制后续失败且不重放。
 
 <a id="system-prompt-row"></a>
 ## 隐藏的 Chat 行
@@ -131,7 +143,7 @@ Chat Builder 按节点发布 `bottomSource`：节点可见且属于已加载的�
 
 - **transcript 只反映已加载的 Session 窗口**——只有会话控制器加载前一页事件后，更早的 transcript node 才会出现。轮次导航比窗口更宽：轨道把已加载的轮次与宿主 `turnOutline` 投影合并，每个已开始的轮次都有固定间距刻度（相隔 10px；轨道做虚拟化，只挂载其自身视窗附近的刻度，阶梯高于外框时在框内滚动并以渐变淡出标示可滚方向，且不吞掉 transcript 的滚轮输入），激活未加载刻度会先把历史分页拉到该轮次的 `turn/start` seq 再落到它的行上。没有该投影时（未挂载 `qilin-session-turn-outline` 的装配），轨道回退到仅显示已加载轮次。
 - **导航预览按卡片尺寸截断**——提示词一行（50 字符）、回复至多三行（120 字符），已加载与未加载 Turn 一致；未加载 Turn 的回复要等该轮落定后才随大纲到达，进行中的轮次在此之前只预览提示词（或仅轮次号）。
-- **向输入框插入引用尚未接线**——选中消息文本并插入为 blockquote 需要会话侧声明文本交互席位；上游装配注册的是 `conversation.chat.text-interaction` slot 与 `InputActions.insertQuote` 动词。目前 `InputActions.insertText(text, span)` 是可用的入口，`quoteInsertionOf(fragment)` 产出确切的草稿文本，但没有席位提供该手势，因此引文通过键入或粘贴进入消息。
+- **向输入框插入引用尚未接线**——Chat 已声明 `conversation.chat.text-interaction` keyed slot，并通过会话交互注册表把消息文本上的选区与右键手势分发给已注册消费者，但尚无插件注册提供引用插入的消费者，`InputActions` 也没有 `insertQuote` 动词。`InputActions.insertText(text, span)` 仍是可用入口，`quoteInsertionOf(fragment)` 产出确切的草稿文本，因此引文通过键入或粘贴进入消息。
 
 
 <a id="dev-note"></a>

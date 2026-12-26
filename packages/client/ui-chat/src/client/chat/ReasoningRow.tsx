@@ -62,15 +62,20 @@ const useDetachedDisclosure: UseDisclosure = () => {
  * @param props.usePresentation - live display-policy selector for this reasoning row.
  * @param props.useDisclosure - independent open state with enclosing-Turn resets.
  * @param props.renderSlot - framework renderer for the standard reasoning Body Slot.
+ * @param props.textInteractionSource - mark the expanded body as a text-gesture source.
  * @param props.t - conversation locale seat for the disclosure and running status.
  * @returns the reasoning disclosure.
  */
-export const ReasoningRow = memo(function ReasoningRow({ text: rawText, running, usePresentation, useDisclosure, renderSlot, t }: {
+export const ReasoningRow = memo(function ReasoningRow({
+  text: rawText, running, usePresentation, useDisclosure, renderSlot, t, textInteractionSource = false,
+}: {
   text: string
   running: boolean
   usePresentation?: UsePresentation | undefined
   useDisclosure?: UseDisclosure | undefined
   renderSlot: PropsRenderSlots<'conversation.chat.reasoning.body'>['renderSlot']
+  /** Mark the expanded body as a text-gesture source; hidden while the block streams. */
+  textInteractionSource?: boolean
   t: ChatViewSlotProps['t']
 }) {
   // The seat's hook identity is fixed per render position, so the chosen hook
@@ -97,10 +102,10 @@ export const ReasoningRow = memo(function ReasoningRow({ text: rawText, running,
     </>
   ), [running, summary])
   const content = useMemo(() => expanded ? (
-    <div className={css.thinkBody}>
+    <div className={css.thinkBody} data-text-interaction-source={textInteractionSource && !running ? '' : undefined}>
       {renderSlot('conversation.chat.reasoning.body', { rawText, text, running })}
     </div>
-  ) : undefined, [expanded, renderSlot, running, rawText, text])
+  ) : undefined, [expanded, renderSlot, running, rawText, text, textInteractionSource])
 
   if (hidden) return null
 

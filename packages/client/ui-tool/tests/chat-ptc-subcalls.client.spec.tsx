@@ -22,6 +22,9 @@ import { PartialArguments } from '@qilin-agent/util-values'
 
 const SID = 's1' as SessionId
 
+/** Stable empty registration list for the gesture-registry stub below. */
+const NO_INTERACTIONS: readonly string[] = []
+
 /** jsdom has no ResizeObserver; the composer seat publishes its height through one. */
 class ResizeObserverStub {
   observe(): void {}
@@ -112,6 +115,9 @@ async function bench(snapshot: ChatSnapshot) {
     events,
     views,
     groups: { register: () => () => {} },
+    // Chat's view inject observes the live gesture registry; the harness registers none.
+    // getSnapshot must return one stable reference, as the real registry does.
+    interactions: { getSnapshot: () => NO_INTERACTIONS, subscribe: () => () => {}, dispatch: () => null },
     binding: () => ({ target: () => chat, snapshot: conversation }),
   } as never)
   ctx.uiSession.provide({

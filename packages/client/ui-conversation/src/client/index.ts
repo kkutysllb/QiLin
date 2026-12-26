@@ -44,6 +44,9 @@ export type {
 export { inspectRequestPrompt } from './contract/request-inspection.ts'
 export type { SystemPromptState, SystemPromptInspector } from './contract/system-prompt.ts'
 export type { ConversationStoreState, ViewTab } from './contract/views.ts'
+export type {
+  TextInteractionDefinition, TextInteractionGesture, TextInteractionRequest, TextInteractionSurface, TextInteractionTrigger,
+} from './contract/text-interaction.ts'
 
 export { ConversationNodeAssembler } from './conversation/assembler.ts'
 export type {
@@ -51,6 +54,7 @@ export type {
 } from './conversation/assembler.ts'
 export { ConversationDefinitionRegistry } from './conversation/definition-registry.ts'
 export { ConversationEventRegistry } from './conversation/event-registry.ts'
+export { ConversationInteractionRegistry } from './conversation/interaction-registry.ts'
 export { ConversationLocationIndex } from './conversation/location-index.ts'
 export type { ConversationLocationDataChange } from './conversation/location-index.ts'
 export { ConversationViewRegistry } from './conversation/view-registry.ts'

@@ -8,7 +8,8 @@ import {
 } from 'react'
 import {
   SlotOwnershipError, StaleAuthorizationError, standardHookPropName,
-  type ChainRenderOpts, type HostObservable, type KeyedStandardSource, type LocaleFace, type RenderFactorySlot, type RenderOpts,
+  type ChainRenderOpts, type HocRenderOpts, type HostObservable, type KeyedStandardSource, type LocaleFace,
+  type RenderFactorySlot, type RenderOpts,
   type ScopedStandardSourceBinding, type SessionAreaProps, type SessionProviderComponent, type SlotRenderer,
   type SlotEntryDef, type SlotRendererHost, type SlotScope, type SlotScopeAdapter, type SlotSpec, type StandardSourceBinding,
   type StoredEntry, type StoredFactory, type Translate,
@@ -31,7 +32,10 @@ interface BoundSlotInject {
   readonly slotHookFactories?: SlotHookFactories | undefined
 }
 
-type RenderSlotBinding = (key: string, owner: object, opts?: RenderOpts) => ReactNode
+/** Type-erased outlet options: every kind's dispatch fields, validated by the typed render shares. */
+type OutletOpts = RenderOpts & ChainRenderOpts & Partial<HocRenderOpts>
+
+type RenderSlotBinding = (key: string, owner: object, opts?: OutletOpts) => ReactNode
 
 type RenderSlotChainBinding = (key: string, owner: object, opts?: ChainRenderOpts) => ReactNode
 
@@ -600,7 +604,7 @@ function standardKit(
  * the registration and renderSlot seams already proved their contracts.
  */
 function ContextualEntry({
-  slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext,
+  slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext, children,
 }: {
   slotKey: string
   Comp: FC<InjectedProps>
@@ -611,6 +615,7 @@ function ContextualEntry({
   ownerProps: object
   hookContext: unknown
   hasHookContext: boolean
+  children?: ReactNode
 }) {
   const contextual = useMemo(
     () => {
@@ -621,7 +626,7 @@ function ContextualEntry({
     },
     [hasHookContext, hookContext, slotInjected.slotHookFactories, slotKey, standard],
   )
-  return <Comp {...kit} {...injected} {...slotInjected.props} {...contextual} {...ownerProps} />
+  return <Comp {...kit} {...injected} {...slotInjected.props} {...contextual} {...ownerProps}>{children}</Comp>
 }
 
 function renderEntry(
@@ -634,9 +639,11 @@ function renderEntry(
   ownerProps: object,
   hookContext: unknown,
   hasHookContext: boolean,
+  children: ReactNode | undefined,
 ): ReactNode {
   if (slotInjected.slotHookFactories === undefined) {
-    return <Comp {...kit} {...injected} {...slotInjected.props} {...ownerProps} />
+    // `children` is a hoc layer's inner content; other kinds pass undefined.
+    return <Comp {...kit} {...injected} {...slotInjected.props} {...ownerProps}>{children}</Comp>
   }
   return (
     <ContextualEntry
@@ -649,11 +656,12 @@ function renderEntry(
       ownerProps={ownerProps}
       hookContext={hookContext}
       hasHookContext={hasHookContext}
+      children={children}
     />
   )
 }
 
-function SessionEntry({ entry, ownerProps, binding, slotKey, slotInjected, hookContext, hasHookContext }: {
+function SessionEntry({ entry, ownerProps, binding, slotKey, slotInjected, hookContext, hasHookContext, children }: {
   entry: StoredEntry
   ownerProps: object
   binding: StandardSourceBinding & { readonly key: string }
@@ -661,16 +669,17 @@ function SessionEntry({ entry, ownerProps, binding, slotKey, slotInjected, hookC
   slotInjected: BoundSlotInject
   hookContext: unknown
   hasHookContext: boolean
+  children?: ReactNode
 }) {
   const host = useHost()
   const rootBinding = useRootBinding()
   const Comp = entry.component as FC<InjectedProps>
   const { kit, standard, actions } = standardKit(host, entry, 'session', rootBinding, binding)
   const injected = cachedSessionInject(entry, binding, actions)
-  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext)
+  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext, children)
 }
 
-function SessionMaybeEntryBody({ entry, ownerProps, binding, slotKey, slotInjected, hookContext, hasHookContext }: {
+function SessionMaybeEntryBody({ entry, ownerProps, binding, slotKey, slotInjected, hookContext, hasHookContext, children }: {
   entry: StoredEntry
   ownerProps: object
   binding: StandardSourceBinding
@@ -678,13 +687,14 @@ function SessionMaybeEntryBody({ entry, ownerProps, binding, slotKey, slotInject
   slotInjected: BoundSlotInject
   hookContext: unknown
   hasHookContext: boolean
+  children?: ReactNode
 }) {
   const host = useHost()
   const rootBinding = useRootBinding()
   const Comp = entry.component as FC<InjectedProps>
   const { kit, standard, actions } = standardKit(host, entry, 'session-maybe', rootBinding, binding)
   const injected = cachedSessionMaybeInject(entry, binding, actions)
-  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext)
+  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext, children)
 }
 
 /**
@@ -700,13 +710,14 @@ function SessionMaybeEntryBody({ entry, ownerProps, binding, slotKey, slotInject
  * that must SURVIVE a switch belongs in session-bound sources (machine,
  * store, hooks) — the existing layering rule, now load-bearing.
  */
-function SessionMaybeEntry({ entry, ownerProps, slotKey, slotInjected, hookContext, hasHookContext }: {
+function SessionMaybeEntry({ entry, ownerProps, slotKey, slotInjected, hookContext, hasHookContext, children }: {
   entry: StoredEntry
   ownerProps: object
   slotKey: string
   slotInjected: BoundSlotInject
   hookContext: unknown
   hasHookContext: boolean
+  children?: ReactNode
 }) {
   const binding = useScopeBinding()
   const epoch = useMaybeIncarnation(binding)
@@ -720,6 +731,7 @@ function SessionMaybeEntry({ entry, ownerProps, slotKey, slotInjected, hookConte
       slotInjected={slotInjected}
       hookContext={hookContext}
       hasHookContext={hasHookContext}
+      children={children}
     />
   )
 }
@@ -764,20 +776,21 @@ function useMaybeIncarnation(binding: StandardSourceBinding): number {
   return epoch
 }
 
-function RootEntry({ entry, ownerProps, slotKey, slotInjected, hookContext, hasHookContext }: {
+function RootEntry({ entry, ownerProps, slotKey, slotInjected, hookContext, hasHookContext, children }: {
   entry: StoredEntry
   ownerProps: object
   slotKey: string
   slotInjected: BoundSlotInject
   hookContext: unknown
   hasHookContext: boolean
+  children?: ReactNode
 }) {
   const host = useHost()
   const rootBinding = useRootBinding()
   const Comp = entry.component as FC<InjectedProps>
   const { kit, standard, actions } = standardKit(host, entry, 'root', rootBinding, undefined)
   const injected = cachedRootInject(entry, actions)
-  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext)
+  return renderEntry(slotKey, Comp, kit, standard, injected, slotInjected, ownerProps, hookContext, hasHookContext, children)
 }
 
 interface FactoryOccurrenceValue {
@@ -1026,7 +1039,7 @@ function FactoryOutlet({ name, inputProps, slots: selected = EMPTY_FACTORY_SELEC
   )
 }
 
-function StrictSessionEntry({ slotKey, anchor, entry, ownerProps, slotInjected, hookContext, hasHookContext, onEntryError }: {
+function StrictSessionEntry({ slotKey, anchor, entry, ownerProps, slotInjected, hookContext, hasHookContext, onEntryError, children }: {
   slotKey: string
   anchor: SlotAnchorTag
   entry: StoredEntry
@@ -1035,6 +1048,7 @@ function StrictSessionEntry({ slotKey, anchor, entry, ownerProps, slotInjected, 
   hookContext: unknown
   hasHookContext: boolean
   onEntryError: (error: unknown) => void
+  children?: ReactNode
 }) {
   const binding = useScopeBinding()
   if (binding.key === undefined) {
@@ -1053,6 +1067,7 @@ function StrictSessionEntry({ slotKey, anchor, entry, ownerProps, slotInjected, 
         slotInjected={slotInjected}
         hookContext={hookContext}
         hasHookContext={hasHookContext}
+        children={children}
       />
     </SlotErrorBoundary>
   )
@@ -1069,7 +1084,7 @@ const ANCHOR_STYLE = { display: 'contents' } as const
 function SlotOutlet({ slotKey, ownerProps, opts, declaredInline }: {
   slotKey: string
   ownerProps: object
-  opts?: (RenderOpts & ChainRenderOpts) | undefined
+  opts?: OutletOpts | undefined
   declaredInline: boolean
 }) {
   const host = useHost()
@@ -1099,18 +1114,208 @@ function SlotOutlet({ slotKey, ownerProps, opts, declaredInline }: {
   )
 }
 
-/** Kind dispatch behind the outlet anchor (single/keyed/list/chain, fallbacks, crash faces). */
+/** One composed hoc chain: render the owner's content through the ordered layers. */
+type RenderHocInner = (owner: object, children: ReactNode) => ReactNode
+
+/** The layer-free identity: content renders unchanged when no layer applies. */
+const renderHocContent: RenderHocInner = (_owner, children) => children
+
+/**
+ * The layers one dispatch applies: wildcard layers plus layers registered for
+ * `entryKey`, an exact-key layer replacing the wildcard layer with its id.
+ * Winners arrive in ledger order (priority first), so the stable sort by
+ * `order` keeps priority, then registration order, within equal orders.
+ * @param winners - the slot's shadowing winners.
+ * @param entryKey - the dispatch key, or undefined for wildcard-only dispatch.
+ * @returns the layers, lowest `order` (outermost) first.
+ */
+function hocLayersFor(winners: readonly StoredEntry[], entryKey: string | undefined): readonly StoredEntry[] {
+  const exactIds = new Set<string | undefined>()
+  if (entryKey !== undefined) {
+    for (const entry of winners) if (entry.options.key === entryKey) exactIds.add(entry.options.id)
+  }
+  return winners
+    .filter(entry => entry.options.key === undefined ? !exactIds.has(entry.options.id) : entry.options.key === entryKey)
+    .sort((a, b) => (a.options.order ?? 0) - (b.options.order ?? 0))
+}
+
+/**
+ * One hoc layer: the entry renders with the next inner content as its
+ * `children`. A layer's failure reports without abdicating — retiring it
+ * would strip every other dispatch key's layer too, and the crash face only
+ * covers the occurrence that failed.
+ */
+function hocLayer(
+  host: SlotRendererHost,
+  slotKey: string,
+  spec: SlotSpec<SlotEntryDef>,
+  entry: StoredEntry,
+  renderInner: RenderHocInner,
+): FC<{ owner: object; children: ReactNode }> {
+  const Anchor = spec.inline === true ? 'span' : 'div'
+  const slotInjected = cachedSlotInject(spec.inject)
+  const onEntryError = (error: unknown): void => {
+    host.reportEntryError(slotKey, entry, error, { abdicate: false })
+  }
+  return function HocLayer({ owner, children }: { owner: object; children: ReactNode }) {
+    const inner = renderInner(owner, children)
+    return spec.scope === 'session'
+      ? (
+        <StrictSessionEntry
+          slotKey={slotKey}
+          anchor={Anchor}
+          entry={entry}
+          ownerProps={owner}
+          slotInjected={slotInjected}
+          hookContext={undefined}
+          hasHookContext={false}
+          onEntryError={onEntryError}
+        >
+          {inner}
+        </StrictSessionEntry>
+      )
+      : (
+        <SlotErrorBoundary slotKey={slotKey} anchor={Anchor} onEntryError={onEntryError}>
+          {spec.scope === 'session-maybe'
+            ? (
+              <SessionMaybeEntry
+                entry={entry}
+                ownerProps={owner}
+                slotKey={slotKey}
+                slotInjected={slotInjected}
+                hookContext={undefined}
+                hasHookContext={false}
+              >
+                {inner}
+              </SessionMaybeEntry>
+            )
+            : (
+              <RootEntry
+                entry={entry}
+                ownerProps={owner}
+                slotKey={slotKey}
+                slotInjected={slotInjected}
+                hookContext={undefined}
+                hasHookContext={false}
+              >
+                {inner}
+              </RootEntry>
+            )}
+        </SlotErrorBoundary>
+      )
+  }
+}
+
+/**
+ * Nest the given layers into one render function, first layer outermost.
+ * Each layer adds exactly one Component; with no layer the result renders the
+ * owner's content directly.
+ */
+function composeHocLayers(
+  host: SlotRendererHost,
+  slotKey: string,
+  spec: SlotSpec<SlotEntryDef>,
+  layers: readonly StoredEntry[],
+): RenderHocInner {
+  const Anchor = spec.inline === true ? 'span' : 'div'
+  return layers.reduceRight<RenderHocInner>((renderInner, entry, index) => {
+    const Layer = hocLayer(host, slotKey, spec, entry, renderInner)
+    return (owner, children) => {
+      const body = <Layer owner={owner}>{children}</Layer>
+      return index === 0 ? body : <Anchor data-slot-children={slotKey} style={ANCHOR_STYLE}>{body}</Anchor>
+    }
+  }, renderHocContent)
+}
+
+/** One compiled layer chain for one dispatch key of one hoc declaration. */
+interface CompiledHoc {
+  /** Ledger version this chain was last validated against. */
+  version: number
+  /** The ordered layers the chain was composed from, compared by identity. */
+  readonly layers: readonly StoredEntry[]
+  /** The composed render function. */
+  readonly render: RenderHocInner
+}
+
+/** Dispatch chains by slot name; distinct slots can share the same spec object but have independent ledger versions. */
+type HocChainsBySlot = Map<string, Map<string | undefined, CompiledHoc>>
+
+/** Outlets of one named slot and dispatch key share layer Component identities without retaining replaced specs. */
+const hocChains = new WeakMap<SlotRendererHost, WeakMap<SlotSpec<SlotEntryDef>, HocChainsBySlot>>()
+
+/**
+ * The shared layer chain for one dispatch key: revalidated once per ledger
+ * version and recomposed only when this key's ordered layers change, so a
+ * registration for another key never remounts this key's content.
+ */
+function hocChainFor(
+  host: SlotRendererHost,
+  slotKey: string,
+  spec: SlotSpec<SlotEntryDef>,
+  entryKey: string | undefined,
+): CompiledHoc {
+  let bySpec = hocChains.get(host)
+  if (bySpec === undefined) {
+    bySpec = new WeakMap()
+    hocChains.set(host, bySpec)
+  }
+  let bySlot = bySpec.get(spec)
+  if (bySlot === undefined) {
+    bySlot = new Map()
+    bySpec.set(spec, bySlot)
+  }
+  let chains = bySlot.get(slotKey)
+  if (chains === undefined) {
+    chains = new Map()
+    bySlot.set(slotKey, chains)
+  }
+  const version = host.getVersion(slotKey)
+  const cached = chains.get(entryKey)
+  if (cached !== undefined && cached.version === version) return cached
+  const layers = hocLayersFor(host.entriesOfSlot(slotKey), entryKey)
+  if (cached !== undefined
+    && cached.layers.length === layers.length
+    && cached.layers.every((entry, index) => entry === layers[index])) {
+    cached.version = version
+    return cached
+  }
+  const chain = { version, layers, render: layers.length === 0 ? renderHocContent : composeHocLayers(host, slotKey, spec, layers) }
+  chains.set(entryKey, chain)
+  return chain
+}
+
+/** Hoc dispatch over the shared per-key chain; the enclosing outlet re-renders on every ledger version. */
+function HocOutlet({ ownerProps, renderLayers, children }: {
+  ownerProps: object
+  renderLayers: RenderHocInner
+  children: ReactNode
+}) {
+  if (renderLayers === renderHocContent) return children
+  return renderLayers(ownerProps, children)
+}
+
+/** Kind dispatch behind the outlet anchor (single/keyed/list/chain/hoc, fallbacks, crash faces). */
 function renderOutletContent(
   host: SlotRendererHost,
   slotKey: string,
   ownerProps: object,
-  opts: (RenderOpts & ChainRenderOpts) | undefined,
+  opts: OutletOpts | undefined,
   scopeBinding: StandardSourceBinding,
   spec: SlotSpec<SlotEntryDef>,
 ): ReactNode {
   const Anchor = spec.inline === true ? 'span' : 'div'
   if (spec.kind === 'chain' && opts?.fallbackOnly === true) {
     return renderChainResult(slotKey, null, opts, Anchor)
+  }
+  if (spec.kind === 'hoc') {
+    const { render, layers } = hocChainFor(host, slotKey, spec, opts?.entryKey)
+    const children = layers.length === 0 ? opts?.children
+      : <Anchor data-slot-children={slotKey} style={ANCHOR_STYLE}>{opts?.children}</Anchor>
+    return (
+      <Anchor data-slot={slotKey} style={ANCHOR_STYLE}>
+        <HocOutlet ownerProps={ownerProps} renderLayers={render}>{children}</HocOutlet>
+      </Anchor>
+    )
   }
   if (spec.scope === 'session' && scopeBinding.key === undefined) {
     throw new SlotAssemblyError(`strict session slot '${slotKey}' rendered without a scope binding`)

@@ -14,6 +14,10 @@ import type {
   InjectFace, KeyedSnapshotSelectorHook, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
   PropsRenderFactories, SlotHookFactory, SnapshotSelectorHook,
 } from '@qilin-agent/client-ui-slots'
+import type { MarkdownDelegateFenceInfo } from '@qilin-agent/client-ui-primitives'
+import type {
+  TextInteractionGesture, TextInteractionSurface,
+} from '@qilin-agent/client-ui-conversation/client'
 import type { ObservableSnapshot } from '@qilin-agent/client-store'
 import type { MarkdownFileMentions, MarkdownLabels, UserTextReferences } from '@qilin-agent/client-ui-primitives'
 import type { ContextMenuTriggerProps } from '@qilin-agent/client-ui-context-menu/client'
@@ -50,6 +54,56 @@ export interface OpenFileOptions {
   /** 1-based line to reveal; absent = the file's beginning. */
   readonly line?: number
 }
+
+/** Stable quota failure codes retained in the Session log; both raise the frame-wide notice. */
+export type QuotaNoticeCode = 'QUOTA' | 'ACCOUNT_QUOTA'
+
+/** The notice on display; `seq` keys remounts so an unretained later notice restarts its transient display. */
+export interface QuotaNoticeState {
+  /** Stable failure code retained in the Session log. */
+  code: QuotaNoticeCode
+  /** Per-publication sequence; the host keys its surface by it. */
+  seq: number
+}
+
+/** Owner currency of one quota notice offered to the frame-wide chain. */
+export interface QuotaNoticeOwnerProps {
+  /** Stable failure code retained in the Session log. */
+  code: QuotaNoticeCode
+  /** Provider-neutral notice copy in the active locale. */
+  message: string
+  /** Take the notice down. */
+  dismiss: () => void
+  /**
+   * Prevent later quota failures from replacing this notice. Dismissal clears
+   * all holds; releasing the last hold resumes future notices without replay.
+   * Callers must release on unmount.
+   * @returns idempotent release that cannot clear another hold.
+   */
+  keepOpen: () => () => void
+}
+
+/** Quota notice host share: the notice on display and its dismissal. */
+export interface QuotaNoticeInjected {
+  hooks: {
+    /** The notice on display, or none. */
+    notice: ObservableSnapshot<QuotaNoticeState | null>
+  }
+  /** Take the notice down. */
+  dismissNotice: () => void
+  /**
+   * Acquire a hold with the lifecycle defined by QuotaNoticeOwnerProps.keepOpen.
+   * @returns idempotent release, or a no-op when no notice is live.
+   */
+  keepNoticeOpen: () => () => void
+}
+
+/** Full props of the Chat-owned frame-wide quota notice host. */
+export type QuotaNoticeHostProps =
+  PropsRuntime<'shell.overlay'>
+  & PropsLocale<'chat'>
+  & PropsRenderSlots<'shell.quota-notice'>
+  & InjectFace<QuotaNoticeInjected>
 
 /** Owner currency of the completed-Turn extension chain. */
 export interface TurnTailOwnerProps {
@@ -335,6 +389,8 @@ export interface ChatViewInjected {
   hooks: {
     /** Live presentation policy derived from the accepted work-details mode. */
     presentation: ObservableSnapshot<ChatPresentationPolicy>
+    /** Live text-gesture registration IDs; a change dismisses stale surfaces. */
+    interactionIds: ObservableSnapshot<readonly string[]>
   }
   keyedHooks: {
     /** Resolve the stable source for one Chat Node key. */
@@ -381,6 +437,8 @@ export interface ChatViewInjected {
   continueGeneration?: (() => void) | undefined
   /** Resolve a reference against this Session and its current path base when the gesture begins. */
   resolveFilePath: (path: string) => string
+  /** Offer one text gesture to the registered consumers; the opener's ID selects the surface renderer. */
+  dispatchInteraction: (gesture: TextInteractionGesture) => string | null
 }
 
 /** Existing Session-owned node sources shared by the view and its flow renderer. */
@@ -408,7 +466,7 @@ export type ChatFlowSlotProps =
 /** Full Chat view props. */
 export type ChatViewSlotProps =
   PropsRuntime<'conversation.view'>
-  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.aside'>
+  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction' | 'conversation.chat.markdown.fence' | 'conversation.chat.aside'>
   & PropsStore<ChatStore>
   & InjectFace<ChatViewInjected>
   & PropsLocale<'chat'>
@@ -457,6 +515,10 @@ declare module '@qilin-agent/client-ui-slots' {
   interface SlotMap {
     /** One Session-level occupant beside the transcript; every Chat View renders it in a zero-height layer at the top of the frame. */
     'conversation.chat.aside': { kind: 'single'; scope: 'session' }
+    /** Area-local text-gesture surface: one selected plugin component renders the actions over the selected text. */
+    'conversation.chat.text-interaction': { kind: 'keyed'; scope: 'session'; owner: TextInteractionSurface }
+    /** Language-keyed layers around one Markdown fence in the Chat flow; the content is the plain code block. */
+    'conversation.chat.markdown.fence': { kind: 'hoc'; scope: 'session'; owner: MarkdownDelegateFenceInfo }
     /**
      * Message-source decoration owned and rendered by the user Node entry.
      * Selectors elect one component from the durable source and row kind.
@@ -523,5 +585,7 @@ declare module '@qilin-agent/client-ui-slots' {
      * that entry. With no entries, the standard action row remains unchanged.
      */
     'conversation.chat.assistant-actions': { kind: 'list'; scope: 'session'; owner: AssistantActionOwnerProps }
+    /** Chain over the one live quota notice; a billing surface claims codes it renders itself. */
+    'shell.quota-notice': { kind: 'chain'; scope: 'root'; owner: QuotaNoticeOwnerProps }
   }
 }

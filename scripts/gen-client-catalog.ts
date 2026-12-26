@@ -33,7 +33,7 @@ const OUT = 'packages/extensions/kylin-client-runner/src/client/slot-catalog.ts'
 const SOURCE_GLOBS = ['packages/*/*/src/**/*.ts', 'packages/*/*/src/**/*.tsx']
 
 /** Slot cardinalities the contract allows. */
-const KINDS = ['single', 'list', 'keyed', 'chain'] as const
+const KINDS = ['single', 'list', 'keyed', 'chain', 'hoc'] as const
 /** Slot data scopes the contract allows. */
 const SCOPES = ['root', 'session', 'session-maybe'] as const
 
@@ -79,6 +79,11 @@ const REGISTER_OPTIONS: Readonly<Record<(typeof KINDS)[number], readonly OptionD
   ],
   chain: [
     { name: 'select', requirement: 'required', type: '(owner) => unknown | null', doc: 'Pure routing selector. Entries are tried in ascending order; the first non-null result wins and arrives as the component\'s `matched` prop. All-null falls through to the owner\'s fallback.' },
+  ],
+  hoc: [
+    { name: 'id', requirement: 'required', type: 'string', doc: 'Your layer identity. Layers with the same id share one cell per dispatch key; an exact-key layer replaces the wildcard layer with the same id.' },
+    { name: 'key', requirement: 'optional', type: 'string', doc: 'Dispatch key this layer wraps; omitted, the layer wraps every dispatch (wildcard).' },
+    { name: 'order', requirement: 'optional', type: 'number', doc: 'Nesting position, ascending (default 0); the lowest order is the outermost layer.' },
   ],
 }
 
@@ -390,6 +395,7 @@ const KIND_EXAMPLE: Readonly<Record<string, readonly string[]>> = {
   list: ["id: 'my-entry'", 'order: 100', "label: 'My entry'"],
   keyed: ["key: '<one key the owner dispatches>'"],
   chain: ['select: owner => null'],
+  hoc: ["id: 'my-layer'", "key: 'math'", 'order: 10'],
 }
 
 /** Drop the `@qilin-agent/` prefix so rows stay readable. */
@@ -473,7 +479,7 @@ export function renderClientCatalog(entries: readonly SlotEntry[]): string {
     'export interface ClientSlotEntry {',
     '  /** SlotMap key passed as the register call\'s `name`. */',
     '  key: string',
-    '  /** Cardinality: `single`, `list`, `keyed`, or `chain`. */',
+    '  /** Cardinality: `single`, `list`, `keyed`, `chain`, or `hoc`. */',
     '  kind: string',
     '  /** Data scope: `root`, `session`, or `session-maybe`. */',
     '  scope: string',

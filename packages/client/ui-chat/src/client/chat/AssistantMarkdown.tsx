@@ -63,13 +63,15 @@ export interface AssistantMarkdownProps {
   renderSlot: PropsRenderSlots<'conversation.chat.reasoning.body'>['renderSlot']
   /** The owning view's locale seat, passed down as a plain prop. */
   t: ChatViewSlotProps['t']
+  /** Mark rendered prose and reasoning bodies as text-gesture sources. */
+  textInteractionSource?: boolean
 }
 
 /** Reasoning block as the Think variant summary row (figma 39:28304). */
 export const AssistantMarkdown = memo(function AssistantMarkdown({
   groupPart, blocks, streaming, interrupted, renderMessageImages,
   reasoningHidden = false, revealProcess, mentions, usePresentation, useDisclosure, useGroupAction,
-  renderSlot, t,
+  renderSlot, t, textInteractionSource = false,
 }: AssistantMarkdownProps) {
   // Stable per locale revision (t identity changes on switch): a fresh object
   // per render would rebuild MarkdownText's component table every chunk.
@@ -105,6 +107,7 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
             labels={labels}
             fileMentions={mentions}
             pathImages={pathImages}
+            textInteractionSource={textInteractionSource}
           />,
         )
         break
@@ -123,6 +126,7 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
               usePresentation={usePresentation}
               useDisclosure={useDisclosure}
               renderSlot={renderSlot}
+              textInteractionSource={textInteractionSource}
               t={t}
             />
           </ProcessReasoning>,

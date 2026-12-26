@@ -23,6 +23,8 @@ import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import { CodeBlock } from './CodeBlock.tsx'
+import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.tsx'
+import type { CodeToolbarLabels } from '../CodeToolbar.tsx'
 import { MermaidDiagram } from './mermaid.tsx'
 import { parseFileLink } from './file-link.ts'
 import { renderTexToReact } from './katex.tsx'
@@ -40,6 +42,8 @@ export interface MarkdownCodeLabels {
   copyLabel: string
   /** Copy-button label during the post-copy confirmation window. */
   copiedLabel: string
+  /** Shared card toolbar; absent keeps the plain copy banner. */
+  toolbarLabels?: CodeToolbarLabels | undefined
 }
 
 /** Localized alt text for a rendered Mermaid diagram. */
@@ -437,6 +441,13 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
   // The replaced pipeline recovered the grammar id from the hast class with
   // /language-([\w-]+)/, which truncates at the first non-word character.
   const lang = language === undefined ? undefined : /^[\w-]+/.exec(language)?.[0]
+  // Streaming keys are source offsets, stable while the fence grows, so the
+  // block instance (and its incremental highlight session) survives every
+  // chunk. A fence whose info string is still mid-chunk has no content yet and
+  // took the empty-fence arm above, so `lang` here is final.
+  if (lang === undefined) {
+    return <FenceCodeBlock key={key} code={node.value} streaming={context.streaming} labels={context.labels.code} />
+  }
   if (lang === 'mermaid') {
     // A mermaid fence renders as a lazy static diagram (its own chunk); the
     // streaming case keeps the source visible until the fence settles.
@@ -453,29 +464,34 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
     }
     // Consumers without diagram chrome keep the fence as a plain code block.
   }
-  if (!context.streaming && lang === 'math') {
-    // ```math fences render as display TeX once settled (rehype-katex parity);
-    // its text extraction saw the code block's trailing newline.
-    return <Fragment key={key}>{renderTexToReact(`${node.value}\n`, true)}</Fragment>
-  }
   return (
-    <CodeBlock
-      key={key}
-      // The replaced hast pipeline appended one synthetic newline that
-      // CodeBlock's display trim removes; feeding the bare value would make
-      // that trim eat a REAL trailing blank line inside the fence instead.
-      code={`${node.value}\n`}
-      lang={lang}
-      // Streaming keys are source offsets, stable while the fence grows, so
-      // the CodeBlock instance (and its incremental highlight session)
-      // survives every chunk. A fence whose info string is still mid-chunk
-      // has no content yet and took the empty-fence arm above, so `lang`
-      // here is final: it can never re-resolve to a different grammar.
-      streaming={context.streaming}
-      copyLabel={context.labels.code.copyLabel}
-      copiedLabel={context.labels.code.copiedLabel}
+    <MarkdownFenceSeat
+      key={key} lang={lang} meta={node.meta ?? undefined} code={node.value} streaming={context.streaming} labels={context.labels.code}
     />
   )
+}
+
+/**
+ * One fence whose language is final: the delegate's renderer when the owner
+ * supplies one, otherwise the built-in math and code blocks. Reading the
+ * delegate in this Component rather than in the render pass lets cached
+ * streaming elements follow a provider change.
+ */
+function MarkdownFenceSeat({ lang, meta, code, streaming, labels }: {
+  readonly lang: string
+  readonly meta: string | undefined
+  readonly code: string
+  readonly streaming: boolean
+  readonly labels: MarkdownLabels['code']
+}): ReactNode {
+  const { renderCode } = useMarkdownDelegate()
+  if (renderCode !== undefined) {
+    // The seat box spaces the fence among its siblings, so the delegate's blocks carry no margins of their own.
+    return <div className={css.fenceSeat}>{renderCode({ lang: lang.toLowerCase(), code, streaming, meta })}</div>
+  }
+  // ```math fences render as display TeX once settled; while streaming they stay literal.
+  if (!streaming && lang === 'math') return <FenceMathBlock code={code} />
+  return <FenceCodeBlock lang={lang} code={code} streaming={streaming} labels={labels} />
 }
 
 /** A list is loose when it or any of its items is spread; every item then keeps its paragraphs. */

@@ -24,13 +24,14 @@ import type {} from '@qilin-agent/client-ui-settings/client'
 import type {} from '@qilin-agent/client-ui-workspace/client'
 import type {
   ChatFlowDataInjected, ChatFlowInjected, ChatNodeInjected, ChatScrollPosition, ChatViewInjected,
-  UseGroupAction,
+  QuotaNoticeInjected, QuotaNoticeState, UseGroupAction,
 } from './contract/slots.ts'
 import type { ChatSnapshot } from './contract/snapshot.ts'
 import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { sessionDirectory, sessionFilePath } from './file-path.ts'
 import { ChatFlow } from './chat/ChatFlow.tsx'
+import { QuotaNoticeHost } from './chat/QuotaNoticeHost.tsx'
 import { UserContent } from './chat/UserContent.tsx'
 import { UserTextEntry } from './chat/UserTextEntry.tsx'
 import { ChatView } from './chat/ChatView.tsx'
@@ -38,6 +39,7 @@ import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { ActivityPill, UsagePill } from './chat/StatsPills.tsx'
 import { registerConversationNodes } from './conversation-nodes/register.ts'
+import { registerFenceLayers } from './fence/register.ts'
 import { en, NS, zh } from './locale.ts'
 import { LinkOpeningRow, type LinkOpeningRowInjected } from './settings/LinkOpeningRow.tsx'
 import { PerformanceUsageRow, type PerformanceUsageRowInjected } from './settings/PerformanceUsageRow.tsx'
@@ -87,10 +89,69 @@ export const inject = [
  * @param ctx - Client root context.
  */
 export function apply(ctx: Context): void {
+  const quotaNotice = createSnapshotStore<QuotaNoticeState | null>(null)
+  let quotaNoticeSeq = 0
+  // Each hold is its own token, so a release can only drop the hold it was
+  // issued for: one arriving after a dismissal or a later acquisition leaves
+  // that newer hold alone.
+  const quotaNoticeHolds = new Set<symbol>()
   const chatSources = new WeakMap<SessionBinding, ObservableSnapshot<ChatSnapshot>>()
+  const quotaSubscriptions = new Set<() => Promise<void>>()
+  ctx.effect(() => async () => {
+    await Promise.all([...quotaSubscriptions].map(dispose => dispose()))
+  }, 'ui-chat: live quota notices')
   const chatSource = (binding: SessionBinding): ObservableSnapshot<ChatSnapshot> => {
     let source = chatSources.get(binding)
     if (source === undefined) {
+      // One live quota failure publishes one frame-wide notice; history
+      // replacement or paging never does, because an old failure scrolling
+      // back into view is not news.
+      const dispose = binding.ctx.effect(() => {
+        // Live quota failures are reported only while a rendering reference retains the Session.
+        const retainInfo = ctx.sessions.retainInfo(binding.sessionId)
+        const retained = (): boolean => ctx.sessions.binding(binding.sessionId) === binding
+          && (retainInfo.getSnapshot().retainedBy.mainView ?? 0) > 0
+        let stopEvents: (() => void) | undefined
+        const follow = (): void => {
+          if (!retained()) {
+            stopEvents?.()
+            stopEvents = undefined
+            return
+          }
+          stopEvents ??= binding.eventSource.subscribe(() => {
+            // A dispatch in progress keeps calling copied listeners after unsubscription.
+            if (!retained()) return
+            const { change } = binding.eventSource.getSnapshot()
+            if (change.kind !== 'append') return
+            let publish: QuotaNoticeState | undefined
+            for (const { event } of change.entries) {
+              if (event.type !== 'turn/end' || event.data.reason.kind !== 'error') continue
+              const { code } = event.data.reason.error
+              if (quotaNoticeHolds.size > 0 || (code !== 'QUOTA' && code !== 'ACCOUNT_QUOTA')) continue
+              publish = { code, seq: ++quotaNoticeSeq }
+            }
+            // A release inside the same event dispatch (a listener releasing its
+            // own rendered reference) must suppress this dispatch's notice, but
+            // listener order cannot guarantee it ran first. Decide on the
+            // settled post-dispatch retention instead; the queued task still
+            // precedes the dispatching await's continuation.
+            if (publish === undefined) return
+            queueMicrotask(() => {
+              if (!retained()) return
+              quotaNotice.set(publish)
+            })
+          })
+        }
+        const stopRetained = retainInfo.subscribe(follow)
+        follow()
+        return () => {
+          stopRetained()
+          stopEvents?.()
+          chatSources.delete(binding)
+          quotaSubscriptions.delete(dispose)
+        }
+      }, 'ui-chat: Session binding quota notices')
+      quotaSubscriptions.add(dispose)
       const target = ctx.uiConversation.binding(binding).target('chat')
       source = {
         getSnapshot: () => target.getSnapshot() ?? EMPTY_CHAT_SNAPSHOT,
@@ -101,6 +162,26 @@ export function apply(ctx: Context): void {
     return source
   }
   registerConversationNodes(ctx)
+  registerFenceLayers(ctx)
+
+  // The quota notice host lives in the frame-wide layer so a notice outlives
+  // the Chat panel that reported it. Its chain child lets a package with a
+  // billing surface claim the one live notice without importing Chat.
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'chat.quota-notice', locale: NS,
+    children: { 'shell.quota-notice': { kind: 'chain', scope: 'root' } },
+    inject: (): QuotaNoticeInjected => ({
+      hooks: { notice: quotaNotice },
+      dismissNotice: () => { quotaNoticeHolds.clear(); quotaNotice.set(null) },
+      keepNoticeOpen: () => {
+        // Nothing live to retain: later failures must still publish.
+        if (quotaNotice.getSnapshot() === null) return () => {}
+        const token = Symbol('ui-chat quota notice hold')
+        quotaNoticeHolds.add(token)
+        return () => { quotaNoticeHolds.delete(token) }
+      },
+    }),
+  }, QuotaNoticeHost))
   ctx.uiSession.provide({
     hooks: ['chat'],
     resolve: binding => ({ hooks: { chat: chatSource(binding) } }),
@@ -180,7 +261,7 @@ export function apply(ctx: Context): void {
     const chat = chatSource(binding)
     const conversation = ctx.uiConversation.binding(binding)
     return {
-      hooks: { presentation },
+      hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
       keyedHooks: {
         chatNode: key => chat.getSnapshot().nodes.source(key),
         chatNodeBottom: key => chat.getSnapshot().nodes.bottomSource(key),
@@ -212,6 +293,8 @@ export function apply(ctx: Context): void {
       locale: NS,
       children: {
         'conversation.chat.flow': { kind: 'single', scope: 'session', inject: CHAT_FLOW_INJECT },
+        'conversation.chat.text-interaction': { kind: 'keyed', scope: 'session' },
+        'conversation.chat.markdown.fence': { kind: 'hoc', scope: 'session' },
         'conversation.chat.aside': { kind: 'single', scope: 'session' },
       },
       store: chatStore,
@@ -221,6 +304,7 @@ export function apply(ctx: Context): void {
         const session = binding.session
         return {
           ...nodeSources(binding),
+          dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),
           resolveFilePath: sessionFilePath(ctx, sessionId),
           // A tool card's inspect action opens the Sidebar's ledger tab,
           // addressed to that call through the navigation parameters.

@@ -12,14 +12,20 @@
   en: ef6090e9c856bb70
   zh: 4d31fca2be609042
 /qilin-agent-client-ui-chat/table-of-contents:
-  en: acc94b91b42a8213
-  zh: 955b4f03c39267b0
+  en: 33c907e71b982b0d
+  zh: 2b4e1d341dc547ff
 /qilin-agent-client-ui-chat/reference-previews:
   en: 41b03952e6a989b8
   zh: 38b4f4907f756c71
 /qilin-agent-client-ui-chat/quoted-excerpts:
-  en: 18a615f632e814b6
-  zh: 434b5eb5959bd583
+  en: a39fc91700943e00
+  zh: a1891ba4fb71631d
+/qilin-agent-client-ui-chat/markdown-fences-and-text-gestures:
+  en: 4fb7469ae4ee9bfe
+  zh: 5fe5f6a5218f6ced
+/qilin-agent-client-ui-chat/quota-notice-host:
+  en: 8d3197995b4b6126
+  zh: 26a3ea1b7ea0d6f9
 /qilin-agent-client-ui-chat/hidden-chat-rows:
   en: 94db5f2acc8b4fca
   zh: dc7cd3bc46caa7af
@@ -51,8 +57,8 @@
   en: 15a7151ff9268f15
   zh: 6eae68c718be579b
 /qilin-agent-client-ui-chat/known-limitations-and-deferred-work:
-  en: eba7860cff838acd
-  zh: ce5a8c859c5101bf
+  en: 4de5f11751824840
+  zh: b224bf6db9831553
 /qilin-agent-client-ui-chat/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea

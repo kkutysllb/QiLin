@@ -1,6 +1,9 @@
 import type {} from '@qilin-agent/client-ui-context-menu/client'
 /** Browser Chat target plugin. */
 export { apply, inject } from './apply.ts'
+export type {
+  QuotaNoticeCode, QuotaNoticeInjected, QuotaNoticeOwnerProps, QuotaNoticeState,
+} from './contract/slots.ts'
 export type {} from './conversation-nodes/assistant.ts'
 export type {} from './conversation-nodes/command.ts'
 export type {} from './conversation-nodes/compaction.ts'

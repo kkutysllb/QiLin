@@ -199,7 +199,7 @@ class StreamingRenderer {
  * images render directly.
  */
 export const MarkdownText = memo(function MarkdownText({
-  text, streaming = false, labels, fileMentions, pathImages, html, omitHtml = false, variant = 'body',
+  text, streaming = false, labels, fileMentions, pathImages, html, omitHtml = false, variant = 'body', textInteractionSource = false,
 }: {
   text: string
   streaming?: boolean
@@ -210,6 +210,8 @@ export const MarkdownText = memo(function MarkdownText({
   /** Render raw HTML as nothing instead of through `html` or as literal text. */
   omitHtml?: boolean
   variant?: 'body' | 'compact'
+  /** Mark this document as a text-gesture source: selection and context-menu gestures open owner actions. */
+  textInteractionSource?: boolean
 }) {
   const streamRef = useRef<StreamingRenderer | null>(null)
   const streamLabelsRef = useRef<MarkdownLabels>(labels)
@@ -230,6 +232,7 @@ export const MarkdownText = memo(function MarkdownText({
     return streamRef.current.render(text)
   }, [text, streaming, labels, fileMentions, pathImages, html, omitHtml])
   return <div className={clsx(css.markdown, variant === 'compact' && css.compact)}
+    data-text-interaction-source={textInteractionSource ? '' : undefined}
     data-markdown-variant={variant === 'compact' ? variant : undefined}
     onCopy={(event) => { copyKatexAsTex(event.nativeEvent, event.currentTarget) }}>{children}</div>
 })

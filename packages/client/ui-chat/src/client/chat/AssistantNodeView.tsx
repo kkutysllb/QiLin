@@ -57,6 +57,7 @@ export const AssistantNodeView = memo(function AssistantNodeView({
       renderSlot={renderSlot}
       revealProcess={revealProcess}
       mentions={mentions}
+      textInteractionSource={data.status !== 'running'}
       t={t}
     />
   )

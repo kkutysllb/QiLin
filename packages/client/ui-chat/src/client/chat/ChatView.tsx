@@ -9,7 +9,10 @@ import type { InboxState } from '@qilin-agent/agent/types'
 import type { PendingSubmission } from '@qilin-agent/api-session-controller/client'
 import {
   Button, IconChevronDown, MarkdownDelegateProvider, Modal, type MarkdownMenuTarget,
+  FenceCodeBlock, type MarkdownDelegateFenceInfo,
 } from '@qilin-agent/client-ui-primitives'
+import { markdownLabels } from '../markdown-labels.ts'
+import { useTextInteraction } from './text-interaction.ts'
 import { isAtOrOutside } from '../contract/group-tree.ts'
 import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
@@ -70,7 +73,7 @@ export function ChatView({
   useSession, useChat, useConversation, useSessions, renderSlot,
   sessionId, openFile, openSkill, openExternalLink, loadOlder, loadThrough, loadImage,
   openTrajectory, chatScroll, forkAt, editUserMessage, retryTurn, continueGeneration, resolveFilePath, useContextMenu,
-  usePresentation, useProjection, t,
+  usePresentation, useProjection, useInteractionIds, dispatchInteraction, t,
 }: ChatViewSlotProps) {
   const { getTriggerProps } = useContextMenu()
   const getMarkdownTriggerProps = useCallback((target: MarkdownMenuTarget) => getTriggerProps(() => {
@@ -114,6 +117,15 @@ export function ChatView({
       dialog: t('image.dialog'), close: t('image.close'),
     },
   }), [directory, t])
+  const codeLabels = useMemo(() => markdownLabels(t).code, [t])
+  // Every fence in the flow dispatches by language; the content is the plain
+  // code block, so a language without a layer renders as code without diff rows.
+  const renderCode = useCallback((fence: MarkdownDelegateFenceInfo) => renderSlot('conversation.chat.markdown.fence', fence, {
+    entryKey: fence.lang,
+    children: (
+      <FenceCodeBlock lang={fence.lang} code={fence.code} streaming={fence.streaming} labels={codeLabels} diff={false} />
+    ),
+  }), [renderSlot, codeLabels])
   const running = useSession(s => s.running)
   // A retry asked for while the Session still runs waits for it to settle: the
   // Host refuses a retry for a busy Session, and a queued one must not surface
@@ -233,6 +245,9 @@ export function ChatView({
   const { listRef } = scroll
   // The rail can hide while a mark holds focus; the transcript takes the focus back.
   const focusTranscript = useCallback(() => { listRef.current?.focus({ preventScroll: true }) }, [listRef])
+  const interactionSurfaceRef = useRef<HTMLDivElement>(null)
+  const interactionIds = useInteractionIds(ids => ids)
+  const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)
 
   return (
     <div className={css.frame}>
@@ -266,7 +281,8 @@ export function ChatView({
               </div>
             )}
             <MarkdownDelegateProvider getTriggerProps={getMarkdownTriggerProps}
-              openExternalLink={openExternalLink} openFile={requestOpenFile} fileImages={fileImages}>
+              openExternalLink={openExternalLink} openFile={requestOpenFile} fileImages={fileImages}
+              renderCode={renderCode}>
               {renderSlot('conversation.chat.flow', {
                 entries, pendingInputs, lastInputTurn, deferCollapse,
                 cwd, openFile: requestOpenFile, openSkill, inspectCall, forkAt, loadImage, editUserMessage,
@@ -279,6 +295,13 @@ export function ChatView({
           </div>
           {/* Fold room is reclaimed by viewport scroll, content-growth, and display-mode policies. */}
           <div className={css.turnSpacer} data-chat-turn-spacer aria-hidden="true" />
+          <div ref={interactionSurfaceRef} className={css.textInteraction} data-text-interaction-surface=""
+            aria-hidden={textInteraction.active === null}>
+            {textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {
+              trigger: textInteraction.active.trigger, readText: textInteraction.readText,
+              dismiss: textInteraction.dismiss, clearSelection: textInteraction.clearSelection,
+            }, { entryKey: textInteraction.active.id })}
+          </div>
         </div>
       </div>
       {!scroll.followingTail && (
