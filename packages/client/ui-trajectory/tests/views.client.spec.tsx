@@ -11,7 +11,7 @@ import { resolveSlotLabel, type GlobalStandardProps, type StoredEntry } from '@q
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, type ComponentProps, type FC } from 'react'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, SlotTestRuntime, stubConfigForm, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import {
   EMPTY_CONVERSATION_SNAPSHOT, UiConversation,
 } from '@qilin-agent/client-ui-conversation/client'
@@ -258,6 +258,8 @@ function standaloneProps(
     submit: () => {},
   }
   return {
+    ...themeHooks(),
+    ...responsiveHooks(),
     sessionId: SID,
     useChat: bindSnapshotSelector(createSnapshotStore(EMPTY_CHAT_SNAPSHOT)),
     useSessions: emptySessions(),
@@ -429,6 +431,7 @@ function mount(
   }
   return render(
     <View
+      {...themeHooks()} {...responsiveHooks()}
       {...standardProps}
       useTabInfo={useTabInfo}
       useDuration={bindSnapshotSelector(injected.hooks.duration)}

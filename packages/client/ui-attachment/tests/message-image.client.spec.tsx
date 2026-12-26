@@ -4,7 +4,7 @@ import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { AttachmentId } from '@qilin-agent/attachment'
-import { contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { EMPTY_CHAT_SNAPSHOT, type MessageImagesProps } from '@qilin-agent/client-ui-chat/client'
 import { EMPTY_CONVERSATION_SNAPSHOT } from '@qilin-agent/client-ui-conversation/client'
 import { ImageGallery, MessageImage } from '../src/MessageImage.tsx'
@@ -358,6 +358,8 @@ describe('ImageGallery', () => {
       throw new Error('MessageImages does not read the workspace list snapshot')
     }
     const props: MessageImagesProps = {
+      ...themeHooks(),
+      ...responsiveHooks(),
       sessionId: 'message-images-test' as MessageImagesProps['sessionId'],
       useSession,
       useSessions,

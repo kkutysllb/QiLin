@@ -3,7 +3,7 @@ import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect, useState, type ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { allowAllAccess, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
 import { SessionId } from '@qilin-agent/session/types'
 import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
@@ -82,6 +82,10 @@ function mount({
   /** Reveal actions the mounted shell hands to ctx.settingsShell. */
   const openHandlers = new Set<(sectionId?: string) => void>()
   const reconnect = vi.fn()
+  const renderFactorySlot = vi.fn(((key: string, props: { id?: string }) => {
+    if (key === 'settings.section.view') return <div data-testid={`section-${props.id ?? 'all'}`} />
+    return null
+  }) as SettingsRootComponentProps['renderFactorySlot'])
   const renderSlot = vi.fn(
     ((key: string, _owner: unknown, opts?: { only?: string; fallback?: ReactNode }) => {
       if (key === 'settings.section') return <div data-testid={`section-${opts?.only ?? 'all'}`} />
@@ -111,6 +115,8 @@ function mount({
   const unusedHook = (() => { throw new Error('unused by SettingsRoot') }) as never
   const shell = createSettingsShellStore().create()
   const props: SettingsRootComponentProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     useStore: bindSnapshotSelector(shell),
     actions: shell.actions,
     useSessions: select => select(sessions),
@@ -145,6 +151,7 @@ function mount({
       return select(current)
     },
     renderSlot,
+    renderFactorySlot,
   }
   const view = render(<SettingsRoot {...props} />)
   const bump = (next: Row[]) => {
@@ -167,7 +174,7 @@ function mount({
   }
   requestMountedOpen = () => { requestOpen() }
   return {
-    view, renderSlot, bump, listeners, reconnect, setConnectionState, requestOpen,
+    view, renderSlot, renderFactorySlot, bump, listeners, reconnect, setConnectionState, requestOpen,
     openHandlers,
   }
 }
@@ -557,11 +564,11 @@ describe('SettingsPanel navigation', () => {
   })
 
   it('renders an empty content column when the ledger is empty', () => {
-    const { renderSlot } = mount({ rows: [] })
+    const { renderFactorySlot } = mount({ rows: [] })
     openPanel()
     expect(screen.getByRole('dialog')).toBeTruthy()
-    const sectionCalls = renderSlot.mock.calls.filter(c => c[0] === 'settings.section')
-    expect(sectionCalls).toHaveLength(0)
+    // An empty ledger renders no section page.
+    expect(renderFactorySlot).not.toHaveBeenCalled()
   })
 
   it('drops the ledger subscription on unmount', () => {

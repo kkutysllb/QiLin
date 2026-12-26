@@ -137,6 +137,7 @@ function navIcon(id: string) {
 type PanelProps = {
   rows: readonly SettingsSectionRow[]
   renderSlot: SettingsRootComponentProps['renderSlot']
+  renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
@@ -153,7 +154,7 @@ type PanelProps = {
  * listener lifetime is the page's).
  */
 function SettingsPanel({
-  rows, renderSlot, activeId, onSelect, onClose, navWidth, onNavResize, resizeNavigationLabel,
+  rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, navWidth, onNavResize, resizeNavigationLabel,
   backToWorkspaceLabel,
 }: PanelProps) {
   // Entries can unmount underneath the requested id, so the render-time
@@ -235,7 +236,7 @@ function SettingsPanel({
           <div className={css.options}>
             {active !== undefined && (
               <section className={css.sectionColumn} data-section-id={active}>
-                {renderSlot('settings.section', { close: onClose }, { only: active })}
+                {renderFactorySlot('settings.section.view', { id: active, close: onClose })}
               </section>
             )}
           </div>
@@ -253,7 +254,7 @@ function SettingsPanel({
 export function SettingsRoot(props: SettingsRootComponentProps) {
   const {
     wide, reconnect, registerOpen, useConnectionState, useSections, useOnboardingSteps, useSessions,
-    renderSlot, t, useStore, actions,
+    renderSlot, renderFactorySlot, t, useStore, actions,
   } = props
   const { open, activeId } = useStore(state => state)
   const [navWidth, setNavWidth] = useState(SETTINGS_NAV_DEFAULT_WIDTH)
@@ -371,6 +372,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         <SettingsPanel
           rows={rows}
           renderSlot={renderSlot}
+          renderFactorySlot={renderFactorySlot}
           activeId={activeId}
           onSelect={actions.select}
           onClose={close}

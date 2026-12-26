@@ -57,8 +57,10 @@
     "@qilin-agent/kylin": "workspace:~"
   },
   "devDependencies": {
+    "@qilin-agent/api-remote-access": "workspace:*",
     "@qilin-agent/api-remotes": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
+    "@qilin-agent/client-modules": "workspace:*",
     "@qilin-agent/client-product-analytics": "workspace:*",
     "@qilin-agent/client-schema-form": "workspace:*",
     "@qilin-agent/client-store": "workspace:*",
@@ -82,7 +84,10 @@
     "@types/react-dom": "~18.3.0",
     "clsx": "^2.1.1",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "@qilin-agent/util-text-search": "workspace:*",
+    "@qilin-agent/client-ui-responsive": "workspace:*",
+    "@qilin-agent/client-ui-theme": "workspace:*"
   },
   "files": [
     "lib/index.js",

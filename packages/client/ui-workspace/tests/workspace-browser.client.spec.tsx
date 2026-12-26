@@ -2,7 +2,7 @@
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionListState, SessionSummary } from '@qilin-agent/api-session-controller/client'
 import type {
   WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -104,6 +104,8 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
   }
   const noShortcuts: readonly never[] = []
   const props: WorkspaceBrowserProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     wide: true,
     expandSidebar: vi.fn(),
     useSessions: hook(sessionState([])),

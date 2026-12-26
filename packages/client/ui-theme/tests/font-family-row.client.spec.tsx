@@ -3,7 +3,7 @@
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
 import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
@@ -25,6 +25,8 @@ function mount(role: FontRole = 'text', families: FontFamilies = EMPTY) {
   store.actions.sync(DEFAULT_FONT_SIZES, families, 0)
   const setFontFamily = vi.fn()
   const props: FontFamilyRowComponentProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     useSessions: bindSnapshotSelector(createSnapshotStore<SessionListState>({
       ids: [], byId: {}, phase: 'ready', projectionsBySession: {},
     })),

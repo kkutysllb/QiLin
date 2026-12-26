@@ -34,6 +34,7 @@ import { CurrentVersionRow } from './CurrentVersionRow.tsx'
 import { DeveloperToolsRow, type DeveloperToolsRowInjected } from './DeveloperToolsRow.tsx'
 import { HostReleasePrompt, type HostReleasePromptInjected } from './HostReleasePrompt.tsx'
 import { en, zh, type SettingsKey } from './locales.ts'
+import { SettingsSectionView } from './SettingsSectionView.tsx'
 
 export type { SettingsShell, SettingsRootInjected } from './shell-contract.ts'
 export type { HeaderContentProps } from './chrome.tsx'
@@ -200,7 +201,6 @@ export function apply(ctx: ClientContext): void {
       store: shellStore,
       children: {
         'settings.header': { kind: 'single', scope: 'root' },
-        'settings.section': { kind: 'list', scope: 'root' },
         'settings.section.icon': { kind: 'list', scope: 'root', inline: true },
         'settings.onboarding': { kind: 'list', scope: 'root' },
       },
@@ -211,6 +211,11 @@ export function apply(ctx: ClientContext): void {
 
   ctx.slots.inject('settings.header', () =>
     ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))
+  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.
+  ctx.slots.registerFactory({
+    name: 'settings.section.view', scope: 'root',
+    children: { 'settings.section': { kind: 'list', scope: 'root' } },
+  }, SettingsSectionView)
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'general',

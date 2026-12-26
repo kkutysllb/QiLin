@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, isInaccessible, render, screen, within } from '@testing-library/react'
@@ -167,6 +167,8 @@ function mount(
     useSessionStatus: select => select(new Map()),
     useSessionRetainInfo: () => undefined,
     useResource: () => { throw new Error('The task manager does not load document resources') },
+    ...themeHooks(),
+    ...responsiveHooks(),
     ...allowAllAccess,
     useContextMenu: contextMenuHook(),
     onDelete: vi.fn<TaskManagerPageProps['onDelete']>(async () => 'deleted'),
@@ -1802,6 +1804,7 @@ describe('Task manager details', () => {
   function renderSidebarGlyph(size: number) {
     const unread = (): never => { throw new Error('The sidebar icon must not read application state') }
     return render(<TaskManagerIcon
+      {...themeHooks()} {...responsiveHooks()}
       size={size}
       active={false}
       usePanelInfo={unread}

@@ -3,7 +3,7 @@ import { useDisclosure } from '@qilin-agent/client-ui-chat/src/client/chat/use-d
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { StartedToolCall, ToolResultNode } from '@qilin-agent/client-ui-chat/client'
-import { allowAllAccess, makeTranslate, sessionSnapshot } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, makeTranslate, sessionSnapshot, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionId } from '@qilin-agent/session/types'
 import { en } from '@qilin-agent/client-ui-conversation/src/client/locales.ts'
 import { en as common } from '@qilin-agent/client-locale/src/locales/en.ts'
@@ -35,6 +35,8 @@ const unused = (): never => { throw new Error('argument-free row fixture binds n
 
 function preparation(name: string, args = new PartialArguments()): Extract<Props, { phase: 'preparing' }> {
   return {
+    ...themeHooks(),
+    ...responsiveHooks(),
     phase: 'preparing', callId: 'call', toolName: name,
     block: { phase: 'preparing', args, callId: 'call', name, turn: 1, step: 1, time: 1, subCalls: [] },
     t: makeTranslate(en, common), useDisclosure, openFile: vi.fn(),

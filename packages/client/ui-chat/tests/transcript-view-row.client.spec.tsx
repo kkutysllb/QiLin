@@ -6,7 +6,7 @@ import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/cl
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { TranscriptViewRow, type TranscriptViewRowProps } from '../src/client/settings/TranscriptViewRow.tsx'
 import type { TranscriptViewMode } from '../src/chat-settings.ts'
 import type { CollapseTiming } from '../src/client/presentation-policy.ts'
@@ -39,6 +39,8 @@ function mount(mode: TranscriptViewMode = 'compact', dictionary: typeof en | typ
   const collapseTiming = createSnapshotStore<CollapseTiming>('completion')
   const setCollapseTiming = vi.fn((next: CollapseTiming) => { collapseTiming.set(next) })
   const props: TranscriptViewRowProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     usePanelInfo: selector => selector({ activePanelId: null }),
     useSessions: emptySessions(),
     useSessionStatus: noPendingInteraction(),

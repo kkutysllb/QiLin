@@ -17,8 +17,7 @@ import type { SessionId } from '@qilin-agent/session/types'
 import type { SnapshotSelectorHook } from '@qilin-agent/client-ui-slots'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import {
-  bindSnapshotSelector, contextMenuHook, conversationSnapshot, makeTranslate,
-} from '@qilin-agent/client-test-runtime'
+  bindSnapshotSelector, contextMenuHook, conversationSnapshot, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
 import type { InputState } from '../src/client/contract/input.ts'
@@ -107,6 +106,8 @@ function kitFor(snapshot: SessionSnapshot, injected: Partial<QueueDockInjected> 
     useSessions: (() => { throw new Error('unused') }) as unknown as SnapshotSelectorHook<SessionListState>,
     useSessionRetainInfo: () => undefined,
     useResource,
+    ...themeHooks(),
+    ...responsiveHooks(),
     useRemoteAccess,
     useSessionStatus: bindSnapshotSelector(
       createSnapshotStore<SessionStatusSnapshot>(new Map()),

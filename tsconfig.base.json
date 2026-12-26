@@ -223,6 +223,7 @@
       "@qilin-agent/host-frontend-static": ["./packages/host/frontend-static/src"],
       "@qilin-agent/plugin-manager": ["./packages/boot/plugin-manager/src"],
       "@qilin-agent/plugin-manager/types": ["./packages/boot/plugin-manager/src/types.ts"],
+      "@qilin-agent/plugin-manager/catalog": ["./packages/boot/plugin-manager/src/catalog.ts"],
       "@qilin-agent/plugin-manager/registry": ["./packages/boot/plugin-manager/src/registry.ts"],
       "@qilin-agent/plugin-manager/operations": ["./packages/boot/plugin-manager/src/operations.ts"],
       "@qilin-agent/plugin-manager/tools": ["./packages/boot/plugin-manager/src/tools.ts"],

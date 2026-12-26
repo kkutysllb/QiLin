@@ -2,7 +2,7 @@
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, RemoteError } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, RemoteError, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SettingsNamespaceView } from '@qilin-agent/api-remotes/client'
 import type { PermissionCatalog } from '@qilin-agent/permission-presets/client'
 import { PermissionRow, type PermissionRowProps } from '../src/client/PermissionRow.tsx'
@@ -76,6 +76,8 @@ type AttentionSnapshot = Parameters<Parameters<PermissionRowProps['useSessionSta
 const noAttention: AttentionSnapshot = new Map()
 const useSessionStatus: PermissionRowProps['useSessionStatus'] = selector => selector(noAttention)
 const runtime = {
+  ...themeHooks(),
+  ...responsiveHooks(),
   useSessions: (() => { throw new Error('unused') }) as never,
   useSessionStatus,
   usePanelInfo, useSessionRetainInfo: () => undefined, useContextMenu: contextMenuHook(), useResource, ...allowAllAccess,

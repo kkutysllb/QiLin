@@ -10,7 +10,7 @@ import { useSyncExternalStore } from 'react'
 import type { GlobalStandardProps, SessionStandardProps } from '@qilin-agent/client-ui-slots'
 import type { ShortcutCatalogEntry } from '@qilin-agent/client-shortcuts/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import { contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { ExpandButton } from '../src/client/shell/ExpandButton.tsx'
 import type { ExpandButtonProps } from '../src/client/shell/ExpandButton.tsx'
 import { createSidebarRightStore } from '../src/client/stores.ts'
@@ -18,6 +18,8 @@ import { createSidebarRightStore } from '../src/client/stores.ts'
 const SESSION = 's-test' as SessionId
 const unused = (): never => { throw new Error('This isolated component does not consume framework hooks') }
 const standard: GlobalStandardProps & SessionStandardProps = {
+  ...themeHooks(),
+  ...responsiveHooks(),
   sessionId: SESSION, useSession: unused, useProjection: unused, useConversation: unused,
   useInput: unused, useChat: unused, useTrajectory: unused,
   usePanelInfo: unused, useSessions: unused, useSessionStatus: unused,

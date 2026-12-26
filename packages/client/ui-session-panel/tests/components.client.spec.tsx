@@ -1923,7 +1923,7 @@ describe('ActivitySection', () => {
       <ActivitySection
         activityId="placement"
         sectionTitle="Placement"
-        items={[{ id: 'bash', status: 'running', text: 'Bash task', description: 'cd /tmp && run', time: 4_000 }]}
+        items={[{ id: 'bash', status: 'running', text: 'Bash task', details: { description: ['cd /tmp && run'] }, time: 4_000 }]}
         dismissOverlay={vi.fn()}
         renderSlot={renderSlot}
         useContextMenu={contextMenuHook()}

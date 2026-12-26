@@ -7,7 +7,7 @@ import type {
   WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@qilin-agent/api-workspace-controller/client'
 import type {} from '@qilin-agent/client-locale/client'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { DirectoryFlowOwnerProps, WorkspacePickerProps } from '../src/client/contract/slots.ts'
@@ -98,6 +98,7 @@ function mount(
   const { probe, renderSlot } = flowProbe()
   const renderPicker = (nextItems: readonly WorkspaceView[]) => (
     <WorkspacePicker
+      {...themeHooks()} {...responsiveHooks()}
       open
       anchorRef={anchorRef}
       useSessions={hook(sessions)}
@@ -223,6 +224,7 @@ describe('WorkspacePicker', () => {
     const { renderSlot } = flowProbe()
     render(
       <WorkspacePicker
+        {...themeHooks()} {...responsiveHooks()}
         open useSessions={hook(sessions)} useWorkspaces={hook(workspaceState([workspace('alpha', 'Alpha')]))}
         useSessionStatus={hook(noPendingInteraction)}
         useSessionRetainInfo={() => undefined}
@@ -241,6 +243,7 @@ describe('WorkspacePicker', () => {
     const { renderSlot } = flowProbe()
     render(
       <WorkspacePicker
+        {...themeHooks()} {...responsiveHooks()}
         open anchorRef={anchor()} useSessions={hook(sessions)} useWorkspaces={hook(state)}
         useSessionStatus={hook(noPendingInteraction)}
         useSessionRetainInfo={() => undefined}

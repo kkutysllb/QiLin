@@ -74,6 +74,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-attachment` | no | Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots |
 | `@qilin-agent/client-ui-brand` | no | QiLin brand occupants for the Web client's sidebar and conversation-hero brand slots: the 麒麟 seal mark |
 | `@qilin-agent/client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
+| `@qilin-agent/client-ui-code-viewer` | no | Read-only CodeMirror code viewer: provider of the `code.viewer` Component Factory with syntax highlighting, search, and copy |
 | `@qilin-agent/client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
 | `@qilin-agent/client-ui-connector-account` | no | Connector account surfaces: the Host registry CLI app plugins and MCP connectors register their accounts with, and the Plugins page section, title tag, activation prompt, and notices it serves over one Remote |
 | `@qilin-agent/client-ui-context` | no | Built-in conversation Context dashboard: context stats, token and timing attribution, current context composition, and per-request context browser and timeline |
@@ -190,11 +191,11 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/agent` | no | Agent interface, registry, initiator scope, and event vocabulary for the QiLin |
 | `@qilin-agent/agent-default-model` | yes | Default model selection shared by Agent entry points |
 | `@qilin-agent/agent-loop` | yes | The concrete agent loop plugin for the QiLin |
-| `@qilin-agent/agent-tool-presentation` | yes | Agent-plane presentation selector: composes one agent's tools as coding mode, native, or both |
+| `@qilin-agent/agent-tool-presentation` | yes | [Deprecated] Per-agent tool-presentation selector for presets; prefer the direct registry rows @qilin-agent/tool-registry-native and @qilin-agent/tool-registry-ptc. |
 | `@qilin-agent/session` | no | Event-sourced session store for the QiLin |
 | `@qilin-agent/system-prompt` | yes | System prompt assembly registry for the QiLin |
 | `@qilin-agent/tool-registry-native` | no | Native tool registry compatibility plugin; QiLin exposes every scoped tool natively without a separate root registry. |
-| `@qilin-agent/tool-registry-ptc` | no | Coding tool registry row; presents the mounting scope through the generated coding SDK. |
+| `@qilin-agent/tool-registry-ptc` | no | Coding tool registry compatibility row; waits for the coding runtime and presents the registry through the generated coding SDK. |
 | `@qilin-agent/tools` | yes | Tool registry and execution pipeline for the QiLin |
 
 ## credentials
@@ -234,6 +235,8 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-client-ui-connectors` | no | Plugins page tab that lists, installs, and opens the official connectors and manages custom MCP servers |
 | `@qilin-agent/experimental-client-ui-cot-translation` | yes | Optional machine translation of expanded reasoning, preserving original Session text |
 | `@qilin-agent/experimental-client-ui-forge` | yes | Session panel entries and the code review page for change requests, with a worktree option for new Sessions and its Host Remote |
+| `@qilin-agent/experimental-client-ui-office-frame-forwarding` | yes | Experimental Desktop Office native read-only preview |
+| `@qilin-agent/experimental-client-ui-read-aloud` | no | Read assistant replies aloud from the message action row |
 | `@qilin-agent/experimental-client-ui-voice-input` | no | Record speech and insert editable text into the conversation draft |
 | `@qilin-agent/experimental-coding-runtime-python` | yes | CPython subprocess implementation of the QiLin coding-mode execution seam |
 | `@qilin-agent/experimental-computer-use-cua-driver-mcp` | yes | Experimental computer use through an installed Cua Driver MCP executable |
@@ -244,11 +247,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-forge-session` | yes | Binds change requests to the Session that created, pushed, or tracked them |
 | `@qilin-agent/experimental-hooks-claude-code` | yes | Bridge plugin: run a Claude Code hooks.json / settings hook config on the QiLin interception seams |
 | `@qilin-agent/experimental-hooks-codex` | yes | Bridge plugin: run a Codex hooks.json hook config on the QiLin interception seams |
+| `@qilin-agent/experimental-read-aloud` | yes | Experimental paced read-aloud of assistant replies for browser clients |
 | `@qilin-agent/experimental-session-auto-resume` | yes | Resume the Sessions a restart interrupted, asking first when the previous process stopped soon after starting |
 | `@qilin-agent/experimental-session-title-all-prompts-llm` | yes | All-user-messages LLM provider plugin for QiLin session titles |
 | `@qilin-agent/experimental-skill-badge` | no | Bundled qilin badge skill provider for QiLin |
 | `@qilin-agent/experimental-speech-to-text` | yes | Experimental speech recognition with independently selectable providers |
 | `@qilin-agent/experimental-speech-to-text-sensevoice` | yes | Local SenseVoice ONNX transcription with a managed sherpa-onnx process |
+| `@qilin-agent/experimental-text-to-speech` | yes | Experimental speech synthesis with independently registered providers |
+| `@qilin-agent/experimental-text-to-speech-deepseek` | yes | DeepSeek speech synthesis through the /v1/tools/tts API, authenticated by a configured API key |
 | `@qilin-agent/experimental-timeline` | yes | Replace Todo in long-running sessions with task trees, a live progress bar, and timed reports |
 | `@qilin-agent/experimental-tool-ralph` | yes | Model-facing fresh-agent Ralph loop over the workflow and subagent seams |
 | `@qilin-agent/experimental-tool-session-query` | yes | Workspace-authorized model-facing session history search, trace, and event read tools |
@@ -406,6 +412,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@qilin-agent/session-checkpoint-policy` | no | Semantic session durability checkpoints before model requests and tool side effects |
+| `@qilin-agent/session-environment` | no | Records the saved environment a Session follows, and lists its other directories in the model context |
 | `@qilin-agent/session-log-deepseek` | yes | Incremental lossless session-log request extension for the official DeepSeek LLM API |
 | `@qilin-agent/session-persistence-jsonl` | yes | JSONL durable session persistence backend for the QiLin |
 | `@qilin-agent/session-projection` | no | Session-projection seam: the merge-extensible projection type table, the provider contract, and the ctx.sessionProjections registry serving whole current values of log-derived per-session state |
@@ -568,4 +575,4 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
-| `@qilin-agent/workspace` | no | Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for the QiLin |
+| `@qilin-agent/workspace` | yes | Workspace entity registry (ctx.workspaceRegistry): durable workspace records, per-workspace environments, and session membership by id over the domain data form for the QiLin |

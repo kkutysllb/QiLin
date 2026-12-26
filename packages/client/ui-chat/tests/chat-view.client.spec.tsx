@@ -26,7 +26,7 @@ import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/cl
 import { SessionSeq, type SessionId } from '@qilin-agent/session/types'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook } from '@qilin-agent/client-ui-slots'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore, type ObservableSnapshot } from '@qilin-agent/client-store'
 import { EMPTY_CONVERSATION_SNAPSHOT } from '@qilin-agent/client-ui-conversation/client'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
@@ -503,6 +503,8 @@ function makeHarness(
     useSessions: emptySessions(),
     useSessionRetainInfo: () => undefined,
     useResource,
+    ...themeHooks(),
+    ...responsiveHooks(),
     ...allowAllAccess,
     useSessionStatus: bindSnapshotSelector(
       createSnapshotStore<SessionStatusSnapshot>(new Map()),

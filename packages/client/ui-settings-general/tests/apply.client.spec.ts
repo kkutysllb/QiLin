@@ -75,7 +75,6 @@ function declare(slots: SlotRegistry): () => void {
       name: 'root',
       children: {
         'settings.header': { kind: 'single', scope: 'root' },
-        'settings.section': { kind: 'list', scope: 'root' },
         'settings.onboarding': { kind: 'list', scope: 'root' },
         'shell.overlay': { kind: 'list', scope: 'root' },
       },
@@ -184,7 +183,8 @@ describe('ui-settings-general apply', () => {
     // declaration while our local disposers go stale.
     redeclare()
     for (const [name] of SEATS) expect(b.slots.entries(name)).toHaveLength(0)
-    expect(b.slots.spec('settings.general.item')).toBeUndefined()
+    // The General page sits in the Factory-declared `settings.section`, which the sidebar rebuild does not collapse.
+    expect(b.slots.spec('settings.general.item')).toEqual({ kind: 'list', scope: 'root' })
     declare(b.slots)
     await Promise.resolve()
     for (const [name, component] of SEATS) {
@@ -206,7 +206,6 @@ describe('ui-settings-general apply', () => {
     expect(b.slots.spec('settings.general.item')).toBeDefined()
     await fiber.dispose()
     for (const [name] of SEATS) expect(b.slots.entries(name)).toHaveLength(0)
-    expect(b.slots.spec('settings.general.item')).toBeUndefined()
   })
 
   it('seats the Host release prompt on the shell overlay with the page decisions', async () => {

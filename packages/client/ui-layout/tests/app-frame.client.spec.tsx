@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { GlobalStandardProps, RenderOpts } from '@qilin-agent/client-ui-slots'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { AppFrame } from '../src/client/AppFrame.tsx'
@@ -93,6 +93,7 @@ function mountFrame(windowWidth = frameWidth) {
   })
   const element = () => (
     <AppFrame
+      {...themeHooks()} {...responsiveHooks()}
       useStore={useStore}
       actions={instance.actions}
       renderSlot={renderSlot}

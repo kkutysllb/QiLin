@@ -7,7 +7,7 @@ import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/cl
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { PerformanceUsageRow, type PerformanceUsageRowProps } from '../src/client/settings/PerformanceUsageRow.tsx'
 import type { PerformanceUsageMode } from '../src/chat-settings.ts'
 import { en } from '../src/client/locale.ts'
@@ -20,6 +20,8 @@ function mount(mode: PerformanceUsageMode = 'compact') {
   const source = createSnapshotStore(mode)
   const setPerformanceUsage = vi.fn((next: PerformanceUsageMode) => { source.set(next) })
   const props: PerformanceUsageRowProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     usePanelInfo: selector => selector({ activePanelId: null }),
     useSessions: bindSnapshotSelector(createSnapshotStore<SessionListState>({
       ids: [], byId: {}, phase: 'ready', projectionsBySession: {},

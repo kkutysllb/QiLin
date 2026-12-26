@@ -17,8 +17,7 @@ import { createPortal } from 'react-dom'
 import { $getRoot, $isTextNode } from 'lexical'
 import {
   allowAllAccess, bindSnapshotSelector, contextMenuHook, conversationSnapshot as conversationFixture, makeTranslate, RemoteError,
-  sessionSnapshot as sessionFixture,
-} from '@qilin-agent/client-test-runtime'
+  sessionSnapshot as sessionFixture, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SessionListState, SessionSnapshot } from '@qilin-agent/api-session-controller/client'
 import type { ContextPressureProjection } from '@qilin-agent/token-meter/client'
@@ -175,6 +174,8 @@ function bench(over?: BenchOptions) {
     return null
   }) as never
   const props: InputBarProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     usePanelInfo: selector => selector({ activePanelId: null }),
     sessionId: SID,
     SessionProvider: ({ children }) => children,

@@ -8,8 +8,7 @@ import type { SessionListState, SessionSnapshot } from '@qilin-agent/api-session
 import type { WorkspaceSnapshot, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import {
-  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, RemoteError, sessionSnapshot as sessionFixture,
-} from '@qilin-agent/client-test-runtime'
+  allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, RemoteError, sessionSnapshot as sessionFixture, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { WorkspaceId } from '@qilin-agent/workspace/types'
@@ -252,6 +251,7 @@ function mount(
       // defers the Session half to the branch below.
       return (
         <ConversationHeader
+          {...themeHooks()} {...responsiveHooks()}
           sessionId={SID}
           SessionProvider={({ children }) => children}
           useSession={useSession}
@@ -272,6 +272,7 @@ function mount(
     if (key === 'conversation.session.header') {
       return (
         <ConversationSessionHeader
+          {...themeHooks()} {...responsiveHooks()}
           sessionId={SID}
           hideChrome={(owner as { hideChrome: boolean }).hideChrome}
           SessionProvider={({ children }) => children}
@@ -304,6 +305,7 @@ function mount(
     if (key === 'conversation.session') {
       return (
         <ConversationSession
+          {...themeHooks()} {...responsiveHooks()}
           sessionId={SID}
           SessionProvider={({ children }) => children}
           useSession={useSession}
@@ -334,6 +336,7 @@ function mount(
       const bar = owner as ComposerBarOwnerProps
       return (
         <InputBar
+          {...themeHooks()} {...responsiveHooks()}
           sessionId={SID}
           SessionProvider={({ children }) => children}
           useResource={useResource} {...allowAllAccess} useContextMenu={useContextMenu}
@@ -399,6 +402,8 @@ function mount(
       useSessions: bindSnapshotSelector(sessions),
       usePanelInfo: selector => selector({ activePanelId: null }),
       useResource,
+      ...themeHooks(),
+      ...responsiveHooks(),
       useContextMenu,
       ...allowAllAccess,
       useSessionStatus,
@@ -440,6 +445,8 @@ function mount(
     useSessionStatus,
     useSessionRetainInfo: () => undefined,
     useResource,
+    ...themeHooks(),
+    ...responsiveHooks(),
     useContextMenu,
     ...allowAllAccess,
     useWorkspaces: bindSnapshotSelector(workspaces),

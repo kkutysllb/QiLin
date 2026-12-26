@@ -33,6 +33,19 @@ declare module '@qilin-agent/kylin' {
 }
 
 declare module '@qilin-agent/client-ui-slots' {
+  interface SlotFactoryMap {
+    /**
+     * One `settings.section` entry, rendered wherever a surface shows that page: the Settings panel and the Plugins
+     * page. Props: `id` (the entry's id) and `close` (the surface's leave action, passed to the entry). Registered by
+     * the settings shell, which therefore declares `settings.section`.
+     */
+    'settings.section.view': {
+      scope: 'root'
+      props: SettingsSectionViewProps
+      children: { 'settings.section': { kind: 'list'; scope: 'root' } }
+    }
+  }
+
   interface SlotMap {
     /**
      * The panel title text seat. Content renders inside the nav heading row;
@@ -119,6 +132,14 @@ export interface SettingsHeaderOwnerProps {
  */
 export interface SettingsSectionOwnerProps {
   /** Close the settings panel (the shell owns the open state). */
+  close: () => void
+}
+
+/** Caller props of the `settings.section.view` Factory. */
+export interface SettingsSectionViewProps {
+  /** The `settings.section` entry id to render. */
+  id: string
+  /** The rendering surface's leave action. */
   close: () => void
 }
 

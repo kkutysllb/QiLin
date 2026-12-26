@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { ScheduleId, ScheduleCatalogEntry, ScheduleRecord } from '@qilin-agent/schedule/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
@@ -62,6 +62,8 @@ function mount(rows: readonly ScheduleCatalogEntry[] = [task], overrides: Partia
     records: rows, status: 'ready', deleting: [], settled: true, readRequest: 1, readSettled: 1,
   }
   const props: TaskManagerPageProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     useStore: bindSnapshotSelector(editor), actions: editor.actions,
     ...allowAllAccess, useCatalog: select => select(snapshot), useSessions: select => select(sessions),
     useWorkspaces: select => select(workspaces), usePanelInfo: select => select({ activePanelId: null }),

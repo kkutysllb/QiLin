@@ -48,6 +48,7 @@ import type { Stabilizer } from './fixtures.ts'
 export type { UseSession } from '@qilin-agent/client-ui-session/client'
 export { domSnapshotSerializer, registerDomSnapshotSerializer } from './snapshot.ts'
 export { responsiveHooks, StaticUiResponsive } from './responsive.ts'
+export { themeHooks, themeSnapshot } from './theme.ts'
 export type { ResponsiveHookOptions, ResponsiveStandardProps } from './responsive.ts'
 export { FixtureSession, TestSessions } from './sessions.ts'
 export { stubConfigForm } from './config-form.ts'
@@ -299,7 +300,7 @@ export class SlotTestRuntime {
     } as never)
     this.disposeWorkspaceSource = slots.provideRoot({ hooks: { workspaces: this.workspaces.list } })
     this.disposePanelInfoSource = slots.provideRoot({ hooks: { panelInfo: this.panelInfo } })
-    this.disposeSessionStatusSource = slots.provideRoot({ hooks: { sessionStatus: this.sessionStatus } as never })
+    this.disposeSessionStatusSource = slots.provideRoot({ hooks: { sessionStatus: this.sessionStatus } })
     ctx.provide('uiSession:sessionStatus', this.sessionStatus as never)
     // Capturing install: the production renderer does the rendering; the
     // wrapper only takes the host face for storeOf (no machinery copied).

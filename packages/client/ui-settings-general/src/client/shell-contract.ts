@@ -8,7 +8,7 @@
  */
 import type { ConnectionState } from '@qilin-agent/client-connection/client'
 import type {
-  HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
+  HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@qilin-agent/client-ui-slots'
 // Type-only: pulls ui-sidebar's SlotMap merge (the 'sidebar.settings' entry)
 // into every program that sees this contract.
@@ -67,9 +67,9 @@ export type SettingsRootComponentProps =
   & PropsStore<ReturnType<typeof import('./shell-store.ts').createSettingsShellStore>>
   & PropsRenderSlots<
     | 'settings.header'
-    | 'settings.section'
     | 'settings.section.icon'
     | 'settings.onboarding'
   >
+  & PropsRenderFactories
   & InjectFace<SettingsRootInjected>
   & PropsLocale<'settings'>

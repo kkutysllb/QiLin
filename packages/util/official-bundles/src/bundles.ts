@@ -20,9 +20,13 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
   // worktree bundle; the combined layer enables the same tools, so the
   // standalone package keeps no card of its own.
   '@qilin-agent/experimental-tool-worktree',
+  // Retired: boot drops it from the profile, so the page keeps no control.
+  '@qilin-agent/experimental-inspector-profile',
   '@qilin-agent/web-app',
   '@qilin-agent/headless',
+  '@qilin-agent/desktop-host',
   '@qilin-agent/sdk-app',
+  '@qilin-agent/sdk-preset',
   '@qilin-agent/acp-app',
   '@qilin-agent/sdk-minimal',
   // Retired below, but kept out of the page: an installed profile still lists it

@@ -83,6 +83,8 @@ export interface BundleInfo {
   meta?: PluginLocalizedMeta
   /** Untranslated `description` of this bundle's package manifest. */
   description?: string
+  /** Default GUI visibility after package and catalog checks; selected or profile-installed bundles remain manageable. */
+  listedByDefault?: boolean
   /** Selected in the profile manifest; a load error means its layer was skipped. */
   enabled: boolean
   /** Whether the profile declares this dependency; availability separately reports whether its files can be read. */

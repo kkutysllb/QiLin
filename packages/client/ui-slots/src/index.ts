@@ -792,6 +792,8 @@ export interface StoredFactory {
   readonly slots?: Readonly<Record<string, { scope: SlotScope }>> | undefined
   /** Diagnostics label of who registered the definition. */
   readonly registrant?: string | undefined
+  /** Owning Loader package, absent for a definition registered outside a Loader entry. */
+  readonly module?: string | undefined
 }
 
 /**
@@ -903,6 +905,8 @@ type BaseOptions<
   locale?: N
   /** Registrant identity label for diagnostics (the runtime Service wrapper stamps the caller's fiber name). */
   registrant?: string
+  /** Owning Loader package, absent for a registration outside a Loader entry. */
+  module?: string
 } & KindOptions<K, EntryKey, M>
 
 /**
@@ -931,6 +935,8 @@ export interface StoredEntry {
   locale?: string | undefined
   /** Diagnostics label of who registered. */
   registrant?: string | undefined
+  /** Owning Loader package, absent outside a Loader entry. */
+  module?: string | undefined
 }
 
 /**
@@ -964,6 +970,7 @@ interface ErasedOptions {
   rendersExistingChildren?: boolean | undefined
   store?: StoreDecl | undefined
   locale?: string | undefined
+  module?: string | undefined
   /* oxlint-disable-next-line typescript/no-explicit-any --
    * implementation-signature position only (both public overloads type inject
    * exactly); `never[]` would fail overload-to-implementation compatibility
@@ -1105,6 +1112,7 @@ export class SlotCore {
       locale?: string
       slots?: Record<string, { scope: SlotScope }>
       registrant?: string
+      module?: string
     }
     const record = this.factoryRecord(options.name)
     if (record.definition !== undefined) {
@@ -1135,6 +1143,7 @@ export class SlotCore {
       ...(options.locale === undefined ? {} : { locale: options.locale }),
       ...(options.slots === undefined ? {} : { slots: options.slots }),
       ...(options.registrant === undefined ? {} : { registrant: options.registrant }),
+      ...(options.module === undefined ? {} : { module: options.module }),
     }
     record.definition = definition
     this.markFactoryDirty(record)
@@ -1373,6 +1382,7 @@ export class SlotCore {
       },
       ...(options.select !== undefined ? { select: options.select } : {}),
       ...(options.inject !== undefined ? { inject: options.inject } : {}),
+      ...(options.module !== undefined ? { module: options.module } : {}),
       ...(options.children !== undefined ? { children: options.children } : {}),
       ...(options.store !== undefined ? { store: options.store } : {}),
       ...(options.locale !== undefined ? { locale: options.locale } : {}),

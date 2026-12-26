@@ -7,7 +7,7 @@ import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/cl
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { LinkOpeningRow, type LinkOpeningRowProps } from '../src/client/settings/LinkOpeningRow.tsx'
 import type { LinkOpening } from '../src/chat-settings.ts'
 import { en } from '../src/client/locale.ts'
@@ -36,6 +36,8 @@ function mount(destination: LinkOpening = 'sidebar', browserAvailable = true) {
   const source = createSnapshotStore(destination)
   const setLinkOpening = vi.fn((next: LinkOpening) => { source.set(next) })
   const props: LinkOpeningRowProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     usePanelInfo: selector => selector({ activePanelId: null }),
     useSessions: emptySessions(),
     useSessionStatus: noPendingInteraction(),

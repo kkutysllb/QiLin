@@ -100,6 +100,8 @@ interface ErasedRegisterOptions {
   /** Declared dictionary namespace (the renderer synthesizes the `t` seat from it). */
   locale?: string
   registrant?: string
+  /** Owning Loader package, stamped from the calling fiber's entry. */
+  module?: string
 }
 
 interface ErasedFactoryOptions {
@@ -481,10 +483,12 @@ export class SlotRegistry extends Service {
     // core's shared-handle scope pinning applies to it harmlessly).
     const store = typeof options.store === 'function' ? options.store() : options.store
     const registrant = options.registrant ?? registrantOf(this.ctx.fiber)
+    const moduleName = options.module ?? entryModuleOf(this.ctx.fiber)
     const erased: ErasedRegisterOptions = {
       ...options,
       ...(store !== undefined ? { store } : {}),
       ...(registrant !== undefined ? { registrant } : {}),
+      ...(moduleName === undefined ? {} : { module: moduleName }),
     }
     // Core write first: all load-time validation (undeclared target,
     // duplicate declaration, kind conflicts, cross-scope handle) throws
@@ -505,9 +509,11 @@ export class SlotRegistry extends Service {
 
   private _registerFactory(options: ErasedFactoryOptions, component: unknown): () => void {
     const registrant = registrantOf(this.ctx.fiber)
+    const moduleName = entryModuleOf(this.ctx.fiber)
     const erased = {
       ...options,
       ...(registrant === undefined ? {} : { registrant }),
+      ...(moduleName === undefined ? {} : { module: moduleName }),
     }
     const dispose = (this._core as unknown as ErasedFactoryCore).registerFactory(erased, component)
     const definition = this._core.factory(options.name)
@@ -743,6 +749,13 @@ function copyUnique<T>(
 function registrantOf(fiber: unknown): string | undefined {
   const record = fiber as { name?: string; entry?: { options?: { name?: string } } } | undefined
   return record?.entry?.options?.name ?? record?.name
+}
+
+/** Name the Loader entry owning a calling fiber, dropping the `/client` alias, so stored entries carry the package name. */
+function entryModuleOf(fiber: unknown): string | undefined {
+  const record = fiber as { entry?: { options?: { name?: string } } } | undefined
+  const name = record?.entry?.options?.name
+  return name === undefined ? undefined : name.replace(/^((?:@[^/]+\/)?[^@/]+)\/client$/, '$1')
 }
 
 // register's implementation (prototype assignment pairs with the `declare`

@@ -28,6 +28,7 @@ export type {
   SettingsGeneralItemOwnerProps, SettingsHeaderOwnerProps, SettingsMarkOwnerProps,
   SettingsOnboardingOwnerProps, SettingsSectionOwnerProps, SettingsShell,
 } from './contract/slots.ts'
+export type { SettingsSectionViewProps } from './contract/slots.ts'
 export type { ConfigForms } from './config-form.ts'
 export type { ConfigForm, ConfigFormSnapshot } from './config-form-types.ts'
 export type { SettingsSchemaService } from './schema.ts'

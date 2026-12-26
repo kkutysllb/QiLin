@@ -1,3 +1,4 @@
+import { responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 // @vitest-environment jsdom
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { useSyncExternalStore } from 'react'
@@ -113,6 +114,8 @@ const inputState: InputState = {
  *  the composed props type mandates delivery of the rest (framework hooks are
  *  plain stubs per the client testing discipline). */
 const kitBase: Omit<QuestionComposerProps, 'matched' | 'useStore' | 'useQuestionCard' | 'actions' | 'appendToDraft'> = {
+  ...themeHooks(),
+  ...responsiveHooks(),
   renderSlot: () => null,
   SessionProvider: ({ children }) => children,
   session: undefined,

@@ -17,7 +17,7 @@ function setup() {
   }
   const probe = { fastest: vi.fn((): Promise<Answer<string | null>> => ok('https://registry.npmmirror.com/')) }
   new TestRemote(ctx, { pluginManager: manager, pluginRegistryProbe: probe })
-  const controller = new BundleDetailController(ctx, () => 'https://qilin.example/prefix/')
+  const controller = new BundleDetailController(ctx, () => 'https://dsh.example/prefix/')
   const state = (name: string, version: string | undefined, language: string) =>
     controller.store.getSnapshot()[bundleDetailKey(name, version, language)]
   return { controller, manager, probe, state }
@@ -47,7 +47,9 @@ it('reports failures by reason, reads again on retry, and settles a retried key 
   let first: (value: Answer<BundleDetail>) => void = () => {}
   manager.readBundleDetail.mockImplementationOnce(() => new Promise((resolve) => { first = resolve }))
   controller.retry('a', '1.0.0', 'en', false)
+  expect(state('a', '1.0.0', 'en')).toEqual({ status: 'loading', retrying: true })
   controller.retry('a', '1.0.0', 'en', false)
+  expect(state('a', '1.0.0', 'en')).toEqual({ status: 'loading', retrying: true })
   await vi.waitFor(() => { expect(state('a', '1.0.0', 'en')).toEqual({ status: 'ready', detail: FOUND }) })
   first({ ok: true, value: { status: 'none' } })
   await flush()
@@ -118,7 +120,7 @@ it('drops a read whose registry comparison settles after a reset or disposal, wi
 it('addresses relative images through the Host route and leaves other destinations alone', () => {
   const { controller } = setup()
   expect(controller.image('@acme/x', 'guide/D.md', 'img/a b.png', false))
-    .toBe('https://qilin.example/prefix/api/plugin-manager/detail-file?bundle=%40acme%2Fx&document=guide%2FD.md&path=img%2Fa+b.png')
+    .toBe('https://dsh.example/prefix/api/plugin-manager/detail-file?bundle=%40acme%2Fx&document=guide%2FD.md&path=img%2Fa+b.png')
   for (const destination of ['https://example.com/a.png', 'data:image/png;base64,AA', '//cdn.example/a.png', '#top']) {
     expect(controller.image('x', 'README.md', destination, false)).toBeUndefined()
   }

@@ -1,3 +1,4 @@
+import { responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 // @vitest-environment jsdom
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -113,6 +114,8 @@ const questionDraftStore = createQuestionDraftStore().create(SID)
 
 /** Framework standard-kit stubs: the panel consumes only the locale seat. */
 const kit: Omit<QuestionComposerProps, 'matched'> = {
+  ...themeHooks(),
+  ...responsiveHooks(),
   useQuestionCard: () => { throw new Error('plan review does not read question card state') },
   renderSlot: () => null,
   SessionProvider: ({ children }) => children,

@@ -10,7 +10,8 @@
  */
 import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { LocalizedText } from '@qilin-agent/package-manifest'
-import type { BoundActions } from '@qilin-agent/client-ui-slots'
+import type { BoundActions, HostObservable, SnapshotSelectorHook } from '@qilin-agent/client-ui-slots'
+import type {} from '@qilin-agent/client-ui-theme/client'
 // Type-only: the ctx.configForms Context merge. Cross-plugin collaboration
 // goes through the service, never a value import (client bundle purity gate).
 import type { ConfigForm } from '@qilin-agent/client-ui-settings/client'
@@ -38,7 +39,18 @@ export type { AppearanceRowComponentProps, AppearanceRowInjected } from './Appea
 export type { FontSettingsGroupProps, FontSettingsInjected } from './FontSettingsGroup.tsx'
 export type { AppearanceRowState, AppearanceSkinOption, FontRowState } from './settings-store.ts'
 export type { ThemeKey } from './locales.ts'
-export type { FontFamilies, FontRole, FontSizes, ThemePreference, ThemeSettings } from '../theme-settings.ts'
+
+declare module '@qilin-agent/client-ui-slots' {
+  interface GlobalStandardProps {
+    /**
+     * Read the live theme snapshot with an optional selector; the component rerenders when the selected fact changes.
+     * Use it when a component's rendered structure depends on the active color scheme or skin; style-only differences
+     * stay in `--qilin-*` tokens.
+     */
+    useTheme: SnapshotSelectorHook<ThemeSnapshot>
+  }
+}
+export type { Density, FontFamilies, FontRole, FontSizes, ThemePreference, ThemeSettings } from '../theme-settings.ts'
 
 /** Namespace owning this feature's settings-row copy. */
 export const SETTINGS_NS = 'settings.theme'
@@ -202,6 +214,15 @@ export class ThemeRuntime {
   private pendingWrites = 0
   private snapshot: ThemeSnapshot
   private readonly media: MediaQueryList | undefined
+  private readonly listeners = new Set<() => void>()
+  /** Theme snapshots as a bare observable source; the renderer binds it as the `useTheme` standard prop. */
+  readonly source: HostObservable<ThemeSnapshot> = {
+    getSnapshot: (): ThemeSnapshot => this.snapshot,
+    subscribe: (listener: () => void): (() => void) => {
+      this.listeners.add(listener)
+      return () => { this.listeners.delete(listener) }
+    },
+  }
   /** Override layers by source; seq (monotonic) is the stacking order. */
   private readonly overrides = new Map<string, { seq: number; tokens: ThemeTokenOverrides }>()
   private overrideSeq = 0
@@ -521,6 +542,7 @@ export class ThemeRuntime {
   private publish(): void {
     this.revision += 1
     this.snapshot = this.buildSnapshot()
+    for (const listener of [...this.listeners]) listener()
     this.ctx.emit('theme/change', this.snapshot)
   }
 }
@@ -640,6 +662,7 @@ export function apply(ctx: ClientContext): void {
   const host = ctx.configForms.get<ThemeSettings>(THEME_SETTINGS_NAMESPACE)
   const theme = new ThemeRuntime(ctx, host)
   ctx.provide('theme', theme)
+  ctx.slots.provideRoot({ hooks: { theme: theme.source } })
 
   ctx.effect(() => ctx.locale.register(SETTINGS_NS, { zh, en }), 'ui-theme: settings row dictionaries')
 

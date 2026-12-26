@@ -2,7 +2,7 @@
 /** Cleanup errors remain reachable after the terminal tab has disappeared. */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
-import { contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { TerminalCloseFailure } from '@qilin-agent/api-terminal-controller/client'
 import type { WebTerminalId } from '@qilin-agent/api-terminal-controller/types'
 import { TerminalCleanup } from '../src/client/TerminalCleanup.tsx'
@@ -13,6 +13,8 @@ afterEach(cleanup)
 type CleanupProps = Parameters<typeof TerminalCleanup>[0]
 const unusedHook = (): never => { throw new Error('Terminal cleanup does not consume global hooks') }
 const standard: Omit<CleanupProps, 'useCloseFailures' | 'retryClose' | 't'> = {
+  ...themeHooks(),
+  ...responsiveHooks(),
   useSessions: unusedHook, useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook, usePanelInfo: unusedHook,
   useWorkspaces: unusedHook, useResource: unusedHook, useRemoteAccess: unusedHook, useSessionAccess: unusedHook,
   useWorkspaceAccess: () => true,

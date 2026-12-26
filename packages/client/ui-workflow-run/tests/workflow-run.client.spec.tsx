@@ -20,8 +20,7 @@ import type { SessionEvent, SessionId } from '@qilin-agent/session/types'
 import { apply as applyLocale, inject as localeInject } from '@qilin-agent/client-locale/client'
 import {
   allowAllAccess, chatSnapshot as emptyChatSnapshot, contextMenuHook, conversationSnapshot, makeTranslate, sessionSnapshot,
-  stubConfigForm, TestSessions, workspaceSnapshot,
-} from '@qilin-agent/client-test-runtime'
+  stubConfigForm, TestSessions, workspaceSnapshot, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import {
   WorkflowRunPanel, type WorkflowRunInjected, type WorkflowRunPanelProps,
 } from '../src/client/WorkflowRunPanel.tsx'
@@ -334,6 +333,8 @@ const listState = (overrides: Partial<SessionListState> = {}): SessionListState 
 
 function panelProps(data: WorkflowRunChatData, sessions = listState(), openSession = vi.fn()): WorkflowRunPanelProps {
   return {
+    ...themeHooks(),
+    ...responsiveHooks(),
     node: node(data),
     useDisclosure: () => ({ expanded: false, setExpanded: () => {}, toggle: () => {} }),
     useGroupAction: () => { throw new Error('unused') },

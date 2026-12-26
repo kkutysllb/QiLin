@@ -4,11 +4,15 @@
  */
 import { Service, type Context } from '@qilin-agent/kylin'
 import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
+import type {} from '@qilin-agent/client-ui-plugin-manager/src/client/document-portal.tsx'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-responsive/client'
 
 /** The responsive Hooks every Slot component receives. */
-export type ResponsiveStandardProps = Pick<GlobalStandardProps, 'useMediaQuery' | 'useMobile'>
+export type ResponsiveStandardProps = Pick<GlobalStandardProps, 'useMediaQuery' | 'useMobile' | 'useDocumentPortal'>
+
+type PortalComponent = ReturnType<ResponsiveStandardProps['useDocumentPortal']>
+const InlinePortal: PortalComponent = ({ children }) => children
 
 /** Fixed answers of {@link responsiveHooks}. */
 export interface ResponsiveHookOptions {
@@ -16,6 +20,8 @@ export interface ResponsiveHookOptions {
   readonly mobile?: boolean
   /** The `useMediaQuery` answer for each query; no query matches when omitted. */
   readonly matches?: (query: string) => boolean
+  /** The component returned by `useDocumentPortal`; the default renders children inline. */
+  readonly portal?: PortalComponent
 }
 
 /**
@@ -24,10 +30,11 @@ export interface ResponsiveHookOptions {
  * @returns the responsive standard props with stable hook functions.
  */
 export function responsiveHooks(options: ResponsiveHookOptions = {}): ResponsiveStandardProps {
-  const { mobile = false, matches = () => false } = options
+  const { mobile = false, matches = () => false, portal = InlinePortal } = options
   return {
     useMediaQuery: query => matches(query),
     useMobile: () => mobile,
+    useDocumentPortal: () => portal,
   }
 }
 

@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
 import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { allowAllAccess, bindSnapshotSelector, contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { FontRole, FontSizes } from '../src/theme-settings.ts'
 import { FONT_SIZE_SPECS } from '../src/theme-settings.ts'
 import { FontSizeRow } from '../src/client/FontSizeRow.tsx'
@@ -51,6 +51,8 @@ function mount(role: FontRole = 'text', sizes: FontSizes = { text: 14, code: 11,
   store.actions.sync(sizes, { text: '', code: '', terminal: '' }, 0)
   const setFontSize = vi.fn()
   const props: FontSizeRowComponentProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     useSessions: emptySessions(),
     useSessionStatus,
     usePanelInfo, useSessionRetainInfo: () => undefined, useContextMenu: contextMenuHook(), useResource, ...allowAllAccess,

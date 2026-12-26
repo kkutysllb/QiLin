@@ -10,7 +10,7 @@ import type {
 } from '../src/client/contract/slots.ts'
 import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
 import type { ShortcutCatalogEntry } from '@qilin-agent/client-shortcuts/client'
-import { contextMenuHook } from '@qilin-agent/client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { HeaderLeadingControls, type HeaderLeadingControlsProps } from '../src/client/HeaderLeadingControls.tsx'
 import { SidebarRoot } from '../src/client/SidebarRoot.tsx'
 import { en } from '../src/client/locales.ts'
@@ -102,6 +102,7 @@ function mountShell({
   }
   const root = () => (
     <SidebarRoot
+      {...themeHooks()} {...responsiveHooks()}
       collapsed={current.collapsed} width={current.width} drawer={current.drawer}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={selectPanel} setPinned={setPinned} trackEntryClick={trackEntryClick}
@@ -283,6 +284,7 @@ describe('SidebarRoot shell', () => {
     vi.stubEnv('QILIN_CLIENT_GIT_DIRTY', 'true')
     vi.stubEnv('QILIN_CLIENT_VERSION', '1.2.3-rc.4')
     const { container } = render(<SidebarRoot
+      {...themeHooks()} {...responsiveHooks()}
       collapsed={false} width={300} drawer={false}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={() => {}} setPinned={() => {}} trackEntryClick={() => {}}
@@ -313,6 +315,7 @@ describe('SidebarRoot shell', () => {
   ])('omits unavailable build-version suffixes from %j', (environment, version, detail) => {
     for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value)
     render(<SidebarRoot
+      {...themeHooks()} {...responsiveHooks()}
       collapsed={false} width={300} drawer={false}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={() => {}} setPinned={() => {}} trackEntryClick={() => {}}
@@ -333,6 +336,7 @@ describe('SidebarRoot shell', () => {
 
   it('retains the local-build fallback without complete build metadata', () => {
     render(<SidebarRoot
+      {...themeHooks()} {...responsiveHooks()}
       collapsed={false} width={300} drawer={false}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={() => {}} setPinned={() => {}} trackEntryClick={() => {}}
@@ -388,6 +392,7 @@ describe('SidebarRoot shell', () => {
   it('shows only the badge bubble while the rail badge is hovered inside the toggle', () => {
     vi.useFakeTimers()
     render(<SidebarRoot
+      {...themeHooks()} {...responsiveHooks()}
       collapsed width={56} drawer={false}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
       usePanelInfo={usePanelInfo} selectPanel={() => {}} setPinned={() => {}} trackEntryClick={() => {}}

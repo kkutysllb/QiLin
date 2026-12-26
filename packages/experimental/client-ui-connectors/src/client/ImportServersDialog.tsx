@@ -296,7 +296,7 @@ function SourceSwitch({ kinds, shown, disabled, t, onShow }: {
   const classes = [css.track, cut.start ? css.cutStart : '', cut.end ? css.cutEnd : ''].join(' ')
   const placed = thumb === undefined
     ? undefined
-    : { '--qilin-thumb-left': `${String(thumb.left)}px`, '--qilin-thumb-width': `${String(thumb.width)}px` } as CSSProperties
+    : { '--dsh-thumb-left': `${String(thumb.left)}px`, '--dsh-thumb-width': `${String(thumb.width)}px` } as CSSProperties
   return (
     <div className={css.sources} role="group" aria-label={t('import.sources')}>
       <div ref={track} className={classes} onScroll={fade} onFocus={follow}>
@@ -425,9 +425,10 @@ function Results({ id, items, results, t }: {
 /**
  * Show the import in one modal through its phases: the scan, a failed scan with a retry, the found servers with the
  * picks, and the outcomes of an import that did not write every pick. The servers are listed by name, one file of the
- * scan at a time. A row of buttons, one for each file, chooses the list that shows, and takes another line where the
- * dialog is too narrow for the row. The dialog opens on the first file whose list holds a server, or else on the first
- * file. Every list stays mounted, those that do not show hidden and inert, so the dialog keeps one height. A scan that
+ * scan at a time. A switch with one button for each file chooses the list that shows; its thumb slides to the pressed
+ * button, and its buttons keep one line, which scrolls sideways where the dialog is too narrow for them. The dialog
+ * opens on the first file whose list holds a server, or else on the first file.
+ * Every list stays mounted, those that do not show hidden and inert, so the dialog keeps one height. A scan that
  * names no file shows that there is no server, and a file whose servers the tab all holds already shows that they are
  * imported. The lists start with the picks of {@link defaultPicks}, and servers of one name take one pick, in
  * whichever list they are. A tag beside a name says that the server cannot be imported, that an existing server has

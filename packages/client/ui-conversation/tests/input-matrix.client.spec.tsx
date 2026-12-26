@@ -13,8 +13,7 @@ import type { Context } from '@qilin-agent/kylin'
 import type { SessionSnapshot } from '@qilin-agent/api-session-controller/client'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import {
-  allowAllAccess, bindSnapshotSelector, contextMenuHook, conversationSnapshot, sessionSnapshot,
-} from '@qilin-agent/client-test-runtime'
+  allowAllAccess, bindSnapshotSelector, contextMenuHook, conversationSnapshot, sessionSnapshot, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { SubmitAttachment, SubmitOutcome } from '../src/client/contract/input.ts'
@@ -54,6 +53,8 @@ function mountBar(shell: SessionInputShell, over?: {
     removed: over?.disabled ?? false,
   })
   const props: InputBarProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     usePanelInfo: selector => selector({ activePanelId: null }),
     sessionId: SID,
     SessionProvider: ({ children }) => children,

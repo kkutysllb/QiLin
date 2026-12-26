@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { allowAllAccess, contextMenuHook, makeTranslate } from '@qilin-agent/client-test-runtime'
+import { allowAllAccess, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionListState, SessionSummary } from '@qilin-agent/api-session-controller/client'
@@ -47,6 +47,8 @@ type ImportArchive = ImportSessionsActionProps['importArchive']
 function bench(options: { allowed?: boolean; wide?: boolean; current?: string; importArchive?: ImportArchive } = {}) {
   const useRemoteAccess = vi.fn((_action: string) => options.allowed ?? true)
   const standard: GlobalStandardProps = {
+    ...themeHooks(),
+    ...responsiveHooks(),
     useSessions: hook(sessions(options.current ?? 's-current')),
     useSessionStatus: unused, useSessionRetainInfo: unused, usePanelInfo: unused, useResource: unused,
     useContextMenu: contextMenuHook(), useWorkspaces: hook(workspaces),
