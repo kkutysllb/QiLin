@@ -178,6 +178,8 @@ macOS 签名配置使用必填发布环境，不会接受钥匙串中最先发�
 
 安全时间戳来自 Apple 的时间戳服务，因此只能通过本地代理访问 Apple 的主机必须为打包进程导出 `HTTP_PROXY` 与 `HTTPS_PROXY`；缺少它们时 `codesign` 会在时间戳步骤失败，运行在写出任何产物之前终止。签名缓存在前两轮构建中填充，未签名包只作对照基线，永不作发布产物。
 
+macOS 的 Computer Use provider 在其 npm 包内不含 helper 应用：源码检出会在插件激活时编译一个，而打包后的应用则在 `cua-macos/native/bin/darwin-<arch>/` 下期望一个已签名、由收据选定的应用。因此运行时准备会用本次打包的发布证书（`--unsigned` 时为 ad hoc）从已安装 provider 的源码构建该 release 应用，在原生签名之前发布进运行时，未发布出应用则让本次运行失败。签名器只校验每个 helper bundle 的发布签名，绝不重新签名其中的文件。做公证的发布随后提交暂存的 helper 并校验其 stapled 票据；`--skip-notarization` 只保留签名，与外层应用一致，`--unsigned` 产出的则是 ad-hoc helper，其权限授权在重新构建后不再保留。
+
 macOS 签名遍历真实文件，不跟随 Framework 的软链接别名。PAK 资源保留全部随附语言，由外层 Framework 或应用签名记录完整性，不逐个签名。[发布策略](../../../.agents/notes/implemented/architecture/2026-08-25-electron-desktop-packaging-and-updates.md)负责依赖补丁和验证要求。
 
 macOS 运行时准备将已验证的单架构 Mach-O 签名缓存在 `.desktop-build/targets/<target>/signature-cache`，除非通过 `QILIN_DESKTOP_MACOS_SIGNATURE_CACHE_DIR` 选择外置存储。显式路径必须是已存在的绝对目录，祖先路径不能包含链接，目录须归当前账户所有、权限为 `0700` 且可读写及遍历；非法或空配置在预检时失败，不回退。省略该字段保留目标本地缓存。缓存键包含输入字节与权限、签名探针实际使用的叶证书、签名标识、entitlement 字节、macOS 版本，以及签名工具与策略。复用不取决于 Git 提交：未提交的字节变更会使对应文件失效。每次命中都验证缓存字节、严格签名、证书、标识、entitlements、安全时间戳和 hardened runtime，再替换未被并发修改的输入。通用二进制每次重新签名。运行时完整性与 smoke 检查、App 签名和 Apple 公证仍会执行。缓存要求受信任的本地构建存储。缓存损坏或不安全链接会令构建失败；停止打包后删除对应缓存目录再重试。成功的签名阶段会将完整缓存条目的内容总量裁剪至一 GiB；中断留下的临时条目需手动清理。并发淘汰可能使读取方安全失败。日志记录命中、未命中及未缓存数量。

@@ -1,11 +1,17 @@
 import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { signMacOSRuntime } from '../scripts/macos-runtime.ts'
+import { verifyMacOSNotarizedApplication, verifyMacOSSignature } from '../scripts/verify-macos-signature.mjs'
 import { signMacOSRuntimeCode, verifyMacOSRuntimeCode } from '../scripts/verify-macos-signature.mjs'
 
-vi.mock('../scripts/verify-macos-signature.mjs', () => ({ signMacOSRuntimeCode: vi.fn(), verifyMacOSRuntimeCode: vi.fn() }))
+vi.mock('../scripts/verify-macos-signature.mjs', () => ({
+  signMacOSRuntimeCode: vi.fn(),
+  verifyMacOSRuntimeCode: vi.fn(),
+  verifyMacOSSignature: vi.fn(),
+  verifyMacOSNotarizedApplication: vi.fn(),
+}))
 const roots: string[] = []
 function root(): string {
   const path = mkdtempSync(join(tmpdir(), 'desktop-signing-'))
@@ -101,4 +107,40 @@ it.each(['arm64', 'x64'] as const)('selects %s Node entitlements and keeps helpe
       join(import.meta.dirname, '../scripts/jit-entitlements.plist'))
   }
   expect(signMacOSRuntimeCode).toHaveBeenCalledWith(addon, expect.any(String), identity, undefined)
+})
+
+/** Stage a Computer Use helper bundle under its runtime path; its executable is a Mach-O by magic only. */
+function helperBundle(path: string): { bundle: string; executable: string } {
+  const bundle = join(path, 'node_modules/@qilin-agent/cua-macos/native/bin/darwin-arm64', 'a'.repeat(64), 'DSH Computer Use.app')
+  const executable = join(bundle, 'Contents/MacOS/dsh-cua-native')
+  mkdirSync(dirname(executable), { recursive: true })
+  writeFileSync(executable, Buffer.from('cffaedfe00000000', 'hex'))
+  return { bundle, executable }
+}
+
+it('requires a stapled ticket from a Computer Use helper bundle and never re-signs its files', async () => {
+  const path = root()
+  const { bundle, executable } = helperBundle(path)
+  await signMacOSRuntime(path, 'com.example.app', identity, 'arm64')
+  expect(verifyMacOSNotarizedApplication).toHaveBeenCalledExactlyOnceWith(bundle, identity)
+  expect(verifyMacOSSignature).not.toHaveBeenCalled()
+  expect(vi.mocked(signMacOSRuntimeCode).mock.calls.some(call => call[0] === executable)).toBe(false)
+})
+
+it.each([
+  ['QILIN_DESKTOP_MACOS_SKIP_NOTARIZATION', '1'],
+  ['QILIN_DESKTOP_MACOS_CUA_HELPER_NOTARIZATION', 'deferred'],
+])('verifies the helper signature alone while %s is %s', async (name, value) => {
+  const previous = process.env[name]
+  process.env[name] = value
+  try {
+    const path = root()
+    const { bundle } = helperBundle(path)
+    await signMacOSRuntime(path, 'com.example.app', identity, 'arm64')
+    expect(verifyMacOSSignature).toHaveBeenCalledExactlyOnceWith(bundle, identity)
+    expect(verifyMacOSNotarizedApplication).not.toHaveBeenCalled()
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(process.env, name)
+    else process.env[name] = previous
+  }
 })

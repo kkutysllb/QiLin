@@ -36,6 +36,7 @@ import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
 import { selectOfficeEngine } from '../../../scripts/libreoffice-packages.mjs'
 import { verifyAppCastHelper } from './verify-app-cast-helper.ts'
 import { buildCuaAnimator } from './build-cua-animator.ts'
+import { buildCuaMacOSHelper, writeCuaHelperRecord } from './build-cua-macos-helper.ts'
 import { verifyWindowsCuaHelper } from './verify-windows-cua-helper.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
@@ -168,6 +169,19 @@ async function main(): Promise<void> {
     if (target.platform === 'darwin' || target.platform === 'win32') {
       await packagingStep(process.env.QILIN_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cua-animator',
         async () => { buildCuaAnimator(QILIN_OUTPUT_ROOT, target) })
+    }
+    if (target.platform === 'darwin') {
+      await packagingStep(process.env.QILIN_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cua-helper', async () => {
+        // An unsigned package keeps an ad-hoc helper; a signed package uses the release certificate.
+        const keychain = process.env.CSC_KEYCHAIN
+        const signing = process.env.QILIN_DESKTOP_UNSIGNED === '1' ? undefined : {
+          ...resolveMacOSSigningEnvironment(process.env),
+          ...keychain === undefined ? {} : { keychain },
+        }
+        const appPath = await buildCuaMacOSHelper(QILIN_OUTPUT_ROOT, target, signing,
+          resolve(APP_ROOT, '..', '..', 'packages', 'computer-use', 'cua-macos'))
+        if (appPath !== undefined) writeCuaHelperRecord(process.env.QILIN_DESKTOP_PACKAGING_RUN_DIR, appPath)
+      })
     }
     if (process.platform === 'darwin' && process.env.QILIN_DESKTOP_UNSIGNED !== '1') {
       const cacheDirectory = resolveMacOSSignatureCacheDirectory(process.env, BUILD_PATHS.root)

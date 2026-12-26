@@ -8,7 +8,9 @@ import { inventoryDesktopRuntime } from '../src/runtime-tree.ts'
 import type { MacOSSigningEnvironment } from './desktop-release-environment.mjs'
 import { cachedMacOSSignature, pruneMacOSSignatureCache } from './macos-signature-cache.ts'
 import { macOSCachePolicy } from './macos-cache-policy.ts'
-import { signMacOSRuntimeCode, verifyMacOSNotarizedApplication, verifyMacOSRuntimeCode } from './verify-macos-signature.mjs'
+import {
+  signMacOSRuntimeCode, verifyMacOSNotarizedApplication, verifyMacOSRuntimeCode, verifyMacOSSignature,
+} from './verify-macos-signature.mjs'
 
 const MACH_O_MAGICS = new Set(['cafebabe', 'cafebabf', 'cefaedfe', 'cffaedfe', 'feedface', 'feedfacf', 'bebafeca', 'bfbafeca'])
 
@@ -40,10 +42,12 @@ async function primaryRuntimeFiles(root: string): Promise<string[]> {
 }
 
 /**
- * Sign and verify every materialized Mach-O file, awaiting all signers on failure. Files inside the notarized Computer
- * Use helper bundles are not re-signed, because signing them breaks the bundle seal and changes the identity macOS
- * grants permissions to; each such bundle's deep signature, release identity, stapled ticket, and Gatekeeper
- * acceptance are verified before any file is signed.
+ * Sign and verify every materialized Mach-O file, awaiting all signers on failure. Files inside the Computer Use
+ * helper bundles are not re-signed, because signing them breaks the bundle seal and changes the identity macOS
+ * grants permissions to; each such bundle's deep signature and release identity are verified before any file is
+ * signed. A notarized release also requires its stapled ticket and Gatekeeper acceptance, except while the
+ * package command defers the helper's ticket until after this signing step; a package that skips notarization
+ * altogether verifies the signature alone, exactly as it does for the enclosing application.
  * @param root - Self-contained production runtime.
  * @param appId - Release application identifier.
  * @param expected - Required signing identity.
@@ -65,7 +69,12 @@ export async function signMacOSRuntime(
     if (bundle !== undefined) bundles.add(bundle)
     else if (MACH_O_MAGICS.has(magic(join(root, path)))) files.push(path)
   }
-  for (const bundle of [...bundles].sort()) verifyMacOSNotarizedApplication(join(root, bundle), expected)
+  const ticketDeferred = process.env.QILIN_DESKTOP_MACOS_SKIP_NOTARIZATION === '1'
+    || process.env.QILIN_DESKTOP_MACOS_CUA_HELPER_NOTARIZATION === 'deferred'
+  for (const bundle of [...bundles].sort()) {
+    if (ticketDeferred) verifyMacOSSignature(join(root, bundle), expected)
+    else verifyMacOSNotarizedApplication(join(root, bundle), expected)
+  }
   const policy = cacheDirectory === undefined ? undefined : macOSCachePolicy(process.env.QILIN_DESKTOP_MACOS_SIGNING_PROBE ?? '')
   let hits = 0
   let misses = 0

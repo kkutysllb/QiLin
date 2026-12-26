@@ -20,12 +20,13 @@ import { withMacOSSigningKeychain } from './macos-signing-keychain.mjs'
 import { macOSDownloadEnvironment, resolveMacOSPackageSettings } from './macos-package-settings.mjs'
 import { packagingErrorDetails, packagingStep } from './packaging-step.mjs'
 import { notarizeMacOS } from './notarize-macos.mjs'
-import { resolveMacOSNotarizationEnvironment } from './desktop-release-environment.mjs'
+import { resolveMacOSNotarizationEnvironment, resolveMacOSSigningEnvironment } from './desktop-release-environment.mjs'
 import { DESKTOP_BUILD_VERSION_ENV, resolveDesktopBuildVersion, validateDesktopBuildVersion } from './desktop-build-version.mjs'
 import { suggestDesktopBuildVersion } from './desktop-build-version-discovery.ts'
 import { desktopBuildCommitEnvironment, readDesktopBuildCommit, resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
 import { requireDesktopToolchain } from './desktop-toolchain-preflight.ts'
 import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
+import { notarizeCuaMacOSHelper, readCuaHelperRecord } from './build-cua-macos-helper.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const REPOSITORY_ROOT = resolve(APP_ROOT, '..', '..')
@@ -440,6 +441,8 @@ export async function packageTarget(
   const targetEnv: NodeJS.ProcessEnv = {
     ...buildEnv,
     QILIN_DESKTOP_MACOS_SKIP_NOTARIZATION: invocation.skipNotarization ? '1' : '0',
+    // The runtime signer accepts the helper's bare signature until this run notarizes it.
+    QILIN_DESKTOP_MACOS_CUA_HELPER_NOTARIZATION: invocation.skipNotarization || invocation.unsigned ? 'skipped' : 'deferred',
     QILIN_DESKTOP_TARGET_PLATFORM: target.platform,
     QILIN_DESKTOP_TARGET_ARCH: target.arch,
   }
@@ -528,6 +531,13 @@ export async function packageTarget(
   await execute(['run', 'prepare:packages'], targetEnv)
   await execute(['run', 'prepare:qilin', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
   if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
+  const cuaHelper = target.platform === 'darwin' && !invocation.unsigned ? readCuaHelperRecord(run?.directory) : undefined
+  if (cuaHelper !== undefined) {
+    await packagingStep(run?.directory, 'macos:cua-helper-notarization', () => withMacOSNotarizationProxy(mac?.notarizationProxy,
+      () => notarizeCuaMacOSHelper(cuaHelper, resolveMacOSSigningEnvironment(environment),
+        invocation.skipNotarization ? undefined : resolveMacOSNotarizationEnvironment(environment)),
+      undefined, undefined, proxyEvent))
+  }
   if (invocation.prepareOnly) return
   if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization && !invocation.directory) {
     await execute([
