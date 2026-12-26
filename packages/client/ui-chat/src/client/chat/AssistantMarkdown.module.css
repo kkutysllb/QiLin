@@ -15,40 +15,49 @@
 }
 
 .body {
+  --qilin-assistant-block-gap: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--qilin-space-4);
+  gap: var(--qilin-assistant-block-gap);
 }
 
-/* Wide markdown tables (the renderer's ≥4-column md-table-wide hook) start
-   at their normal x and extend right to the transcript's edge instead of
-   clipping at the 748px message column, so the table, its scrollbar and
-   its scrolled content all start at the message column's left edge. 100cqw
-   (the ChatView scroll container) gives the transcript width.
-   `--qilin-table-spare` clamps to zero when the transcript is narrower than
-   the message column, so narrow viewports keep the plain in-column scroll.
-   A table indented inside a list keeps its indentation. */
-.body :global(.md-table-wide) {
-  --qilin-table-spare: max(0px, calc((100cqw - var(--qilin-chat-content-width)) / 2));
-  width: calc(100% + var(--qilin-table-spare));
-  /* The base .tableScroll caps at the column (max-width: 100%); the breakout
-     is exactly the case that must exceed it. */
+/* A step-group reasoning part (its Chat seat carries data-chat-group-part)
+   holds only reasoning rows, which are process rows: they sit 4px apart, like
+   rows of different steps. */
+:global([data-chat-group-part="reasoning"]) .body {
+  --qilin-assistant-block-gap: 4px;
+}
+
+/* Replies override MarkdownText's hover reveal and its resting padding so
+   native scrolling stays available without changing table height on hover. */
+.body > :where(:not(.reasoning)) :global(.md-table-wide) {
+  overflow-x: auto;
+  padding-bottom: 0;
+}
+
+/* Auto sizing preserves the natural width of short tables and wraps long
+   cells before their minimum widths require horizontal scrolling. */
+.body > :where(:not(.reasoning)) :global(.md-table-wide) > table {
+  width: auto;
   max-width: none;
 }
 
-/* Only the painted table outranks Conversation's z-index 0 width handle. The
-   scroll wrapper's transparent area right of a fitting table stays below,
-   so a fitting four-column table does not disable the surrounding gutter. */
-.body :global(.md-table-wide) > table {
-  position: relative;
-  z-index: 1;
+/* Match the last body cell's right inset so header padding alone cannot
+   make an otherwise fitting table scroll. */
+.body > :where(:not(.reasoning)) :global(.md-table-wide) > table th:last-child {
+  padding-right: 0;
 }
 
-/* hidden="until-found" keeps a zero-height reasoning box in flex layout.
-   Cancel the one gap that box would otherwise leave before the visible reply;
-   visible Assistant blocks retain the ordinary 16px rhythm. */
-.body > [data-turn-process-inline][hidden] {
-  margin-bottom: calc(-1 * var(--qilin-space-4));
+/* hidden="until-found" keeps a zero-height reasoning box in flex layout, and
+   so does the wrapper of a reasoning block whose row renders nothing
+   (signature-only reasoning has no display text). Cancel the one gap each box
+   would otherwise leave. The class lets Chromium test this rule only on
+   reasoning wrappers; a subject without a class, id, attribute or tag is
+   tested on every element whose style is recalculated, which slows streaming
+   into a long history. */
+.body > [data-turn-process-inline][hidden],
+.body > .reasoning:empty {
+  margin-bottom: calc(-1 * var(--qilin-assistant-block-gap));
 }
 
 /* Interrupted-turn terminal marker: quiet inline tag, no animation. Fixed
@@ -56,7 +65,7 @@
    that would fall to an illegible 9px at the 12px floor. */
 .stopped {
   align-self: flex-start;
-  padding: 0 var(--qilin-space-2);
+  padding: 0 calc(var(--qilin-space-1) + var(--qilin-space-0));
   border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-interactive-bg-hover);
   color: var(--qilin-alias-label-tertiary);
@@ -67,6 +76,6 @@
 /* Finalized footer offset (figma 43:32997); chrome lives in MessageIconActions. */
 .actions {
   margin-top: var(--qilin-space-4);
-  /* Optical align with 28px icon hit targets that pad 6px past the glyph. */
-  margin-left: calc(-1 * var(--qilin-space-2));
+  /* Optical align with the 28px action hit targets. */
+  margin-left: -calc(var(--qilin-space-1) + var(--qilin-space-0));
 }

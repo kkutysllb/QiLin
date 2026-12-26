@@ -1,10 +1,10 @@
-/** An independent, expandable notice explaining a non-human Turn trigger. */
+/** Recorded Turn triggers and compact manual-continuation receipts. */
 import { useId, useState, type ComponentType } from 'react'
 import {
-  IconAgentPreset, IconAlarmClockOutlineRegular, IconBranch,
-  IconChevronDown, IconContextInjection, IconCordisPluginOutlineRegular,
-  IconGoalOutlineRegular, IconGlobe, IconPaperPlaneOutlineRegular, IconQueue,
-  type IconProps,
+  IconAgentsOutlineRegular, IconClockOutlineRegular, IconBranchOutlineRegular,
+  IconChevronDownOutlineRegular, IconContextInjectionOutlineRegular, IconCordisPluginOutlineRegular,
+  IconGoalOutlineRegular, IconGlobeOutlineRegular, IconPaperPlaneOutlineRegular, IconPlayOutlineRegular,
+  IconTerminalOutlineRegular, type IconProps,
 } from '@qilin-agent/client-ui-primitives'
 import type { ChatNodeViewProps } from '../contract/slots.ts'
 import { formatMessageClock } from './message-chrome.ts'
@@ -13,15 +13,16 @@ import { turnTriggerDetails, type TurnTriggerIcon } from './turn-trigger.ts'
 import css from './TurnTriggerNodeView.module.css'
 
 const TRIGGER_ICONS: Record<TurnTriggerIcon, ComponentType<IconProps>> = {
-  request: IconContextInjection,
+  continue: IconPlayOutlineRegular,
+  request: IconContextInjectionOutlineRegular,
   goal: IconGoalOutlineRegular,
   agent: IconPaperPlaneOutlineRegular,
-  team: IconAgentPreset,
-  subagent: IconAgentPreset,
-  github: IconBranch,
-  webhook: IconGlobe,
-  schedule: IconAlarmClockOutlineRegular,
-  job: IconQueue,
+  team: IconAgentsOutlineRegular,
+  subagent: IconAgentsOutlineRegular,
+  github: IconBranchOutlineRegular,
+  webhook: IconGlobeOutlineRegular,
+  schedule: IconClockOutlineRegular,
+  job: IconTerminalOutlineRegular,
   plugin: IconCordisPluginOutlineRegular,
 }
 
@@ -31,6 +32,12 @@ export function TurnTriggerNodeView({ node, t }: Pick<ChatNodeViewProps<'turn-tr
   const bodyId = useId()
   const details = turnTriggerDetails(node.data)
   const TriggerIcon = TRIGGER_ICONS[details.icon]
+  if (details.compact) return (
+    <div className={css.continuation} data-generation-continuation>
+      <span className={css.icon} aria-hidden><TriggerIcon size={14} /></span>
+      <span>{t(details.title)}</span>
+    </div>
+  )
   const date = new Date(node.data.time)
   const time = formatMessageClock(node.data.time, t)
   return (
@@ -39,7 +46,7 @@ export function TurnTriggerNodeView({ node, t }: Pick<ChatNodeViewProps<'turn-tr
         <span className={css.icon} aria-hidden><TriggerIcon size={14} /></span>
         <span className={css.title}>{t(details.title)}</span>
         <time className={css.time} dateTime={date.toISOString()}>{time}</time>
-        <IconChevronDown size={12} className={open ? css.openChevron : css.chevron} />
+        <IconChevronDownOutlineRegular size={12} className={open ? css.openChevron : css.chevron} />
       </button>
       {open && <div id={bodyId} className={css.body}>
         <p className={css.explanation}>{t('message.trigger.explanation')}</p>

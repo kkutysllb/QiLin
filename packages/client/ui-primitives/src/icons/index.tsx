@@ -1764,6 +1764,58 @@ export const IconArchiveOffOutlineMedium = (props: IconProps) => (
   <IconArchiveOffOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
 )
 
+const IconWifiOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none"
+    stroke="currentColor" strokeLinecap="round" aria-hidden="true" strokeWidth={strokeWidth}>
+    <path d="M1.636 6.236A9 9 0 0 1 14.364 6.236" />
+    <path d="M3.757 8.357A6 6 0 0 1 12.243 8.357" />
+    <path d="M5.879 10.479A3 3 0 0 1 10.121 10.479" />
+    <circle cx="8" cy="12.6" r="0.85" fill="currentColor" stroke="none" />
+  </svg>
+)
+
+/** Regular one-pixel IconWifiOutline artwork. */
+export const IconWifiOutlineRegular = (props: IconProps) => (
+  <IconWifiOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconWifiOutline artwork with a 1.3px stroke. */
+export const IconWifiOutlineMedium = (props: IconProps) => (
+  <IconWifiOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)
+
+const IconWifiOffOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => {
+  // The mask carves whitespace along the slash out of the arcs, so the
+  // id must stay unique per rendered instance.
+  const maskId = `qilin-wifi-off-${useId().replaceAll(':', '')}`
+  return (
+    <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none"
+      stroke="currentColor" strokeLinecap="round" aria-hidden="true" strokeWidth={strokeWidth}>
+      <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+        <rect x="0" y="0" width="16" height="16" fill="white" stroke="none" />
+        <path d="m2.4 2.4 11.2 11.2" stroke="black" strokeWidth={strokeWidth + 3} />
+      </mask>
+      <g mask={`url(#${maskId})`}>
+        <path d="M1.636 6.236A9 9 0 0 1 14.364 6.236" />
+        <path d="M3.757 8.357A6 6 0 0 1 12.243 8.357" />
+        <path d="M5.879 10.479A3 3 0 0 1 10.121 10.479" />
+        <circle cx="8" cy="12.6" r="0.85" fill="currentColor" stroke="none" />
+      </g>
+      <path d="m2.4 2.4 11.2 11.2" />
+    </svg>
+  )
+}
+
+/** Regular one-pixel IconWifiOffOutline artwork: Wi-Fi arcs crossed by a slash. */
+export const IconWifiOffOutlineRegular = (props: IconProps) => (
+  <IconWifiOffOutlineArtwork {...props} strokeWidth={ICON_REGULAR_STROKE} />
+)
+
+/** Medium IconWifiOffOutline artwork with a 1.3px stroke. */
+export const IconWifiOffOutlineMedium = (props: IconProps) => (
+  <IconWifiOffOutlineArtwork {...props} strokeWidth={ICON_MEDIUM_STROKE} />
+)
+
 const IconArchiveCheckOutlineArtwork = ({ size = 16, className, strokeWidth }: WeightedIconProps) => (
   <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none"
     stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" strokeWidth={strokeWidth}>

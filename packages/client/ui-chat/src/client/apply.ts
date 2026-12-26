@@ -31,6 +31,8 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { sessionDirectory, sessionFilePath } from './file-path.ts'
 import { ChatFlow } from './chat/ChatFlow.tsx'
+import { UserContent } from './chat/UserContent.tsx'
+import { UserTextEntry } from './chat/UserTextEntry.tsx'
 import { ChatView } from './chat/ChatView.tsx'
 import { useFlowHidden, useMotionHidden } from './chat/flow-motion.ts'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
@@ -114,6 +116,13 @@ export function apply(ctx: Context): void {
   ctx.effect(() => () => { transcriptView.dispose(); performancePolicy.dispose() })
   const performanceUsage = performancePolicy.mode
   registerChatNodeRenderers(ctx, performanceUsage, presentation)
+  ctx.slots.registerFactory({
+    name: 'conversation.chat.user.content', scope: 'session', locale: NS,
+    children: { 'conversation.chat.user.images': { kind: 'single', scope: 'session' } },
+  }, UserContent)
+  ctx.slots.registerFactory({
+    name: 'conversation.user.text', scope: 'session', locale: NS,
+  }, UserTextEntry)
   // The local link destination stays usable in front of persistence: writes
   // ride the scope, whose accepted section reconciles the local choice.
   const linkOpening = createSnapshotStore<LinkOpening>(

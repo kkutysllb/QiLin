@@ -363,10 +363,10 @@ describe('ChatGroupSeat', () => {
 
   it('shimmers its title while the group runs and settles the text once it closes', () => {
     const running = render(<ChatGroupSeat {...makeSeat({ closed: false }).props} />)
-    expect(running.container.querySelector('[data-process-label]')?.closest('[data-shimmer]')).not.toBeNull()
+    expect(running.container.querySelector('[data-process-label] [data-shimmer]')).not.toBeNull()
     running.unmount()
     const closed = render(<ChatGroupSeat {...makeSeat({ closed: true }).props} />)
-    expect(closed.container.querySelector('[data-process-label]')?.closest('[data-shimmer]')).toBeNull()
+    expect(closed.container.querySelector('[data-process-label] [data-shimmer]')).toBeNull()
   })
 
   it('keeps independently keyed members apart when one part is split out', () => {

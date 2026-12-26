@@ -3,18 +3,19 @@ import type { RefObject } from 'react'
 import type { MessageId } from '@qilin-agent/llm/brand'
 import type { SessionId, SessionSeq } from '@qilin-agent/session/types'
 import type { PendingSubmission } from '@qilin-agent/api-session-controller/client'
+import type { FileAttachmentRef } from '@qilin-agent/attachment'
 import type { InboxState } from '@qilin-agent/agent/types'
 import type {
   CommandNode, CompactionSummaryNode, ConversationGroupData, ConversationLocationDataStore,
   ConversationTurnDataMap, GroupSnapshot, MessageImageLoader, MessageImagesOwnerProps,
-  RenderEntry, RenderMessageImages, TurnLocation,
+  MessageImageSource, RenderEntry, RenderMessageImages, TurnLocation,
 } from '@qilin-agent/client-ui-conversation/client'
 import type {
   InjectFace, KeyedSnapshotSelectorHook, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
-  SlotHookFactory, SnapshotSelectorHook,
+  PropsRenderFactories, SlotHookFactory, SnapshotSelectorHook,
 } from '@qilin-agent/client-ui-slots'
 import type { ObservableSnapshot } from '@qilin-agent/client-store'
-import type { MarkdownFileMentions, MarkdownLabels } from '@qilin-agent/client-ui-primitives'
+import type { MarkdownFileMentions, MarkdownLabels, UserTextReferences } from '@qilin-agent/client-ui-primitives'
 import type { ContextMenuTriggerProps } from '@qilin-agent/client-ui-context-menu/client'
 import type {} from '@qilin-agent/client-ui-layout/client'
 import type { createChatStore } from '../stores.ts'
@@ -132,6 +133,8 @@ export interface ChatFlowInjected {
 export interface ChatNodeHookContext {
   readonly turnData: ConversationLocationDataStore<ConversationTurnDataMap> | undefined
   readonly disclosureReset: ObservableSnapshot<number>
+  /** Live presentation policy hook; renderers whose presentation depends on the mode read it here. */
+  readonly usePresentation?: UsePresentation | undefined
   /** Absent for standalone rendering without a Chat flow. */
   readonly useGroupAction?: UseGroupAction | undefined
 }
@@ -154,6 +157,11 @@ export interface ChatNodeOwnerProps {
   openSkill: (name: string) => void
   openFile: (path: string, options?: OpenFileOptions) => void
   inspectCall: ((callId: ToolCallId) => void) | undefined
+  /**
+   * Open one model request's inspector record; absent without an inspection
+   * target. QiLin's inspector wiring arrives with the trajectory batch.
+   */
+  inspectRequest?: ((turn: number, step: number) => void) | undefined
   forkAt: (seq: number) => void
   /**
    * Revise one sent user message: replace the composer draft with its text
@@ -183,8 +191,72 @@ export interface ChatNodeOwnerProps {
   /** Session-authorized image loader for the attachment presentation slot. */
   loadImage: MessageImageLoader
   renderMessageImages: RenderMessageImages
+  /**
+   * Whether this Node's Turn shows its step runs behind group headers.
+   * Process-level rows beside them match the header type size when true and the step-row size otherwise.
+   * The Chat Node seat supplies it; other owners of this type omit it.
+   */
+  stepRunsGrouped?: boolean | undefined
   /** Turn-process state when this Node belongs to a projected Turn. */
   turnProcess?: TurnProcessOwnerProps | undefined
+}
+
+/** Owner currency of durable user-message actions. */
+export interface UserActionOwnerProps {
+  /** Durable identity of the message; a synthetic projection without one offers no actions. */
+  messageId: MessageId
+}
+
+/**
+ * Owner currency of the message-source decoration above one user message bubble.
+ *
+ * Entry selectors receive the durable message `source` and row kind. A
+ * non-null selection elects the component and reaches it as `matched`.
+ * Entries own their markup and copy; Chat does not interpret the source.
+ */
+export interface UserBeforeOwnerProps {
+  /** Durable message source; Chat does not interpret it. */
+  readonly source: unknown
+  /** Chat row kind that owns the decoration site. */
+  readonly kind: 'user' | 'steering'
+}
+
+/** Transform inputs a user-text renderer reads, separate from row and rendering props. */
+export interface UserTextFacts {
+  /** Exact session mention labels associated by the adjacent recall node. */
+  readonly sessionLabels?: readonly string[]
+  /** Skill names the step's `skill-invocation` injections loaded for this message. */
+  readonly skillNames?: readonly string[]
+  /** Openers for a session reference chip's file and skill destinations. */
+  readonly references?: UserTextReferences
+}
+
+/** One attachment in the original user-message display order. */
+export type UserContentAttachment =
+  | { readonly type: 'image'; readonly image: MessageImageSource }
+  | { readonly type: 'file'; readonly file: FileAttachmentRef }
+
+/** Prepared user contents without row identity, admission state, time, or actions. */
+export interface UserContentData {
+  readonly text: string
+  readonly attachments: readonly UserContentAttachment[]
+  /** Blocks not represented by text or attachment presentation. */
+  readonly extraBlocks: readonly unknown[]
+  /** Labels displayed in the caller-provided reference summary. */
+  readonly referenceLabels?: readonly string[]
+}
+
+/** Public content rendering input; reference renderers own their injected actions. */
+export interface UserContentInput {
+  readonly content: UserContentData
+  /** Session-authorized image loader, passed unchanged to the image presentation slot. */
+  readonly loadImage: MessageImageLoader
+  /** Transform inputs passed unchanged to the user-text factory, separate from summary and rendering props. */
+  readonly facts: Readonly<Partial<UserTextFacts>>
+  /** Whether the durable row may run interactive text gestures. */
+  readonly interactive: boolean
+  /** Whether the caller wants single-line ellipsis presentation. */
+  readonly ellipsis: boolean
 }
 
 /** Shared presentation state for one Turn-process answer generation. */
@@ -215,7 +287,7 @@ export interface PerformanceUsageInjected {
 
 /** Full props of one keyed Chat renderer. */
 export type ChatNodeViewProps<Kind extends ChatNodeKind = ChatNodeKind> =
-  PropsRuntime<'conversation.chat.node', Kind> & PropsLocale<'chat'>
+  PropsRuntime<'conversation.chat.node', Kind> & PropsLocale<'chat'> & PropsRenderFactories
 
 /** Original and display-ready reasoning offered to the expanded Body Slot. */
 export interface ReasoningBodyOwnerProps {
@@ -314,7 +386,7 @@ export type ChatFlowDataInjected = Pick<ChatViewInjected, 'hooks' | 'keyedHooks'
 
 /** Ordered rows and reconciled local echoes rendered inside one Chat viewport. */
 export interface ChatFlowOwnerProps extends Pick<ChatNodeOwnerProps,
-  'cwd' | 'openSkill' | 'openFile' | 'inspectCall' | 'forkAt' | 'editUserMessage' | 'retryTurn'
+  'cwd' | 'openSkill' | 'openFile' | 'inspectCall' | 'inspectRequest' | 'forkAt' | 'editUserMessage' | 'retryTurn'
   | 'continueGeneration' | 'retryQueuedTurn' | 'loadImage'> {
   readonly entries: readonly RenderEntry[]
   readonly pendingInputs: readonly (PendingSubmission | InboxState['next-step'][number])[]
@@ -326,6 +398,7 @@ export interface ChatFlowOwnerProps extends Pick<ChatNodeOwnerProps,
 export type ChatFlowSlotProps =
   PropsRuntime<'conversation.chat.flow'>
   & PropsRenderSlots<'conversation.chat.node' | 'conversation.message.images'>
+  & PropsRenderFactories
   & PropsStore<ChatStore>
   & InjectFace<ChatFlowDataInjected>
   & PropsLocale<'chat'>
@@ -359,11 +432,36 @@ declare module '@qilin-agent/client-ui-slots' {
       props: ReasoningContentInput
       locale: 'chat'
     }
+    /** Prepared user text, attachments, and references inside a caller-owned message row. */
+    'conversation.chat.user.content': {
+      scope: 'session'
+      props: UserContentInput
+      locale: 'chat'
+      children: { 'conversation.chat.user.images': { kind: 'single'; scope: 'session' } }
+    }
+    /** Sent user text with reference, skill, secret, and quote presentation. */
+    'conversation.user.text': {
+      scope: 'session'
+      props: {
+        text: string
+        facts: Readonly<Partial<UserTextFacts>>
+        interactive: boolean
+        ellipsis: boolean
+      }
+      locale: 'chat'
+    }
   }
 
   interface SlotMap {
     /** One Session-level occupant beside the transcript; every Chat View renders it in a zero-height layer at the top of the frame. */
     'conversation.chat.aside': { kind: 'single'; scope: 'session' }
+    /**
+     * Message-source decoration owned and rendered by the user Node entry.
+     * Selectors elect one component from the durable source and row kind.
+     * No match renders no visible content; steering and pending rows do not
+     * render this slot.
+     */
+    'conversation.chat.user.before': { kind: 'chain'; scope: 'session'; owner: UserBeforeOwnerProps }
     /** Ordered Chat rows and local echoes with viewport-bound visibility hooks. */
     'conversation.chat.flow': {
       kind: 'single'
@@ -403,6 +501,14 @@ declare module '@qilin-agent/client-ui-slots' {
      * replaces that command renderer; an unoccupied key uses the generic card.
      */
     'conversation.chat.commandview': { kind: 'keyed'; scope: 'session'; owner: CommandRowOwnerProps }
+    /**
+     * Ordered actions for one durable user message. Each entry receives the
+     * message id; a fresh `id` adds an action and reusing one replaces that
+     * entry. With no entries, the standard action row remains unchanged.
+     */
+    'conversation.chat.user-actions': { kind: 'list'; scope: 'session'; owner: UserActionOwnerProps }
+    /** User-message images, including pending and local-echo previews, independently replaceable from output images. */
+    'conversation.chat.user.images': { kind: 'single'; scope: 'session'; owner: MessageImagesOwnerProps }
     /**
      * Ordered feature contributions before a completed Turn's action row. Each
      * entry receives the Turn, closing sequence, and file opener. A fresh `id`

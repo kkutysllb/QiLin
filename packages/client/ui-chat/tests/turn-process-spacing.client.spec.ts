@@ -1,4 +1,4 @@
-/** CSS checks for the process-row spacing rc.2 documents for both group-body states. */
+/** CSS checks for the process-row spacing the transcript flow rhythm documents. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -7,12 +7,12 @@ const read = (name: string): string =>
   readFileSync(fileURLToPath(new URL(`../src/client/chat/${name}`, import.meta.url)), 'utf8')
 
 describe('process-row spacing', () => {
-  it('keeps the folded and expanded process lists on one 6px rhythm', () => {
-    const sheet = read('ChatGroupSeat.module.css')
-    expect(sheet).toMatch(/\.body\s*\{[^}]*--dsh-chat-flow-gap:\s*6px/s)
-    // rc.2 drops the wider uncapped-body rhythm: process rows keep 6px in
-    // Detailed and Verbose too.
-    expect(sheet).not.toMatch(/\.expandedBody\s*\{[^}]*--dsh-chat-flow-gap/s)
-    expect(sheet).toMatch(/margin-top:\s*var\(--dsh-chat-flow-gap,\s*6px\)/)
+  it('keeps every flow row on the shared flow-gap rhythm and caps a closed group body', () => {
+    const sheet = read('ChatView.module.css')
+    expect(sheet).toMatch(/margin-top:\s*var\(--qilin-chat-flow-gap,\s*4px\)/)
+    // The uncapped expanded body keeps the same rhythm: no wider secondary gap exists.
+    const group = read('ChatGroupSeat.module.css')
+    expect(group).not.toMatch(/flow-gap/s)
+    expect(group).toMatch(/\.body\s*\{[^}]*max-height:\s*min\(400px, 50vh\)/s)
   })
 })

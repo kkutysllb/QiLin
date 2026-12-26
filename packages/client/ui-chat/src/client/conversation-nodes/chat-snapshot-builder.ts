@@ -843,6 +843,9 @@ function legacyContribution(raw: ChatConversationViewNode): LegacyContribution {
     case 'context':
     case 'command':
     case 'compaction':
+      // A progress marker has no checkpoint content; the legacy slice only carries checkpoint summaries.
+      if (node.kind === 'compaction' && node.data.kind === 'compaction-progress') return EMPTY_CONTRIBUTION
+      return { anchorSeq: node.anchorSeq, nodes: [node.data as ConversationNode], partial: null, running: null }
     case 'turn-error':
     case 'turn-max-tokens':
     case 'unknown':

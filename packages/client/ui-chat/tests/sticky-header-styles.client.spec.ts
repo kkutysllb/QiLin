@@ -13,15 +13,20 @@ const read = (name: string): string =>
 
 function declarationsFrom(source: string, selector: string): string[] {
   const declarationText = source.replace(/\/\*[\s\S]*?\*\//g, ' ')
-  const rule = new RegExp(`(?:^|[{}])\\s*${selector.replace(/[.[\]():*+^$\\]/g, '\\$&')}\\s*\\{([^{}]*)\\}`).exec(declarationText)
-  if (rule === null) throw new Error(`no \`${selector}\` rule`)
-  return (rule[1] ?? '').split(';').map(part => part.trim()).filter(Boolean)
+  const rules = [
+    ...declarationText.matchAll(
+      new RegExp(`(?:^|[{}])\\s*${selector.replace(/[.\[\]():*+^$\\]/g, '\\$&')}\\s*\\{([^{}]*)\\}`, 'g'),
+    ),
+  ]
+  if (rules.length === 0) throw new Error(`no ${selector} rule`)
+  return rules.flatMap(rule => (rule[1] ?? '').split(';').map(part => part.trim()).filter(Boolean))
 }
+
 
 describe('pinned collapsible headers', () => {
   it('pins an open Think header to the scrollport top and masks the prose under it', () => {
     expect(
-      declarationsFrom(read('ReasoningRow.module.css'), '.root[data-expanded] [data-open] [data-disclosure-row]'),
+      declarationsFrom(read('ReasoningRow.module.css'), '.root[data-expanded] [data-open] [data-disclosure-header]'),
     ).toEqual(expect.arrayContaining([
       'position: sticky',
       'top: 0',

@@ -9,9 +9,7 @@
   height: calc(28px + var(--qilin-content-font-delta, 0px));
 }
 
-/* Clock before icons (user figma 388:20051) / after (assistant 43:32997).
-   Both read the secondary tier so the user row's clock matches the assistant
-   tail's meta line. */
+/* The user clock keeps the secondary tier. */
 .timeStart {
   padding-right: var(--qilin-space-3);
   font-size: var(--qilin-content-font-size-secondary, 13px);
@@ -20,14 +18,22 @@
   white-space: nowrap;
 }
 
-/* The assistant tail's clock sits at the row end after the stat pills; the
-   row's 8px flex gap spaces it, and it reads the secondary tier so it matches
-   the pill labels beside it. */
+/* Assistant-tail metadata keeps the smaller information size while sharing
+   the action icons' resting color. */
 .timeEnd {
-  font-size: var(--qilin-content-font-size-secondary, 13px);
+  font-size: calc(var(--qilin-content-font-size-secondary, 13px) - 1px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
-  color: var(--qilin-alias-label-tertiary);
+  color: inherit;
   white-space: nowrap;
+}
+
+.endInfo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qilin-space-2);
+  min-width: 0;
+  margin-left: var(--qilin-space-2);
+  color: var(--qilin-alias-label-tertiary);
 }
 
 /* Earlier user-authored flow rows and opted-in turn tails reveal the complete
@@ -52,6 +58,13 @@
   ):focus-within .actions {
     opacity: 1;
   }
+
+  /* A slot entry marks an action in progress with data-action-ongoing, such as
+     a reply being read aloud. Its row stays revealed so the action can be
+     stopped without hovering the row first. */
+  [data-actions-reveal='hover'] .actions:has([data-action-ongoing]) {
+    opacity: 1;
+  }
 }
 
 .action {
@@ -60,24 +73,31 @@
   justify-content: center;
   width: calc(28px + var(--qilin-content-font-delta, 0px));
   height: calc(28px + var(--qilin-content-font-delta, 0px));
-  padding: var(--qilin-space-2);
+  padding: calc(var(--qilin-space-1) + var(--qilin-space-0));
   border: none;
-  border-radius: var(--qilin-radius-panel);
+  border-radius: var(--qilin-radius-sm);
   background: transparent;
   color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
 }
 
-/* The 15px action glyphs follow the same px delta as the text they serve;
-   the CSS edge overrides each svg's own width/height attributes. */
+/* Action glyphs follow the content font-size delta. */
 .action svg {
   width: calc(15px + var(--qilin-content-font-delta, 0px));
   height: calc(15px + var(--qilin-content-font-delta, 0px));
 }
 
-.action:hover {
-  background: var(--qilin-alias-interactive-bg-hover);
-  color: var(--qilin-alias-label-secondary);
+.actions[data-clock='end'] .action svg {
+  flex: none;
+  width: calc(16px + var(--qilin-content-font-delta, 0px));
+  height: calc(16px + var(--qilin-content-font-delta, 0px));
+}
+
+@media (hover: hover) {
+  .action:hover {
+    background: var(--qilin-alias-interactive-bg-hover);
+    color: var(--qilin-alias-label-secondary);
+  }
 }
 
 /* Unavailable stays focusable and hoverable so Tooltip can explain why. */
@@ -86,9 +106,11 @@
   opacity: 0.4;
 }
 
-.action[data-unavailable]:hover {
-  background: transparent;
-  color: var(--qilin-alias-label-tertiary);
+@media (hover: hover) {
+  .action[data-unavailable]:hover {
+    background: transparent;
+    color: var(--qilin-alias-label-tertiary);
+  }
 }
 
 .visuallyHidden {

@@ -55,7 +55,7 @@ describe('chat flow font-size axis', () => {
       'font-size: var(--qilin-content-font-size-secondary, 13px)',
     ]))
     expect(declarationsFrom(actions, '.timeEnd')).toEqual(expect.arrayContaining([
-      'font-size: var(--qilin-content-font-size-secondary, 13px)',
+      'font-size: calc(var(--qilin-content-font-size-secondary, 13px) - 1px)',
     ]))
     expect(declarationsFrom(actions, '.action svg')).toEqual(expect.arrayContaining([
       'width: calc(15px + var(--qilin-content-font-delta, 0px))',
@@ -82,11 +82,11 @@ describe('chat flow font-size axis', () => {
     // 22px indent would misalign at every non-default size.
     const indent = 'calc(22px + var(--qilin-content-font-delta, 0px))'
     expect(declarationsFrom(read('ReasoningRow.module.css'), '.thinkBody'))
-      .toEqual(expect.arrayContaining([`padding: var(--qilin-space-1) 0 var(--qilin-space-1) ${indent}`]))
+      .toEqual(expect.arrayContaining([`padding: 4px 0 4px ${indent}`]))
     expect(declarationsFrom(read('MessageItem.module.css'), '.compactionBody'))
       .toEqual(expect.arrayContaining([`padding: var(--qilin-space-1) 0 var(--qilin-space-1) ${indent}`]))
     expect(declarationsFrom(read('ContextInjectionRow.module.css'), '.body'))
-      .toEqual(expect.arrayContaining([`margin: var(--qilin-space-1) 0 0 ${indent}`]))
+      .toEqual(expect.arrayContaining([`margin: 4px 0 0 ${indent}`]))
   })
 
   it('the usage-details trigger reads the secondary tier like its clock label', () => {

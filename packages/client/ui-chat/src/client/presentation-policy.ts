@@ -14,6 +14,8 @@ export interface ChatPresentationPolicy {
   readonly foldCompletedTurns: boolean
   /** Collapsible group headers for all Turns, historical Turns only, or no Turns. */
   readonly stepGrouping: 'collapsed' | 'history' | 'none'
+  /** Assistant replies that stay visible while a completed Turn folds: every reply, or only the final answer. */
+  readonly foldedReplies: 'all' | 'final'
   /** Show the running command, path, query, or reasoning detail in group titles. */
   readonly liveProcessDetail: boolean
   /** Whether a settled reasoning row previews its first line beside the Think title. */
@@ -24,6 +26,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
   compact: {
     mode: 'compact',
     foldCompletedTurns: true,
+    foldedReplies: 'final',
     stepGrouping: 'collapsed',
     liveProcessDetail: false,
     settledReasoningPreview: false,
@@ -31,6 +34,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
   standard: {
     mode: 'standard',
     foldCompletedTurns: true,
+    foldedReplies: 'final',
     stepGrouping: 'collapsed',
     liveProcessDetail: true,
     settledReasoningPreview: true,
@@ -38,6 +42,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
   detailed: {
     mode: 'detailed',
     foldCompletedTurns: true,
+    foldedReplies: 'final',
     stepGrouping: 'history',
     liveProcessDetail: true,
     settledReasoningPreview: true,
@@ -45,6 +50,7 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
   verbose: {
     mode: 'verbose',
     foldCompletedTurns: false,
+    foldedReplies: 'final',
     stepGrouping: 'none',
     liveProcessDetail: false,
     settledReasoningPreview: true,
@@ -53,10 +59,10 @@ const POLICIES: Readonly<Record<TranscriptViewMode, Omit<ChatPresentationPolicy,
 
 function withTiming(collapseTiming: CollapseTiming): Readonly<Record<TranscriptViewMode, ChatPresentationPolicy>> {
   return {
-    compact: { ...POLICIES.compact, collapseTiming },
-    standard: { ...POLICIES.standard, collapseTiming },
-    detailed: { ...POLICIES.detailed, collapseTiming },
-    verbose: { ...POLICIES.verbose, collapseTiming },
+    compact: { ...POLICIES.compact, collapseTiming, foldedReplies: 'final' },
+    standard: { ...POLICIES.standard, collapseTiming, foldedReplies: 'final' },
+    detailed: { ...POLICIES.detailed, collapseTiming, foldedReplies: 'final' },
+    verbose: { ...POLICIES.verbose, collapseTiming, foldedReplies: 'final' },
   }
 }
 

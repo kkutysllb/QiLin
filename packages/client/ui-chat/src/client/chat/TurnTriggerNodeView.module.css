@@ -2,32 +2,49 @@
   min-width: 0;
   border: 1px solid var(--qilin-alias-border-l1);
   border-radius: var(--qilin-radius-xl);
-  background: var(--qilin-alias-markdown-code-block);
+  background: var(--qilin-alias-turn-trigger-bg, var(--qilin-alias-markdown-code-block));
   transition: background-color 100ms ease;
 }
-.root:hover { background: var(--qilin-alias-interactive-bg-hover); }
+@media (hover: hover) {
+  .root:hover { background: var(--qilin-alias-turn-trigger-bg-hover, var(--qilin-alias-interactive-bg-hover)); }
+}
 .header {
   display: flex;
   align-items: center;
-  gap: var(--qilin-space-3);
+  gap: calc(var(--qilin-space-2) + var(--qilin-space-0));
   width: 100%;
   padding: var(--qilin-space-3) var(--qilin-space-4);
   border: 0;
   background: none;
-  color: var(--qilin-alias-label-primary);
+  color: var(--qilin-alias-label-tertiary);
+  transition: color 100ms ease;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.icon { display: inline-flex; flex: none; color: var(--qilin-alias-label-tertiary); }
-.title { flex: none; font: var(--qilin-font-xs-13); }
-.time { flex: none; margin-left: auto; color: var(--qilin-alias-label-caption); font: var(--qilin-font-xxs-12); }
-.chevron, .openChevron { flex: none; color: var(--qilin-alias-label-tertiary); }
+@media (hover: hover) {
+  .header:hover { color: var(--qilin-alias-label-secondary); }
+}
+.icon { display: inline-flex; flex: none; color: inherit; }
+.continuation {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--qilin-space-1) + var(--qilin-space-0));
+  min-width: 0;
+  padding: var(--qilin-space-0) 0;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: var(--qilin-content-font-size-secondary, 13px);
+  line-height: calc(20px + var(--qilin-content-font-delta-secondary, 0px));
+  overflow-wrap: anywhere;
+}
+.title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--qilin-content-font-size, 14px); }
+.time { flex: none; margin-left: auto; color: inherit; font: var(--qilin-font-xxs-12); }
+.chevron, .openChevron { flex: none; color: inherit; }
 .openChevron { transform: rotate(180deg); }
 .body { padding: 0 16px 12px 40px; }
 .explanation { margin: 8px 0; color: var(--qilin-alias-label-secondary); font: var(--qilin-font-xxs-12); }
 .content { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--qilin-font-xxs-12); }
 
 @media (prefers-reduced-motion: reduce) {
-  .root { transition: none; }
+  .root, .header { transition: none; }
 }

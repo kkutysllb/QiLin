@@ -1,11 +1,13 @@
 import type { Context } from '@qilin-agent/kylin'
 import type {
-  ContextMessageNode, ConversationNodeDefinition, SteeringMessageNode, UserMessageNode,
+  ContextMessageNode, ConversationContextReader, ConversationLocation, ConversationNodeDefinition,
+  SteeringMessageNode, UserMessageNode,
 } from '@qilin-agent/client-ui-conversation/client'
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@qilin-agent/session/surface'
 import type { InboxState } from './inbox.ts'
 import { chatNode, contextLocation } from './common.ts'
 import { contextForm, contextProducer } from './event-projection.ts'
+import type { ProcessEvidenceState } from './turn-process.ts'
 
 interface ReferencedUserMessageNode extends UserMessageNode {
   /** Labels cited by the immediately following session-reference context. */
@@ -19,10 +21,28 @@ interface ReferencedSteeringMessageNode extends SteeringMessageNode {
   readonly referenceLabels?: readonly string[]
   /** Skill names the same step's `skill-invocation` injections loaded. */
   readonly skillNames?: readonly string[]
+  /**
+   * First human message of its `next-step` claim that Chat orders after its Turn's process control;
+   * the row keeps the Turn tail slot above it.
+   */
+  readonly batchStart?: true
 }
 
 type MessageNode = ReferencedUserMessageNode | ReferencedSteeringMessageNode
   | (ContextMessageNode & { readonly waking?: boolean })
+
+/**
+ * Decide whether an input follows its Turn's process control in Chat order. The control anchors at the
+ * Turn's first process evidence, so the input follows it exactly when its Turn recorded evidence earlier;
+ * the nearest earlier evidence record then belongs to the input's own Turn.
+ * @param location - the input's Location.
+ * @param reader - strictly-backward Context lookup of the input's start.
+ * @returns whether Chat orders the input after the control.
+ */
+function followsProcessEvidence(location: ConversationLocation, reader: ConversationContextReader): boolean {
+  if (location.kind !== 'turn' && location.kind !== 'step') return false
+  return reader.previous<ProcessEvidenceState>('process-evidence')?.state.turn === location.turn.turn
+}
 
 /** Context presentation shared by user-role injections and developer messages. */
 function contextMessage(
@@ -82,17 +102,17 @@ export const messageDefinition: ConversationNodeDefinition<MessageNode> = {
       // A human in that same next-step claim owns the opening instead of its notices.
       const idleSteer = location.kind === 'step' && location.step.step === 1
         && turnStart !== undefined && (nextStep?.claimSeq ?? -1) > turnStart
-        && (nextTurn?.claimSeq ?? -1) < turnStart && nextStep?.claimedHuman === false
-        && nextStep.currentClaimed.has(String(event.data.id))
+        && (nextTurn?.claimSeq ?? -1) < turnStart && nextStep !== undefined
+        && nextStep.firstClaimedHuman === undefined && nextStep.currentClaimed.has(String(event.data.id))
 
       return {
         ...contextMessage(event, event.data),
         waking: nextTurn?.currentClaimed.has(String(event.data.id)) === true || idleSteer,
       }
     }
-    const claimed = reader.previous<InboxState>('inbox-next-step')
-      ?.state.currentClaimed.has(String(event.data.id)) === true
-    return claimed
+    const id = String(event.data.id)
+    const claim = reader.previous<InboxState>('inbox-next-step')?.state
+    return claim?.currentClaimed.has(id) === true
       ? {
         kind: 'steering',
         messageId: event.data.id,
@@ -100,9 +120,13 @@ export const messageDefinition: ConversationNodeDefinition<MessageNode> = {
         time: event.time,
         content: event.data.content,
         source: event.data.source,
+        ...claim.firstClaimedHuman === id && followsProcessEvidence(match.location, reader)
+          ? { batchStart: true as const }
+          : {},
       }
       : {
         kind: 'user',
+        messageId: event.data.id,
         seq: event.seq,
         time: event.time,
         content: event.data.content,

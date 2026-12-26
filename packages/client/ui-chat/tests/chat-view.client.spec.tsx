@@ -2,7 +2,7 @@
 
 import type { ProcessGroupData } from '../src/client/contract/process-groups.ts'
 import type { InboxState } from '@qilin-agent/agent/types'
-import type { GlobalStandardProps, PropsRenderSlots } from '@qilin-agent/client-ui-slots'
+import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots } from '@qilin-agent/client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect, useMemo } from 'react'
@@ -44,6 +44,8 @@ import {
   CompactionNodeView, ContextMessageNodeView, RetryNodeView, TurnErrorNodeView,
   TurnMaxTokensNodeView, UnknownNodeView, UserMessageNodeView,
 } from '../src/client/chat/MessageItem.tsx'
+import { UserContent } from '../src/client/chat/UserContent.tsx'
+import { UserTextEntry } from '../src/client/chat/UserTextEntry.tsx'
 import { TurnTailNodeView } from '../src/client/chat/TurnTailNodeView.tsx'
 import { TurnProcessNodeView } from '../src/client/chat/TurnProcessNodeView.tsx'
 import { SystemPromptNodeView } from '../src/client/chat/SystemPromptRow.tsx'
@@ -54,6 +56,10 @@ import type { TurnProcessSpec } from '../src/client/contract/turn-process.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
 import { installTurnNavigatorObserver } from './turn-navigator-fixture.ts'
 import { ConversationGroupStore } from '../../ui-conversation/src/client/conversation/group-store.ts'
+
+const AnyUserContent = UserContent as unknown as React.ComponentType<Record<string, unknown>>
+const AnyUserTextEntry = UserTextEntry as unknown as React.ComponentType<Record<string, unknown>>
+
 
 function installGroupedSnapshot(
   builder: ChatSnapshotBuilder, state: ProcessState, groups: ConversationGroupStore<ProcessGroupData>, source: ChatSnapshot,
@@ -279,27 +285,34 @@ const renderCommandSlot: React.ComponentProps<typeof CommandNodeView>['renderSlo
   (_key, _owner, opts) => opts?.fallback ?? null
 const renderTurnTailSlot: React.ComponentProps<typeof TurnTailNodeView>['renderSlot'] = () => null
 
-function HarnessChatFlow({ standard, owner, hookContext, renderSlot }: {
+/** Cast the shared harness props to one node view's props; the switch owns the discriminant narrowing. */
+function harnessProps<T>(props: Record<string, unknown>): T {
+  return props as unknown as T
+}
+
+function HarnessChatFlow({ standard, owner, hookContext, renderSlot, renderFactorySlot }: {
   readonly standard: ChatViewSlotProps
   readonly owner: ChatFlowOwnerProps
   readonly hookContext: ChatFlowHookContext
   readonly renderSlot: ChatFlowSlotProps['renderSlot']
+  readonly renderFactorySlot: PropsRenderFactories['renderFactorySlot']
 }) {
   const hooks = useMemo(() => ({
     useGroupAction: CHAT_FLOW_INJECT.hooks.groupAction(standard, hookContext),
     useGroupHeaderAction: CHAT_FLOW_INJECT.hooks.groupHeaderAction(standard, hookContext),
   }), [standard, hookContext])
   const { renderSlot: _rootRenderSlot, __renders: _rootRenders, ...shared } = standard
-  return <ChatFlow {...shared} {...owner} {...hooks} renderSlot={renderSlot} />
+  return <ChatFlow {...shared} {...owner} {...hooks} renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} />
 }
 
-function HarnessChatNode({ standard, owner, hookContext, usePerformanceUsage, toolOwners, fallback }: {
+function HarnessChatNode({ standard, owner, hookContext, usePerformanceUsage, toolOwners, fallback, renderFactorySlot }: {
   readonly standard: ChatViewSlotProps & Pick<AssistantNodeInjected, 'fileMentions'>
   readonly owner: RoutedChatNodeOwner
   readonly hookContext: ChatNodeHookContext
   readonly usePerformanceUsage: React.ComponentProps<typeof TurnTailNodeView>['usePerformanceUsage']
   readonly toolOwners: ToolOwner[]
   readonly fallback: React.ReactNode
+  readonly renderFactorySlot: PropsRenderFactories['renderFactorySlot']
 }) {
   const hooks = useMemo(() => ({
     useTurnData: CHAT_NODE_INJECT.hooks.turnData(standard, hookContext),
@@ -307,37 +320,51 @@ function HarnessChatNode({ standard, owner, hookContext, usePerformanceUsage, to
     useGroupAction: CHAT_NODE_INJECT.hooks.groupAction(standard, hookContext),
   }), [standard, hookContext])
   const { renderSlot: _rootRenderSlot, __renders: _rootRenders, ...shared } = standard
-  const nodeProps = { ...shared, ...owner, ...hooks }
+  const nodeProps = { ...shared, ...owner, ...hooks, renderFactorySlot } as unknown as Record<string, unknown>
   switch (owner.node.kind) {
     case 'user':
-      return <UserMessageNodeView {...nodeProps} node={owner.node} />
-    case 'steering':
-      return <UserMessageNodeView {...nodeProps} node={owner.node} />
+    case 'steering': {
+      // The durable user entry owns the message-source seat and action list; steering passes stubs.
+      // The keyed union's distributed props fight the harness spread, so render through an erased alias.
+      const ErasedUserView = UserMessageNodeView as unknown as React.ComponentType<Record<string, unknown>>
+      return <ErasedUserView {...nodeProps} node={owner.node}
+        renderSlotChain={() => null} renderSlot={() => null} />
+    }
     case 'context':
-      return <ContextMessageNodeView {...nodeProps} node={owner.node} />
+      return <ContextMessageNodeView {...harnessProps<React.ComponentProps<typeof ContextMessageNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'assistant-step':
-      return <AssistantNodeView {...nodeProps} node={owner.node} renderSlot={() => null} />
+      return <AssistantNodeView {...harnessProps<React.ComponentProps<typeof AssistantNodeView>>(nodeProps)}
+        node={owner.node} renderSlot={() => null} />
     case 'command':
-      return <CommandNodeView {...nodeProps} node={owner.node} renderSlot={renderCommandSlot} />
+      return <CommandNodeView {...harnessProps<React.ComponentProps<typeof CommandNodeView>>(nodeProps)}
+        node={owner.node} renderSlot={renderCommandSlot} />
     case 'manual-compaction':
-      return <ManualCompactionNodeView {...nodeProps} node={owner.node} />
+      return <ManualCompactionNodeView {...harnessProps<React.ComponentProps<typeof ManualCompactionNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'compaction':
-      return <CompactionNodeView {...nodeProps} node={owner.node} />
+      return <CompactionNodeView {...(harnessProps<React.ComponentProps<typeof CompactionNodeView>>(nodeProps))}
+        node={owner.node}
+        useCompactionPreview={(() => false) as React.ComponentProps<typeof CompactionNodeView>['useCompactionPreview']} />
     case 'model-retry':
-      return <RetryNodeView {...nodeProps} node={owner.node} />
+      return <RetryNodeView {...harnessProps<React.ComponentProps<typeof RetryNodeView>>(nodeProps)} node={owner.node} />
     case 'turn-error':
-      return <TurnErrorNodeView {...nodeProps} node={owner.node} />
+      return <TurnErrorNodeView {...harnessProps<React.ComponentProps<typeof TurnErrorNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'turn-max-tokens':
-      return <TurnMaxTokensNodeView {...nodeProps} node={owner.node} />
+      return <TurnMaxTokensNodeView {...harnessProps<React.ComponentProps<typeof TurnMaxTokensNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'turn-process':
-      return <TurnProcessNodeView {...nodeProps} node={owner.node} />
+      return <TurnProcessNodeView {...harnessProps<React.ComponentProps<typeof TurnProcessNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'system-prompt':
-      return <SystemPromptNodeView {...nodeProps} node={owner.node} />
+      return <SystemPromptNodeView {...harnessProps<React.ComponentProps<typeof SystemPromptNodeView>>(nodeProps)}
+        node={owner.node} />
     case 'turn-tail':
-      return <TurnTailNodeView {...nodeProps} node={owner.node}
+      return <TurnTailNodeView {...harnessProps<React.ComponentProps<typeof TurnTailNodeView>>(nodeProps)} node={owner.node}
         usePerformanceUsage={usePerformanceUsage} renderSlot={renderTurnTailSlot} />
     case 'unknown':
-      return <UnknownNodeView {...nodeProps} node={owner.node} />
+      return <UnknownNodeView {...harnessProps<React.ComponentProps<typeof UnknownNodeView>>(nodeProps)} node={owner.node} />
     case 'tool-call': {
       const block = owner.node.data.root
       const toolName = 'kind' in block ? block.call?.name ?? '' : block.name
@@ -423,10 +450,19 @@ function makeHarness(
   let imageSlotOverride: ImageRenderer | undefined
   const renderNodeSlot: NodeRenderer = (key, owner, opts) => {
     if (nodeSlotOverride !== undefined) return nodeSlotOverride(key, owner, opts)
-    return <HarnessChatNode standard={props} owner={owner}
+    return <HarnessChatNode standard={props} owner={owner} renderFactorySlot={harnessFactorySlot}
       hookContext={opts.hookContext} usePerformanceUsage={usePerformanceUsage}
       toolOwners={toolOwners} fallback={opts.fallback} />
   }
+  const harnessFactorySlot = ((name: string, inner: Record<string, unknown>) => {
+    if (name === 'conversation.chat.user.content') {
+      return <AnyUserContent {...(inner as unknown as Record<string, unknown>)}
+        renderSlot={((_k: string, owner: object) => renderFlowSlot('conversation.chat.user.images' as never, owner as never)) as unknown as never}
+        renderFactorySlot={harnessFactorySlot} t={t} />
+    }
+    if (name === 'conversation.user.text') return <AnyUserTextEntry {...(inner as unknown as Record<string, unknown>)} t={t} />
+    return null
+  }) as unknown as PropsRenderFactories['renderFactorySlot']
   const renderFlowSlot: ChatFlowSlotProps['renderSlot'] = (key: string, owner: object, opts?: {
     fallback?: React.ReactNode
     hookContext?: unknown
@@ -434,7 +470,7 @@ function makeHarness(
     if (key === 'conversation.chat.node') {
       return renderNodeSlot(key, owner as RoutedChatNodeOwner, opts as Parameters<NodeRenderer>[2])
     }
-    if (key === 'conversation.message.images') {
+    if (key === 'conversation.chat.user.images' || key === 'conversation.message.images') {
       return imageSlotOverride?.(owner as MessageImagesOwnerProps) ?? opts?.fallback ?? null
     }
     throw new Error(`Undeclared flow child: ${key}`)
@@ -446,7 +482,8 @@ function makeHarness(
     if ('renderSlot' in owner || 'useStore' in owner || 'actions' in owner) {
       throw new Error('Flow owner data must not replace its rendering or store authority')
     }
-    return <HarnessChatFlow standard={props} owner={owner} hookContext={opts.hookContext} renderSlot={renderFlowSlot} />
+    return <HarnessChatFlow standard={props} owner={owner} hookContext={opts.hookContext}
+      renderSlot={renderFlowSlot} renderFactorySlot={harnessFactorySlot} />
   }
   // SessionProvider seat arrives with the session-scope child declaration;
   // ChatView never invokes it (pass-through stub).
@@ -2018,7 +2055,7 @@ describe('ChatView', () => {
     } as const satisfies ConversationNode
     const h = makeHarness({ nodes: [user(1, 'try'), retryNode] }, { running: true })
     const view = render(<h.ChatView {...h.props} />)
-    const disclosure = view.container.querySelector('details') as HTMLDetailsElement
+    const disclosure = view.container.querySelector('[data-retry-row]') as HTMLElement
     expect(disclosure.dataset.active).toBe('true')
     expect(within(disclosure).getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 1s')
 
@@ -2026,7 +2063,7 @@ describe('ChatView', () => {
       h.setChat({ nodes: [user(1, 'try'), nextRetry] })
     })
     expect(within(disclosure).getAllByRole('status')).toHaveLength(1)
-    expect(view.container.querySelector('details')).toBe(disclosure)
+    expect(view.container.querySelector('[data-retry-row]')).toBe(disclosure)
     expect(within(disclosure).getByRole('status').textContent).toBe('正在重试模型请求（2/2） · 1s')
 
     act(() => {
@@ -2047,7 +2084,7 @@ describe('ChatView', () => {
       h.setChat({ nodes: [user(1, 'try'), { ...retry(6), retryState: 'cancelled' }] })
       h.setSession({ running: true })
     })
-    const cancelledDisclosure = view.container.querySelector('details') as HTMLDetailsElement
+    const cancelledDisclosure = view.container.querySelector('[data-retry-row]') as HTMLElement
     expect(cancelledDisclosure.dataset.active).toBeUndefined()
     expect(within(cancelledDisclosure).getByRole('status').textContent).toContain('重试已取消')
   })
@@ -2944,7 +2981,9 @@ describe('ChatView', () => {
     expect(h.forkAt.mock.calls).toEqual([[3]])
   })
 
-  it('disables fork when the indexed Turn has a later steering Node', () => {
+  it('offers the branch even when the indexed Turn has a later steering Node', () => {
+    // The branch action owns boundary resolution: the Host cuts at the turn/end seq, so a
+    // later steering claim of the same Turn stays inside the parent's history window.
     const base = chatSnapshotFixture({
       nodes: [user(1, 'question'), assistant(2, 'answer')],
       turnEnds: new Map([[1, 4]]),
@@ -2961,10 +3000,11 @@ describe('ChatView', () => {
     const h = makeHarness({}, {}, chat)
     const view = render(<h.ChatView {...h.props} />)
     const branch = view.getByRole('button', { name: '在新对话中分支' })
-    expect(branch.getAttribute('aria-disabled')).toBe('true')
+    expect(branch.getAttribute('aria-disabled')).not.toBe('true')
     fireEvent.click(branch)
-    expect(h.forkAt).not.toHaveBeenCalled()
+    expect(h.forkAt).toHaveBeenCalled()
   })
+
 
   it('keeps final content actions but disables branch when Tool and interrupted Think follow it', () => {
     const interruptedThink: AssistantMessageNode = {

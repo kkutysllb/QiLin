@@ -8,7 +8,7 @@ const read = (name: string): string =>
 
 describe('completed-turn spacing', () => {
   it('combines the flow and footer offsets around turn-tail content', () => {
-    expect(read('ChatView.module.css')).toMatch(/margin-top:\s*var\(--qilin-chat-flow-gap, 6px\)/)
+    expect(read('ChatView.module.css')).toMatch(/margin-top:\s*var\(--qilin-chat-flow-gap, 4px\)/)
     const tail = read('TurnTailNodeView.module.css')
     expect(tail).toMatch(/\.root\s*\{[^}]*gap:\s*var\(--qilin-space-4\)/s)
     expect(tail).toMatch(/\.actions\s*\{[^}]*margin-top:\s*var\(--qilin-space-1\)/s)

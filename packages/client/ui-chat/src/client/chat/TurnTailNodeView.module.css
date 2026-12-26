@@ -8,5 +8,5 @@
   /* With tail content, this adds to the root gap; without it, the Chat flow's
      preceding-item offset supplies the other 16px. */
   margin-top: var(--qilin-space-1);
-  margin-left: calc(-1 * var(--qilin-space-2));
+  margin-left: calc(0px - calc(var(--qilin-space-1) + var(--qilin-space-0)));
 }

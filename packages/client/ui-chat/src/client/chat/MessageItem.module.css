@@ -1,11 +1,10 @@
-/* User bubble: right-aligned column (bubble + IconActions). Figma
-   User_Bubble/message_container 659:38813 — r22 fill, actions gap 6 below. */
+/* User messages align their bubble and action row to the right. */
 
 .userRow {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--qilin-space-2);
+  gap: calc(var(--qilin-space-1) + var(--qilin-space-0));
 }
 
 .userStack {
@@ -29,14 +28,56 @@
   padding: var(--qilin-space-0) 0;
 }
 
-/* Compaction marker: one dim 24px row with a context icon at rest and a
-   hover/focus disclosure for the summary body. Dimmed title (not
-   label-primary) — the row is a boundary notice, not conversation content. */
+/* Inherited-history divider: a hairline split by a centered caption. The
+   bottom padding approaches the inter-turn space above it, so the divider
+   does not read as the next message's header. */
+.inheritedHistoryRow {
+  display: flex;
+  align-items: center;
+  gap: var(--qilin-space-3);
+  padding: var(--qilin-space-0) 0 calc(var(--qilin-space-4) + var(--qilin-space-1));
+}
+
+.inheritedHistoryLine {
+  flex: 1 1 0;
+  min-width: 16px;
+  border-top: 1px solid var(--qilin-alias-border-l2);
+}
+
+/* Glyph and label share one caption and its tertiary ink. The 6px gap matches
+   a flow row's glyph-to-label gap; without the flow row's 16px leading box the
+   label starts 20px in rather than 22px. */
+.inheritedHistoryCaption {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--qilin-space-1) + var(--qilin-space-0));
+  min-width: 0;
+  color: var(--qilin-alias-label-tertiary);
+}
+
+/* The 14px flow-row glyph edge shared with DisclosureRow's leading icon: the
+   CSS edge overrides the svg's own width/height so the glyph follows the font
+   delta. */
+.inheritedHistoryIcon {
+  flex: none;
+  width: calc(14px + var(--qilin-content-font-delta, 0px));
+  height: calc(14px + var(--qilin-content-font-delta, 0px));
+}
+
+.inheritedHistoryLabel {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--qilin-content-font-size-secondary, 13px);
+  line-height: calc(24px + var(--qilin-content-font-delta, 0px));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compaction marker: one 24px row with a context icon at rest and a
+   hover/focus chevron for opening the checkpoint in the right Sidebar. */
 .compactionRow {
-  /* The toggle's line, and the band a pinned toggle occupies. The button's
-     height and the offset that holds a summary's code banner below that band
-     are the same measurement, so both read it from here. */
-  --qilin-compaction-header-height: calc(24px + var(--qilin-content-font-delta, 0px));
   padding: var(--qilin-space-0) 0;
 }
 
@@ -44,58 +85,30 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: var(--qilin-compaction-header-height);
+  height: calc(24px + var(--qilin-content-font-delta, 0px));
   min-width: 0;
   padding: 0;
   border: none;
   border-radius: var(--qilin-radius-sm);
   background: none;
-  color: inherit;
+  color: var(--qilin-alias-label-tertiary);
+  transition: color 100ms ease;
   font: inherit;
   text-align: left;
-}
-
-/* The summary body flows uncapped with the page, so a long checkpoint summary
-   carries this toggle off the top of the viewport. Pin it to the conversation
-   scroll container's top while the row is open (the body is a sibling rendered
-   only when expanded); the base background masks the prose scrolling under it.
-   The square corners apply for as long as the row is open, pinned or not: the
-   fill is what masks the prose, and a 6px radius would leave that prose visible
-   in the corners. z-index outranks the markdown code block's own sticky banner
-   (z-index 6 in CodeBlock.module.css); that banner itself stops below this
-   toggle (rule below), so a summary's fenced code block never puts a control
-   inside the toggle's band. */
-.compactionRow:has(.compactionBody) .compactionButton {
-  position: sticky;
-  top: 0;
-  z-index: 7;
-  border-radius: 0;
-  background: var(--qilin-alias-bg-base);
-}
-
-/* A fenced code block in the summary pins its banner at the scrollport top,
-   where this pinned toggle already sits, and the toggle's band covers the
-   banner's Copy control. Stop the banner below the toggle instead, on the same
-   measurement the toggle's own height uses. This rule beats CodeBlock's
-   `.bannerWrap { top: 0 }` by specificity (0,2,0 against 0,1,0), not by
-   declaration order: the two sheets load in their own packages. */
-.compactionBody :has(> [data-code-block-banner]) {
-  top: var(--qilin-compaction-header-height);
-}
-
-/* Pinned, the toggle needs an opaque hover fill: the default translucent hover
-   token below would let the scrolling prose show through the moment the pointer
-   lands on the toggle to collapse it. */
-.compactionRow:has(.compactionBody) .compactionButton:hover {
-  background: var(--qilin-alias-interactive-bg-hover-solid);
 }
 
 .compactionButton:not(:disabled) {
   cursor: pointer;
 }
 
-.compactionButton:not(:disabled):hover {
-  background: var(--qilin-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .compactionButton:hover {
+    color: var(--qilin-alias-label-secondary);
+  }
+
+  .compactionButton:not(:disabled):hover {
+    background: var(--qilin-alias-interactive-bg-hover);
+  }
 }
 
 .compactionLeading {
@@ -104,8 +117,8 @@
   place-items: center;
   width: calc(16px + var(--qilin-content-font-delta, 0px));
   height: calc(16px + var(--qilin-content-font-delta, 0px));
-  margin-right: var(--qilin-space-2);
-  color: var(--qilin-alias-label-secondary);
+  margin-right: calc(var(--qilin-space-1) + var(--qilin-space-0));
+  color: inherit;
 }
 
 /* Same glyph-scaling rule as DisclosureRow's leading: the CSS edge overrides
@@ -116,32 +129,42 @@
 }
 
 .compactionContextIcon,
-.compactionDisclosureIcon {
+.compactionOpenIcon {
   display: inline-flex;
   grid-area: 1 / 1;
   align-items: center;
   justify-content: center;
 }
 
-.compactionDisclosureIcon {
+.compactionOpenIcon {
   opacity: 0;
 }
 
-.compactionButton:not(:disabled):hover .compactionContextIcon,
 .compactionButton:not(:disabled):focus-visible .compactionContextIcon {
   opacity: 0;
 }
 
-.compactionButton:not(:disabled):hover .compactionDisclosureIcon,
-.compactionButton:not(:disabled):focus-visible .compactionDisclosureIcon {
+@media (hover: hover) {
+  .compactionButton:not(:disabled):hover .compactionContextIcon {
+    opacity: 0;
+  }
+}
+
+.compactionButton:not(:disabled):focus-visible .compactionOpenIcon {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .compactionButton:not(:disabled):hover .compactionOpenIcon {
+    opacity: 1;
+  }
 }
 
 .compactionTitle {
   flex: none;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
-  color: var(--qilin-alias-label-primary-dimmed);
+  color: inherit;
 }
 
 .compactionSep {
@@ -149,7 +172,7 @@
   width: 2px;
   height: 2px;
   margin: 0 var(--qilin-space-2);
-  border-radius: var(--qilin-radius-2xs);
+  border-radius: calc(var(--qilin-radius-2xs) - var(--qilin-space-0));
   background: var(--qilin-alias-label-caption);
 }
 
@@ -157,94 +180,72 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--qilin-alias-label-tertiary);
+  color: inherit;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.compactionBody {
-  /* Indent under the title, which starts at leading (16 + delta) + gap 6. */
-  padding: var(--qilin-space-1) 0 var(--qilin-space-1) calc(22px + var(--qilin-content-font-delta, 0px));
-  color: var(--qilin-alias-label-tertiary);
+@media (prefers-reduced-motion: reduce) {
+  .compactionButton {
+    transition: none;
+  }
+}
+
+/* The retry row matches its neighbours: step rows (secondary size) when the
+   Turn shows its step runs flat, and group headers (body size) when it shows
+   them grouped. It keeps the 24px line, but its status wraps in a narrow column
+   instead of clipping: the row grows from its single-line height and the glyph
+   stays on the first line. */
+[data-disclosure-row].retryRow {
+  height: auto;
+  min-height: calc(24px + var(--qilin-content-font-delta, 0px));
+  align-items: flex-start;
+}
+
+[data-disclosure-row] .retryLeading {
+  margin-top: var(--qilin-space-1);
+}
+
+[data-disclosure-row] .retryTitle {
+  flex: 0 1 auto;
+  font-size: var(--qilin-content-font-size-secondary, 13px);
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Title (attempt/maximum) · countdown, with the tool-row separator dot and summary type. */
+.retrySeparator {
+  flex: none;
+  align-self: center;
+  width: 2px;
+  height: 2px;
+  margin: 0 var(--qilin-space-2);
+  border-radius: calc(var(--qilin-radius-2xs) - var(--qilin-space-0));
+  background: var(--qilin-alias-label-caption);
+}
+
+.retryProgress {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
 }
 
-.retryRow {
-  color: var(--qilin-alias-label-tertiary);
-  font-size: var(--qilin-content-font-size-secondary, 13px);
-  line-height: calc(20px + var(--qilin-content-font-delta-secondary, 0px));
+.retryBesideGroups [data-disclosure-row] .retryTitle,
+.retryBesideGroups .retryProgress {
+  font-size: var(--qilin-content-font-size, 14px);
 }
 
-.retrySummary {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: var(--qilin-space-0) 0;
-  gap: var(--qilin-space-2);
-  border-radius: var(--qilin-radius-xs);
-  color: inherit;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.retrySummary::-webkit-details-marker {
-  display: none;
-}
-
-.retrySummary::after {
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentcolor;
-  border-bottom: 1.5px solid currentcolor;
-  content: '';
-  opacity: 0.8;
-  transform: rotate(-45deg);
-  transition: transform 120ms ease;
-}
-
-.retrySummary:hover {
-  color: var(--qilin-alias-label-secondary);
-}
-
-.retrySummary:focus-visible {
-  outline: 1.5px solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
-  outline-offset: 2px;
-}
-
-.retryText {
-  color: inherit;
-}
-
-.retryRow[data-active] .retryText {
-  background:
-    linear-gradient(
-      90deg,
-      var(--qilin-alias-label-tertiary) 0%,
-      var(--qilin-alias-label-tertiary) 40%,
-      var(--qilin-alias-label-secondary) 50%,
-      var(--qilin-alias-label-tertiary) 60%,
-      var(--qilin-alias-label-tertiary) 100%
-    );
-  background-position: 100% 50%;
-  background-size: 200% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: retry-shimmer 1.6s ease-in-out infinite;
-}
-
-.retryRow[open] .retrySummary::after {
-  transform: rotate(45deg);
-}
-
+/* Retry delay and failure under the expanded retry row, aligned with its title text. */
 .retryDetails {
   display: grid;
   gap: var(--qilin-space-0);
-  margin-top: var(--qilin-space-1);
-  padding-left: var(--qilin-space-4);
+  margin-top: var(--qilin-space-0);
+  padding-left: calc(22px + var(--qilin-content-font-delta, 0px));
+  color: var(--qilin-alias-label-tertiary);
   overflow-wrap: anywhere;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(18px + var(--qilin-content-font-delta-secondary, 0px));
@@ -265,7 +266,7 @@
 }
 
 .turnErrorDot {
-  margin-top: var(--qilin-space-1);
+  margin-top: calc(var(--qilin-space-1) + var(--qilin-space-0) / 2);
 }
 
 .turnErrorCopy {
@@ -274,7 +275,7 @@
 }
 
 .turnErrorTitle {
-  margin-right: var(--qilin-space-2);
+  margin-right: calc(var(--qilin-space-1) + var(--qilin-space-0));
   color: var(--qilin-alias-state-error-primary);
   font-weight: 600;
 }
@@ -288,62 +289,10 @@
   font: var(--qilin-font-markdown-code-block-small);
 }
 
-/* Phones keep the copy readable: the code tag drops under it instead of
-   squeezing the message into a one-word column beside the tag. */
-@media (max-width: 520px) {
-  .turnErrorRow {
-    grid-template-columns: 10px minmax(0, 1fr);
-  }
-
-  .turnErrorCode {
-    grid-column: 2;
-  }
-}
-
-.turnErrorRetry {
-  margin-left: var(--qilin-space-2);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--qilin-alias-link);
-  font: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.turnErrorRetry:hover {
-  text-decoration-thickness: 2px;
-}
-
-.turnErrorRetry:focus-visible {
-  /* The shared focus rule owns ring color and width; this keeps it clear of
-     the text underline it wraps. */
-  outline-offset: 2px;
-  border-radius: var(--qilin-radius-2xs);
-}
-
 .maxTokensTitle {
-  margin-right: var(--qilin-space-2);
+  margin-right: calc(var(--qilin-space-1) + var(--qilin-space-0));
   color: var(--qilin-alias-state-warn-primary);
   font-weight: 600;
-}
-
-@keyframes retry-shimmer {
-  from {
-    background-position: 100% 50%;
-  }
-
-  to {
-    background-position: 0 50%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .retryRow[data-active] .retryText {
-    background: none;
-    color: inherit;
-    animation: none;
-  }
 }
 
 .attachmentRow {
@@ -358,11 +307,11 @@
   display: inline-flex;
   flex: 0 0 240px;
   align-items: center;
-  gap: var(--qilin-space-3);
+  gap: calc(var(--qilin-space-2) + var(--qilin-space-0));
   width: 240px;
   min-height: 64px;
   padding: var(--qilin-space-2) var(--qilin-space-3);
-  border: 1px solid var(--qilin-alias-border-l2, rgba(0, 0, 0, 0.12));
+  border: 1px solid var(--qilin-alias-border-l2);
   border-radius: var(--qilin-radius-lg);
   background: var(--qilin-specific-input-major, transparent);
   box-sizing: border-box;
@@ -395,7 +344,81 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--qilin-alias-label-tertiary, rgba(0, 0, 0, 0.45));
+  color: var(--qilin-alias-label-tertiary);
   font-size: var(--qilin-text-sm);
   line-height: 15px;
+}
+
+
+/* QiLin pins the inline-summary toggle as a header band while its Markdown body expands; the
+   preview's inline body is QiLin-specific, so the pinning lives here beside the preview it serves. */
+.compactionRow {
+  /* The toggle's line, and the band a pinned toggle occupies. The button's height and the offset that
+     holds a summary's code banner below that band are the same measurement, so both read it from here. */
+  --qilin-compaction-header-height: calc(24px + var(--qilin-content-font-delta, 0px));
+}
+
+.compactionButton {
+  height: var(--qilin-compaction-header-height);
+}
+
+.compactionRow:has(.compactionBody) .compactionButton {
+  position: sticky;
+  top: 0;
+  /* CodeBlock.module.css pins its banner at 6; a lower rank here would let
+     a summary's fenced code block cover the toggle. */
+  z-index: 7;
+  /* The opaque fill masks the prose only if the box has no rounded corners
+     for it to show through. */
+  border-radius: 0;
+  background: var(--qilin-alias-bg-base);
+}
+
+.compactionRow:has(.compactionBody) .compactionButton:hover {
+  background: var(--qilin-alias-interactive-bg-hover-solid);
+}
+/* QiLin renders the compaction summary inline below the marker row. */
+.compactionBody {
+  /* Indent under the title, which starts at leading (16 + delta) + gap 6. */
+  padding: var(--qilin-space-1) 0 var(--qilin-space-1) calc(22px + var(--qilin-content-font-delta, 0px));
+  color: var(--qilin-alias-label-tertiary);
+  font-size: var(--qilin-content-font-size-secondary, 13px);
+  line-height: calc(24px + var(--qilin-content-font-delta, 0px));
+}
+
+.compactionBody :has(> [data-code-block-banner]) {
+  top: var(--qilin-compaction-header-height);
+}
+
+.compactionDisclosureIcon {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.compactionDisclosureIcon {
+  opacity: 0;
+}
+
+.turnErrorRetry {
+  margin-left: var(--qilin-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qilin-alias-link);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.turnErrorRetry:hover {
+  text-decoration-thickness: 2px;
+}
+
+.turnErrorRetry:focus-visible {
+  /* The shared focus rule owns ring color and width; this keeps it clear of
+     the text underline it wraps. */
+  outline-offset: 2px;
+  border-radius: var(--qilin-radius-2xs);
 }

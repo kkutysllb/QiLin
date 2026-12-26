@@ -52,7 +52,7 @@
 .file {
   display: flex;
   align-items: baseline;
-  gap: var(--qilin-space-2);
+  gap: calc(var(--qilin-space-1) + var(--qilin-space-0));
   min-width: 0;
 }
 
@@ -67,7 +67,7 @@
 
 /* catalog: a replacement notice above one row per published entry. */
 .catalogNotice {
-  margin: 0 0 var(--qilin-space-2);
+  margin: 0 0 calc(var(--qilin-space-1) + var(--qilin-space-0));
   color: var(--qilin-alias-label-caption);
 }
 
@@ -127,9 +127,17 @@
   overflow-wrap: anywhere;
 }
 
+/* system update: a notice the message attaches to one source, above that source's text. */
+.sectionNotice {
+  margin: 0;
+  color: var(--qilin-alias-label-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* relay: who sent this, above what they said. */
 .relaySender {
-  margin: 0 0 var(--qilin-space-2);
+  margin: 0 0 calc(var(--qilin-space-1) + var(--qilin-space-0));
   color: var(--qilin-alias-label-caption);
   overflow-wrap: anywhere;
 }

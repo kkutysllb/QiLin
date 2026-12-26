@@ -96,17 +96,14 @@ function renderControl(options: ViewOptions = {}) {
 }
 
 describe('TurnProcessNodeView states', () => {
-  it('seats a running row while the Turn runs', () => {
+  it('renders no control while the Turn still runs', () => {
+    // The live process rows carry the running state; the settled control only
+    // exists once the Turn closes.
     const location = turn({ status: 'open', reason: { kind: 'completed' } })
     const view = renderControl({ node: processNode(location) })
-    const control = view.control()
-    if (control === null) throw new Error('running control did not render')
-    expect(control.hasAttribute('data-turn-running')).toBe(true)
-    expect(control.disabled).toBe(true)
-    expect(control.textContent).toBe('QiLin Super Agent...')
+    expect(view.control()).toBeNull()
     expect(turnProcessAlwaysOpen(view.node)).toBe(true)
   })
-
   it('summarizes a completed Turn with its elapsed time and folds on demand', () => {
     const view = renderControl()
     const control = view.control()

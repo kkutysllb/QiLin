@@ -1,5 +1,8 @@
 /* The rail is a sibling of the clipped transcript, not its descendant. */
 .slot {
+  /* The rail reads the composer and viewport heights below, never the end
+     inset, so a docking request stops at this layer. */
+  --qilin-chat-end-inset: initial;
   position: absolute;
   top: 0;
   left: 0;
@@ -7,15 +10,14 @@
      the composer, so its preview never needs to cross the footer. */
   z-index: 7;
   height: 0;
-  /* The band is the gutter left of the message column, so the rail appears
-     only when that gutter fits it. The transcript's own padding is wider
-     than the space the rail needs. */
+  /* The Chat frame already excludes the space reserved for the Session panel.
+     Transcript padding alone is too narrow for the rail. */
   width: max(0px, calc((100% - var(--qilin-chat-content-width, 100%)) / 2));
   container-type: inline-size;
   pointer-events: none;
 }
 
-:global([data-conversation-scroll]) .slot {
+.slot:is(:global([data-conversation-scroll]) *) {
   position: sticky;
 }
 
@@ -31,8 +33,7 @@
 
   position: absolute;
   top: calc(var(--turn-rail-band) / 2);
-  /* The rail hangs off the transcript's left edge, mirroring the reader's
-     scan start; previews then open into the wider rightward space. */
+  /* The start edge: the end gutter belongs to the Session panel. */
   left: 12px;
   width: 28px;
   /* Fixed-pitch marks never compress: a ladder taller than the band scrolls
@@ -51,6 +52,12 @@
 /* The frame's inner scroller: no visible scrollbar, no scroll chaining into
    the transcript, and gradient fades over the ends that can still scroll. */
 .scroller {
+  /* The marks read none of the lengths the frame measures its band with, so
+     a composer or scrollport height change restyles the frame, not every
+     mark. */
+  --qilin-composer-height: initial;
+  --qilin-conversation-viewport-height: initial;
+  --turn-rail-band: initial;
   position: relative;
   max-height: inherit;
   overflow-y: auto;
@@ -92,7 +99,7 @@
   height: 10px;
   padding: 0;
   border: 0;
-  border-radius: var(--qilin-radius-md);
+  border-radius: var(--qilin-space-2);
   background: transparent;
   cursor: pointer;
 }
@@ -161,14 +168,12 @@
     calc(var(--turn-preview-center) - var(--turn-preview-height) / 2),
     calc(100% - var(--turn-preview-height))
   );
-  /* Open into the transcript: the rail sits at the left edge, so the
-     preview flips to the rail's right-hand side. */
   left: calc(100% + 10px);
   box-sizing: border-box;
   width: 300px;
   max-height: var(--turn-preview-height);
   overflow: hidden;
-  padding: var(--qilin-space-3) var(--qilin-space-3);
+  padding: calc(var(--qilin-space-2) + var(--qilin-space-0)) var(--qilin-space-3);
   border: 0;
   border-radius: var(--qilin-radius-lg);
   color: var(--qilin-alias-label-primary);
@@ -212,6 +217,14 @@
 /* 12px edge inset, 28px hit area, and 8px clear of the transcript. */
 @container (width < 48px) {
   .frame {
+    display: none;
+  }
+}
+
+/* Main Chat also clears the width handle in ConversationRoot.module.css:
+   up to 10px wide, with 24px between the handle and the transcript. */
+@container (width < 74px) {
+  .frame:is(:global([data-conversation-variant='main']) *) {
     display: none;
   }
 }

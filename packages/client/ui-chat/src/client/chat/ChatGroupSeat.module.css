@@ -6,33 +6,37 @@
   display: flex;
   max-width: 100%;
   align-items: center;
-  gap: var(--qilin-space-2);
+  gap: calc(var(--qilin-space-1) + var(--qilin-space-0));
   padding: 0;
   border: 0;
   background: none;
-  color: var(--qilin-alias-label-secondary);
+  color: var(--qilin-alias-label-tertiary);
   font: inherit;
-  font-size: var(--dsh-content-font-size, 14px);
+  font-size: var(--qilin-content-font-size, 14px);
+  /* One process-row height, so a header fills the slot the running status keeps for it. */
+  line-height: calc(24px + var(--qilin-content-font-delta, 0px));
   text-align: left;
   cursor: pointer;
   transition: color 100ms ease;
 }
 
-.title:hover {
-  color: var(--qilin-alias-label-primary);
+@media (hover: hover) {
+  .title:hover {
+    color: var(--qilin-alias-label-secondary);
+  }
 }
 
+/* The leading box and its glyph ride the body font-size delta so the icon
+   keeps its optical share of the row at every Settings size. */
 .leading {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* The leading box and its glyph ride the body font-size delta so the icon
-     keeps its optical share of the row at every Settings size. */
   width: calc(16px + var(--qilin-content-font-delta, 0px));
   height: calc(16px + var(--qilin-content-font-delta, 0px));
-  color: var(--qilin-alias-label-tertiary);
+  color: inherit;
 }
 
 .leading svg {
@@ -63,12 +67,24 @@
   opacity: 0;
 }
 
-.title:is(:hover, :focus-visible) .activityIcon {
+.title:focus-visible .activityIcon {
   opacity: 0;
 }
 
-.title:is(:hover, :focus-visible) .chevron {
+@media (hover: hover) {
+  .title:hover .activityIcon {
+    opacity: 0;
+  }
+}
+
+.title:focus-visible .chevron {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .title:hover .chevron {
+    opacity: 1;
+  }
 }
 
 .title[aria-expanded="true"] .activityIcon {
@@ -84,26 +100,10 @@
 }
 
 .body {
-  --dsh-chat-flow-gap: 6px;
   max-height: min(400px, 50vh);
   overflow-y: auto;
   overscroll-behavior-y: auto;
   scrollbar-gutter: stable;
-}
-
-/* A grouped body is one nested range under its header: a Step's own row reads
-   one indent step in, and the reasoning and Tool rows belonging to it read two,
-   so the body reads Turn -> Step -> call. */
-.root:not([data-group-expanded-mode]) .body {
-  --dsh-chat-process-indent: 24px;
-}
-
-.root:not([data-group-expanded-mode]) .content > [data-chat-depth="1"] {
-  padding-inline-start: var(--dsh-chat-process-indent);
-}
-
-.root:not([data-group-expanded-mode]) .content > [data-chat-depth="2"] {
-  padding-inline-start: calc(var(--dsh-chat-process-indent) * 2);
 }
 
 .label {
@@ -144,8 +144,11 @@
   flex-direction: column;
 }
 .content > * { flex-shrink: 0; }
-.content > :not([hidden]):not(:empty) ~ :not([hidden]):not(:empty) {
-  margin-top: var(--dsh-chat-flow-gap, 6px);
+/* Members of a group take the process-row gap, the same 4px a flow row takes
+   by default. Rows here sit below the flow row's own registered gap property,
+   which does not inherit, so the gap is stated where it applies. */
+.content > :not([hidden]):not(:empty) ~ [data-chat-flow-key]:not([hidden]):not(:empty) {
+  margin-top: var(--qilin-space-1);
 }
 .expandedBody {
   max-height: none;
@@ -154,12 +157,12 @@
 }
 
 /* Member spacing changes share the closing body's timing. */
-:global([data-chat-motion]) .content > :not([data-chat-motion]) {
+:global([data-chat-motion]) .content > [data-chat-flow-key]:not([data-chat-motion]) {
   transition: margin-top 160ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global([data-chat-motion]) .content > :not([data-chat-motion]) {
+  :global([data-chat-motion]) .content > [data-chat-flow-key]:not([data-chat-motion]) {
     transition: none;
   }
 }

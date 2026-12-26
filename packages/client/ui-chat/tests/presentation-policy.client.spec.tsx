@@ -16,7 +16,7 @@ describe('Chat presentation policy', () => {
     ['verbose', false, 'none', true, false],
   ] as const)('maps %s to stable presentation capabilities', (mode, foldCompletedTurns, stepGrouping, settledReasoningPreview, liveProcessDetail) => {
     const policy = presentationPolicyFor(mode)
-    expect(policy).toEqual({ mode, foldCompletedTurns, stepGrouping, settledReasoningPreview, liveProcessDetail, collapseTiming: 'completion' })
+    expect(policy).toEqual({ mode, foldCompletedTurns, foldedReplies: 'final', stepGrouping, settledReasoningPreview, liveProcessDetail, collapseTiming: 'completion' })
     expect(presentationPolicyFor(mode)).toBe(policy)
   })
 

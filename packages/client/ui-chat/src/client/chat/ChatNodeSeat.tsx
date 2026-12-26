@@ -9,8 +9,10 @@ import type { ChatNode } from '../contract/chat-nodes.ts'
 import type { ChatNodeStore } from '../contract/snapshot.ts'
 import { isAtOrOutside } from '../contract/group-tree.ts'
 import { turnProcessAlwaysOpen } from '../contract/turn-process.ts'
+import { hasAssistantReplyContent } from '../contract/assistant-content.ts'
 import { turnProcessOpen } from '../stores.ts'
 import { hiddenOrCollapsing } from './flow-motion.ts'
+import { stepRunsGrouped } from './step-process.ts'
 import css from './ChatView.module.css'
 
 interface ChatNodeSeatProps extends ChatNodeOwnerProps {
@@ -52,7 +54,7 @@ function turnOf(node: ChatNode | undefined): number | undefined {
  */
 export const ChatNodeSeat = memo(function ChatNodeSeat({
   nodeKey, groupPart, depth, useChatNode, useChatNodeProcess, usePresentation,
-  cwd, openFile, openSkill, inspectCall, forkAt, editUserMessage, retryTurn, continueGeneration, retryQueuedTurn,
+  cwd, openFile, openSkill, inspectCall, inspectRequest, forkAt, editUserMessage, retryTurn, continueGeneration, retryQueuedTurn,
   loadImage, renderMessageImages, useStore, actions, renderSlot, t, useChatNodeBottom, deferCollapse, useGroupAction,
 }: ChatNodeSeatProps) {
   const bottom = useChatNodeBottom(nodeKey)
@@ -75,6 +77,13 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
   /** The reader's own toggle: its expansion outlives the answer generation. */
   const setOpen = useCallback((open: boolean) => { writeOpen(open, true) }, [writeOpen])
   const foldCompleted = usePresentation(policy => policy.foldCompletedTurns)
+  // With every reply kept, an Assistant reply stays outside whole-Turn folding; its reasoning remains process content.
+  // QiLin exposes only the final-reply fold today, so this reads false and matches the standard completion fold.
+  const keepReplies = usePresentation(policy => policy.foldedReplies === 'all')
+  const replyRow = keepReplies
+    && routedNode?.kind === 'assistant-step'
+    && groupPart !== 'reasoning'
+    && hasAssistantReplyContent(routedNode.data.blocks)
   // A loaded end makes a partial historical Turn eligible without its start.
   const processWindowReady = processSpec !== undefined
     && processPresentation !== undefined
@@ -83,6 +92,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && (processPresentation.turnStarted || processPresentation.turnClosed)
   const processMember = routedNode !== undefined
     && processWindowReady
+    && !replyRow
     && !isAtOrOutside(routedNode, 'turn')
     && routedNode.anchorSeq >= processSpec.processStartSeq
     && (liveProcess || processSpec.answerAnchorSeq === null || routedNode.anchorSeq < processSpec.answerAnchorSeq
@@ -93,7 +103,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && groupPart !== 'reasoning'
     && routedNode.kind === 'assistant-step'
     && routedNode.data.step === processSpec.answerStep
-  const ownsDisclosure = routedNode?.kind === 'turn-process' || processAnswer
+  const ownsDisclosure = routedNode?.kind === 'turn-process' || processAnswer || replyRow
   const foldable = processWindowReady
     && (liveProcess || processMember || ownsDisclosure)
   const turnProcess = useMemo(() => processSpec === undefined
@@ -102,7 +112,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       spec: processSpec,
       foldable,
       hasContent: !interleavedInput
-        && (processPresentation?.hasExternalProcess === true || processSpec.inlineReasoning),
+        && (processSpec.inlineReasoning || processPresentation?.hasExternalProcess === true),
       open: processOpen,
       setOpen,
     }, [
@@ -134,16 +144,23 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     }
   }, [actions, processMember, processSpec, routedNode])
   const wrapperRef = useGroupAction(processHidden, revealProcess)
+  const truncatedLabel = useCallback((total: number) => t('json.truncated', { total }), [t])
   const [disclosureReset] = useState(() => createSnapshotStore(0))
   const turnData = turnDataOf(routedNode)
   const hookContext = useMemo<ChatNodeHookContext>(
-    () => ({ turnData, disclosureReset, useGroupAction }), [turnData, disclosureReset, useGroupAction],
+    () => ({ turnData, disclosureReset, useGroupAction, usePresentation }),
+    [turnData, disclosureReset, useGroupAction, usePresentation],
   )
   useEffect(() => {
     if (processMember && processHidden && wrapperRef.current !== null && hiddenOrCollapsing(wrapperRef.current)) {
       disclosureReset.set(disclosureReset.getSnapshot() + 1)
     }
   }, [processMember, processHidden, wrapperRef, disclosureReset])
+  const turnOpen = routedNode?.location.kind === 'turn' || routedNode?.location.kind === 'step'
+    ? routedNode.location.turn.status === 'open'
+    : false
+  const stepRunsGroupedHere = usePresentation(policy =>
+    stepRunsGrouped(policy.stepGrouping, turnOpen, bottom === true && deferCollapse))
   const owner = useMemo<ChatNodeOwnerProps | null>(() => node === undefined
     ? null
     : {
@@ -152,17 +169,19 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
       openFile,
       openSkill,
       inspectCall,
+      inspectRequest,
       forkAt,
       editUserMessage,
       retryTurn,
       continueGeneration,
       retryQueuedTurn,
       loadImage,
+      stepRunsGrouped: stepRunsGroupedHere,
       renderMessageImages,
       turnProcess,
     }, [
-    node, groupPart, cwd, openFile, openSkill, inspectCall, forkAt, editUserMessage, retryTurn,
-    continueGeneration, retryQueuedTurn, loadImage, renderMessageImages, turnProcess,
+    node, groupPart, cwd, openFile, openSkill, inspectCall, inspectRequest, forkAt, editUserMessage, retryTurn,
+    continueGeneration, retryQueuedTurn, loadImage, renderMessageImages, turnProcess, stepRunsGroupedHere,
   ])
   if (routedNode === undefined || owner === null) return null
   // Runtime dispatch owns the correlation: every Node's discriminant is the
@@ -194,7 +213,7 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
           <JsonBlock
             label={t('message.unknownSurface', { type: routedNode.kind })}
             payload={routedNode.data}
-            truncatedLabel={total => t('json.truncated', { total })}
+            truncatedLabel={truncatedLabel}
           />
         ),
       })}

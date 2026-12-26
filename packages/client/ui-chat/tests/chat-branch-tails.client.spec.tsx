@@ -16,11 +16,17 @@ import {
   CompactionNodeView, ContextMessageNodeView, RetryNodeView, UnknownNodeView,
   UserMessageNodeView,
 } from '../src/client/chat/MessageItem.tsx'
+import { UserContent } from '../src/client/chat/UserContent.tsx'
+import { UserTextEntry } from '../src/client/chat/UserTextEntry.tsx'
 import { AssistantMarkdown, type AssistantMarkdownProps } from '../src/client/chat/AssistantMarkdown.tsx'
 import { ActivityPill, UsagePill, type StatPillProps } from '../src/client/chat/StatsPills.tsx'
 import { zh } from '../src/client/locale.ts'
 import { useSearchableHidden } from '../src/client/chat/searchable-hidden.ts'
 import { chatSnapshotFixture } from './chat-snapshot-fixture.client.ts'
+
+const AnyUserContent = UserContent as unknown as React.ComponentType<Record<string, unknown>>
+const AnyUserTextEntry = UserTextEntry as unknown as React.ComponentType<Record<string, unknown>>
+
 
 afterEach(() => {
   cleanup()
@@ -69,14 +75,38 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
   const props = {
     node: viewNode, t: translate, renderMessageImages, openFile: vi.fn(), openSkill: vi.fn(), useChat: useDetachedChat,
   } as unknown as ChatNodeViewProps
+  // The content factory renders itself for the user-text Factory; the ref keeps that recursion typed.
+  const factoryRendererRef: {
+    current: ((name: string, inner: Record<string, unknown>) => React.ReactNode) | undefined
+  } = { current: undefined }
+  factoryRendererRef.current = (name, inner) => {
+    if (name === 'conversation.chat.user.content') {
+      return (
+        <AnyUserContent
+          {...(inner as unknown as Record<string, unknown>)}
+          renderSlot={((_k: string, owner: never) => renderMessageImages(owner)) as never}
+          renderFactorySlot={factoryRendererRef.current as never} t={t}
+        />
+      )
+    }
+    if (name === 'conversation.user.text') return <AnyUserTextEntry {...(inner as unknown as Record<string, unknown>)} t={t} />
+    return null
+  }
+  const renderFactorySlot = factoryRendererRef.current as never
+  const props2 = { ...props, renderFactorySlot } as unknown as Record<string, unknown>
   switch (node.kind) {
     case 'user':
     case 'steering':
-      return <UserMessageNodeView {...props as ChatNodeViewProps<'user' | 'steering'>} />
+      const AnyUserView = UserMessageNodeView as unknown as React.ComponentType<Record<string, unknown>>
+      return <AnyUserView {...(props2 as unknown as Record<string, unknown>)}
+        renderSlotChain={() => null} renderSlot={() => null} />
     case 'context':
       return <ContextMessageNodeView {...props as ChatNodeViewProps<'context'>} />
     case 'compaction':
-      return <CompactionNodeView {...props as ChatNodeViewProps<'compaction'>} />
+      const AnyCompaction = CompactionNodeView as unknown as React.ComponentType<Record<string, unknown>>
+      return <AnyCompaction {...(props2 as unknown as Record<string, unknown>)}
+        useCompactionPreview={(() => false) as unknown as
+          React.ComponentProps<typeof CompactionNodeView>['useCompactionPreview']} />
     case 'model-retry':
       return <RetryNodeView {...props as ChatNodeViewProps<'model-retry'>} />
     case 'unknown':
@@ -887,19 +917,18 @@ describe('MessageItem arms', () => {
         }}
       />,
     )
-    const details = view.container.querySelector('details')
-    const summary = view.container.querySelector('summary')
-    expect(details?.open).toBe(false)
-    expect(details?.dataset.active).toBe('true')
+    const row = view.container.querySelector('[data-retry-row]') as HTMLElement
+    expect(row?.dataset.active).toBe('true')
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 3s')
+    const control = view.container.querySelector('[data-retry-row] [role="button"]')
+    fireEvent.click(control!)
+    expect(control?.getAttribute('aria-expanded')).toBe('true')
     expect(view.getByText('重试延迟：').parentElement?.textContent).toBe('重试延迟：2500毫秒')
     expect(view.getByText('失败原因：').parentElement?.textContent).toBe('失败原因：连接被重置')
-
     act(() => { vi.advanceTimersByTime(1_100) })
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 2s')
     act(() => { vi.advanceTimersByTime(1_000) })
     expect(view.getByRole('status').textContent).toBe('正在重试模型请求（1/2） · 1s')
-
     view.rerender(
       <MessageItem
         t={t}
@@ -908,7 +937,7 @@ describe('MessageItem arms', () => {
           retryId: RETRY_ID,
           seq: 6,
           time: 12_100,
-          retryState: 'scheduled',
+          retryState: 'started',
           turn: 2,
           step: 0,
           provider: 'mock',
@@ -921,75 +950,52 @@ describe('MessageItem arms', () => {
         }}
       />,
     )
-    expect(view.getByRole('status').textContent).toBe('正在重试模型请求（2/2） · 4s')
-
-    if (summary === null) throw new Error('retry summary missing')
-    fireEvent.click(summary)
-    expect(details?.open).toBe(true)
-
-    view.rerender(
-      <MessageItem t={t} node={{
-        kind: 'model-retry',
-        retryId: RETRY_ID,
-        seq: 6,
-        time: 12_100,
-        retryState: 'started',
-        turn: 2,
-        step: 0,
-        provider: 'mock',
-        mode: 'normal',
-        policyKey: 'mock-normal',
-        retry: 2,
-        maxRetries: 2,
-        delayMs: 3_500.4,
-        failure: { code: 'TRANSPORT', message: '再次断开' },
-      }}
-      />,
-    )
-    expect(details?.dataset.active).toBeUndefined()
     expect(view.getByRole('status').textContent).toBe('已重试模型请求（2/2） · 4s')
-
     view.rerender(
-      <MessageItem t={t} node={{
-        kind: 'model-retry',
-        retryId: RETRY_ID,
-        seq: 7,
-        time: 12_100,
-        retryState: 'started',
-        turn: 3,
-        step: 0,
-        provider: 'mock',
-        mode: 'always',
-        policyKey: 'mock-always',
-        retry: 3,
-        delayMs: 3_500.4,
-        failure: { code: 'TRANSPORT', message: '继续重试' },
-      }}
+      <MessageItem
+        t={t}
+        node={{
+          kind: 'model-retry',
+          retryId: RETRY_ID,
+          seq: 7,
+          time: 12_100,
+          retryState: 'started',
+          turn: 3,
+          step: 0,
+          provider: 'mock',
+          mode: 'always',
+          policyKey: 'mock-always',
+          retry: 3,
+          delayMs: 3_500.4,
+          failure: { code: 'TRANSPORT', message: '继续重试' },
+        }}
       />,
     )
     expect(view.getByRole('status').textContent).toBe('已重试模型请求（3/∞） · 4s')
-
     view.rerender(
-      <MessageItem t={t} node={{
-        kind: 'model-retry',
-        retryId: RETRY_ID,
-        seq: 8,
-        time: 12_100,
-        retryState: 'cancelled',
-        turn: 4,
-        step: 0,
-        provider: 'mock',
-        mode: 'normal',
-        policyKey: 'mock-normal',
-        retry: 1,
-        maxRetries: 2,
-        delayMs: 3_500.4,
-        failure: { code: 'TRANSPORT', message: '用户取消' },
-      }}
+      <MessageItem
+        t={t}
+        node={{
+          kind: 'model-retry',
+          retryId: RETRY_ID,
+          seq: 8,
+          time: 12_100,
+          retryState: 'cancelled',
+          turn: 4,
+          step: 0,
+          provider: 'mock',
+          mode: 'normal',
+          policyKey: 'mock-normal',
+          retry: 1,
+          maxRetries: 2,
+          delayMs: 3_500.4,
+          failure: { code: 'TRANSPORT', message: '用户取消' },
+        }}
       />,
     )
     expect(view.getByRole('status').textContent).toBe('模型请求重试已取消（1/2） · 4s')
   })
+
 
 })
 

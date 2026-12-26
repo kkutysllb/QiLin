@@ -1,7 +1,10 @@
 // A compaction marker does not replace shadowed transcript rows. It is
 // expandable only when the current window includes its cited summary.
+// QiLin renders the summary inline; the Sidebar opener rides the injected face
+// for the shared Chat contract until the frame-wide preview host lands.
 
 import { memo, useMemo, useState } from 'react'
+import type { ObservableSnapshot } from '@qilin-agent/client-store'
 import {
   IconApi,
   IconChevronDown,
@@ -13,12 +16,21 @@ import { markdownLabels } from '../markdown-labels.ts'
 import type { CompactionSummaryNode } from '../contract/snapshot.ts'
 import css from './MessageItem.module.css'
 
+/** Session-bound checkpoint navigation share for compaction rows. */
+export interface CompactionRowInjected {
+  hooks: { compactionPreview: ObservableSnapshot<boolean> }
+  /** Open one checkpoint's summary in the frame's preview host; absent until that host ships. */
+  openCompaction?: ((seq: number, signal: AbortSignal) => Promise<string | null>) | undefined
+}
+
 interface CompactionItemProps {
   node: CompactionSummaryNode
   /** Optional command title for a manual compaction folded into this marker. */
   title?: string
   /** Command settlement text used when structured compaction counts are unavailable. */
   fallbackSummary?: string | null
+  /** The frame's checkpoint opener; present only while the preview host can serve it. */
+  openCompaction?: CompactionRowInjected['openCompaction'] | undefined
   /** The owning view's locale seat. */
   t: ChatViewSlotProps['t']
 }

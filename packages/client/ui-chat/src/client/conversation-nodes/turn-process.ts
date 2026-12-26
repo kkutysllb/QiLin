@@ -88,6 +88,46 @@ function processEvidence(event: ConversationEvent): ProcessEvidence | undefined 
   return undefined
 }
 
+/** Turn of one Step that recorded durable process evidence. */
+export interface ProcessEvidenceState {
+  readonly turn: number
+}
+
+function durableEvidenceStep(event: ConversationEvent): { readonly turn: number; readonly step: number } | undefined {
+  if (processEvidence(event) === undefined) return undefined
+  switch (event.type) {
+    case 'assistant/message':
+    case 'tool/call':
+    case 'tool/result':
+    case 'llm/retry':
+      return { turn: event.data.turn, step: event.data.step }
+    default:
+      return undefined
+  }
+}
+
+/**
+ * State-only record of each Step whose durable events include process evidence, keyed by Turn and Step.
+ * An input follows its Turn's process control exactly when its Turn recorded evidence before it, so an
+ * input reads the nearest earlier record through `reader.previous`. A Step's evidence is logged before
+ * a later Step admits input, so the record a later input reads no longer changes; transient live chunks
+ * are not needed because a Step's durable settlement precedes the next Step's input.
+ */
+export const processEvidenceDefinition: ConversationNodeDefinition<ProcessEvidenceState> = {
+  kind: 'process-evidence',
+  match: (event) => {
+    const coordinates = durableEvidenceStep(event)
+    return coordinates === undefined ? null : { id: `${coordinates.turn}:${coordinates.step}`, role: 'start' }
+  },
+  start: (_context, match) => {
+    const coordinates = durableEvidenceStep(match.event)
+    /* v8 ignore next -- this Context exists only after matching a durable evidence event. */
+    if (coordinates === undefined) return { turn: 0 }
+    return { turn: coordinates.turn }
+  },
+  update: context => context.state,
+}
+
 function turnLocation(context: ConversationNodeContext<TurnProcessState>): TurnLocation | undefined {
   const location: ConversationLocation | undefined = context.start?.location ?? context.matches.at(-1)?.location
   return location?.kind === 'turn' || location?.kind === 'step' ? location.turn : undefined
@@ -316,6 +356,7 @@ export const turnProcessDefinition: ConversationNodeDefinition<TurnProcessState>
  */
 export function registerTurnProcess(ctx: Context): void {
   const match = turnProcessDefinition.match.bind(turnProcessDefinition)
+  ctx.uiConversation.events.register(processEvidenceDefinition)
   ctx.uiConversation.events.register({
     ...turnProcessDefinition,
     match: {
