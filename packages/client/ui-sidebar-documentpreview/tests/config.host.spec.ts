@@ -36,11 +36,11 @@ it('embeds YAML cache settings in browser pages and withdraws them on disposal',
   ctx.emit('webserver/index-inject', rows)
   expect(rows).toHaveLength(1)
   expect(rows[0]).toMatchObject({ kind: 'global', name: '__QILIN_DOCUMENT_PREVIEW_CONFIG__' })
-  const embedded = (rows[0] as { value: Config }).value
+  const embedded = (rows[0] as { value: Omit<Config, 'newFilePreview'> & { newFilePreview: boolean } }).value
   expect(embedded.office).toEqual({
     maxCachedEntries: 2, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32,
   })
-  expect(embedded.newFilePreview.get()).toBe(false)
+  expect(embedded.newFilePreview).toBe(false)
   await fiber.dispose()
   const after: IndexInjection[] = []
   ctx.emit('webserver/index-inject', after)

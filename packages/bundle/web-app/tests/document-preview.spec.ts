@@ -96,16 +96,16 @@ it('loads the shipped Office rows with separately patched settings and authorize
   for (const row of configured) await entries.get(row.id)!.fiber!.await()
   const injections: IndexInjection[] = []
   ctx.emit('webserver/index-inject', injections)
-  // Each Config() call closes over its own volatile accessor, so compare the broadcast field-wise.
   expect(injections).toHaveLength(1)
   const injection = injections[0]!
   expect(injection.kind).toBe('global')
   if (injection.kind !== 'global') throw new Error('Expected the document preview global injection')
   expect(injection.name).toBe('__QILIN_DOCUMENT_PREVIEW_CONFIG__')
   const broadcast = injection.value as DocumentPreview.Config
-  expect(broadcast.office).toEqual(clientConfig.office)
-  expect(broadcast.excel).toEqual(clientConfig.excel)
-  expect(typeof (broadcast.newFilePreview as { get?: unknown }).get).toBe('function')
+  expect(broadcast).toMatchObject({ office: clientConfig.office, excel: clientConfig.excel, newFilePreview: false })
+  expect(JSON.parse(JSON.stringify(broadcast))).toEqual({
+    office: clientConfig.office, excel: clientConfig.excel, newFilePreview: false,
+  })
 
   const id = SessionId('office-loader')
   const session = ctx.sessions.create(id, { meta: { cwd: directory } })
