@@ -413,6 +413,27 @@
   cursor: default;
 }
 
+/* A submission in flight keeps the fill and turns an arc in place of the
+   arrow; the independent Stop beside it stays available. */
+.primary[data-sending]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.sendingSpinner {
+  animation: input-sending 800ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sendingSpinner {
+    animation-duration: 2400ms;
+  }
+}
+
+@keyframes input-sending {
+  to { transform: rotate(360deg); }
+}
+
 .retry {
   margin-left: var(--qilin-space-2);
   padding: var(--qilin-space-0) var(--qilin-space-2);

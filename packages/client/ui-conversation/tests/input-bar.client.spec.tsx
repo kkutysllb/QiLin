@@ -230,16 +230,17 @@ function bench(over?: BenchOptions) {
   const view = render(<InputBar {...props} />)
   const textarea = view.container.querySelector<HTMLDivElement>('[data-composer-input]')!
   const sendableDraft = (over?.draft?.trim() ?? '') !== '' || (over?.attachments?.length ?? 0) > 0
-  const primaryStops = over?.running === true && over.subagent === undefined
-    && (!sendableDraft || over.blocked !== undefined)
   // A running steer-capable composer (ordinary session or continuable child
-  // with its parent online) labels Send by the delivery mode it performs over
-  // a plain message draft; idle sessions, one-shot children, locked
-  // composers, a child's empty draft, drafts with a pending upload, and `/`
-  // command lines keep plain Send (an ordinary running session's empty draft
-  // is the Stop seat). The mirror models plain-phase drafts only: cases
-  // that claim a command or freeze the machine query the DOM directly.
+  // with its parent online) shows Stop on the primary button while its draft
+  // is empty, as the idle send action would otherwise sit disabled beside it;
+  // a draft turns the primary into Send, labelled by the delivery mode it
+  // performs over a plain message. Idle sessions, one-shot children, locked
+  // composers, drafts with a pending upload, and `/` command lines keep plain
+  // Send. The mirror models plain-phase drafts only: cases that claim a
+  // command or freeze the machine query the DOM directly.
   const steeringAvailable = over?.subagent === undefined || over.subagent.address.mode === 'continuable'
+  const primaryStops = over?.running === true && steeringAvailable
+    && (!sendableDraft || over.blocked !== undefined)
   const composerLocked = over?.disabled === true || over?.inert === true || over?.blocked !== undefined
     || (over?.subagent?.address.mode === 'continuable' && over.subagent.parentAvailable !== true)
   const uploadsPending = (over?.attachments ?? []).some(attachment =>
@@ -1137,10 +1138,9 @@ describe('running and lock semantics', () => {
     expect(ctrl.sink).toHaveBeenCalledWith('also queue', [], 'queue', expect.any(AbortSignal))
   })
 
-  it('running continuable subagent keeps Send beside an independent Stop', () => {
+  it('running continuable subagent shows one Stop primary until its draft turns it into Send', () => {
     const { button, interruptButton, textarea, sink, stop, view, slotCalls, shell } = bench({
       running: true,
-      draft: '后续消息',
       subagent: {
         address: {
           parentSessionId: 'parent' as SessionId,
@@ -1150,8 +1150,10 @@ describe('running and lock semantics', () => {
         parentAvailable: true,
       },
     })
-    expect(button.getAttribute('aria-label')).toBe('排队发送')
-    expect(interruptButton).not.toBeNull()
+    // Empty draft while running: the primary button is the single Stop action.
+    expect(button.getAttribute('aria-label')).toBe('停止生成')
+    expect(button.disabled).toBe(false)
+    expect(interruptButton).toBe(button)
     expect(textarea.getAttribute('aria-disabled')).not.toBe('true')
     expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(true)
     // Image paste and drop stay open for a continuable child even while the
@@ -1164,9 +1166,14 @@ describe('running and lock semantics', () => {
     expect(click).not.toHaveBeenCalled()
     click.mockRestore()
     fireEvent.click(button)
-    expect(sink).toHaveBeenCalledWith('后续消息', [], 'queue', expect.any(AbortSignal))
-    fireEvent.click(interruptButton!)
     expect(stop).toHaveBeenCalledTimes(1)
+
+    // A draft replaces Stop with the busy Send action; no second control remains.
+    writeDraft(shell, '后续消息')
+    expect(button.getAttribute('aria-label')).toBe('排队发送')
+    expect(view.container.querySelectorAll('button[aria-label="停止生成"]')).toHaveLength(0)
+    fireEvent.click(button)
+    expect(sink).toHaveBeenCalledWith('后续消息', [], 'queue', expect.any(AbortSignal))
   })
 
   it('running continuable subagent Send follows the Steer preference like an ordinary session', () => {
@@ -1183,11 +1190,12 @@ describe('running and lock semantics', () => {
     fireEvent.click(button)
     expect(sink).toHaveBeenCalledWith('子代理插话', [], 'steer', expect.any(AbortSignal))
 
-    // No draft: the child has no Stop seat to fall back to, so its disabled
-    // Send keeps the plain label instead of naming a delivery it cannot make.
+    // No draft: like an ordinary running session, the child shows Stop as its
+    // primary action instead of a disabled Send beside an independent Stop.
     const empty = bench({ running: true, busyEnter: 'steer', subagent })
-    expect(empty.button.getAttribute('aria-label')).toBe('发送消息')
-    expect(empty.button.disabled).toBe(true)
+    expect(empty.button.getAttribute('aria-label')).toBe('停止生成')
+    expect(empty.button.disabled).toBe(false)
+    expect(empty.interruptButton).toBe(empty.button)
   })
 
   it.each([
@@ -1232,7 +1240,7 @@ describe('running and lock semantics', () => {
     expect(shell.pickFiles()).toBe(false)
   })
 
-  it('parent-offline running continuable locks Send but keeps independent Stop usable', () => {
+  it('parent-offline running continuable locks the draft but keeps Stop as the primary action', () => {
     const { button, interruptButton, textarea, stop, view } = bench({
       running: true,
       draft: '',
@@ -1248,10 +1256,10 @@ describe('running and lock semantics', () => {
     expect(textarea.getAttribute('aria-disabled')).toBe('true')
     expect(placeholderOf(view.container)).toBe('父会话已离线，无法继续发送；仍可停止当前运行')
     expect((view.getByLabelText('添加文件或调用指令') as HTMLButtonElement).disabled).toBe(true)
-    expect(button.getAttribute('aria-label')).toBe('发送消息')
-    expect(button.disabled).toBe(true)
-    expect(interruptButton?.disabled).toBe(false)
-    fireEvent.click(interruptButton!)
+    expect(button.getAttribute('aria-label')).toBe('停止生成')
+    expect(button.disabled).toBe(false)
+    expect(interruptButton).toBe(button)
+    fireEvent.click(button)
     expect(stop).toHaveBeenCalledTimes(1)
   })
 
@@ -1470,7 +1478,7 @@ describe('running and lock semantics', () => {
 })
 
 describe('machine pending lock', () => {
-  it('submitting renders read-only textarea, pending dot, and a disabled primary', () => {
+  it('submitting renders read-only textarea, pending dot, and a busy primary', () => {
     const { view, shell } = bench()
     // Drive the machine into submitting through a claim + enter.
     act(() => {
@@ -1488,7 +1496,9 @@ describe('machine pending lock', () => {
     expect(shell.snapshot.phase).toBe('submitting')
     const textarea = view.container.querySelector<HTMLDivElement>('[data-composer-input]')!
     expect(editableOf(textarea)).toBe(false)
-    expect(view.container.querySelector<HTMLButtonElement>('button[aria-label="发送消息"]')!.disabled).toBe(true)
+    const primary = view.container.querySelector<HTMLButtonElement>('button[aria-label="发送中…"]')!
+    expect(primary.disabled).toBe(true)
+    expect(primary.getAttribute('aria-busy')).toBe('true')
   })
 })
 
