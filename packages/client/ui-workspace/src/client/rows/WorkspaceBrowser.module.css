@@ -1,7 +1,5 @@
 .root {
   --qilin-session-list-edge-inset: var(--qilin-sidebar-inline-padding);
-  --qilin-session-list-scrollbar-width: 8px;
-  --qilin-session-list-scrollbar-offset: 2px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -358,25 +356,24 @@
 }
 
 /* List: the only scrolling region. Block children keep their design heights
-   under content overflow. The 2px edge offset, stable 8px themed scrollbar,
-   and remaining padding equal the shell's right inset, with or without
-   overflow, so moving the bar does not move the rows. */
+   under content overflow. The scrollbar is hidden in both engines and
+   reserves no gutter, so the rows end at the shell's right inset whether
+   or not the list overflows and hiding the bar moves nothing. */
 .list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   margin-left: -4px;
-  margin-right: var(--qilin-session-list-scrollbar-offset);
   padding-left: 4px;
-  padding-right: calc(
-    var(--qilin-session-list-edge-inset)
-    - var(--qilin-session-list-scrollbar-width)
-    - var(--qilin-session-list-scrollbar-offset)
-  );
+  padding-right: var(--qilin-session-list-edge-inset);
   /* Clears the compact bottom fade overlay: at scroll end the last row sits
      above the gradient instead of under it. */
   padding-bottom: 16px;
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
 }
 
 .flatList > * + *,

@@ -1,7 +1,7 @@
 /**
  * WorkspaceBrowser spacing contract, asserted against the CSS text on disk:
- * row fills share the shell's trailing inset, the stable scrollbar counts
- * inside it, and flat, grouped, and search views keep their intended rhythm.
+ * row fills share the shell's trailing inset with the list's scrollbar hidden,
+ * and flat, grouped, and search views keep their intended rhythm.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -43,30 +43,25 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(list!.get('overflow-y')).toBe('auto')
   })
 
-  it('counts the themed scrollbar inside the shell trailing inset', () => {
+  it('ends the rows at the shell trailing inset with no scrollbar geometry', () => {
     expect(root?.get('--qilin-session-list-edge-inset')).toBe('var(--qilin-sidebar-inline-padding)')
-    expect(root?.get('--qilin-session-list-scrollbar-width')).toBe('8px')
-    expect(root?.get('--qilin-session-list-scrollbar-offset')).toBe('2px')
+    expect(root?.get('--qilin-session-list-scrollbar-width')).toBeUndefined()
+    expect(root?.get('--qilin-session-list-scrollbar-offset')).toBeUndefined()
     expect(root?.get('padding-right')).toBe('var(--qilin-session-list-edge-inset)')
     expect(listArea?.get('margin-left')).toBe('-4px')
     expect(listArea?.get('padding-left')).toBe('4px')
     expect(listArea?.get('margin-right')).toBe('calc(-1 * var(--qilin-session-list-edge-inset))')
     expect(declarations('.fade')?.get('right')).toBe('var(--qilin-session-list-edge-inset)')
-    expect(list?.get('margin-right')).toBe('var(--qilin-session-list-scrollbar-offset)')
+    expect(list?.get('margin-right')).toBeUndefined()
     expect(list?.get('margin-left')).toBe('-4px')
     expect(list?.get('padding-left')).toBe('4px')
-    expect(list?.get('padding-right')).toBe([
-      'calc(',
-      'var(--qilin-session-list-edge-inset)',
-      '- var(--qilin-session-list-scrollbar-width)',
-      '- var(--qilin-session-list-scrollbar-offset)',
-      ')',
-    ].join(' '))
-    expect(declarations('.list::-webkit-scrollbar')).toBeUndefined()
+    expect(list?.get('padding-right')).toBe('var(--qilin-session-list-edge-inset)')
   })
 
-  it('reserves the scrollbar whether or not the list overflows', () => {
-    expect(list!.get('scrollbar-gutter')).toBe('stable')
+  it('hides its scrollbar in both engines and reserves no gutter', () => {
+    expect(list!.get('scrollbar-width')).toBe('none')
+    expect(declarations('.list::-webkit-scrollbar')?.get('display')).toBe('none')
+    expect(list!.get('scrollbar-gutter')).toBeUndefined()
   })
 
   it('keeps 2px between rows and 4px between workspace groups', () => {
