@@ -55,7 +55,7 @@ The shell owns the chrome and the projections; every piece of content and copy b
 
 ### Ledger projections
 
-The navigation is a projection of the `settings.section` ledger; nav labels may be locale-following thunks, resolved through `resolveSlotLabel` and re-rendered on the section ledger bump or the locale revision (an optional `ctx.get('locale')` read; no hard locale dependency). Each row seats its matching `settings.section.icon` contribution inside a decorative span; without one, known built-in sections keep their own glyph and other ids use the settings gear. The onboarding ledger projects in ascending order; the active registrant receives its id, `complete()`, and an `openSection(id)` callback, and completing or skipping transfers ownership to the next entry.
+The navigation is a projection of the `settings.section` ledger; nav labels may be locale-following thunks, resolved through `resolveSlotLabel` and re-rendered on the section ledger bump or the locale revision (an optional `ctx.get('locale')` read; no hard locale dependency). Each row seats its matching `settings.section.icon` contribution inside a decorative span; without one, known built-in sections keep their own glyph and other ids use the settings gear. The onboarding ledger projects in ascending order; the active registrant receives its id, `complete()`, and an `openSection(id)` callback, and completing or skipping transfers ownership to the next entry. The shell installs the contract's `settings.section.view` Component Factory (`SettingsSectionView`), so every surface that shows a settings page — this panel and the Plugins page's settings areas — renders its page body through one shared factory over the selected `settings.section` entry.
 
 ### Connection recovery
 

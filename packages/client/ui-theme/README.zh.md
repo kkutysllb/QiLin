@@ -45,7 +45,7 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 
 ### 注册主题
 
-组合可以通过 `ctx.theme` 注册带别名 token 覆盖的第三方主题 id；覆盖层按注册顺序折入活动快照的 token 中。移除其中一个绝不会覆盖最后一个持久化的内置偏好。第三方主题 id 仍是进程内扩展，不会跨越内置 settings schema。
+组合可以通过 `ctx.theme` 注册带别名 token 覆盖的第三方主题 id；覆盖层按注册顺序折入活动快照的 token 中。移除其中一个绝不会覆盖最后一个持久化的内置偏好。第三方主题 id 仍是进程内扩展，不会跨越内置 settings schema。组件经渲染器绑定的 `useTheme` 标准 prop 获得活动主题快照——主题可观察对象上的 selector 钩子，因此换皮肤或密度时读取方无需额外订阅布线即可重渲染；本包还与其他偏好默认值一起导出 `DEFAULT_DENSITY`。别名层携带随皮肤自适应的模块与卡片表面 token，如 `--qilin-alias-bg-module-platform`、`--qilin-alias-card-fill` 与 `--qilin-alias-card-fill-hover`，各内置皮肤将其解析为自己的静态值。
 
 ### 插件前调色板
 

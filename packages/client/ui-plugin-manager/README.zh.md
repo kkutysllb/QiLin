@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用从主侧栏的**插件**行打开的独立**插件管理**页面管理 profile 已安装的组合包，以及随安装提供、默认关闭的官方组合包。可以启停组合包及其行、在 Host 读出 spec 之后安装组合包、查看 pnpm 输出、停止一次运行，并启用它新增的包。**检查更新**把可管理的层与注册表最新版本比较；**插件目录**搜索 GitHub 上的插件主题。自带配置页的插件在这里编辑。
+使用从主侧栏的**插件**行打开的**插件管理**页面管理 profile 已安装的组合包，以及随安装提供、默认关闭的官方组合包。「已安装」工作区把一个可分组、可搜索的侧栏——已安装插件、内置设置分区、实验扩展，以及其他插件贡献的分区（如连接器）——与一列宽度可调的详情列并排。可以启停组合包及其行、在 Host 读出 spec 之后安装组合包、查看 pnpm 输出、停止一次运行，并启用它新增的包。**检查更新**把可管理的层与各注册表比较；**插件目录**搜索 GitHub 上的插件主题。
 
 ## 目录
 
@@ -103,7 +103,7 @@ ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
 
 ### 配置 slot
 
-页面的 `main` 注册把 `plugins.item`、`plugins.bundle.config`、`plugins.row.config`、`plugins.add.actions`、`plugins.tab` 与 `plugins.detail.*` 各列声明为子 slot，因此它们与页面同生，注册方的 `ctx.slots.inject` 会等到它们出现。`configLedgerSource` 把三份账本投影成一个可观察对象——按账本顺序排列、标签按当前语言解析的官方条目，以及组合包和行的键——在账本或语言变化前保持缓存；页面把它作为 `useConfigLedger` 绑在 store 旁边，自身从不点名任何可配置插件。打开的是哪一页是页面本地状态：卡片、某个组合包，或某个官方插件。其他 Client 插件注入 `pluginNavigation`，调用 `ctx.pluginNavigation.openBundle(packageName)` 即可打开组合包详情，不改变当前 Session；该通道先打开「插件」页，再把包名交给已挂载页面的展示动作，组合包不存在时显示列表。注册与做出它的浏览器半侧同生共死。`qilin-client-modules` 只把一个包的浏览器半侧挂在说明符恰为包名的那一行 Loader 行上，所以组合包为自己注册的页面，都会在那一行被关闭时一起消失；需要在其他行关闭时仍保留页面的子插件，应作为独立的包发布。
+页面的 `main` 注册把 `plugins.item`、`plugins.item.preview`、`plugins.item.control`、`plugins.bundle.activation`、`plugins.bundle.config`、`plugins.bundle.settings`、`plugins.row.config`、`plugins.add.actions`、`plugins.tab`、`plugins.section.detail` 与 `plugins.detail.*` 各列声明为子 slot，因此它们与页面同生，注册方的 `ctx.slots.inject` 会等到它们出现。`configLedgerSource` 把三份账本投影成一个可观察对象——按账本顺序排列、标签按当前语言解析的官方条目，以及组合包和行的键——在账本或语言变化前保持缓存；页面把它作为 `useConfigLedger` 绑在 store 旁边，自身从不点名任何可配置插件。打开的是哪一页是页面本地状态：卡片、某个组合包，或某个官方插件。其他 Client 插件经 `ctx.pluginSections` 贡献工作区分区——一个带键的分区列表，携带各分区的行，并把详情视图挂在 `plugins.section.detail` 下——再用 `ctx.pluginNavigation.openSection(id, target)` 打开它们；`ctx.pluginNavigation.openBundle(packageName)` 仍然在不改变当前会话的情况下打开组合包详情，组合包不存在时显示列表。包失败经 `PackageErrorNotice` 渲染并带可折叠的诊断；页面的客户端插件同步失败经 `ClientSyncNotice` 渲染并带重试，独立于 Host 的组合包列表。选中项与 Host 清单对账：Host 确认已移除的包会离开选中集合，而刷新失败或升级中间态不会被判成移除。注册随做出它的浏览器半区生存。`qilin-client-modules` 把包的浏览器半区挂到以其裸包名为 specifier 的 Loader 行上，因此组合包为自己注册的每个页面都会在该行被关闭时消失；页面必须比其他行活得更久的子插件应自成包。官方插件卡片经构建期 `__QILIN_OFFICIAL_PREVIEWS__` 索引渲染其 `docs/preview*.svg` 主视觉，因此 Web bundle 只携带内置包实际提供的预览图；共享的 `plugins.detail.shell` Factory 让页面自身的详情视图与外部分区详情共用同一个 hero、16:9 预览舞台和事实块实现，`PluginDetailSkeleton` 覆盖其加载态。
 
 </details>
 

@@ -63,6 +63,7 @@ kind: "package-library"
 | `MarkdownText`、`MarkdownDelegateProvider`、`CodeBlock` | 不可信 GFM 与 TeX 数学、owner 委托的 HTTP(S) 导航，以及高亮代码。`CodeBlock` 可通过 `lineNumbers` 开启行号；复制的源码不含行号栏，`contentRef` 则向需要把稳定源码包装节点用作滚动区的 owner 提供该节点。每条源码行在三个渲染分支里都是一个 `span.line`，支持悬停的指针落在哪一行，该行就整行加上交互底色——只改背景，因此选择、复制与行号计数器都不受影响；`prefers-reduced-motion` 下取消淡入。键盘停靠点仍只有 `pre` 一个，而不是逐行一个：一行不是控件，几百行的代码块否则会把读者的整段 Tab 走位耗在这一块里。调用方提供自己的语言与复制工具栏时，设置 `showHeader={false}`。 |
 | `TerminalBlock`、`ReadBlock`、`DiffBlock`、`SearchBlock`、`WebBlock` | 与各类工具结果意图对应的 agent 输出卡片。 |
 | `useClipboardCopy` | 复制当前文本并显示一秒成功反馈，阻止写入期间及成功反馈期间的重复操作，卸载时清除重置计时器；迟到的写入结果不会更新已卸载控件。 |
+| `FailureNotice`、`useRetryNotice`、`RetryLabel` | 带「重试」动作的内联失败提示：`useRetryNotice` 在重试之间持有一条失败消息并在成功或新尝试时清除，`RetryLabel` 渲染带 busy 与 failed 状态的标签，`FailureNotice` 用 `alert` 角色和可选详情子内容包装两者。 |
 | `UserMessageBubble` | 用户消息的背景、圆角、内容内边距、字体与纯文本换行规则。接收原生 div props；行对齐、宽度、内容和操作由调用方拥有。 |
 | `QuotePreview` | 单条引文：引号标记、限宽文本、复制控件，以及持有方指明来源时的跳转控件。持有方提供摘要时，正文与浮层都改用摘要；提供移除动作时，引号标记变成整条引文的移除控件。被裁切的引文在悬停时展开全文。 |
 | `SettingsForm`、`SettingsValueField`、`SettingsSecretField` | 基于 `SettingsFormModel` 的分阶段配置表单：字段如实报告读者输入，保存是草稿变成文档变更的唯一入口。 |

@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/client-ui-connectors/README.md
 /:
-  en: 6e91685182534ebe
-  zh: 50f677af5ecce8f0
+  en: 01c78e074158bb7a
+  zh: 7f8d9a333a079b31
 /qilin-agent-experimental-client-ui-connectors:
   en: 1684677eb5d83f04
   zh: a882e7c2ba01ad86
 /qilin-agent-experimental-client-ui-connectors/summary:
-  en: 54c6ad154c798637
-  zh: 55b1ecf4bddaf6dd
+  en: 278618a4e3b575db
+  zh: cbf65fb6125ae26b
 /qilin-agent-experimental-client-ui-connectors/table-of-contents:
   en: 76368b6b1da79c80
   zh: ddafa933c150c4d1
 /qilin-agent-experimental-client-ui-connectors/use-this-package:
-  en: 1f9325740eb7cb45
-  zh: 710bcdd04cb92a28
+  en: c3ab92662a2b36cd
+  zh: ed5f78ec5b8c48ee
 /qilin-agent-experimental-client-ui-connectors/understand-the-implementation:
-  en: 546d7066cbb1c5a2
-  zh: 20b29609e9fdb2a0
+  en: 9a0ae705e58c1a15
+  zh: 161d8b24eb85ad75
 /qilin-agent-experimental-client-ui-connectors/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90

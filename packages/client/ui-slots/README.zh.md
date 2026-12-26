@@ -39,7 +39,7 @@ Factory `children` 仍是普通全局 Slots 且必须与 `SlotMap` 匹配，而�
 
 ### Store 席位
 
-register 调用可以用 `store: defineStore(...)` 声明 store 席位：`init` 推断状态 schema，`actions` 是完整的 draft-transform 写入集合。组件经 selector 钩子读取、经烘焙回调写入；`defineStore` 的引擎实现位于运行时包，并满足这里导出的 `DefineStore` 约定。
+register 调用可以用 `store: defineStore(...)` 声明 store 席位：`init` 推断状态 schema，`actions` 是完整的 draft-transform 写入集合。组件经 selector 钩子读取、经烘焙回调写入；`defineStore` 的引擎实现位于运行时包，并满足这里导出的 `DefineStore` 约定。register 或 `registerFactory` 调用还可以声明 `module`，即该注册所属的 Loader 包；注册发生在 Loader 条目之外时缺省，该值随定义保存，用于诊断与按模块的拆卸。
 
 ### 声明纪律
 

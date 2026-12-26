@@ -39,7 +39,7 @@ Every registered component receives props composed from five framework shares: t
 
 ### Store seats
 
-A register call may declare a store seat with `store: defineStore(...)`: `init` infers the state schema and `actions` is the complete draft-transform write set. Components read through the selector hook and write through the baked callbacks; the engine implementation of `defineStore` lives in the runtime package and satisfies the `DefineStore` contract exported here.
+A register call may declare a store seat with `store: defineStore(...)`: `init` infers the state schema and `actions` is the complete draft-transform write set. Components read through the selector hook and write through the baked callbacks; the engine implementation of `defineStore` lives in the runtime package and satisfies the `DefineStore` contract exported here. A register or `registerFactory` call may also name `module`, the owning Loader package of the registration; the value is absent for a registration outside a Loader entry and travels with the definition for diagnostics and module-scoped teardown.
 
 ### Declaration discipline
 

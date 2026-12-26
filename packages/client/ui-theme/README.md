@@ -45,7 +45,7 @@ A color skin is a named set of `--qilin-*` alias tokens layered over whichever s
 
 ### Registering a theme
 
-A composition can register a third-party theme id with alias-token overrides through `ctx.theme`; the override layer folds into the active snapshot's tokens in registration order. Removing one never overwrites the last durable built-in preference. Third-party theme ids remain an in-process extension and do not cross the built-in settings schema.
+A composition can register a third-party theme id with alias-token overrides through `ctx.theme`; the override layer folds into the active snapshot's tokens in registration order. Removing one never overwrites the last durable built-in preference. Third-party theme ids remain an in-process extension and do not cross the built-in settings schema. Components receive the live theme snapshot through the renderer-bound `useTheme` standard prop — a selector hook over the theme observable, so a skin or density switch re-renders readers without extra subscription wiring — and the package exports `DEFAULT_DENSITY` alongside the other preference defaults. The alias layer carries skin-adaptive module and card surfaces such as `--qilin-alias-bg-module-platform`, `--qilin-alias-card-fill`, and `--qilin-alias-card-fill-hover`, which the shipped skins resolve to their own static values.
 
 ### Pre-plugin palette
 
