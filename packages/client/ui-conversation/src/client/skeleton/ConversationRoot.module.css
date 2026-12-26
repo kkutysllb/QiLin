@@ -589,6 +589,9 @@
 :global(html[data-platform='darwin']) :global([data-sidebar-collapsed]) .headerLeading {
   grid-row: 1;
   grid-column: 1;
+  /* The 28px controls center on the 30px title row (centre y 25), the same
+     line as the title and the hiddenInset traffic lights. */
+  align-self: center;
 }
 
 :global(html[data-platform='darwin']) :global([data-sidebar-collapsed]) .titleRow {

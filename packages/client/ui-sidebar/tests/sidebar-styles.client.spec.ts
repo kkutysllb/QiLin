@@ -155,3 +155,26 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.brandName')?.get('gap')).toBe('6px')
   })
 })
+
+describe('HeaderLeadingControls.module.css', () => {
+  const leading = readFileSync(
+    fileURLToPath(new URL('../src/client/HeaderLeadingControls.module.css', import.meta.url)), 'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//gu, ' ')
+  const collapsedSelector = ":global(html[data-platform='darwin']) :global([data-sidebar-collapsed]:not([data-sidebar-drawer])) .controls"
+
+  it('clears the traffic lights without leaving the title row center line', () => {
+    const rules = [...leading.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].map(match => ({
+      selectors: match[1]!.split(',').map(value => value.trim()),
+      body: match[2]!,
+    }))
+    const collapsed = rules.find(rule => rule.selectors.includes(collapsedSelector))
+    expect(collapsed).toBeDefined()
+    const body = collapsed!.body
+    expect(body).toContain('display: flex')
+    expect(body).toContain('padding-left: 68px')
+    expect(body).not.toMatch(/margin-(?:top|bottom)\s*:/u)
+    expect(leading).not.toMatch(/margin-top\s*:/u)
+    const iconRule = rules.find(rule => rule.selectors.includes('.iconButton'))
+    expect(iconRule?.body).toContain('height: 28px')
+  })
+})
