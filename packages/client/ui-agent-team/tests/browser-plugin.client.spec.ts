@@ -255,7 +255,7 @@ describe('ui-team browser plugin', () => {
     expect(b.defaults.set).toHaveBeenCalledWith('defaultEnabled', true)
     await controlFace.selectTeamMode(false)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
-    b.defaults.set.mockResolvedValueOnce(false as unknown as true)
+    b.defaults.set.mockResolvedValueOnce(false)
     await expect(controlFace.selectTeamMode(false)).resolves.toBe(b.ctx.locale.bind('agent-team')('mode.defaultFailed'))
     b.setEnabled.mockResolvedValueOnce({ ok: false, error: { message: 'connection failed', code: 'gateway/internal' } } as never)
     await expect(controlFace.selectTeamMode(true)).rejects.toThrow('connection failed')

@@ -59,8 +59,7 @@
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
     "zod": "^4.4.3",
-    "@qilin-agent/fs": "workspace:*",
-    "@qilin-agent/fs-exec-host": "workspace:*"
+    "@qilin-agent/fs": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"
@@ -70,6 +69,7 @@
     "@qilin-agent/api-gateway": "workspace:*",
     "@qilin-agent/client-resources": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
+    "@qilin-agent/fs-exec-host": "workspace:*",
     "@qilin-agent/sandbox": "workspace:*",
     "@qilin-agent/sandbox-policy": "workspace:*",
     "@qilin-agent/session": "workspace:*",

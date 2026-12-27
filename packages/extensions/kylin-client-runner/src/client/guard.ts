@@ -252,7 +252,7 @@ export function dynamicCordisContext(ctx: Context, env: DynamicCordisGuardEnv): 
         && (NAMESPACES.has(prop)
           || (CTX_VERBS.has(prop) && (!TIMER_VERBS.has(prop) || declared.has('std:timer')))
           || declared.has(normalizeServiceName(prop)))),
-  }) as unknown as Context
+  }) as Context
 }
 
 function rejectGuard(env: DynamicCordisGuardEnv, message: string): never {

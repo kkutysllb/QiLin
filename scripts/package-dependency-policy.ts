@@ -22,9 +22,9 @@ const CONFIGURATION_ONLY_DEV_DEPENDENCIES = {
     '@qilin-agent/api-remotes',
     '@qilin-agent/client-ui-workspace',
   ],
-  '@qilin-agent/client-ui-model-selection': ['@qilin-agent/client-ui-input-trigger'],
+  '@qilin-agent/client-ui-model-selection': ['@qilin-agent/client-input-trigger'],
   '@qilin-agent/client-ui-sidebar': ['@qilin-agent/client-ui-workspace'],
-  '@qilin-agent/client-ui-subagent': ['@qilin-agent/client-ui-input-trigger'],
+  '@qilin-agent/client-ui-subagent': ['@qilin-agent/client-input-trigger'],
   '@qilin-agent/client-ui-theme': ['@qilin-agent/api-remotes'],
   '@qilin-agent/client-ui-tool': ['@qilin-agent/api-remotes'],
 } as const satisfies Readonly<Record<string, readonly string[]>>

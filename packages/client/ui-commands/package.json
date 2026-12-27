@@ -37,7 +37,7 @@
         "@qilin-agent/api-remotes",
         "@qilin-agent/client-commands",
         "@qilin-agent/client-locale",
-        "@qilin-agent/client-ui-input-trigger",
+        "@qilin-agent/client-input-trigger",
         "@qilin-agent/client-ui-conversation"
       ],
       "platform": "web"

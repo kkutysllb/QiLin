@@ -351,6 +351,8 @@ export function expectedQilinPackageFiles(manifest: PackageManifest, detailFiles
     ...exportDefault(manifest, './assets/*') === './lib/assets/*' ? ['lib/assets'] : [],
     // runtime's shell-held loader subpath ships as its own bundle beside the client half.
     ...exportDefault(manifest, './loader') === './lib/loader.js' ? ['lib/loader.js'] : [],
+    // Loader-row slot bundles ship beside the package entry.
+    ...exportDefault(manifest, './slot') === './lib/slot.js' ? ['lib/slot.js'] : [],
     // A store subpath ships its own bundle (single-entry builds; no shared chunk).
     ...exportDefault(manifest, './store') === './lib/store/index.js' ? ['lib/store/index.js'] : [],
     // A surface bundle's startup row is its own bundle: the Loader imports it

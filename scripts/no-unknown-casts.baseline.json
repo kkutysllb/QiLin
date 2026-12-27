@@ -260,7 +260,6 @@
     "e929814f19128d947cc0188ecfe39833ffd5cf3f2c7155ddfef94ba9740d2bfd": 1
   },
   "packages/api/session-controller/tests/commands-queue-attachment.host.spec.ts": {
-    "246d9f25f7a12a2a3946993bc28f1c5a47d7dee57a4dab75bd44a10d39c5d6e4": 1,
     "8204ecbe96e5e470dde7a6dad4f8a0e6809c30bd8095af16a3a5d378e6c6c0c7": 4,
     "e9721557773cba96e50cea1b0c6737991a9fb2490bcd83e934311e46310d8b68": 1,
     "e9ce9370ab27e1dbff54a0ae9a250b10f0314069d41fef58c1822652747be8ff": 1
@@ -1382,8 +1381,7 @@
   "packages/extensions/kylin-client-runner/src/client/guard.ts": {
     "36691dc989a80820dbf2664e1a53e808478d5a8ac12e074c2ea57f912e53e448": 3,
     "76b1b05327121bbff778be32edbca6ac99bee2a11fe1f6edcd0ceba039e43bf9": 2,
-    "983335e22bb4758a8352c5bc83d9d69c468643b1b0fa405e49aa14977867046d": 1,
-    "dd26f846e2b9b024a151912e60123ba4441aa9bf667043d333d88df340ce1f7f": 1
+    "983335e22bb4758a8352c5bc83d9d69c468643b1b0fa405e49aa14977867046d": 1
   },
   "packages/extensions/kylin-client-runner/src/client/providers.ts": {
     "3706ba0e7ecb37ef9aa4d5e6bb732001b78443acf77f015f97b1b11d3a2cf941": 1,
@@ -1417,8 +1415,7 @@
     "36691dc989a80820dbf2664e1a53e808478d5a8ac12e074c2ea57f912e53e448": 1,
     "6fe9024d30e0d4757a348b83d246925b3f5aeaf2e79a0eff4bf12f3c9fb5826b": 1,
     "76b1b05327121bbff778be32edbca6ac99bee2a11fe1f6edcd0ceba039e43bf9": 1,
-    "8b22c486f4ff00ecf32fd8a8317a0e3ca7ba8c29981a6c002ac527310ca1a56e": 1,
-    "fe432cad0b00e48f70fac5f85f1509889aba14d068dfb4cce17f63d3e132739a": 1
+    "8b22c486f4ff00ecf32fd8a8317a0e3ca7ba8c29981a6c002ac527310ca1a56e": 1
   },
   "packages/extensions/kylin-host-runner/tests/helpers.ts": {
     "071d912e5507b95946e1bcc86f3bfabb1cd627f749577c84ddab9dd683b4754c": 1,
@@ -1507,9 +1504,6 @@
     "971ec45a1146ab52f2fb13f75b782d5d35c0fb2ddba1fb9ccab14cc54f7291d5": 1,
     "a6a2f2761dfd14ff3624a7f8684b025d6aa733d41cac4381db7c83f2a38f0c35": 1,
     "f33c4a795e2cda267cb28d2937c632d56134b8e6438d21e4bf74da2735b1c154": 1
-  },
-  "packages/interaction/user-questions/tests/user-questions.spec.ts": {
-    "60655aea47d3d8667f90341b58e3faaf64d12670b9592af837aa40ecf7b83583": 1
   },
   "packages/jobs/jobs-local/tests/jobs.spec.ts": {
     "52e6bc7e2a6c58a465a5e1c7a1e92caa4f771235b19ebf4642df5c0845de72aa": 1

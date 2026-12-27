@@ -7,6 +7,7 @@
 // The `/types` leaf keeps browser-only programs from loading the package root,
 // whose kylin Context augmentation names the Host Session store.
 import type { OptionalSessionSeq, SessionHeader, SessionId, SessionSeq } from '@qilin-agent/session/types'
+import { HarnessError } from '@qilin-agent/util-error'
 
 /** Coarse product classification stored on a session header; derived so the vocabulary follows the session format. */
 export type SessionOrigin = NonNullable<SessionHeader['origin']>
@@ -42,6 +43,21 @@ export type SessionSearchErrorCode =
   | 'SESSION_SEARCH_SESSION_NOT_FOUND'
   /** The store the provider reads Sessions from is missing or unreadable. */
   | 'SESSION_SEARCH_SOURCE_UNAVAILABLE'
+
+/** Typed failure raised by `ctx.sessionSearch` implementations and consumers. */
+export class SessionSearchError extends HarnessError {
+  override readonly code: SessionSearchErrorCode
+
+  /**
+   * @param message - human-readable failure diagnostic.
+   * @param code - closed machine-routable failure classification.
+   * @param options - optional underlying cause.
+   */
+  constructor(message: string, code: SessionSearchErrorCode, options?: ErrorOptions) {
+    super(message, code, options)
+    this.code = code
+  }
+}
 
 /** Inclusive range over non-negative safe integers such as Unix epoch milliseconds. */
 export interface SessionSearchNumberRange {

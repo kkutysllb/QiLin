@@ -37,7 +37,7 @@ function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent'): Agent 
   return {
     id: agentId,
     session: { id: agentId, header: { delegationDepth, ...(origin === undefined ? {} : { origin }) } },
-  } as unknown as Agent
+  } as Agent
 }
 
 describe('UserQuestionService', () => {

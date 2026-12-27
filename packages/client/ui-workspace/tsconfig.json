@@ -70,6 +70,9 @@
     },
     {
       "path": "../ui-session-status/tsconfig.client.json"
+    },
+    {
+      "path": "../../session-search/session-search"
     }
   ]
 }

@@ -8,10 +8,9 @@
  */
 
 import { Context, Service } from '@qilin-agent/kylin'
-import { HarnessError } from '@qilin-agent/util-error'
+import { SessionSearchError } from './types.ts'
 import type {
   SessionSearchCapabilities,
-  SessionSearchErrorCode,
   SessionSearchField,
   SessionSearchOptions,
   SessionSearchQuery,
@@ -23,6 +22,7 @@ import type {
 } from './types.ts'
 
 export type * from './types.ts'
+export { SessionSearchError } from './types.ts'
 
 /**
  * Every semantic field in canonical display order. The `Record` key type fails compilation when
@@ -44,23 +44,6 @@ declare module '@qilin-agent/kylin' {
   interface Context {
     /** Standalone full-text search service over session titles, user prompts, responses, thinking, and tool activity. */
     sessionSearch: SessionSearchService
-  }
-}
-
-/**
- * Typed failure raised by `ctx.sessionSearch` implementations and consumers.
- */
-export class SessionSearchError extends HarnessError {
-  override readonly code: SessionSearchErrorCode
-
-  /**
-   * @param message - human-readable failure diagnostic.
-   * @param code - closed machine-routable failure classification.
-   * @param options - optional underlying cause.
-   */
-  constructor(message: string, code: SessionSearchErrorCode, options?: ErrorOptions) {
-    super(message, code, options)
-    this.code = code
   }
 }
 

@@ -794,7 +794,7 @@ function sandboxContext(ctx: Context, reportFailure: (error: Error) => void): Co
         && (NAMESPACES.has(prop)
           || (CTX_VERBS.has(prop) && (!TIMER_VERBS.has(prop) || declared.has('std:timer')))
           || declared.has(normalizeServiceName(prop)))),
-  }) as unknown as Context
+  }) as Context
   /* jscpd:ignore-end */
 }
 

@@ -11,7 +11,7 @@ import {
   type SessionLineageTrace,
   type SessionRecord,
 } from '@qilin-agent/session-query'
-import type { SessionSearchMatch, SessionSearchSessionHit } from '@qilin-agent/session-search'
+import type { SessionSearchMatch, SessionSearchSessionHit } from '@qilin-agent/session-search/types'
 import type {
   SessionEvent,
   SessionId,

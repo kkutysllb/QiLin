@@ -4,7 +4,7 @@
  * @module @qilin-agent/workspace/src/deletion
  */
 
-import type { SessionHeader, SessionId } from '@qilin-agent/session'
+import type { SessionHeader, SessionId } from '@qilin-agent/session/types'
 
 /**
  * Origins whose child Sessions a deletion takes with their parent. Ordinary

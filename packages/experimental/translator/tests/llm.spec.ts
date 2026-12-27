@@ -6,6 +6,7 @@ import { SessionId } from '@qilin-agent/session'
 import { TimeoutReason } from '@qilin-agent/timeout'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Translator from '../src/index.ts'
+import { TranslationStorage } from '../src/storage.ts'
 import { paidFixture, replyEvents, sse } from './paid-fixture.ts'
 
 const cleanups: Array<() => Promise<void>> = []
@@ -457,8 +458,7 @@ describe('auxiliary-model translation', () => {
       await b.selectTranslation({ provider: 'deepseek-official', model: 'deepseek-flash' })
       await b.select({ provider: 'generic', model: 'unused' })
     } else if (selection === 'automatic') await b.select('automatic')
-    const storage = (b.ctx.translator as unknown as { storage: { primaryModel: () => Promise<unknown> } }).storage
-    const read = vi.spyOn(storage, 'primaryModel')
+    const read = vi.spyOn(TranslationStorage.prototype, 'primaryModel')
     const spec = b.ctx.translator.resolve({ provider: 'llm', text: 'Original paragraph', targetLanguage: 'zh', sessionId })
     await expect(b.ctx.translator.translate(spec)).resolves.toBe('翻译结果')
     expect(read).not.toHaveBeenCalled()

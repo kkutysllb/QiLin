@@ -95,7 +95,7 @@ function packageTypes(repoRoot: string): PackageTypes[] {
   const packages: PackageTypes[] = []
   let conventional = 0
   let exported = 0
-  for (const path of globSync(PACKAGE_MANIFESTS as unknown as string, { cwd: repoRoot }).map(file => file.replaceAll('\\', '/')).sort()) {
+  for (const path of globSync([...PACKAGE_MANIFESTS], { cwd: repoRoot }).map(file => file.replaceAll('\\', '/')).sort()) {
     const directory = posix.dirname(path)
     const entries = new Set<string>()
     if (existsSync(resolve(repoRoot, directory, 'src/types.ts'))) {

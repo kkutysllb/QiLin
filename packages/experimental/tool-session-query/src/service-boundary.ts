@@ -10,7 +10,7 @@ import {
   SessionQueryError,
   type SessionQueryErrorCode,
 } from '@qilin-agent/session-query'
-import { SessionSearchError, type SessionSearchErrorCode } from '@qilin-agent/session-search'
+import { SessionSearchError, type SessionSearchErrorCode } from '@qilin-agent/session-search/types'
 
 interface ModelSafeServiceFailure {
   readonly code: SessionQueryErrorCode | 'SESSION_QUERY_TOOL_FAILED'

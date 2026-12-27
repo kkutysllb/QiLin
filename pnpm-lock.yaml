@@ -1948,9 +1948,6 @@ importers:
       '@qilin-agent/fs':
         specifier: workspace:*
         version: link:../../fs/fs
-      '@qilin-agent/fs-exec-host':
-        specifier: workspace:*
-        version: link:../../fs/fs-exec-host
       '@qilin-agent/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -1970,6 +1967,9 @@ importers:
       '@qilin-agent/client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@qilin-agent/fs-exec-host':
+        specifier: workspace:*
+        version: link:../../fs/fs-exec-host
       '@qilin-agent/kylin':
         specifier: workspace:~
         version: link:../../../vendor/cordis
@@ -6286,6 +6286,9 @@ importers:
       '@qilin-agent/api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
+      '@qilin-agent/auxiliary-model':
+        specifier: workspace:*
+        version: link:../../llm/auxiliary-model
       '@qilin-agent/client-locale':
         specifier: workspace:*
         version: link:../locale
@@ -7995,6 +7998,9 @@ importers:
       '@qilin-agent/session':
         specifier: workspace:*
         version: link:../../core/session
+      '@qilin-agent/session-search':
+        specifier: workspace:*
+        version: link:../../session-search/session-search
       '@qilin-agent/subagent':
         specifier: workspace:*
         version: link:../../subagent/subagent
@@ -19374,6 +19380,9 @@ importers:
       '@qilin-agent/authorization':
         specifier: workspace:^
         version: link:../../packages/credentials/authorization
+      '@qilin-agent/auxiliary-model':
+        specifier: workspace:^
+        version: link:../../packages/llm/auxiliary-model
       '@qilin-agent/bash-local':
         specifier: workspace:^
         version: link:../../packages/shell/bash-local
@@ -19581,6 +19590,9 @@ importers:
       '@qilin-agent/session-reference':
         specifier: workspace:^
         version: link:../../packages/context/session-reference
+      '@qilin-agent/session-search':
+        specifier: workspace:^
+        version: link:../../packages/session-search/session-search
       '@qilin-agent/session-telemetry':
         specifier: workspace:^
         version: link:../../packages/session/session-telemetry

@@ -9,7 +9,7 @@ import type { ContextActivityProjection } from '@qilin-agent/token-meter/client'
 import { contextActivityProjectionDefinition } from '../src/activity-projection.ts'
 
 function event(type: string, time: number, data: unknown = {}): SessionEvent {
-  return { seq: 1, time, type, data } as unknown as SessionEvent
+  return { seq: 1, time, type, data } as SessionEvent
 }
 
 function usageEvent(time: number, usage: unknown): SessionEvent {

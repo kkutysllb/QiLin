@@ -212,6 +212,13 @@ describe('package payload constraints', () => {
     })).toEqual(['lib/index.js', 'lib/types/**/*.d.ts'])
   })
 
+  it('includes a Loader-row slot bundle beside the package entry', () => {
+    expect(expectedQilinPackageFiles({
+      name: '@qilin-agent/auxiliary-model',
+      exports: { './slot': { types: './lib/types/slot.d.ts', default: './lib/slot.js' } },
+    })).toEqual(['lib/index.js', 'lib/slot.js', 'lib/types/**/*.d.ts'])
+  })
+
   it('requires the local speech worker and locked runtime in the published payload', () => {
     const dir = 'packages/experimental/speech-to-text-sensevoice'
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']

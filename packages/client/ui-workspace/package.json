@@ -79,6 +79,7 @@
     "@qilin-agent/schedule": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/session-search": "workspace:*",
     "@qilin-agent/subagent": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/util-workspace-path": "workspace:*",

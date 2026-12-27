@@ -24,6 +24,9 @@ declare module '@qilin-agent/llm/types' {
   }
 }
 
+/** Fixtures deliberately omit fields the subject never reads; cast once at this named point. */
+function agentFixture(value: object): Agent { return value as Agent }
+
 async function commandHarness(
   childMode?: 'continuable' | 'seeded-continuable' | 'seed-only' | 'one-shot' | 'unknown' | 'corrupt',
 ): Promise<{
@@ -82,7 +85,7 @@ async function commandHarness(
   const steer = vi.fn((message: UserMessage) => { inbox.append('next-step', message) })
   const cancel = vi.fn()
   const wake = vi.fn()
-  const agent = {
+  const agent = agentFixture({
     id: session.id,
     session,
     inbox,
@@ -92,7 +95,7 @@ async function commandHarness(
     followup: vi.fn(),
     cancel,
     wake,
-  } as unknown as Agent
+  })
   await ctx.agents.register(agent)
   ctx.provide('workspaceRegistry', { get: () => undefined, list: () => [] } as never)
   ctx.provide('agentDefaultModel', {

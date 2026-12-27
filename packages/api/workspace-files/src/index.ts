@@ -47,7 +47,6 @@ import type {} from '@qilin-agent/session-persistence'
 import type { SessionId } from '@qilin-agent/session/types'
 import { Remote, RemoteError, TypertRemoteService, type TypertLookup } from '@qilin-agent/typert-protocol'
 import { WorkspaceChangeFeed } from './changes.ts'
-import { unavailableMessage } from '@qilin-agent/fs-exec-host'
 import type { ExecHostRegistry, HostFileView } from '@qilin-agent/fs-exec-host'
 import {
   authorizeDirectory, confineTargetToRoots, matchAuthorizedHost, NUL, resolveWorkspaceFileScope,
@@ -730,7 +729,7 @@ export class WorkspaceFiles extends TypertRemoteService {
       return await run({ fs: access.fs, view: execHosts.files(host.id) }, access.rootDir, rootDirs)
     } catch (error: unknown) {
       if (error instanceof RemoteError) throw error
-      const unavailable = unavailableMessage(error)
+      const unavailable = execHosts.unavailableMessage(error)
       if (unavailable === undefined) throw error
       throw new RemoteError('workspace-file/host-unavailable', unavailable, { host: host.id }, { cause: error })
     }
