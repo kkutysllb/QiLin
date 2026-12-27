@@ -30,8 +30,12 @@
   },
   "qilin": {
     "client": {
+      "external": [
+        "@qilin-agent/client-commands/client"
+      ],
       "inject": [
         "@qilin-agent/api-remotes",
+        "@qilin-agent/client-commands",
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-input-trigger",
         "@qilin-agent/client-ui-conversation"
@@ -54,7 +58,8 @@
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
-    "@qilin-agent/client-ui-input-trigger": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/commands": "workspace:*",
     "@types/react": "~18.3.1",

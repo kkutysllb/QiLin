@@ -9,7 +9,7 @@
 import { symbols, type Context } from '@qilin-agent/kylin'
 import { brandString } from '@qilin-agent/brand'
 import { createUserMessage, HarnessError } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     /** Images deferred from a successful coding subcall's final result. */
     'ptc-mode': { kind: 'ptc-mode' }

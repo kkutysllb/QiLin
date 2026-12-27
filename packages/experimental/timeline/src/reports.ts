@@ -10,6 +10,7 @@ import type { Config } from './config.ts'
 import type { OwnsAgent } from './delegation.ts'
 import type { TimelineStorage } from './storage.ts'
 import { fixedText, MINUTE_MS } from './policy.ts'
+import { AuxiliaryModel } from '@qilin-agent/auxiliary-model'
 import { summarizeReport } from './summary.ts'
 import { activeRanges, mergeRanges, reportPeriods, reportRanges } from './periods.ts'
 
@@ -70,6 +71,13 @@ function rollupBatch(
  * @param owns - whether this installation owns the agent's planning tools.
  */
 export function installReports(ctx: Context, config: Config, storage: TimelineStorage, owns: OwnsAgent): void {
+  const slot = AuxiliaryModel.bindSlot(ctx, {
+    id: 'timeline-report', defaultModel: 'auxiliary', defaultEffort: 'inherit', notice: 'history',
+    label: {
+      en: 'Timeline reports', zh: '时间线报告', ja: 'タイムラインレポート', de: 'Zeitleistenberichte',
+      es: 'Informes de cronología', fr: 'Rapports chronologiques', pt: 'Relatórios da linha do tempo', ru: 'Отчёты хронологии',
+    },
+  })
   const work = new Map<Agent['session']['id'], Work>()
   const pending = new Set<Promise<Outcome>>()
   const disabled = new Error('Timeline interval reports disabled')
@@ -188,6 +196,7 @@ export function installReports(ctx: Context, config: Config, storage: TimelineSt
             )?.summary,
             children,
             settings,
+            slot,
             record: async (request) => {
               await flush(entry)
               signal.throwIfAborted()
@@ -249,7 +258,6 @@ export function installReports(ctx: Context, config: Config, storage: TimelineSt
         uiLanguage: config.uiLanguage,
         levelPrompts: config.levelPrompts,
         reportMaxTokens: config.reportMaxTokens,
-        ...(config.reportReasoningEffort === undefined ? {} : { reportReasoningEffort: config.reportReasoningEffort }),
         summaryPrompt: config.summaryPrompt,
         maxResponseBytes: config.maxResponseBytes,
       }

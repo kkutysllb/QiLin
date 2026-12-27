@@ -61,7 +61,7 @@ async function mounted(requested?: string) {
   const ctx = new Context()
   contexts.push(ctx)
   await ctx.plugin(JsonlSessionPersistence, { root: dir, compression: 'none' })
-  return { dir, persistence: ctx.sessionPersistence }
+  return { dir, persistence: ctx.sessionPersistence, context: ctx }
 }
 
 /** Store one header-only session through the normal create path. */
@@ -129,15 +129,22 @@ describe('JsonlSessionPersistence deletion reservations', () => {
   })
 
   it('deletes every stored generation and forgets the session', async () => {
-    const { dir, persistence } = await mounted()
+    const { dir, persistence, context } = await mounted()
     const id = SessionId('delete-removes-generations')
     await storeSession(dir, 'delete-removes-generations')
     // A second generation: opening the write handle rewrites the current log,
     // publishing a new generation beside the first.
     const writer = await persistence.open(id, 'write')
     await writer.close()
+    const batches: (readonly SessionId[])[] = []
+    context.on('session-persistence/flush', (ids) => { batches.push(ids) })
+    persistence.drainFlushed()
+    batches.length = 0
     const reservation = await persistence.reserveDeletion(id)
     await reservation.delete()
+    // Derived indexes learn of the removal through the coalesced flush notification.
+    persistence.drainFlushed()
+    expect(batches).toEqual([[id]])
     expect(await persistence.stat(id)).toBeUndefined()
     const listed = await persistence.list()
     expect(listed.some(snapshot => snapshot.header.id === id)).toBe(false)

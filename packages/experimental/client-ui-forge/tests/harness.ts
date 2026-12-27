@@ -12,8 +12,8 @@ import type { Agent, PreStepDecision } from '@qilin-agent/agent'
 import { createInboxStub } from '@qilin-agent/agent-loop-testkit'
 import ForgeService, { changeRequestKey } from '@qilin-agent/experimental-forge'
 import type {
-  ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ChangeRequestStateChange, ForgeActionFailure, ForgeCommitList, ForgeFailure,
-  ForgeProvider,
+  ChangeRequestKey, ChangeRequestRef, ChangeRequestSnapshot, ChangeRequestStateChange, ForgeActionFailure, ForgeActionProvider,
+  ForgeCodeProvider, ForgeCommitList, ForgeDiscussionProvider, ForgeFailure, ForgeProvider, ForgeReviewProvider, ForgeStatusProvider,
   ForgeReadiness, ForgeRepository, MergeRequest,
 } from '@qilin-agent/experimental-forge'
 import ForgeSessionService from '@qilin-agent/experimental-forge-session'
@@ -285,6 +285,10 @@ export class FakeProvider implements ForgeProvider {
   readonly hosts = ['fake.test']
   readonly label = 'Fake'
   readonly changeRequestNoun = 'pull-request' as const
+  /** Review reads, writes, and viewed marks a test assigns to stand for a provider that reads reviews. */
+  review?: ForgeReviewProvider
+  /** Description, activity, and comment writes a test assigns to stand for a provider that reads them. */
+  discussion?: ForgeDiscussionProvider
   readonly fetches: (readonly number[])[] = []
   readonly probes: string[] = []
   /** Polling failures returned instead of snapshots, by change request number. */
@@ -293,7 +297,7 @@ export class FakeProvider implements ForgeProvider {
   readonly overrides = new Map<number, Partial<ChangeRequestSnapshot>>()
   readinessImpl: (host: string, signal: AbortSignal) => Promise<ForgeReadiness> = () => Promise.resolve({ state: 'ready', message: null, signIn: null })
   /** Every action in call order, such as `ready 7` or `merge 7 squash <sha>`. */
-  readonly actions: string[] = []
+  readonly performed: string[] = []
   /** Outcome of the next actions; undefined reports success. */
   actionResult: ForgeActionFailure | undefined
   /** Patches or failures the change request diff returns, by number; others return a not-found failure. */
@@ -312,13 +316,6 @@ export class FakeProvider implements ForgeProvider {
   readonly commitLists = new Map<number, ForgeCommitList | ForgeFailure>()
   /** Patches or failures between two commits by `<base>..<head>`; others return a not-found failure. */
   readonly comparisons = new Map<string, string | ForgeFailure>()
-  /** Commit listing; a test deletes it to stand for a provider that does not read commits. */
-  commits?: (ref: ChangeRequestRef, signal: AbortSignal) => Promise<ForgeCommitList | ForgeFailure> = (ref: ChangeRequestRef) =>
-    Promise.resolve(this.commitLists.get(ref.number) ?? { code: 'not-found', message: `no commits of #${ref.number}` })
-  /** Comparison of two commits. */
-  compare?: (ref: ChangeRequestRef, base: string, head: string, signal: AbortSignal) => Promise<string | ForgeFailure> =
-    (_ref: ChangeRequestRef, base: string, head: string) =>
-      Promise.resolve(this.comparisons.get(`${base}..${head}`) ?? { code: 'not-found', message: `no comparison ${base}..${head}` })
 
   repositoryFromRemote(url: string): ForgeRepository | undefined {
     const [, host = '', owner = '', name = ''] = /^https:\/\/([a-z.]+\.test)\/([^/]+)\/([^/]+?)\.git$/.exec(url) ?? []
@@ -334,50 +331,57 @@ export class FakeProvider implements ForgeProvider {
     return `https://fake.test/${ref.repository.owner}/${ref.repository.name}/pull/${ref.number}`
   }
 
-  fetch(refs: readonly ChangeRequestRef[]): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestSnapshot | ForgeFailure>> {
-    this.fetches.push(refs.map(ref => ref.number))
-    return Promise.resolve(new Map(refs.map(ref => [
-      changeRequestKey(ref), this.failures.get(ref.number) ?? { ...snapshot(ref), ...this.overrides.get(ref.number) },
-    ])))
-  }
-
-  findByHead(repository: ForgeRepository, branch: string): Promise<readonly ChangeRequestRef[]> {
-    this.lookups.push(`${repository.owner}/${repository.name} ${branch}`)
-    return Promise.resolve((this.heads.get(branch) ?? []).map(number => ({ repository, number })))
-  }
-
   readiness(host: string, signal: AbortSignal): Promise<ForgeReadiness> {
     this.probes.push(host)
     return this.readinessImpl(host, signal)
   }
 
-  markReady(ref: ChangeRequestRef): Promise<ForgeActionFailure | undefined> {
-    this.actions.push(`ready ${ref.number}`)
-    return Promise.resolve(this.actionResult)
+  findByHead(repository: ForgeRepository, branch: string): Promise<readonly ChangeRequestRef[] | ForgeFailure> {
+    this.lookups.push(`${repository.owner}/${repository.name} ${branch}`)
+    return Promise.resolve((this.heads.get(branch) ?? []).map(number => ({ repository, number })))
   }
 
-  changeState(ref: ChangeRequestRef, change: ChangeRequestStateChange): Promise<ForgeActionFailure | undefined> {
-    this.actions.push(`state ${ref.number} ${change}`)
-    return Promise.resolve(this.actionResult)
+  readonly status: ForgeStatusProvider = {
+    fetch: (refs: readonly ChangeRequestRef[]): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestSnapshot | ForgeFailure>> => {
+      this.fetches.push(refs.map(ref => ref.number))
+      return Promise.resolve(new Map(refs.map(ref => [
+        changeRequestKey(ref), this.failures.get(ref.number) ?? { ...snapshot(ref), ...this.overrides.get(ref.number) },
+      ])))
+    },
   }
 
-  merge(ref: ChangeRequestRef, request: MergeRequest): Promise<ForgeActionFailure | undefined> {
-    this.actions.push(`merge ${ref.number} ${request.method} ${request.headSha}`)
-    return Promise.resolve(this.actionResult)
+  /** Reads by commit. A test replaces `history` to stand for a provider that reads no commits. */
+  readonly code: ForgeCodeProvider = {
+    diff: (ref: ChangeRequestRef, headSha: string, _signal: AbortSignal): Promise<string | ForgeFailure> => {
+      this.diffs.push(ref.number)
+      this.diffHeads.push(headSha)
+      return Promise.resolve(this.patches.get(ref.number) ?? { code: 'not-found', message: `no diff of #${ref.number}` })
+    },
+    fileText: (_ref: ChangeRequestRef, commit: string, path: string, _signal: AbortSignal): Promise<string | ForgeFailure> =>
+      Promise.resolve(this.texts.get(`${commit}:${path}`) ?? { code: 'not-found', message: `no ${path} at ${commit}` }),
+    fileUrl: (ref: ChangeRequestRef, commit: string, path: string): string =>
+      `${pullUrl(ref.number)}/files/${commit}/${path}`,
+    history: {
+      commits: (ref: ChangeRequestRef, _signal: AbortSignal): Promise<ForgeCommitList | ForgeFailure> =>
+        Promise.resolve(this.commitLists.get(ref.number) ?? { code: 'not-found', message: `no commits of #${ref.number}` }),
+      compare: (_ref: ChangeRequestRef, base: string, head: string, _signal: AbortSignal): Promise<string | ForgeFailure> =>
+        Promise.resolve(this.comparisons.get(`${base}..${head}`) ?? { code: 'not-found', message: `no comparison ${base}..${head}` }),
+    },
   }
 
-  diff(ref: ChangeRequestRef, headSha: string, _signal: AbortSignal): Promise<string | ForgeFailure> {
-    this.diffs.push(ref.number)
-    this.diffHeads.push(headSha)
-    return Promise.resolve(this.patches.get(ref.number) ?? { code: 'not-found', message: `no diff of #${ref.number}` })
-  }
-
-  fileText(_ref: ChangeRequestRef, commit: string, path: string, _signal: AbortSignal): Promise<string | ForgeFailure> {
-    return Promise.resolve(this.texts.get(`${commit}:${path}`) ?? { code: 'not-found', message: `no ${path} at ${commit}` })
-  }
-
-  fileUrl(ref: ChangeRequestRef, commit: string, path: string): string {
-    return `${pullUrl(ref.number)}/files/${commit}/${path}`
+  readonly actions: ForgeActionProvider = {
+    markReady: (ref: ChangeRequestRef): Promise<ForgeActionFailure | undefined> => {
+      this.performed.push(`ready ${ref.number}`)
+      return Promise.resolve(this.actionResult)
+    },
+    changeState: (ref: ChangeRequestRef, change: ChangeRequestStateChange): Promise<ForgeActionFailure | undefined> => {
+      this.performed.push(`state ${ref.number} ${change}`)
+      return Promise.resolve(this.actionResult)
+    },
+    merge: (ref: ChangeRequestRef, request: MergeRequest): Promise<ForgeActionFailure | undefined> => {
+      this.performed.push(`merge ${ref.number} ${request.method} ${request.headSha}`)
+      return Promise.resolve(this.actionResult)
+    },
   }
 }
 
@@ -408,6 +412,7 @@ export function testAgent(ctx: Context, session: Session): TestAgent {
     else if (!maintenance.disposed) maintenance.latched = true
   }
   const agent: TestAgent = {
+    wake: () => {},
     id: session.id, session, options: {}, status: 'idle', ctx: scope.ctx, inbox,
     get wakes() { return wakes },
     send(message, target, wakeup) {

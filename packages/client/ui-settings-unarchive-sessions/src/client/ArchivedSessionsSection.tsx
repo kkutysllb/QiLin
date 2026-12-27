@@ -16,7 +16,7 @@ import type { ArchivedSessionsLocaleKey } from './locales.ts'
 import css from './ArchivedSessionsSection.module.css'
 
 /** Why a delete request was refused, as the page can explain it. */
-export type ArchivedSessionDeleteFailure = 'not-archived' | 'live' | 'active' | 'busy' | 'unsupported' | 'unknown'
+export type ArchivedSessionDeleteFailure = 'not-found' | 'origin' | 'busy' | 'unsupported' | 'timeout' | 'failed' | 'unknown'
 
 /** Outcome of one delete request. */
 export type ArchivedSessionDeleteResult =
@@ -31,10 +31,11 @@ export interface ArchivedSessionsSectionInjected {
    */
   unarchive: (sessionId: SessionId) => Promise<void>
   /**
-   * Delete one archived Session and its stored log.
-   * @param sessionId - Archived Session to delete.
+   * Permanently delete one Session together with its subagent and side
+   * descendants, removing their stored history.
+   * @param sessionId - Session to delete.
    */
-  deleteArchivedSession: (sessionId: SessionId) => Promise<ArchivedSessionDeleteResult>
+  deleteSession: (sessionId: SessionId) => Promise<ArchivedSessionDeleteResult>
 }
 
 /** Full component props assembled by the Settings slot renderer. */
@@ -72,11 +73,12 @@ function matches(row: ArchivedRow, normalizedQuery: string): boolean {
 
 /** Localized explanation of one refused delete. */
 const FAILURE_LABELS: Record<ArchivedSessionDeleteFailure, ArchivedSessionsLocaleKey> = {
-  'not-archived': 'deleteFailed.not-archived',
-  'live': 'deleteFailed.live',
-  'active': 'deleteFailed.active',
+  'not-found': 'deleteFailed.not-found',
+  'origin': 'deleteFailed.origin',
   'busy': 'deleteFailed.busy',
   'unsupported': 'deleteFailed.unsupported',
+  'timeout': 'deleteFailed.timeout',
+  'failed': 'deleteFailed.failed',
   'unknown': 'deleteFailed.unknown',
 }
 
@@ -94,7 +96,7 @@ function failureLabel(reason: ArchivedSessionDeleteFailure): ArchivedSessionsLoc
  * @returns the settings page element tree.
  */
 export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): ReactNode {
-  const { t, unarchive, deleteArchivedSession, useSessions, useWorkspaces } = props
+  const { t, unarchive, deleteSession, useSessions, useWorkspaces } = props
   const sessions = useSessions(state => state)
   const workspaces = useWorkspaces(state => state.items)
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds)
@@ -155,7 +157,7 @@ export function ArchivedSessionsSection(props: ArchivedSessionsSectionProps): Re
     if (target === null || !acknowledged || deleting) return
     setDeleting(true)
     setFailure(null)
-    deleteArchivedSession(target.id).then((result) => {
+    deleteSession(target.id).then((result) => {
       setDeleting(false)
       if (result.ok) {
         setTarget(null)

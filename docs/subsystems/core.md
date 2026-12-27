@@ -101,6 +101,14 @@ interface Agent {
   runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>
 
   /**
+   * Wake the driver to consume already-pending inbox input in order without
+   * inserting a new message. The wake latches behind an active maintenance
+   * task or an aborting turn and replays at convergence; it is a no-op when
+   * the inbox is empty or the agent is disposed.
+   */
+  wake(): void
+
+  /**
    * Route identified input to an inbox boundary and optionally wake the driver.
    * Waking input submitted after active cancellation is queued for the next
    * turn and runs when the aborted activity converges to idle; a `disposed`
@@ -387,7 +395,7 @@ type ThingKind = keyof ThingMap          // 'a' | 'b'
 type Thing = ThingMap[keyof ThingMap]    // the discriminated union
 
 // A plugin extends it without touching the source package:
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface ThingMap {
     'c': { kind: 'c'; /* … */ }
   }

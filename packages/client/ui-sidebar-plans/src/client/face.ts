@@ -33,14 +33,18 @@ export type WorkspaceFilesPlanRemote = {
 /**
  * Bind the scan to one Remote face.
  *
- * The namespace's three methods already have the reader's signatures: the
- * session travels with every call because the endpoint resolves the workspace
- * root from it, and a Remote call does not reject.
+ * Each reader path travels as a local-host location; the session travels with
+ * every call because the endpoint authorizes the local root from it, and a
+ * Remote call does not reject.
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace.
  * @returns the reader the pure scan performs.
  */
 export function createReader(remote: WorkspaceFilesPlanRemote): PlanReader {
-  return remote.workspaceFiles
+  return {
+    list: (sessionId, path, signal) => remote.workspaceFiles.list(sessionId, { path }, signal),
+    read: (sessionId, path, range, signal) => remote.workspaceFiles.read(sessionId, { path }, range, signal),
+    stat: (sessionId, path, signal) => remote.workspaceFiles.stat(sessionId, { path }, signal),
+  }
 }
 
 /** The panel's injected business face, as the body receives it. */

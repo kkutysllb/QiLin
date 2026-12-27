@@ -22,7 +22,7 @@ import type { ToolExecutionResult } from '@qilin-agent/tools'
 import * as toolGoal from '@qilin-agent/tool-goal'
 import { createInboxStub } from '@qilin-agent/agent-loop-testkit'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }
@@ -54,6 +54,7 @@ function stubAgent(rawId: string, supplied?: Session, suppliedCtx?: Context): St
   const inbox = createInboxStub()
   let status: AgentStatus = 'running'
   const agent: Agent = {
+    wake: () => {},
     id: session.id,
     options: {},
     session,

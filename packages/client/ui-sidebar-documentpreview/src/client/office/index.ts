@@ -6,7 +6,7 @@ import type {} from '@qilin-agent/office-to-pdf/remote'
 import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/api-workspace-files/remote'
 import type {} from '@qilin-agent/client-connection/client'
-import { documentFileBytes } from '../rpc.ts'
+import { documentFileBytes, locationOf } from '../rpc.ts'
 import { failureLine } from '../failure-line.ts'
 import { documentTabInfoFactory } from '../document/contract.ts'
 import { en, zh, type OfficePreviewKey } from './locales.ts'
@@ -95,10 +95,11 @@ export function apply(ctx: Context, config: Config['office'], excelLimits: Confi
     }
     const createCache = () => new OfficePreviewCache(
       async (file, signal) => {
-        const authorized = await scope.remote.workspaceFiles.readBytes(file.sessionId, file.path, { offset: 0, length: 1 }, signal)
+        const location = locationOf(file)
+        const authorized = await scope.remote.workspaceFiles.readBytes(file.sessionId, location, { offset: 0, length: 1 }, signal)
         signal.throwIfAborted()
         if (!authorized.ok) return authorized
-        const metadata = await scope.remote.workspaceFiles.stat(file.sessionId, file.path, signal)
+        const metadata = await scope.remote.workspaceFiles.stat(file.sessionId, location, signal)
         if (metadata.ok && (authorized.value.absolutePath !== metadata.value.absolutePath
           || authorized.value.version !== metadata.value.version)) {
           throw new Error(t('changed'))
@@ -116,6 +117,8 @@ export function apply(ctx: Context, config: Config['office'], excelLimits: Confi
     let cache = createCache()
     const retired = new Set<Promise<void>>()
     read = async (file, signal) => {
+      // Conversion is local only, and cache keys omit the host, so a remote target must not reach the cache.
+      if (file.hostId !== undefined) return unavailable(file, signal)
       const result = await cache.read(file, signal)
       if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
         throw new Error(t('unavailable'), { cause: result.error })

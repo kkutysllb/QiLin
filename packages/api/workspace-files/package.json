@@ -59,7 +59,8 @@
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
     "zod": "^4.4.3",
-    "@qilin-agent/fs": "workspace:*"
+    "@qilin-agent/fs": "workspace:*",
+    "@qilin-agent/fs-exec-host": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"
@@ -73,7 +74,8 @@
     "@qilin-agent/sandbox-policy": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-persistence": "workspace:*",
-    "@qilin-agent/util-workspace-path": "workspace:*"
+    "@qilin-agent/util-workspace-path": "workspace:*",
+    "@qilin-agent/workspace": "workspace:*"
   },
   "files": [
     "lib/index.js",

@@ -14,12 +14,12 @@ afterEach(() => { vi.restoreAllMocks() })
 
 const nativeRuntime: RuntimeInfo = { backend: 'native', version: '0.2.4', nativePreview: true, cliPath: '/kit/cli.js', nodeApiPath: '/kit' }
 
-const scope = { sessionId: brandString<SessionId>('fixture'), workspaceRoot: '/workspace' }
-const source: OfficeOpenRequest = { address: 'qilin-resource://file/session/fixture/file.docx', owner: brandString<OfficeOpenRequest['owner']>('tab'), revision: 1, path: 'file.docx' }
+const scope = { sessionId: brandString<SessionId>('fixture'), roots: [{ host: { kind: 'local' as const }, rootDir: '/workspace' }] }
+const source: OfficeOpenRequest = { address: 'qilin-resource://file/session/fixture/file.docx', owner: brandString<OfficeOpenRequest['owner']>('tab'), revision: 1, path: '/workspace/file.docx' }
 const info = { documentType: 'text', renderBackend: 'ganesh', width: 100, height: 100, part: 0,
   rectangles: '0,0,100,100', parts: [{ index: 0, name: 'Page' }] } as const
 const slideInfo = { ...info, documentType: 'presentation', parts: [{ index: 0, name: 'First' }, { index: 1, name: 'Second' }] } as const
-const slides = { ...source, address: 'qilin-resource://file/session/fixture/slides.pptx', path: 'slides.pptx' }
+const slides = { ...source, address: 'qilin-resource://file/session/fixture/slides.pptx', path: '/workspace/slides.pptx' }
 
 function documentMock(close: () => Promise<void>, initialInfo: EditorDocument['initialInfo'] = info) {
   const listeners = new Set<(event: EditorEvent) => void>()
@@ -60,7 +60,7 @@ async function fixture(options: {
 } = {}) {
   const ctx = new Context()
   const fs = {
-    resolve: vi.fn(async (path: string, resolution: { cwd: string }) => ({ targetKey: `${resolution.cwd}/${path}`, displayPath: `${resolution.cwd}/${path}` })),
+    resolve: vi.fn(async (path: string) => ({ targetKey: path, displayPath: path })),
     processPath: (target: { targetKey: string }) => target.targetKey,
     processPathFromHostPath: vi.fn((path: string): string | undefined => path),
     stat: vi.fn(async (): Promise<{ type: string; version: string } | undefined> => ({ type: 'file', version: 'v1' })),
@@ -260,7 +260,7 @@ test('opening reports loading stages, resolves the path in the Session workspace
     rendering: { operationTimeoutMs: 30000, overscanViewports: 0.5, reanchorHysteresis: 0.25, zoomSettleMs: 120, creditRetryLimit: 3,
       maxPagePreviewBytes: 32 * 1024 * 1024 },
   } satisfies OfficeOpenedDocument)
-  expect(f.fs.resolve).toHaveBeenCalledWith('file.docx', { cwd: '/workspace' })
+  expect(f.fs.resolve).toHaveBeenCalledWith('/workspace/file.docx')
   expect(f.officeToPdf.openDocument.mock.calls[0]![0]).toMatchObject({ bytes: Uint8Array.of(1), format: 'docx',
     renderBackend: 'ganesh' })
   expect(f.frameForwarding.channel).toHaveBeenCalledExactlyOnceWith()
@@ -271,13 +271,13 @@ test('opening reports loading stages, resolves the path in the Session workspace
   const reattached = await f.open()
   expect(reattached.document?.documentId).toBe(opened.document!.documentId)
   expect(f.documents).toHaveLength(1)
-  await expect(f.open({ ...source, path: 'other.docx' })).rejects.toThrow('Office view is already bound to another file.')
+  await expect(f.open({ ...source, path: '/workspace/other.docx' })).rejects.toThrow('Office view is already bound to another file.')
   await expect(f.service.open({ ...scope, sessionId: brandString<SessionId>('other') }, source,
     new AbortController().signal)[Symbol.asyncIterator]().next()).rejects.toThrow('already bound to another file')
   await f.service.release(opened.document!.documentId)
   await f.service.release(opened.document!.documentId)
   expect(f.closed).toHaveBeenCalledOnce()
-  expect((await f.open({ ...source, path: 'other.docx' })).document?.documentId).not.toBe(opened.document!.documentId)
+  expect((await f.open({ ...source, path: '/workspace/other.docx' })).document?.documentId).not.toBe(opened.document!.documentId)
 })
 
 test('a restored tab replaces its previous revision and a late release leaves both live views of the file usable', async () => {
@@ -367,7 +367,7 @@ test.each([
   ['an empty path', { ...source, path: '' }, 'explicit session file and view identity'],
   ['an empty address', { ...source, address: '' }, 'explicit session file and view identity'],
   ['an empty owner', { ...source, owner: brandString<OfficeOpenRequest['owner']>('') }, 'explicit session file and view identity'],
-  ['an unsupported format', { ...source, path: 'file.txt' }, 'Unsupported native Office format.'],
+  ['an unsupported format', { ...source, path: '/workspace/file.txt' }, 'Unsupported native Office format.'],
 ] as const)('opening rejects %s before reading the file', async (_name, request, message) => {
   await using f = await fixture()
   await expect(f.open(request)).rejects.toThrow(message)

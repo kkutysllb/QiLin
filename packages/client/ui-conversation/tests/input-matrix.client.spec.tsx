@@ -97,6 +97,7 @@ function mountBar(shell: SessionInputShell, over?: {
     useMenuLauncher: bindSnapshotSelector(createSnapshotStore<string | null>(null)),
     renderSlot: (() => null) as InputBarProps['renderSlot'],
     stop: vi.fn(),
+    resumeQueue: undefined,
     t: makeTranslate(zh, commonZh),
     variant: 'composer',
     ...(over?.registerFileIntake === undefined ? {} : { registerFileIntake: over.registerFileIntake }),

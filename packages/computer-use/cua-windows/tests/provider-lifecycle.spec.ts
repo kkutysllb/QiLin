@@ -14,12 +14,15 @@ const native = vi.hoisted(() => ({
   wsl: vi.fn<(spec: WslPreparation) => Promise<{ architecture: 'arm64'; cacheDirectory: string }>>(),
   retain: vi.fn<(path: string, cache: string, signal: AbortSignal) => Promise<string>>(),
   architecture: vi.fn(() => 'x64' as const),
+  appCastPath: vi.fn<(packageRoot: string, architecture: 'arm64' | 'x64') => string>((packageRoot, architecture) =>
+    resolve(packageRoot, 'native', 'bin', `win-${architecture}`, 'dsh-app-cast-helper.exe')),
   install: vi.fn<typeof installCua>(), connect: vi.fn(), dispose: vi.fn(), construct: vi.fn(),
 }))
 vi.mock('../src/windows-host.ts', () => ({ windowsHost: native.host, prepareWsl: native.wsl, retainWslHelper: native.retain }))
 vi.mock('../src/native-build.ts', async original => ({
   ...await original<typeof import('../src/native-build.ts')>(),
   prepareNativeExecutable: native.prepare, nativeHostArchitecture: native.architecture,
+  appCastExecutablePath: native.appCastPath,
 }))
 vi.mock('@qilin-agent/cua', async original => ({
   ...await original<typeof import('@qilin-agent/cua')>(), installCua: native.install,
@@ -123,4 +126,22 @@ it('does not compile or register CUA when WSL interoperation fails', async () =>
   await expect(apply(owner(), Config({}))).rejects.toThrow('interoperation unavailable')
   expect(native.prepare).not.toHaveBeenCalled()
   expect(native.install).not.toHaveBeenCalled()
+})
+
+it('discovers the bundled capture helper independently of the CUA helper override', async () => {
+  const ctx = owner()
+  const helperPath = resolve('custom-cua.exe')
+  await apply(ctx, Config({ helperPath }))
+  expect(native.appCastPath).toHaveBeenCalledTimes(1)
+  expect(native.appCastPath.mock.calls[0]![1]).toBe(process.arch)
+  expect(native.install.mock.calls[0]![2].helperPath).toBe(helperPath)
+  await ctx.fiber.dispose()
+  expect(ctx.get('cuaAppCastHelperPath')).toBeUndefined()
+})
+
+it('skips capture discovery on WSL without rejecting the staged CUA helper', async () => {
+  native.host.mockReturnValue('wsl')
+  native.wsl.mockResolvedValue({ architecture: 'arm64', cacheDirectory: '/mnt/c/cache' })
+  await apply(owner(), Config({}))
+  expect(native.appCastPath).not.toHaveBeenCalled()
 })

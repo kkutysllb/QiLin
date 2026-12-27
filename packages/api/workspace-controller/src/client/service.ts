@@ -114,6 +114,13 @@ export interface IWorkspaces {
    */
   rename(workspaceId: WorkspaceId, title: string): Promise<WorkspaceView>
   /**
+   * Pin or unpin a Workspace above the ordinary project list.
+   * @param workspaceId - target Workspace.
+   * @param pinned - desired pin state; at most five Workspaces may be pinned.
+   * @returns the updated Workspace.
+   */
+  setPinned(workspaceId: WorkspaceId, pinned: boolean): Promise<WorkspaceView>
+  /**
    * Delete a Workspace registration without deleting Sessions or files.
    * @param workspaceId - target Workspace.
    */
@@ -135,10 +142,11 @@ export interface IWorkspaces {
    */
   unarchiveSession(sessionId: SessionId): Promise<void>
   /**
-   * Delete one archived Session and its stored log.
-   * @param sessionId - archived Session to delete.
+   * Permanently delete one Session together with its subagent and side
+   * descendants, removing their stored history.
+   * @param sessionId - Session to delete.
    */
-  deleteArchivedSession(sessionId: SessionId): Promise<void>
+  deleteSession(sessionId: SessionId): Promise<void>
   /**
    * Pin a Session ahead of unpinned Sessions on Workspace grouping surfaces.
    * @param sessionId - Session to pin.
@@ -208,6 +216,12 @@ export class WorkspaceController extends Service implements IWorkspaces {
     return result.value.workspace
   }
 
+  async setPinned(workspaceId: WorkspaceId, pinned: boolean): Promise<WorkspaceView> {
+    const result = await this.model.setPinned(workspaceId, pinned)
+    if (!result.ok) throw commandError(pinned ? 'pin' : 'unpin', result.error)
+    return result.value.workspace
+  }
+
   async delete(workspaceId: WorkspaceId): Promise<void> {
     const result = await this.model.delete(workspaceId)
     if (!result.ok) throw commandError('delete', result.error)
@@ -228,8 +242,8 @@ export class WorkspaceController extends Service implements IWorkspaces {
     if (!result.ok) throw commandError('session unarchive', result.error)
   }
 
-  async deleteArchivedSession(sessionId: SessionId): Promise<void> {
-    const result = await this.model.deleteArchivedSession(sessionId)
+  async deleteSession(sessionId: SessionId): Promise<void> {
+    const result = await this.model.deleteSession(sessionId)
     if (!result.ok) throw commandError('session delete', result.error)
   }
 

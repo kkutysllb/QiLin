@@ -85,7 +85,10 @@
     "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/workspace": "workspace:*"
+    "@qilin-agent/workspace": "workspace:*",
+    "@qilin-agent/fs-exec-host": "workspace:*",
+    "@qilin-agent/api-workspace-files": "workspace:*",
+    "@qilin-agent/sandbox-policy": "workspace:*"
   },
   "devDependencies": {
     "@qilin-agent/api-gateway": "workspace:*",
@@ -101,6 +104,9 @@
     "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "@qilin-agent/workspace": "workspace:*"
+    "@qilin-agent/workspace": "workspace:*",
+    "@qilin-agent/fs-exec-host": "workspace:*",
+    "@qilin-agent/api-workspace-files": "workspace:*",
+    "@qilin-agent/sandbox-policy": "workspace:*"
   }
 }

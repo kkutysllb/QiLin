@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.2/agent-loop-create/guide.md
+/:
+  en: 6837516c09c803c8
+  zh: f01281842ee6404e
+/creating-agents-in-qilin:
+  en: 8d6e3b7f598125d6
+  zh: 7d2a11d94a39c1d4
+/creating-agents-in-qilin/change:
+  en: d0597b4b848fccc6
+  zh: ccf61ef8ac2c3496
+/creating-agents-in-qilin/migration:
+  en: 9e5631272a5b8e01
+  zh: 429a59b7291c2408

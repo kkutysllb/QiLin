@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AuxiliarySlot } from '@qilin-agent/auxiliary-model'
 import { Context } from '@qilin-agent/kylin'
 import Llm, { createSystemMessage, LlmAdapter, ToolCallId } from '@qilin-agent/llm'
 import type { StreamChunk } from '@qilin-agent/llm'
@@ -64,6 +65,14 @@ async function setup() {
     children: [] as IntervalReport[],
     previous: undefined,
     settings: Object.assign({}, liveConfig(Config())),
+    // The fixture keeps the primary route: an absent auxiliary service makes
+    // bindSlot's capture follow the request route unchanged.
+    slot: {
+      resolve: async (): ReturnType<AuxiliarySlot['resolve']> => ({
+        route: { provider: request.provider, model: request.model },
+        configure: controls => ({ ...controls }),
+      }),
+    } satisfies AuxiliarySlot,
     record: vi.fn<(request: StoredRequest) => Promise<void>>().mockImplementation(() => {
       adapter.events.push('record')
       return Promise.resolve()

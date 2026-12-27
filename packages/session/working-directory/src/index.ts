@@ -36,7 +36,7 @@ declare module '@qilin-agent/kylin' {
   }
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     /**
      * Committed working-directory transition notices.

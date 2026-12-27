@@ -30,6 +30,12 @@
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../commands"
+    },
+    {
+      "path": "../input-trigger"
+    },
+    {
       "path": "../ui-slots"
     },
     {

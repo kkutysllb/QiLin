@@ -32,6 +32,7 @@ import {
 import { useMemberFacts } from './member-facts.ts'
 import { SquadFormation } from './SquadFormation.tsx'
 import { SquadLanes } from './SquadLanes.tsx'
+import { FleetTimeline } from './FleetTimeline.tsx'
 import { PulseEvents } from './PulseEvents.tsx'
 import { TaskCardHead, TaskFacts } from './TaskCardParts.tsx'
 import {
@@ -293,6 +294,7 @@ export function TeamBody({
   const [closingForm, setClosingForm] = useState(false)
   const [selectedAgentId, setSelectedAgentId] = useState<SessionId | null>(null)
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
+  const [eventReveal, setEventReveal] = useState<{ readonly id: string } | null>(null)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [taskFilter, setTaskFilter] = useState<TeamTaskFilter>('all')
   const [taskQuery, setTaskQuery] = useState('')
@@ -319,6 +321,7 @@ export function TeamBody({
     setHoveredOwner(undefined)
     setSelectedAgentId(null)
     setSelectedEventId(null)
+    setEventReveal(null)
     setSelectedTaskId(null)
     setTaskFilter('all')
     setTaskQuery('')
@@ -341,6 +344,11 @@ export function TeamBody({
   const selectEvent = (event: CollaborationEvent | null): void => {
     setSelectedEventId(event === null ? null : event.id)
     if (event !== null) setSelectedTaskId(null)
+  }
+  const revealEvent = (event: CollaborationEvent): void => {
+    setSelectedEventId(event.id)
+    setSelectedTaskId(null)
+    setEventReveal({ id: event.id })
   }
   const groups = taskGroups
   const totalWork = workItems.length
@@ -410,6 +418,17 @@ export function TeamBody({
         </div>
       )}
 
+      <FleetTimeline
+        agents={agents}
+        events={events}
+        selectedAgentId={selectedAgentId}
+        onSelectAgent={(id) => {
+          setSelectedAgentId(id)
+          if (id !== null) setSelectedEventId(null)
+        }}
+        t={t}
+      />
+
       <div className={css.pulseMain}>
         <section className={`${css.card} ${css.networkCard}`} aria-label={t('pulse.network.title')} data-agent-network>
           <div className={css.cardHead}>
@@ -447,7 +466,6 @@ export function TeamBody({
                   <IconUsersOutlineRegular size={14} />
                   {t('squad.timeline')}
                 </h3>
-                <p className={css.cardSub}>{t('squad.collabTasks')} · {tasks.length > 0 ? t('squad.tasks.groupCount', { count: String(tasks.length) }) : t('squad.tasksEmpty')}</p>
               </div>
             </div>
             <SquadLanes
@@ -458,9 +476,10 @@ export function TeamBody({
               selectedAgentId={selectedAgentId}
               onSelectAgent={(id) => { setSelectedAgentId(id); if (id !== null) setSelectedEventId(null) }}
               selectedEventId={selectedEventId}
-              onSelectEvent={selectEvent}
+              onSelectEvent={revealEvent}
               selectedTaskId={selectedTaskId}
               onSelectTask={focusTask}
+              onOpenAgent={(agent) => { openTeammate(sessionId, agent.id) }}
               t={t}
             />
           </section>
@@ -631,6 +650,7 @@ export function TeamBody({
           onSelectAgent={(id) => { setSelectedAgentId(id); if (id !== null) setSelectedTaskId(null) }}
           selectedEventId={selectedEventId}
           onSelectEvent={selectEvent}
+          revealEvent={eventReveal ?? undefined}
           openAgent={openAgent}
           openTeammate={openTeammate}
           t={t}

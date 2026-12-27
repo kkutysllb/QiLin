@@ -49,6 +49,10 @@ export const workspaceRecord = z.object({
   title: z.string(),
   defaultEnvironmentId: environmentId,
   sessionIds: z.array(sessionId),
+  /** Pinned Workspaces lead the browser's project list. */
+  pinned: z.boolean().optional(),
+  /** ISO-8601 instant of the latest pin; orders pinned Workspaces most recent first. */
+  pinnedAt: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })

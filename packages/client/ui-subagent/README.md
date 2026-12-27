@@ -73,7 +73,7 @@ One-shot children always elect a read-only composer. A continuable child elects 
 These pages cover the conversation surface, the host seam, and the design notes.
 
 - [ui-conversation](../ui-conversation/README.md) — the chat surface hosting the lineage breadcrumb and composer chain.
-- [ui-input-trigger](../ui-input-trigger/README.md) — the suggestion machinery hosting the `@` source.
+- [input-trigger](../input-trigger/README.md) — the suggestion machinery hosting the `@` source.
 - [subagent](../../subagent/subagent/README.md) — the host-side capability seam behind continuable children.
 - [Web subagent conversations](../../../.agents/notes/implemented/feature/2026-07-27-web-subagent-conversations.md) — the catalog and composer specification.
 - [Current-turn interrupt](../../../.agents/notes/implemented/feature/2026-08-06-continuable-subagent-interrupt.md) — the independent Stop semantics.

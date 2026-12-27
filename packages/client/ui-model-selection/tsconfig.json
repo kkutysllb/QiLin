@@ -24,7 +24,7 @@
       "path": "../store"
     },
     {
-      "path": "../ui-commands"
+      "path": "../commands"
     },
     {
       "path": "../ui-conversation"
@@ -39,7 +39,7 @@
       "path": "../ui-session"
     },
     {
-      "path": "../ui-input-trigger"
+      "path": "../input-trigger"
     },
     {
       "path": "../ui-slots"

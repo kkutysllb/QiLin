@@ -4,28 +4,34 @@
 #   pnpm run verify-translation-pairing --write docs/subsystems/forge.md
 /forges:
   en: d60b32d7ec669612
-  zh: a4d21e61711ccd6c
+  zh: 62b72a2174b8ad90
 /forges/providers-and-change-requests:
-  en: e5d807b29f553751
-  zh: e0b25d9e964f988e
+  en: 17df56a94427c3ab
+  zh: a3c1a002837431c8
 /forges/status-polling:
-  en: 80d917af3135e50c
-  zh: c53d4f3a039f1a78
+  en: 925f19048ed39dee
+  zh: 3d882d775aeb73ce
 /forges/change-request-actions:
-  en: 6936dd1fb8ed2788
-  zh: 9cc87fc0c4344147
+  en: 17dd94fb7bc743eb
+  zh: c2239d060ffcfedc
 /forges/review-threads:
-  en: 85740374050d991d
-  zh: f77419ae353d3d65
+  en: e044e10217bc230b
+  zh: bf6d133a5833ff2a
 /forges/overview-and-viewed-marks:
-  en: 297e7214a8f9b4ca
-  zh: 65d5ad7fe3baa305
+  en: 2af359a0a6ab7b2d
+  zh: 8e4d48b9cb402a0b
+/forges/viewer-lists-and-descriptions:
+  en: ed6df531cbc03904
+  zh: f2f87e9b81d1e770
+/forges/activity-and-comments:
+  en: e7d93aad0f2ee203
+  zh: 212abae7d1667350
 /forges/session-bindings:
-  en: 9c999b256082c92a
-  zh: f29d8f59c7783248
+  en: 778ec32812b62c1a
+  zh: 8d9c364607f7bd0e
 /forges/panel:
   en: 692d88d75cf2dc8a
   zh: 83d6d750ff676672
 /forges/extension-api:
-  en: 018773b5be5d6eb4
-  zh: c55a4c0b433d5303
+  en: 42b7f112949f8528
+  zh: 63a27c37d69c3a30

@@ -26,7 +26,7 @@ kind: "package-bundle"
 
 在 **插件 → 实验性插件** 中开启**连接器**，插件页随后出现**连接器**标签。每一行官方连接器显示品牌图标、名称与简介；在运行版本可知时，未安装连接器显示**安装**，点击后以 `package@version` 打开插件安装对话框。已安装连接器带启停开关，点击标题打开组合包页面。
 
-**添加 MCP 服务器**打开内联表单，可填写本地命令或远程 URL。本地命令需要确认 QiLin 会以用户权限在本机运行；远程地址只接受 http 或 https。保存后的行位于 `$QILIN_HOME/cordis.patch.yml`。**导入 MCP 服务器**扫描 `$CODEX_HOME/config.toml`（或 `~/.codex/config.toml`）、`$CLAUDE_CONFIG_DIR` 下的 `.claude.json`（或用户主目录）、`$KIMI_CODE_HOME` 下的 `mcp.json`（或 `~/.kimi-code`）、`~/.zcode/cli` 下的 `config.json` 与 `~/.gemini/config` 下的 `mcp_config.json`，预览用户级与项目级服务器，标出不受支持或名称冲突的条目，并且只写入选中的远程 URL 或命令——不复制请求头、环境变量、令牌与 OAuth 设置。五个文件的列表共用轨道上的同一个来源开关：滑块滑到按下的按钮下方，按钮保持一行，轨道在对话框放不下时横向滚动。
+**添加 MCP 服务器**打开内联表单，可填写本地命令或远程 URL。本地命令需要确认 QiLin 会以用户权限在本机运行；远程地址只接受 http 或 https。保存后的行位于 `$QILIN_HOME/cordis.patch.yml`。在已保存服务器的页面上，**测试连接**探测已保存的行，并等待表单没有未保存的修改；保存成功后表单显示已保存的条目，输入的密钥值会离开输入框，测试即可在同一页面使用。被拒绝的保存或保存进行中做出的编辑会保留草稿。**导入 MCP 服务器**扫描 `$CODEX_HOME/config.toml`（或 `~/.codex/config.toml`）、`$CLAUDE_CONFIG_DIR` 下的 `.claude.json`（或用户主目录）、`$KIMI_CODE_HOME` 下的 `mcp.json`（或 `~/.kimi-code`）、`~/.zcode/cli` 下的 `config.json` 与 `~/.gemini/config` 下的 `mcp_config.json`，预览用户级与项目级服务器，标出不受支持或名称冲突的条目，并且只写入选中的远程 URL 或命令——不复制请求头、环境变量、令牌与 OAuth 设置。五个文件的列表共用轨道上的同一个来源开关：滑块滑到按下的按钮下方，按钮保持一行，轨道在对话框放不下时横向滚动。
 
 -----
 

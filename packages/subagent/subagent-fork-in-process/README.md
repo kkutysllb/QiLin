@@ -1,5 +1,5 @@
 ---
-description: "In-process fork subagent backend for users and maintainers choosing, configuring, or debugging children seeded with the parent's completed turns."
+description: "In-process fork subagent backend for users and maintainers choosing, configuring, or debugging children that inherit the parent's conversation through its completed steps."
 kind: "package-reference"
 ---
 
@@ -29,11 +29,12 @@ Mount this backend when delegated work must build on the parent's conversation. 
 
 ### When to choose it
 
-Choose fork when the child needs the conversation's completed turns — a follow-up analysis, a review, a continuation. Choose spawn when the child should start clean, or an out-of-process backend when the child must not share this process. The seed carries conversation history only: the child still gets a fresh tool scope and none of the parent's authority.
+Choose fork when the child needs the conversation's history — a follow-up analysis, a review, a continuation. Choose spawn when the child should start clean, or an out-of-process backend when the child must not share this process. The seed carries conversation history only: the child still gets a fresh tool scope and none of the parent's authority.
 
+<a id="seed-boundary"></a>
 ### Seed boundary
 
-The seed ends at the parent's last completed turn. A parent's current tool-calling turn is still open when a subagent starts, so that in-flight turn is never included; before the first completed turn the seed is empty and the child behaves like a fresh spawn.
+The seed ends before the parent's active step (`step/start`) when one is open — the child misses that step's input, reply, and entire tool batch — otherwise at the parent's latest recorded event. An empty parent log gives the child no history and it behaves like a fresh spawn. Input the parent had queued at the cut stays with the parent.
 
 ### Minimal configuration
 
@@ -69,7 +70,7 @@ This section explains the design decisions behind the backend and where the beha
 
 ### Design concept
 
-This backend declares `continuable: true` and `inheritsParentContext: true`. The subagent manager captures the balanced completed-turn prefix of the parent log at fork creation as the child session seed and records the inherited range, so results contain only the child’s own output.
+This backend declares `continuable: true` and `inheritsParentContext: true`. The subagent manager captures the parent log prefix through the fork cut (see [Seed boundary](#seed-boundary)) at fork creation as the child session seed and records the inherited range, so results contain only the child’s own output. En route the seed closes an open tail turn with `forked`-cause synthetic events outside the inherited count.
 
 ### Source map
 
@@ -79,7 +80,7 @@ This backend declares `continuable: true` and `inheritsParentContext: true`. The
 
 ### Run flow
 
-`startActivation()` delegates to the manager, which snapshots the parent’s completed-turn prefix once at creation and creates the child with that seed; the subagent service applies persona, tool filtering, and structured output for this activation. The provider advertises the same agent options, output, depth, filter, and persona capabilities as spawn.
+`startActivation()` delegates to the manager, which snapshots the parent log through the fork cut once at creation and creates the child with that seed; the subagent service applies persona, tool filtering, and structured output for this activation. The provider advertises the same agent options, output, depth, filter, and persona capabilities as spawn.
 
 ### Lifecycle binding
 
@@ -109,7 +110,7 @@ Read these pages when the package-level contract is not enough; they move from t
 
 #### What the model sees
 
-The child receives the parent's balanced completed-turn prefix, then the new task content verbatim. A configured persona shadows prompt text in the child's fresh scope; a tool restriction filters its global wire schemas, executable lookup, and coding mode SDK bindings but not standalone guidance. The parent's tool view and authority are not inherited; an optional structured-output request adds a child-only contract; the parent's current in-flight turn is excluded.
+The child receives the parent's history through the fork cut, then the new task content verbatim. A configured persona shadows prompt text in the child's fresh scope; a tool restriction filters its global wire schemas, executable lookup, and coding mode SDK bindings but not standalone guidance. The parent's tool view and authority are not inherited; an optional structured-output request adds a child-only contract; the parent's active step, if any, is excluded.
 
 #### Token effect
 
@@ -140,7 +141,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 These limits define when the backend is the wrong choice; they are current package constraints.
 
-- **The seed is a one-time snapshot** — the child sees the parent's completed turns as of the fork and nothing the parent logs afterwards; there is no live context sharing.
+- **The seed is a one-time snapshot** — the child sees the parent's history as of the fork and nothing the parent logs afterwards; there is no live context sharing.
 - **Prefix reuse depends on matching request inputs** — parent and child messaging definitions match byte for byte; explicit persona, tool filtering, generated-SDK, or route changes can still break equality. Rationale: the [cache-preserving fork Agent Note](../../../.agents/notes/implemented/architecture/2026-08-10-fork-children-stay-one-shot.md).
 - **Shipped fork tools do not expose child LLM route selection** — they inherit the parent's provider and model so the copied history remains eligible for KV Cache reuse. Route selection stays disabled until a change can preserve reuse or expose a bounded recomputation cost.
 

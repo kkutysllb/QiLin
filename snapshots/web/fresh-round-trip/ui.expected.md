@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy":
     - button "Use the bash tool to" [disabled]
+  - text: Standard mode
   - button "Session panel"
   - button "More session actions"
   - button "Open right sidebar"

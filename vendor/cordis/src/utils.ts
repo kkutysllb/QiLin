@@ -302,11 +302,13 @@ export function buildOuterStack(offset = 0) {
 
 /**
  * Normalize legacy dot-separated associated service names to colon-separated
- * names (P19 transition compatibility).
+ * names (P19 transition compatibility), and preserve QiLin's finite legacy
+ * `timer` service alias for `std:timer` (V29).
  * @param name - Service or context property name.
  * @returns Normalized name using `:` as the associated service separator.
  * @internal
  */
 export function normalizeServiceName(name: string): string {
-  return name.includes('.') ? name.replaceAll('.', ':') : name
+  const normalized = name.includes('.') ? name.replaceAll('.', ':') : name
+  return normalized === 'timer' ? 'std:timer' : normalized
 }

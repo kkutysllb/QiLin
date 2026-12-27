@@ -13,16 +13,17 @@ import type {} from '@qilin-agent/client-ui-session-status/client'
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import {
-  AnimatedRows, Button, IconCloseFillRegular, IconPersonalizationOutlineRegular,
-  IconProjectAddOutlineRegular, IconSearchOutlineRegular, IconTriangleRightFillRegular, Menu, Modal, Tooltip,
+  AnimatedRows, Button, IconArchiveCheckOutlineRegular, IconArchiveOffOutlineRegular, IconCloseFillRegular,
+  IconPersonalizationOutlineRegular, IconProjectAddOutlineRegular, IconQueueOutlineRegular,
+  IconSearchOutlineRegular, IconTriangleRightFillRegular, Menu, Modal, Tooltip,
 } from '@qilin-agent/client-ui-primitives'
 import type {
-  SessionListState, SessionSearchResultItem,
+  SessionListState, SessionSearchArchived, SessionSearchFrame, SessionSearchItem,
 } from '@qilin-agent/api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
-import type { GroupNode, SessionNode, SessionOrderBy } from '../tree.ts'
+import type { ArchivedFilter, GroupNode, SessionNode, SessionOrderBy } from '../tree.ts'
 import {
   deriveFlat, deriveGroups, deriveSearchResults, orderByRecency, owningGroupKey, owningParentFolder,
   pinCurrentBlank, reconcileManualOrder, UNGROUPED_KEY, visibleSessionIds,
@@ -133,11 +134,13 @@ function useNativeDragAcceptance(active: boolean): void {
 }
 
 /** Grouping and ordering menu; own open state so it resets with the wide chrome. */
-function ViewOptionsMenu({ groupBy, orderBy, onGroupPick, onOrderPick, t }: {
+function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrderPick, onArchivedFilterPick, t }: {
   groupBy: SessionGroupBy
   orderBy: SessionOrderBy
+  archivedFilter: ArchivedFilter
   onGroupPick: (mode: SessionGroupBy) => void
   onOrderPick: (mode: SessionOrderBy) => void
+  onArchivedFilterPick: (filter: ArchivedFilter) => void
   t: WorkspaceBrowserProps['t']
 }) {
   const [open, setOpen] = useState(false)
@@ -154,11 +157,23 @@ function ViewOptionsMenu({ groupBy, orderBy, onGroupPick, onOrderPick, t }: {
         { type: 'label' as const, id: 'order-by', text: t('orderBy.label') },
         { id: 'manual', label: t('orderBy.manual') },
         { id: 'updated', label: t('orderBy.updated') },
+        { type: 'separator' as const, id: 'archived-filter-separator' },
+        { type: 'label' as const, id: 'filter-by', text: t('filterBy.label') },
+        { id: 'hide-archived', label: t('viewOptions.hideArchived'), icon: <IconArchiveOffOutlineRegular /> },
+        { id: 'show-archived', label: t('viewOptions.showArchived'), icon: <IconQueueOutlineRegular /> },
+        { id: 'only-archived', label: t('viewOptions.onlyArchived'), icon: <IconArchiveCheckOutlineRegular /> },
       ]}
-      selectedIds={[groupBy, orderBy]}
+      selectedIds={[
+        groupBy,
+        orderBy,
+        { default: 'hide-archived', show: 'show-archived', only: 'only-archived' }[archivedFilter],
+      ]}
       onSelect={(id) => {
         if (id === 'workspace' || id === 'workspace-tree' || id === 'flat') onGroupPick(id)
         else if (id === 'manual' || id === 'updated') onOrderPick(id)
+        else if (id === 'hide-archived') onArchivedFilterPick('default')
+        else if (id === 'show-archived') onArchivedFilterPick('show')
+        else if (id === 'only-archived') onArchivedFilterPick('only')
         setOpen(false)
       }}
       align="end"
@@ -206,8 +221,12 @@ function workspaceGroupHalf(e: { clientY: number; currentTarget: HTMLElement }):
 type SessionTreeProps = Pick<
   WorkspaceBrowserProps,
   'useSessionStatus' | 'startSession' | 'open' | 'forkSession' | 'copySessionId' | 'unarchiveSession' | 'markSession' | 'archiveAllSessions'
-  | 'insertWorkspaceBefore' | 't' | 'usePanelInfo' | 'renderSlot'
+  | 'insertWorkspaceBefore' | 'pinWorkspace' | 'unpinWorkspace' | 't' | 'usePanelInfo' | 'renderSlot'
 > & {
+  /** Archived-visibility choice the grouped list and its empty state follow. */
+  archivedFilter: ArchivedFilter
+  /** Switch the archived filter back to the default hide-archived view. */
+  onLeaveArchivedOnly: () => void
   /** Always-mounted Session list snapshot. */
   list: SessionListState
   /** Host account home for POSIX hover-path abbreviation. */
@@ -262,6 +281,8 @@ type SessionTreeProps = Pick<
 /** The scrolling session tree; unmounting drops the sessions subscription and expand-all state. */
 function SessionTree({
   list, useSessionStatus, startSession, open, forkSession, copySessionId, unarchiveSession, markSession, archiveAllSessions,
+  archivedFilter, onLeaveArchivedOnly,
+  pinWorkspace, unpinWorkspace,
   workspaces, ungroupedSessionIds, archivedSessionIds, pinnedSessionIds, onSessionPin, onSessionUnpin,
   workspaceReady, usePanelInfo,
   onRequestEdit, onDeleteRequest, onSessionRename, onSessionArchive,
@@ -314,15 +335,25 @@ function SessionTree({
   }, [currentGroup, parents])
   const expandedGroups = useMemo(() => {
     const ancestorKeys = new Set<string | undefined>(parents.values())
+    // A pinned Workspace opens with its Sessions (and their ancestors) unless the user explicitly collapsed one.
+    const pinnedKeys = new Set<string>()
+    for (const workspace of workspaces) {
+      if (!workspace.pinned) continue
+      let key: string | undefined = workspace.workspaceId
+      while (key !== undefined && !pinnedKeys.has(key)) {
+        pinnedKeys.add(key)
+        key = parents.get(key)
+      }
+    }
     return [...workspaces.map(workspace => workspace.workspaceId), UNGROUPED_KEY]
-      .filter(key => groupExpansion[key] ?? ancestorKeys.has(key))
+      .filter(key => groupExpansion[key] ?? (ancestorKeys.has(key) || pinnedKeys.has(key)))
   }, [groupExpansion, parents, workspaces])
   const groups = useMemo(
-    () => deriveGroups(list, workspaces, { pinnedSessionIds, archivedSessionIds }, statuses, {
+    () => deriveGroups(list, workspaces, { pinnedSessionIds, archivedSessionIds, archivedFilter }, statuses, {
       expandedGroups,
       ungroupedOrder: ungroupedSessionIds,
     }),
-    [list, workspaces, pinnedSessionIds, archivedSessionIds, statuses, expandedGroups, ungroupedSessionIds],
+    [list, workspaces, pinnedSessionIds, archivedSessionIds, archivedFilter, statuses, expandedGroups, ungroupedSessionIds],
   )
   useEffect(() => {
     for (let key = revealGroup; key !== undefined; key = parents.get(key)) {
@@ -556,6 +587,23 @@ function SessionTree({
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
                 if (group.workspaceId !== undefined) onRequestEdit(group.workspaceId)
               },
+              pinned: group.pinned,
+              pin: () => {
+              /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
+                if (group.workspaceId !== undefined) {
+                  void pinWorkspace(group.workspaceId).catch((reason: unknown) => {
+                    console.warn('workspace pin rejected:', reason)
+                  })
+                }
+              },
+              unpin: () => {
+              /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
+                if (group.workspaceId !== undefined) {
+                  void unpinWorkspace(group.workspaceId).catch((reason: unknown) => {
+                    console.warn('workspace unpin rejected:', reason)
+                  })
+                }
+              },
               archiveAll: () => {
               /* v8 ignore next -- narrowing guard: the actions object exists only for real-workspace groups. */
                 if (group.workspaceId !== undefined) archiveAllSessions(group.workspaceId)
@@ -672,19 +720,44 @@ function SessionTree({
       }
       recency.set(workspace.workspaceId, latest)
     }
+    const pinnedRoots = workspaceRoots.filter(group => group.pinned)
+    const pinnedIds = new Set(pinnedRoots.map(group => group.workspaceId as string))
+    for (const id of pinnedIds) firstPage.add(id)
     const ranked = workspaceRoots
       .map((group, index) => ({
         workspaceId: group.workspaceId as string,
         index,
         recency: recency.get(group.workspaceId as string) ?? 0,
       }))
+      .filter(entry => !pinnedIds.has(entry.workspaceId))
       .sort((left, right) => right.recency - left.recency || left.index - right.index)
-    for (const entry of ranked.slice(0, WORKSPACE_FIRST_PAGE)) firstPage.add(entry.workspaceId)
+    for (const entry of ranked.slice(0, Math.max(0, WORKSPACE_FIRST_PAGE - pinnedIds.size))) {
+      firstPage.add(entry.workspaceId)
+    }
   }
   const shownRoots = paged ? workspaceRoots.filter(group => firstPage.has(group.workspaceId as string)) : workspaceRoots
   const foldedRoots = paged ? workspaceRoots.filter(group => !firstPage.has(group.workspaceId as string)) : []
+  const lastPinnedIndex = shownRoots.findLastIndex(group => group.pinned)
+  const unpinnedWorkspaceAfterPins = lastPinnedIndex !== -1 && (
+    shownRoots.slice(lastPinnedIndex + 1).some(group => !group.pinned) || foldedRoots.some(group => !group.pinned)
+  )
   const projectRows: ReactNode[] = []
-  for (const group of shownRoots) projectRows.push(renderGroup(group, 0))
+  for (const [index, group] of shownRoots.entries()) {
+    projectRows.push(renderGroup(group, 0))
+    if (index === lastPinnedIndex && unpinnedWorkspaceAfterPins) {
+      rowKeys.push('workspaces:pin-divider')
+      projectRows.push(
+        <div
+          key="workspaces:pin-divider"
+          className={css.pinDivider}
+          role="separator"
+          aria-orientation="horizontal"
+          data-row-key="workspaces:pin-divider"
+          data-pinned-divider
+        />,
+      )
+    }
+  }
   if (foldedRoots.length > 0) {
     if (workspaceOverflow) {
       for (const group of foldedRoots) projectRows.push(renderGroup(group, 0))
@@ -732,7 +805,14 @@ function SessionTree({
         resetKey={JSON.stringify([animationResetKey, watermarkMotionKey])}
       >
         {groups.length === 0 && (
-          <div className={css.empty} data-row-key="empty">{t('empty.none')}</div>
+          <div className={css.empty} data-row-key="empty">
+            {t(archivedFilter === 'only' ? 'empty.noneArchived' : 'empty.none')}
+            {archivedFilter === 'only' && (
+              <button type="button" className={css.searchMore} onClick={onLeaveArchivedOnly}>
+                {t('empty.viewOthers')}
+              </button>
+            )}
+          </div>
         )}
         {projectRows}
       </AnimatedRows>
@@ -877,50 +957,69 @@ function FlatList({
 
 interface RemoteSearchState {
   query: string
-  status: 'idle' | 'loading' | 'ready' | 'error'
-  items: readonly SessionSearchResultItem[]
+  /** `loading` may already carry the hits streamed so far. */
+  status: 'idle' | 'loading' | 'ready' | 'unavailable' | 'error'
+  items: readonly SessionSearchItem[]
   hasMore: boolean
+  /** Whether the Host search covered all searchable history. */
+  complete: boolean
+  progress?: Extract<SessionSearchFrame, { type: 'done' }>['progress']
 }
 
-/** Flat search body: local metadata matches plus the current Host result page. */
+/** Which archived Sessions the Host search returns under each sidebar archived filter. */
+const ARCHIVED_SEARCH: Record<ArchivedFilter, SessionSearchArchived> = { default: 'exclude', show: 'include', only: 'only' }
+
+/** Flat search body: local metadata matches plus the current Host result pages. */
 function SearchResults({
   useSessions,
   useSessionStatus,
   open,
+  onUnarchive,
   workspaces,
   archivedSessionIds,
+  archivedFilter,
   query,
   remote,
   resultLimit,
+  showMore,
   usePanelInfo,
+  useSessionAccess,
   t,
-}: Pick<WorkspaceBrowserProps, 'useSessions' | 'useSessionStatus' | 'open' | 't' | 'usePanelInfo'> & {
+}: Pick<WorkspaceBrowserProps, 'useSessions' | 'useSessionStatus' | 'open' | 't' | 'usePanelInfo' | 'useSessionAccess'> & {
   workspaces: readonly WorkspaceView[]
   archivedSessionIds: readonly SessionNode['id'][]
+  /** Search matches follow the archived filter selected for the list. */
+  archivedFilter: ArchivedFilter
+  /** Unarchive an archived result row in place. */
+  onUnarchive: (id: SessionNode['id']) => void
   query: string
   remote: RemoteSearchState
   resultLimit: number
+  /** Reveal the next bounded page; activating More calls this. */
+  showMore: () => void
 }) {
   const panelActive = usePanelInfo(info => info.activePanelId !== null)
   const list = useSessions(s => s)
   const statuses = useSessionStatus(s => s)
-  const currentRemote = remote.query === query
+  const currentRemote: RemoteSearchState = remote.query === query
     ? remote
-    : { query, status: 'loading' as const, items: [], hasMore: false }
+    : { query, status: 'loading' as const, items: [], hasMore: false, complete: true }
   const results = useMemo(
     () => deriveSearchResults(
       list,
       workspaces,
       query,
-      { archivedSessionIds },
+      { archivedSessionIds, archivedFilter },
       statuses,
       currentRemote,
       resultLimit,
     ),
-    [list, workspaces, query, archivedSessionIds, statuses, currentRemote, resultLimit],
+    [list, workspaces, query, archivedSessionIds, archivedFilter, statuses, currentRemote, resultLimit],
   )
   const pending = currentRemote.status === 'loading'
+  const indexing = !currentRemote.complete && (currentRemote.progress?.state ?? 'indexing') === 'indexing'
   const failed = currentRemote.status === 'error'
+  const unavailable = currentRemote.status === 'unavailable'
   const currentId = panelActive
     ? undefined
     : Object.values(list.byId).find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
@@ -933,27 +1032,43 @@ function SearchResults({
             <SearchResultItem
               key={result.id}
               result={result}
+              query={query}
               currentId={currentId}
               onOpen={open}
+              onUnarchive={onUnarchive}
+              useSessionAccess={useSessionAccess}
               t={t}
             />
           ))}
         </div>
-        {pending && (
-          <div className={css.searchStatus} role="status">{t('search.pending')}</div>
+        {(pending || indexing) && (
+          <div className={clsx(css.searchTail, css.skeletonPulse)} role="status" aria-label={t('search.pending')}>
+            <div className={css.skeletonRow}>
+              <span className={css.skeletonDot} />
+              <span className={css.skeletonBars}>
+                <span className={css.skeletonBar} />
+                <span className={css.skeletonBarWide} />
+              </span>
+            </div>
+          </div>
+        )}
+        {!(pending || indexing) && results.hasMore && (
+          <button type="button" className={css.searchMore} aria-label={t('search.more')} onClick={showMore}>
+            {t('search.more')}
+          </button>
         )}
         {failed && (
+          <div className={css.searchWarning} role="status">
+            {t('search.failed')}
+          </div>
+        )}
+        {unavailable && (
           <div className={css.searchWarning} role="status">
             {t('search.unavailable')}
           </div>
         )}
-        {!pending && results.items.length === 0 && (
+        {!(pending || indexing) && !failed && results.items.length === 0 && (
           <div className={css.empty}>{t('search.noMatches')}</div>
-        )}
-        {results.hasMore && (
-          <div className={css.searchStatus}>
-            {t('search.hasMore', { n: resultLimit })}
-          </div>
         )}
       </div>
       <span className={css.fade} />
@@ -972,6 +1087,7 @@ export function WorkspaceBrowser({
   expandSidebar,
   useSessions,
   useSessionStatus,
+  useSessionAccess,
   useWorkspaces,
   useStore,
   actions,
@@ -989,6 +1105,8 @@ export function WorkspaceBrowser({
   copySessionId,
   pinSession,
   unpinSession,
+  pinWorkspace,
+  unpinWorkspace,
   createWorkspace,
   searchSessions,
   searchResultLimit,
@@ -1005,12 +1123,16 @@ export function WorkspaceBrowser({
   useContextMenu,
   useSessionRenameRequest,
   useWorkspaceActionRequest,
+  useSearchRetryMs,
+  useSearchRetryMaxMs,
   settleSessionRename,
   settleWorkspaceAction,
   renderSlot,
   t,
 }: WorkspaceBrowserProps) {
   const home = useHostInfo(info => info.home)
+  const searchRetryMs = useSearchRetryMs(ms => ms)
+  const searchRetryMaxMs = useSearchRetryMaxMs(ms => ms)
   // Ordering remains live while the rail or search replaces the list body.
   const list = useSessions(state => state)
   const workspaces = useWorkspaces(state => state.items)
@@ -1026,6 +1148,7 @@ export function WorkspaceBrowser({
   const headerActions = wide ? headerActionCount : 0
   const groupBy = useStore(s => s.groupBy)
   const orderBy = useStore(s => s.orderBy)
+  const archivedFilter = useStore(s => s.archivedFilter)
   const groupExpansion = useStore(s => s.groupExpansion)
   const workspaceOverflow = useStore(s => s.workspaceOverflow) ?? false
   const sessionOrderByAccount = useStore(s => s.sessionOrderByAccount)
@@ -1040,8 +1163,8 @@ export function WorkspaceBrowser({
     return list.ids.filter(id => list.byId[id] !== undefined && !accounted.has(id))
   }, [list, workspaces])
   const flatMemberIds = useMemo(
-    () => visibleSessionIds(list, { archivedSessionIds }),
-    [archivedSessionIds, list],
+    () => visibleSessionIds(list, { archivedSessionIds, archivedFilter }),
+    [archivedSessionIds, archivedFilter, list],
   )
   const orderedWorkspaces = useMemo(() => workspaces.map((workspace) => {
     const memberIds = workspace.sessionIds
@@ -1074,6 +1197,15 @@ export function WorkspaceBrowser({
       currentBlank !== undefined && flatMemberIds.includes(currentBlank) ? currentBlank : undefined,
     )
   }, [currentBlank, flatMemberIds, list.byId, orderBy, sessionOrderByAccount])
+  // A pinned Workspace carries its Sessions to the top of the flat list without
+  // changing their saved manual order or drawing Session-level pin markers.
+  const flatDisplaySessionIds = useMemo(() => {
+    const pinnedMembers = new Set(workspaces.filter(workspace => workspace.pinned).flatMap(workspace => workspace.sessionIds))
+    if (pinnedMembers.size === 0) return orderedFlatSessionIds
+    const leading = orderedFlatSessionIds.filter(id => pinnedMembers.has(id))
+    const rest = orderedFlatSessionIds.filter(id => !pinnedMembers.has(id))
+    return [...leading, ...rest]
+  }, [orderedFlatSessionIds, workspaces])
   const activeSessionOrders = useMemo<Readonly<Record<string, readonly string[]>>>(() => Object.fromEntries([
     ...orderedWorkspaces.map(workspace => [workspace.workspaceId, workspace.sessionIds] as const),
     [UNGROUPED_KEY, orderedUngroupedSessionIds] as const,
@@ -1138,6 +1270,7 @@ export function WorkspaceBrowser({
     status: 'idle',
     items: [],
     hasMore: false,
+    complete: true,
   })
   const searchRoot = useRef<HTMLDivElement | null>(null)
   const searchInput = useRef<HTMLInputElement | null>(null)
@@ -1201,42 +1334,100 @@ export function WorkspaceBrowser({
     return () => { document.removeEventListener('click', onClick) }
   }, [normalizedQuery, wide, searchExpanded, searchOnExpand])
 
+  const archivedSearch = ARCHIVED_SEARCH[archivedFilter]
+  // The Host filters archived Sessions when the search starts, so a changed
+  // archive set searches again unless archived Sessions are included either way.
+  const searchedArchive = archivedSearch === 'include' ? undefined : archivedSessionIds
+  const [page, setPage] = useState<{ limit: number; before?: readonly SessionSearchItem[] | undefined }>({
+    limit: searchResultLimit,
+  })
+  const { before } = page
+  const showMore = useCallback(() => {
+    const fetch = remoteSearch.hasMore && remoteSearch.items.length <= page.limit
+    setPage({ limit: page.limit + searchResultLimit, before: fetch ? remoteSearch.items : before })
+  }, [page.limit, searchResultLimit, before, remoteSearch])
   useEffect(() => {
     if (normalizedQuery === '') {
-      setRemoteSearch({ query: '', status: 'idle', items: [], hasMore: false })
+      setRemoteSearch({ query: '', status: 'idle', items: [], hasMore: false, complete: true })
       return
     }
     const controller = new AbortController()
-    setRemoteSearch({
-      query: normalizedQuery,
-      status: 'loading',
-      items: [],
-      hasMore: false,
-    })
-    const timer = window.setTimeout(() => {
-      searchSessions(normalizedQuery, controller.signal).then((result) => {
-        if (controller.signal.aborted) return
-        setRemoteSearch({
-          query: normalizedQuery,
-          status: 'ready',
-          items: result.items,
-          hasMore: result.hasMore,
+    const base = { query: normalizedQuery }
+    const expanded = before !== undefined
+    setRemoteSearch(previous => expanded
+      ? { ...previous, status: 'loading' }
+      : { ...base, status: 'loading' as const, items: [], hasMore: false, complete: true })
+    // Keep earlier pages in place. Refresh only the active window while indexing catches up.
+    const seen = before?.map(item => item.sessionId)
+    let windowItems: readonly SessionSearchItem[] = []
+    const run = async (refresh: boolean): Promise<boolean> => {
+      const fresh = new Map<SessionId, SessionSearchItem>()
+      const frames = searchSessions({
+        ...base, archived: archivedSearch,
+        ...seen ? { expanded: true, seen } : {},
+        ...refresh || expanded ? { continuation: true } : {},
+      }, controller.signal)
+      for await (const frame of frames) {
+        if (controller.signal.aborted) return true
+        if (frame.type === 'matches') {
+          for (const item of frame.items) fresh.set(item.sessionId, item)
+          if (!refresh && !expanded) {
+            setRemoteSearch({ ...base, status: 'loading', items: [...fresh.values()], hasMore: false, complete: true })
+          }
+        } else {
+          const retained: SessionSearchItem[] = []
+          for (const item of windowItems) {
+            const updated = fresh.get(item.sessionId)
+            if (updated) {
+              retained.push(updated)
+              fresh.delete(item.sessionId)
+            }
+          }
+          windowItems = [...retained, ...fresh.values()]
+          setRemoteSearch({
+            ...base, status: frame.available ? 'ready' : 'unavailable', items: [...(before ?? []), ...windowItems],
+            complete: frame.complete, progress: frame.progress,
+            hasMore: frame.hasMore && windowItems.length > 0,
+          })
+          return frame.complete || (frame.progress !== undefined && frame.progress.state !== 'indexing')
+        }
+      }
+      return true
+    }
+    let timer = 0
+    // An incomplete search repeats only once the synced pauses arrive, which reruns this effect.
+    const retry = searchRetryMs === undefined || searchRetryMaxMs === undefined
+      ? undefined
+      : { delay: Math.min(searchRetryMs, searchRetryMaxMs), max: searchRetryMaxMs }
+    const schedule = (refresh: boolean, delay: number): void => {
+      timer = window.setTimeout(() => {
+        run(refresh).then((complete) => {
+          if (complete || controller.signal.aborted || retry === undefined) return
+          schedule(true, retry.delay)
+          retry.delay = Math.min(retry.delay * 2, retry.max)
+        }, () => {
+          if (controller.signal.aborted) return
+          setRemoteSearch(previous => ({
+            ...previous, status: 'error', complete: true, hasMore: false,
+          }))
         })
-      }).catch(() => {
-        if (controller.signal.aborted) return
-        setRemoteSearch({
-          query: normalizedQuery,
-          status: 'error',
-          items: [],
-          hasMore: false,
-        })
-      })
-    }, SEARCH_DEBOUNCE_MS)
+      }, delay)
+    }
+    schedule(false, expanded ? 0 : SEARCH_DEBOUNCE_MS)
     return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [normalizedQuery, searchSessions])
+  }, [normalizedQuery, archivedSearch, searchedArchive, before, searchSessions,
+    searchRetryMs, searchRetryMaxMs])
+  // The search results' restore button; the row actions own the rest of the
+  // Session verbs as slot entries.
+  const onSessionUnarchive = useCallback((sessionId: SessionNode['id']) => {
+    unarchiveSession(sessionId).catch((reason: unknown) => {
+      console.warn('session unarchive rejected:', reason)
+    })
+  }, [unarchiveSession])
+  const leaveArchivedOnly = useCallback((): void => { actions.setArchivedFilter('default') }, [actions])
 
   // Session rename dialog (same browser-owned pattern as the workspace delete dialog;
   // sessions have no client-side name-conflict rule — the host normalizes).
@@ -1477,8 +1668,10 @@ export function WorkspaceBrowser({
             <ViewOptionsMenu
               groupBy={groupBy}
               orderBy={orderBy}
+              archivedFilter={archivedFilter}
               onGroupPick={(mode) => { actions.setGroupBy(mode) }}
               onOrderPick={(mode) => { actions.setOrderBy(mode, activeSessionOrders) }}
+              onArchivedFilterPick={actions.setArchivedFilter}
               t={t}
             />
             {/* Adding is the button's one action, so a composition with no
@@ -1542,11 +1735,15 @@ export function WorkspaceBrowser({
               useSessions={useSessions}
               useSessionStatus={useSessionStatus}
               open={openSearchResult}
+              onUnarchive={onSessionUnarchive}
               workspaces={workspaces}
               archivedSessionIds={archivedSessionIds}
+              archivedFilter={archivedFilter}
               query={normalizedQuery}
               remote={remoteSearch}
               resultLimit={searchResultLimit}
+              showMore={showMore}
+              useSessionAccess={useSessionAccess}
               t={t}
             />
           )
@@ -1555,7 +1752,7 @@ export function WorkspaceBrowser({
               <FlatList
                 usePanelInfo={usePanelInfo}
                 list={list}
-                sessionIds={orderedFlatSessionIds}
+                sessionIds={flatDisplaySessionIds}
                 workspaceReady={workspaceReady}
                 animationResetKey={`${groupBy}/${orderBy}`}
                 useSessionStatus={useSessionStatus}
@@ -1575,6 +1772,8 @@ export function WorkspaceBrowser({
             )
             : (
               <SessionTree
+                archivedFilter={archivedFilter}
+                onLeaveArchivedOnly={leaveArchivedOnly}
                 usePanelInfo={usePanelInfo}
                 list={list}
                 animationResetKey={`${groupBy}/${orderBy}`}
@@ -1602,6 +1801,8 @@ export function WorkspaceBrowser({
                 startSession={startSession}
                 open={open}
                 insertWorkspaceBefore={insertWorkspaceBefore}
+                pinWorkspace={pinWorkspace}
+                unpinWorkspace={unpinWorkspace}
                 revealSessionId={revealSessionId}
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}

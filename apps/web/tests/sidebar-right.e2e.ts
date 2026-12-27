@@ -667,8 +667,8 @@ describe('web e2e: shipped right Sidebar', () => {
       const files = (scaffold.ctx as unknown as {
         get(name: string): {
           read(
-            scope: { sessionId: string; workspaceRoot: string },
-            path: string,
+            scope: { sessionId: string; roots: readonly { host: { kind: string }; rootDir: string }[] },
+            location: { path: string; hostId?: string },
             range: object,
             signal: AbortSignal,
           ): Promise<{ text: string; eof: boolean }>
@@ -679,14 +679,14 @@ describe('web e2e: shipped right Sidebar', () => {
       if (agent === undefined) throw new Error('no Agent to read for')
       const scope = {
         sessionId: agent.session.id,
-        workspaceRoot: agent.session.header.cwd ?? scaffold.workspaceCwd,
+        roots: [{ host: { kind: 'local' }, rootDir: agent.session.header.cwd ?? scaffold.workspaceCwd }],
       }
 
       // Raced against a timer so a hang reports a verdict instead of stalling
       // the suite: this case exists to tell host logic apart from the wire.
       // A page is the file's lines joined by `\n`, without the final terminator.
       const verdict = await Promise.race([
-        files.read(scope, SAMPLE_NAME, {}, new AbortController().signal)
+        files.read(scope, { path: SAMPLE_NAME }, {}, new AbortController().signal)
           .then(value => ({ kind: 'settled' as const, text: value.text, eof: value.eof }))
           .catch((error: unknown) => ({ kind: 'threw' as const, text: String(error), eof: false })),
         new Promise<{ kind: 'hung'; text: string; eof: boolean }>((resolve) => {

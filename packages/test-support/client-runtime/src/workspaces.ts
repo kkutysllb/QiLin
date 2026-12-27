@@ -147,6 +147,29 @@ export class TestWorkspaces implements IWorkspaces {
   }
 
   /**
+   * Pin or unpin a Workspace (recorded). The default mirrors the production
+   * face's observable effect on the listed row.
+   * @param workspaceId - target workspace.
+   * @param pinned - desired pin state.
+   * @returns the updated Workspace view.
+   */
+  async setPinned(workspaceId: WorkspaceId, pinned: boolean): Promise<WorkspaceView> {
+    this.calls.push({ method: 'setPinned', args: [workspaceId, pinned] })
+    const stub = this.stubs.get('setPinned')
+    if (stub !== undefined) return await (stub(workspaceId, pinned) as Promise<WorkspaceView>)
+    const current = this.list.getSnapshot().items.find(item => item.workspaceId === workspaceId)
+    const next = {
+      ...(current ?? { workspaceId, title: '', path: '', sessionIds: [] }),
+      pinned,
+      pinnedAt: pinned ? new Date().toISOString() : undefined,
+    } as WorkspaceView
+    await this.update((draft) => {
+      draft.items = draft.items.map(item => item.workspaceId === workspaceId ? next : item)
+    })
+    return next
+  }
+
+  /**
    * Delete a Workspace (recorded; default no-op).
    * @param workspaceId - target workspace.
    */
@@ -197,13 +220,14 @@ export class TestWorkspaces implements IWorkspaces {
   }
 
   /**
-   * Delete an archived session (recorded). The default mirrors the production
-   * face's observable effect: the id leaves the list state's archive set.
-   * @param sessionId - archived session to delete.
+   * Permanently delete a session with its descendants (recorded). The default
+   * mirrors the production face's observable effect: the id leaves the list
+   * state's archive set.
+   * @param sessionId - session to delete.
    */
-  async deleteArchivedSession(sessionId: SessionId): Promise<void> {
-    this.calls.push({ method: 'deleteArchivedSession', args: [sessionId] })
-    const stub = this.stubs.get('deleteArchivedSession')
+  async deleteSession(sessionId: SessionId): Promise<void> {
+    this.calls.push({ method: 'deleteSession', args: [sessionId] })
+    const stub = this.stubs.get('deleteSession')
     if (stub !== undefined) {
       await (stub(sessionId) as Promise<void>)
       return

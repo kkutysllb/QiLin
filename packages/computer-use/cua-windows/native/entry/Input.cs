@@ -381,6 +381,12 @@ internal static class Input
         if (!Win32.IsWindow(recipient) || recipient != window.Handle && !Win32.IsChild(window.Handle, recipient))
             throw new NativeFailure("WINDOW_CHANGED", "The remembered mouse recipient is no longer part of the selected window; read fresh application state");
         var point = MouseClientPoint(recipient, screen);
+        var dpi = Win32.GetDpiForWindow(recipient);
+        if (dpi == 0) throw new NativeFailure("WINDOW_CHANGED", "The mouse recipient is no longer available; read fresh application state");
+        var monitorDpi = Win32.MonitorDpi(recipient);
+        if (monitorDpi == 0) throw new NativeFailure("WINDOW_CHANGED", "The mouse recipient's display DPI is unavailable; read fresh application state");
+        // ScreenToClient reports physical pixels while posted messages use the recipient's units.
+        point = point.AtDpi(monitorDpi, dpi);
         if (point.X is < short.MinValue or > short.MaxValue || point.Y is < short.MinValue or > short.MaxValue)
             throw new NativeFailure("INVALID_ARGUMENT", "The mouse position exceeds the window message coordinate range");
         return point;

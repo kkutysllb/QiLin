@@ -66,6 +66,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-3);
 }
 

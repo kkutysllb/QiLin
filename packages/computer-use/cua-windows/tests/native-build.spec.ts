@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { SubprocessHandle, SubprocessRuntime } from '@qilin-agent/subprocess'
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { nativeExecutablePath, nativeHostArchitecture, prepareNativeExecutable, type NativeArchitecture } from '../src/native-build.ts'
+import { appCastExecutablePath, nativeExecutablePath, nativeHostArchitecture, prepareNativeExecutable, type NativeArchitecture } from '../src/native-build.ts'
 
 async function fixture(source: boolean, architecture: NativeArchitecture = 'x64', asar = false, exitCode = 0) {
   const root = await mkdtemp(join(tmpdir(), 'cua-native-build-'))
@@ -87,4 +87,9 @@ it('rejects canceled helper preparation before compilation', async () => {
   controller.abort(new Error('provider unloaded'))
   await expect(prepareNativeExecutable({ ...f.spec, signal: controller.signal })).rejects.toThrow('provider unloaded')
   expect(f.spawn).not.toHaveBeenCalled()
+})
+
+it('locates the bundled app-cast helper beside the installed CUA helper', () => {
+  expect(appCastExecutablePath('/pkg/app.asar/cua-windows', 'arm64')).toBe('/pkg/app.asar.unpacked/cua-windows/native/bin/win-arm64/dsh-app-cast-helper.exe')
+  expect(appCastExecutablePath('/pkg', 'x64')).toBe('/pkg/native/bin/win-x64/dsh-app-cast-helper.exe')
 })

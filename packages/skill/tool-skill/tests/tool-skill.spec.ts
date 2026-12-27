@@ -17,7 +17,7 @@ import * as SkillFileSystem from '@qilin-agent/skill-filesystem'
 import * as toolSkill from '@qilin-agent/tool-skill'
 import { provideWorkingDirectoryFixture, unsupportedInbox } from '@qilin-agent/agent-loop-testkit'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'qilin-tool-skill': { kind: 'qilin-tool-skill' } & ContextFormed
     'later-contribution': { kind: 'later-contribution' } & ContextFormed
@@ -69,6 +69,7 @@ function agentForCwd(cwd: string): Agent {
     version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false,
   })
   return {
+    wake: () => {},
     ctx: new Context(),
     id,
     options: {},
@@ -99,6 +100,7 @@ function sessionAgent(session: Session, id = 'tool-skill-agent'): Agent {
     retry: () => { throw new Error('retry is not supported by this Agent stand-in') },
     steer: () => {},
     inject: () => { throw new Error('step-boundary catalog must not use agent.inject()') },
+    wake: () => {},
     cancel() {},
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),

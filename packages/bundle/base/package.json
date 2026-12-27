@@ -91,6 +91,7 @@
     "@qilin-agent/session-telemetry-otel": "workspace:*",
     "@qilin-agent/session-title": "workspace:*",
     "@qilin-agent/session-title-first-prompt-llm": "workspace:*",
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/settings": "workspace:*",
     "@qilin-agent/shell-env": "workspace:*",
     "@qilin-agent/sidebar-opens": "workspace:*",
@@ -137,7 +138,8 @@
     "@qilin-agent/web-fetch-http": "workspace:*",
     "@qilin-agent/web-search-deepseek": "workspace:*",
     "@qilin-agent/workflow-coding": "workspace:*",
-    "@qilin-agent/working-directory": "workspace:*"
+    "@qilin-agent/working-directory": "workspace:*",
+    "@qilin-agent/session-search-sqlite": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"

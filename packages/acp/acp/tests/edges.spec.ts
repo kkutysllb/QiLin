@@ -6,7 +6,7 @@ import { SessionId } from '@qilin-agent/session'
 import { defineContentToolFixture } from '@qilin-agent/tools'
 import { makeBridgeHarness, textResponse, type BridgeHarness } from './harness.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

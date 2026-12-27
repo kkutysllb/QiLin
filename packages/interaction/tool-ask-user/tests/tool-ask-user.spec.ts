@@ -77,13 +77,15 @@ async function setup(config: toolAskUser.Config = { mode: 'timed', timeout: -1 }
   return ctx
 }
 
-function stubAgent(id: string, delegationDepth = 0): Agent {
+function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent'): Agent {
   const agentId = SessionId(id)
   const agent: Agent = {
+    wake: () => {},
     id: agentId,
     options: {},
     session: Session.create(agentId, [], {
       version: SESSION_FORMAT_VERSION, id: agentId, createdAt: 0, isSeeded: false, delegationDepth,
+      ...(origin === undefined ? {} : { origin }),
     }),
     inbox: {
       nextTurn: [], nextStep: [], clear() {}, append() {}, prepend() {},
@@ -627,7 +629,7 @@ describe('ask_user_question tool', () => {
       },
     })
     const root = stubAgent('root', 0)
-    const child = stubAgent('child', 0)
+    const child = stubAgent('child', 0, 'subagent')
     ctx.agents.enter(root, undefined)
     ctx.agents.enter(child, root)
 

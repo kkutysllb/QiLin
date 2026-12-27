@@ -145,16 +145,16 @@ export class FakeRemote implements WorkspaceFilesRemote {
   }
 
   readonly workspaceFiles = {
-    stat: (sessionId: SessionId, path: string, signal?: AbortSignal): Promise<RemoteResult<WorkspaceFileStat>> =>
+    stat: (sessionId: SessionId, location: { readonly path: string }, signal?: AbortSignal): Promise<RemoteResult<WorkspaceFileStat>> =>
       new Promise((resolve) => {
         this.calls.push('stat')
         const index = this.stats.length
-        const stat = { sessionId, path, signal, resolve }
+        const stat = { sessionId, path: location.path, signal, resolve }
         this.stats.push(stat)
         for (const waiter of this.statWaiters.get(index) ?? []) waiter(stat)
         this.statWaiters.delete(index)
       }),
-    changes: (sessionId: SessionId, signal?: AbortSignal): RemoteStreamHandle<WorkspaceFileWatchFrame, never> => {
+    changes: (sessionId: SessionId, _location?: unknown, signal?: AbortSignal): RemoteStreamHandle<WorkspaceFileWatchFrame, never> => {
       this.calls.push('changes')
       if (signal === undefined) throw new Error('the feed must hand its signal to the Host stream')
       const source = new Source<WorkspaceFileWatchFrame>(signal)

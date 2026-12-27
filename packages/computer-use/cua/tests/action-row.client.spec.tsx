@@ -138,6 +138,17 @@ it.each([
   expect(view.getByRole('button').textContent).toBe(text)
 })
 
+// QiLin's icon components carry no data-icon mark; each glyph's first path is its fingerprint.
+const GLYPH_PATHS: Record<string, string> = {
+  'cursor-outline': 'M3.385 3.66',
+  'keyboard-outline': 'M3 3.5H13',
+  'screenshot-outline': 'M1.5 5V3.5',
+  'window-outline': 'M3 2.5H13',
+  sparkle: 'M5.875 3C',
+}
+const firstPath = (view: ReturnType<typeof render>): string | null | undefined =>
+  root(view).querySelector('svg path')?.getAttribute('d')
+
 it.each([
   ['{"method":"click","params":{}}', 'cursor-outline'],
   ['{"method":"selectText","params":{"text":"total"}}', 'cursor-outline'],
@@ -149,17 +160,17 @@ it.each([
   ['{"method":"teleport","params":{}}', 'sparkle'],
 ])('marks %s with the %s glyph', (argsRaw, glyph) => {
   const view = render(<CuaActionRow {...props(settled({}, argsRaw))} />)
-  expect(root(view).querySelector('svg')?.getAttribute('data-icon')).toBe(`dsw-icon-${glyph}-regular`)
+  expect(firstPath(view)?.startsWith(GLYPH_PATHS[glyph]!)).toBe(true)
 })
 
 it('keeps the action glyph while the call is prepared and dispatched', () => {
   const view = render(<CuaActionRow {...props(preparing(PartialArguments.fromText('{"method":"screenshot","params":{')))} />)
-  const glyph = () => root(view).querySelector('svg')?.getAttribute('data-icon')
-  expect(glyph()).toBe('dsw-icon-screenshot-outline-regular')
+  const glyph = () => firstPath(view)
+  expect(glyph()?.startsWith(GLYPH_PATHS['screenshot-outline']!)).toBe(true)
   view.rerender(<CuaActionRow {...props(preparing(PartialArguments.fromText('{')))} />)
-  expect(glyph()).toBe('dsw-icon-sparkle-regular')
+  expect(glyph()?.startsWith(GLYPH_PATHS.sparkle!)).toBe(true)
   view.rerender(<CuaActionRow {...props(started())} />)
-  expect(glyph()).toBe('dsw-icon-cursor-outline-regular')
+  expect(glyph()?.startsWith(GLYPH_PATHS['cursor-outline']!)).toBe(true)
 })
 
 it('shows a dispatched call as the action in progress', () => {

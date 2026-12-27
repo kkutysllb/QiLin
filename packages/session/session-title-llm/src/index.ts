@@ -1,6 +1,8 @@
 /**
- * Shared route, framing, timeout, assembly, and validation policy for
- * model-backed session-title providers.
+ * Shared execution policy for model-backed session-title providers: auxiliary
+ * route preparation, input/token/time bounds, cancellation, exact auxiliary request
+ * logging, and stream assembly. Each provider owns its title wording, length
+ * targets and output interpretation.
  * @module @qilin-agent/session-title-llm
  */
 
@@ -10,18 +12,24 @@ declare module '@qilin-agent/llm/types' {
   }
 }
 
+import { AuxiliaryModel, type AuxiliarySlot } from '@qilin-agent/auxiliary-model'
 import type { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
-import { createUserMessage, BlockAssembler } from '@qilin-agent/llm'
+import { createUserMessage, BlockAssembler, HarnessError } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'qilin-session-title-llm': { kind: 'qilin-session-title-llm' } & ContextFormed
   }
 }
 
-import type { ContentBlock, FinishReason, GenerateOptions, Message } from '@qilin-agent/llm'
-import { ReasoningEffortId } from '@qilin-agent/llm'
+import type {
+  ContentBlock,
+  FinishReason,
+  GenerateOptions,
+  Message,
+  ReasoningEffortId,
+} from '@qilin-agent/llm'
 import { deadline, MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
 import { assertNever, deepFreeze } from '@qilin-agent/util-values'
 import type { SessionSeq } from '@qilin-agent/session'
@@ -45,6 +53,8 @@ export interface SessionTitleLlmRequestEventData {
   readonly messages: Message[]
   /** Exact auxiliary output-token cap. */
   readonly maxTokens: number
+  /** Resolved reasoning effort when recorded; older requests can omit it. */
+  readonly reasoningEffort?: ReasoningEffortId
 }
 
 declare module '@qilin-agent/session/types' {
@@ -57,21 +67,17 @@ declare module '@qilin-agent/session/types' {
 /** Capability-owned timeout reason code for auxiliary title requests. */
 export const SESSION_TITLE_TIMEOUT_CODE = 'SESSION_TITLE_TIMEOUT'
 
-/** Required deployment policy for one model-backed title plugin. */
+/** Required execution controls for one model-backed title request. */
 export interface SessionTitleLlmConfig {
   /** Maximum UTF-8 bytes in the provider-prepared user input. */
   readonly maxInputBytes: number
-  /** Auxiliary generation output-token cap. */
+  /** Output-token cap for the title request, independent of conversation requests. */
   readonly maxOutputTokens: number
   /** End-to-end auxiliary request deadline in milliseconds. */
   readonly timeoutMs: number
-  /** Optional explicit provider route; must be paired with `model`. */
-  readonly provider?: string
-  /** Optional explicit model id; must be paired with `provider`. */
-  readonly model?: string
 }
 
-/** Validated immutable model-provider policy. */
+/** Validated immutable execution controls. */
 export interface ResolvedSessionTitleLlmConfig extends SessionTitleLlmConfig {}
 
 /** Shared Loader field schemas with no library defaults. */
@@ -79,20 +85,16 @@ export const SessionTitleLlmConfigFields = {
   maxInputBytes: z.number().step(1).min(1).required(),
   maxOutputTokens: z.number().step(1).min(1).required(),
   timeoutMs: z.number().step(1).min(1).max(MAX_TIMER_DELAY_MS).required(),
-  provider: z.string(),
-  model: z.string(),
 }
 
 /** Shared Loader schema with no library defaults. */
 export const SessionTitleLlmConfigSchema: z<SessionTitleLlmConfig> = z.object(SessionTitleLlmConfigFields)
 
-/** Complete configuration key set for direct construction validation. */
+/** Complete execution-control key set for direct construction validation. */
 const CONFIG_KEYS: ReadonlySet<string> = new Set([
   'maxInputBytes',
   'maxOutputTokens',
   'timeoutMs',
-  'provider',
-  'model',
 ])
 
 /** Validate one positive integer limit. */
@@ -103,9 +105,9 @@ function assertPositiveInteger(name: string, value: number): void {
 }
 
 /**
- * Validate and detach required model-provider configuration.
- * @param config - untrusted plugin configuration.
- * @returns immutable policy with optional route absence preserved.
+ * Validate and detach required execution controls.
+ * @param config - untrusted execution configuration.
+ * @returns immutable execution controls.
  */
 export function resolveSessionTitleLlmConfig(
   config: SessionTitleLlmConfig,
@@ -116,6 +118,10 @@ export function resolveSessionTitleLlmConfig(
   }
   const value = candidate as SessionTitleLlmConfig
   for (const key of Object.keys(value)) {
+    if (key === 'provider' || key === 'model') {
+      throw new HarnessError('Move provider and model into config.model in the auxiliary-model-session-title entry.',
+        'SESSION_TITLE_INVALID_CONFIG')
+    }
     if (!CONFIG_KEYS.has(key)) throw new Error(`session-title-llm: unknown config key "${key}"`)
   }
   assertPositiveInteger('maxInputBytes', value.maxInputBytes)
@@ -124,37 +130,19 @@ export function resolveSessionTitleLlmConfig(
   if (value.timeoutMs > MAX_TIMER_DELAY_MS) {
     throw new Error(`session-title-llm: timeoutMs must not exceed ${MAX_TIMER_DELAY_MS}`)
   }
-  const hasProvider = value.provider !== undefined
-  const hasModel = value.model !== undefined
-  if (hasProvider !== hasModel) {
-    throw new Error('session-title-llm: provider and model must be supplied together')
-  }
-  if (hasProvider
-    && (typeof value.provider !== 'string' || value.provider.length === 0
-      || typeof value.model !== 'string' || value.model.length === 0)) {
-    throw new Error('session-title-llm: provider and model overrides must be non-empty strings')
-  }
   return deepFreeze({ ...value })
 }
 
-/**
- * Provider-prepared model input, source-message attribution, and the
- * provider-owned reasoning selector.
- */
+/** The shared title slot and the provider's input and source-message attribution. */
 export interface SessionTitleLlmPreparedRequest {
+  /** Model preference shared by all title strategies. */
+  readonly slot: AuxiliarySlot
   /** Exact system prompt supplied by the provider. */
   readonly system: string
   /** Exact user message text supplied by the provider, including any framing. */
   readonly input: string
   /** Exact human `user/message` seqs represented by `input`, in log order. */
   readonly messageSeqs: readonly SessionSeq[]
-  /**
-   * Provider-owned reasoning selection, applied before route preparation.
-   * The provider reads the route it captured in the request; resolved model
-   * metadata is not part of this contract.
-   * @returns a supported effort id, or `undefined` to use the route's normal default.
-   */
-  readonly selectReasoningEffort: () => ReasoningEffortId | undefined
 }
 
 /** Terminal finish kinds forwarded to a provider for its own interpretation. */
@@ -170,18 +158,20 @@ export interface SessionTitleLlmResponse {
   readonly model: SessionTitleModelIdentity
 }
 
-/** Resolve the explicit pair or the exact route captured from `request/header`. */
-function resolveRoute(
-  config: ResolvedSessionTitleLlmConfig,
-  request: SessionTitleProviderRequest,
-): SessionTitleModelIdentity {
-  if (config.provider !== undefined && config.model !== undefined) {
-    return { provider: config.provider, model: config.model }
-  }
-  if (request.route === undefined) {
-    throw new Error('session-title-llm: no logged request route is available; configure provider and model together')
-  }
-  return request.route
+/**
+ * Declare the title slot for the lifetime of the active title provider.
+ * @param ctx - title provider's plugin context.
+ * @param page - defaults to 'builtin' for clients that show title settings. Use 'bundle' for visible bundle rows.
+ * @returns the slot to pass to each prepared title request.
+ */
+export function bindSessionTitleModel(ctx: Context, page: 'builtin' | 'bundle' = 'builtin'): AuxiliarySlot {
+  return AuxiliaryModel.bindSlot(ctx, {
+    id: 'session-title', defaultModel: 'auxiliary', defaultEffort: 'lowest', notice: 'sessionLog',
+    label: {
+      en: 'Session titles', zh: '会话标题', ja: 'セッションのタイトル', de: 'Sitzungstitel',
+      es: 'Títulos de sesión', fr: 'Titres de session', pt: 'Títulos de sessão', ru: 'Названия сессий',
+    },
+  }, page)
 }
 
 /**
@@ -211,15 +201,15 @@ export function terminalFinish(finish: FinishReason): SessionTitleLlmFinish {
 /**
  * Execute one prepared auxiliary title request.
  *
- * The provider owns the system prompt, user input, reasoning selection, and
- * output interpretation. This function owns route preparation, the final input
+ * The provider owns the system prompt, user input and output interpretation.
+ * The title slot selects the route and reasoning effort. This function owns the final input
  * byte limit, the output-token cap, the end-to-end deadline, cancellation, the
  * exact `session/title-llm-request` record, and stream assembly.
  * @param ctx - context exposing the registered LLM service.
  * @param config - validated execution controls.
  * @param request - service-owned session, route, message snapshot, current title, and cancellation.
  * @param titleProvider - registered title-provider identity recorded with the request.
- * @param prepared - provider system prompt, input, source-message seqs, and reasoning selector.
+ * @param prepared - title slot, system prompt, input and source-message seqs.
  * @returns assembled response blocks, terminal finish, and the exact route used.
  * @throws {Error} when input bounds, route preparation, the deadline, cancellation, or an operational finish failure occurs.
  */
@@ -238,17 +228,14 @@ export async function executeSessionTitleLlm(
   if (inputBytes > config.maxInputBytes) {
     throw new Error(`session-title-llm: input is ${inputBytes} bytes, exceeding maxInputBytes ${config.maxInputBytes}`)
   }
-  const route = resolveRoute(config, request)
   const messages: Message[] = [createUserMessage({
     content: [{ type: 'text', text: prepared.input }],
     source: { kind: 'qilin-session-title-llm' },
   })]
   using callDeadline = deadline(request.signal, config.timeoutMs, SESSION_TITLE_TIMEOUT_CODE)
+  const { route, configure } = await prepared.slot.resolve(request.route, callDeadline.signal)
   const maxTokens = config.maxOutputTokens
-  const effort = prepared.selectReasoningEffort()
-  const call = await ctx.llm.prepareCall({
-    ...route, maxTokens, ...effort === undefined ? {} : { reasoningEffort: effort },
-  }, callDeadline.signal)
+  const call = await ctx.llm.prepareCall({ ...route, maxTokens }, callDeadline.signal, configure)
   const options: GenerateOptions = deepFreeze({
     ...call.config,
     messages,

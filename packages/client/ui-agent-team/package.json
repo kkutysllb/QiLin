@@ -67,6 +67,7 @@
     "@qilin-agent/client-ui-session": "workspace:*",
     "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-ui-session-status": "workspace:*",
+    "@qilin-agent/client-ui-settings": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/client-ui-workspace": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",

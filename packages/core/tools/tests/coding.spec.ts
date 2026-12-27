@@ -21,7 +21,7 @@ import type { JsonValue } from '@qilin-agent/util-values'
 import SandboxPolicy from '@qilin-agent/sandbox-policy'
 import SessionProjections from '@qilin-agent/session-projection'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'order-probe': { kind: 'order-probe' } & ContextFormed
     'test': { kind: 'test' } & ContextFormed

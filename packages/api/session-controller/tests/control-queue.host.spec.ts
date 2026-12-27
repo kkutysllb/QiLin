@@ -11,7 +11,7 @@ import {
   mountAgentLoopTestHarness,
 } from '@qilin-agent/agent-loop-testkit'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'fixture': { kind: 'fixture' } & ContextFormed
   }

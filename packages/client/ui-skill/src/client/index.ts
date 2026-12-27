@@ -35,7 +35,7 @@ import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { SkillEntry } from '@qilin-agent/api-remotes/client'
 import type {} from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { InputTriggerServiceContract, InputTriggerSource } from '@qilin-agent/client-ui-input-trigger/client'
+import type { InputTriggerServiceContract, InputTriggerSource } from '@qilin-agent/client-input-trigger/client'
 import { fileAddressFor } from '@qilin-agent/util-workspace-path'
 import { rankByName } from '@qilin-agent/client-ui-primitives'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).

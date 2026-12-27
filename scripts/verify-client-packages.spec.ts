@@ -64,6 +64,7 @@ function facts(
 ): ClientPackageFacts {
   return {
     packages,
+    clientProject: options.clientProject,
     declarations: options.declarations ?? packages,
     staticLinkedPackages: options.staticLinkedPackages ?? new Set(
       packages.filter(item => item.staticLinked).map(item => item.name),
@@ -222,7 +223,8 @@ describe('module requests', () => {
     const slots = declaration('slots')
     expect(collectClientPackageViolations(facts([], { declarations: [ui, slots] }))).toEqual([
       ui.manifest + ': client feature package requests runtime external '
-      + '"@qilin-agent/client-slots/client"; import shared types only or call an injected Cordis service',
+      + '"@qilin-agent/client-slots/client"; import shared types only, call an injected Cordis service, or inherit one abstract'
+      + ' Service Definition from /client as a provider',
     ])
   })
 

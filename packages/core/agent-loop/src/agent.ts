@@ -109,6 +109,8 @@ export class ReactLoopAgent implements Agent {
   private readonly stagedStepInput: UserMessage[] = []
   /** Last ended turn a pending retry re-runs; consumed by the turn it opens. */
   private pendingRetry: number | undefined
+  /** Whether a disposed-cause cancel arrived; later wakes must not open a turn. */
+  private disposed = false
 
   /** The agent-scoped registration boundary; the lifecycle owner unwinds it after the driver exits. */
   readonly scope: Scope
@@ -217,7 +219,13 @@ export class ReactLoopAgent implements Agent {
     this.send(input, 'next-step', false)
   }
 
+  wake(): void {
+    if (this.disposed || !this.inbox.hasPending) return
+    this.wakeDriver(this.phase.kind !== 'idle' && this.phase.abort.signal.aborted)
+  }
+
   cancel(cause: AgentCancelCause, options: CancelOptions = {}): void {
+    if (cause.kind === 'disposed') this.disposed = true
     if (!options.keepInbox) {
       this.stagedStepInput.length = 0
       this.inbox.clear()

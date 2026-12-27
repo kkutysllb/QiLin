@@ -32,8 +32,8 @@ import type {} from '@qilin-agent/client-ui-conversation/client'
 // Type-only: pulls the ctx.remote merge and the forwarded-event key face
 // (the settings invalidation rides the allowlist) into this program.
 import type {} from '@qilin-agent/api-remotes/client'
-import type { CommandUiContract, SelectOption } from '@qilin-agent/client-ui-commands/client'
-import type { ClientSessionContext } from '@qilin-agent/client-ui-input-trigger/client'
+import type { CommandUiContract, SelectOption } from '@qilin-agent/client-commands/client'
+import type { ClientSessionContext } from '@qilin-agent/client-input-trigger/client'
 import type { TranslateNS } from '@qilin-agent/client-ui-slots'
 import { PermissionCatalogDirectory } from './catalog.ts'
 import { PermissionSelect } from './PermissionSelect.tsx'

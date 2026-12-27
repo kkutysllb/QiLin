@@ -131,8 +131,13 @@ describe('in-process policy inheritance', () => {
     try {
       await run.result
       const child = run.localAgent
-      expect(child.session.snapshotEvents().filter(event => event.type === 'permission/preset')).toMatchObject([
+      // The fork cut reaches the parent's latest event while idle, so the
+      // prefix carries both delegation-time presets; the child's own captured
+      // preset lands after the inherited marker.
+      const presetEvents = child.session.snapshotEvents().filter(event => event.type === 'permission/preset')
+      expect(presetEvents).toMatchObject([
         { data: { preset: seedPreset } },
+        { data: { preset } },
         { data: { preset } },
       ])
     } finally {
@@ -215,8 +220,8 @@ describe('in-process policy inheritance', () => {
     const blocked = join(workspace, 'fork-blocked.txt')
     setSandboxMode(parent.session, 'workspace-write')
     completeParentTurn(parent.session)
-    const seed = parent.session.snapshotEvents()
     setSandboxMode(parent.session, 'read-only')
+    const seed = parent.session.snapshotEvents()
     script.push(
       toolCallResponse('write', 'write', { file_path: blocked, content: 'escaped' }),
       textResponse('child done'),
@@ -229,10 +234,12 @@ describe('in-process policy inheritance', () => {
 
       expect(child.session.header.isSeeded).toBe(true)
       expect(child.session.inheritedEventCount).toBe(seed.length)
-      expect(child.session.firstLiveSeq).toBe(seed.length)
+      // The seed carries its own end-seed marker after the inherited prefix.
+      expect(child.session.firstLiveSeq).toBe(seed.length + 1)
       // seq 1 is the constructor's end-seed marker.
       expect(child.session.snapshotEvents().filter(event => event.type === 'sandbox/mode')).toMatchObject([
         { seq: 0, data: { mode: 'workspace-write' } },
+        { data: { mode: 'read-only' } },
         { seq: seed.length + 2, data: { mode: 'read-only', source: 'delegation' } },
       ])
       await expect(readFile(blocked, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })

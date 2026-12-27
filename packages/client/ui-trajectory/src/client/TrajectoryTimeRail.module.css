@@ -85,6 +85,7 @@
   width: 7px;
   transform: translateX(-50%);
   border-radius: 50%;
+  corner-shape: round;
 }
 
 .marker:hover,
@@ -94,7 +95,7 @@
 
 .marker:focus-visible,
 .bar:focus-visible {
-  outline: 2px solid var(--qilin-alias-brand-primary);
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
   opacity: 1;
 }

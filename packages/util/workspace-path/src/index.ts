@@ -91,8 +91,8 @@ export * from './editable-path.ts'
  * @param path - absolute path or path relative to `cwd`, in either separator spelling.
  * @returns the `qilin-resource://file/session/…` address.
  */
-export function fileAddressFor(sessionId: string, cwd: string | undefined, path: string): string {
-  return sessionFileAddress(sessionId, resolveWorkspacePath(cwd, path))
+export function fileAddressFor(sessionId: string, cwd: string | undefined, path: string, hostId?: string): string {
+  return sessionFileAddress(sessionId, resolveWorkspacePath(cwd, path), hostId)
 }
 
 /**

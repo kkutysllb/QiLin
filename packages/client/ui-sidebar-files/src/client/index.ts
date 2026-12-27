@@ -34,7 +34,7 @@ import { NavigatorToggle } from './NavigatorToggle.tsx'
 import { createMutations, createTabReconcile } from './file-mutations.ts'
 import { fileEditFace } from './file-face.ts'
 import { filePreviewFace } from './file-preview.ts'
-import type { FilesInjected, FilesNavigatorInjected } from './face.ts'
+import type { FilesHostsInjected, FilesInjected, FilesNavigatorInjected } from './face.ts'
 import type { FileEditorInjected, WriteWorkspaceFile } from './file-face.ts'
 import type { FilePreviewInjected } from './file-preview.ts'
 import { createReadWhole } from './file-pages.ts'
@@ -63,7 +63,7 @@ declare module '@qilin-agent/client-ui-slots' {
 export type { SidebarFilesKey } from './locales.ts'
 export type { DirLevel, FileEditState, FilesState, FilesTabState, LevelState } from './store.ts'
 export type {
-  FilesInjected, FilesNavigatorInjected, ListWorkspaceDirectory, SearchWorkspaceFileNames, WorkspaceFilesTreeRemote,
+  FilesHostsInjected, FilesInjected, FilesNavigatorInjected, ListWorkspaceDirectory, SearchWorkspaceFileNames, WorkspaceFilesTreeRemote,
 } from './face.ts'
 export type { FileNavigatorInput } from './FileNavigator.tsx'
 export type { NavigatorToggleInput } from './NavigatorToggle.tsx'
@@ -91,8 +91,8 @@ export interface WorkspaceFilesWriteRemote {
  * @returns the write the editor's face performs.
  */
 export function createWriteFile(remote: WorkspaceFilesWriteRemote): WriteWorkspaceFile {
-  return (sessionId, path, text, request, signal) =>
-    remote.workspaceFiles.write(sessionId, path, text, request, signal)
+  return (sessionId, location, text, request, signal) =>
+    remote.workspaceFiles.write(sessionId, location, text, request, signal)
 }
 
 /**
@@ -104,7 +104,7 @@ export function createWriteFile(remote: WorkspaceFilesWriteRemote): WriteWorkspa
 export function createReadPage(remote: {
   readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'read'>
 }): ReadWorkspaceFilePage {
-  return (sessionId, path, offset, signal) => remote.workspaceFiles.read(sessionId, path, { offset }, signal)
+  return (sessionId, path, offset, signal) => remote.workspaceFiles.read(sessionId, { path }, { offset }, signal)
 }
 
 /**
@@ -127,11 +127,14 @@ export function apply(ctx: ClientContext): void {
   // One store instance per session, shared by both seats: the editor's tree
   // pane and the files page keep their buckets apart by tab id.
   const store = createFilesStore()
+  // The host the tree's operations target; the chooser writes it through the
+  // fileHosts binding, and every list, search, mutation, and address reads it.
+  let currentHostId: string | undefined
   const treeFace = filesFace(
-    createList(ctx.remote),
-    createSearch(ctx.remote),
-    createMutations(ctx.remote),
-    createTabReconcile(ctx.sidebarRight),
+    createList(ctx.remote, () => currentHostId),
+    createSearch(ctx.remote, () => currentHostId),
+    createMutations(ctx.remote, () => currentHostId),
+    createTabReconcile(ctx.sidebarRight, () => currentHostId),
   )
   const editFace = fileEditFace(
     createReadWhole(createReadPage(ctx.remote)),
@@ -140,7 +143,7 @@ export function apply(ctx: ClientContext): void {
   const previewFace = filePreviewFace(ctx.sidebarRight)
   // One navigator face per store instance: its listing bookkeeping and its
   // refcounted forget must survive the Factory's per-render calls.
-  const navigator = navigatorFace(createList(ctx.remote))
+  const navigator = navigatorFace(createList(ctx.remote, () => currentHostId))
   const navigatorFaces = new WeakMap<object, FilesNavigatorInjected>()
   const navigatorOf = (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>): FilesNavigatorInjected => {
     const held = navigatorFaces.get(actions)
@@ -149,9 +152,33 @@ export function apply(ctx: ClientContext): void {
     navigatorFaces.set(actions, face)
     return face
   }
+  const hostsFace = (
+    sessionId: SessionId,
+    actions: BoundActions<ReturnType<typeof createFilesStore>>,
+  ): { readonly hosts: FilesHostsInjected } => ({
+    hosts: {
+      load: (signal) => {
+        void ctx.remote.fileHosts.list(sessionId).then((result) => {
+          if (signal.aborted || !result.ok) return
+          currentHostId = result.value.boundHostId ?? undefined
+          actions.hostsLoaded(result.value.hosts, result.value.boundHostId ?? undefined)
+        })
+      },
+      select: (hostId) => {
+        currentHostId = hostId
+        actions.hostSelected(hostId)
+        void ctx.remote.fileHosts.bind({ sessionId, ...(hostId === undefined ? {} : { hostId }) }).then((result) => {
+          if (!result.ok) return
+          currentHostId = result.value.boundHostId ?? undefined
+          actions.hostSelected(currentHostId)
+        })
+      },
+    },
+  })
   const workbenchFace = (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>):
-    FilesInjected & FileEditorInjected & FilePreviewInjected => ({
+    FilesInjected & { readonly hosts: FilesHostsInjected } & FileEditorInjected & FilePreviewInjected => ({
     ...treeFace(sessionId, actions),
+    ...hostsFace(sessionId, actions),
     ...editFace(sessionId, actions),
     ...previewFace(),
   })
@@ -171,7 +198,11 @@ export function apply(ctx: ClientContext): void {
   }, NavigatorToggle), 'ui-sidebar-files: navigator toggle factory')
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     {
-      name: 'sidebar.right.pane.tab', key: FILES_ID, locale: NS, store, inject: treeFace,
+      name: 'sidebar.right.pane.tab', key: FILES_ID, locale: NS, store,
+      inject: (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>) => ({
+        ...treeFace(sessionId, actions),
+        ...hostsFace(sessionId, actions),
+      }),
       children: { 'sidebar.right.tab.files.actions': { kind: 'list', scope: 'session' } },
     },
     FilesBody,

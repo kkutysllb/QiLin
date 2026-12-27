@@ -56,9 +56,11 @@ export interface CuaConfig {
   agentPreset: string | false
   /**
    * Register the `computer-use` skill by default while this provider runs and a skill registry is mounted.
-   * Set this field in Cordis configuration files. It is absent from settings forms and changes reload the provider.
-   */
+  * Set this field in Cordis configuration files. It is absent from settings forms and changes reload the provider.
+  */
   offerSkill: boolean
+  /** Disclose full CUA API guidance through the `computer-use` runtime skill when `offerSkill`, `skills`, and `skill` are available. */
+  progressiveDisclosure: boolean
   /** Dedicated persistent program limits, independent of the profile's PTC runtime. */
   standaloneRunCode: CuaStandaloneRunCodeConfig
   /**
@@ -298,7 +300,10 @@ export function installCua(ctx: Context, config: CuaConfig, backend: CuaBackend)
     }
   }, 'dsh-cua.provider')
   // Providers also run without a skill registry; outside the runtime above, the skill survives system-input changes.
-  if (config.offerSkill) ctx.inject(['skills'], registerComputerUseSkill)
+  // When agentPreset is false with progressiveDisclosure on, mountCuaSkill owns the global `computer-use` registration.
+  if (config.offerSkill && (config.agentPreset !== false || !config.progressiveDisclosure)) {
+    ctx.inject(['skills'], registerComputerUseSkill)
+  }
   return native
 }
 
@@ -618,6 +623,8 @@ declare module '@qilin-agent/kylin' {
     }
     /** Companion launch of the loaded platform provider; absent where its helper holds no grant worth sharing. */
     cuaCompanionLauncher: CuaCompanionLauncher
+    /** Bundled capture helper executable path from a platform provider that ships it outside app-cast. */
+    cuaAppCastHelperPath: string
   }
 }
 

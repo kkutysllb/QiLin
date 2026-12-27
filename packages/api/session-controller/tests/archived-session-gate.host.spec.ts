@@ -26,6 +26,7 @@ async function harness(): Promise<Harness> {
 /** A registered idle Agent double: the gate reads only its Session header. */
 async function liveAgent(ctx: Context, session: Session): Promise<Agent> {
   const agent: Agent = {
+    wake: () => {},
     id: session.id,
     options: {},
     session,

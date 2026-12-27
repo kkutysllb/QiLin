@@ -15,7 +15,7 @@ import type { Agent, PreStepDecision, TurnBoundaryProjection } from '@qilin-agen
 import type {} from '@qilin-agent/session-projection'
 import { createUserMessage } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'hooks-claude-code': { kind: 'hooks-claude-code' } & ContextFormed
   }

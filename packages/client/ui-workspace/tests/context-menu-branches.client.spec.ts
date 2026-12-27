@@ -82,6 +82,8 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     markSession: vi.fn(),
     archiveAllSessions: vi.fn(),
     requestProjectEdit: vi.fn(),
+    pinWorkspace: vi.fn(),
+    unpinWorkspace: vi.fn(),
     requestWorkspaceDelete: vi.fn(),
   }
   const fiber = ctx.plugin({ name: 'workspace-menus', apply: (child) => {
@@ -158,8 +160,19 @@ it('opens the edit dialog, archives all sessions, and deletes the clicked Worksp
     expect(edit).toMatchObject({ id: 'edit', label: 'Edit workspace…', icon: { key: 'workspace.rename' } })
     edit?.run?.()
     expect(b.actions.requestProjectEdit).toHaveBeenCalledWith('ws-1')
+    expect(b.resolve('workspace.pin', workspace)).toEqual([])
 
-    b.list.set({ items: [{ workspaceId: 'ws-1' as WorkspaceId, defaultEnvironmentId: 'env-1' as WorkspaceView['defaultEnvironmentId'], path: '/projects/one', kind: 'directory', title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], createdAt: '', updatedAt: '' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    const item = { workspaceId: 'ws-1' as WorkspaceId, defaultEnvironmentId: 'env-1' as WorkspaceView['defaultEnvironmentId'], path: '/projects/one', kind: 'directory' as const, title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], pinned: false, createdAt: '', updatedAt: '' }
+    b.list.set({ items: [item], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    const [pin] = b.resolve('workspace.pin', workspace)
+    expect(pin).toMatchObject({ id: 'pin', label: 'Pin workspace', icon: { key: 'workspace.pin' } })
+    pin?.run?.()
+    expect(b.actions.pinWorkspace).toHaveBeenCalledWith('ws-1')
+    b.list.set({ items: [{ ...item, pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    const [unpin] = b.resolve('workspace.pin', workspace)
+    expect(unpin).toMatchObject({ id: 'pin', label: 'Unpin workspace', icon: { key: 'workspace.unpin' } })
+    unpin?.run?.()
+    expect(b.actions.unpinWorkspace).toHaveBeenCalledWith('ws-1')
     const [archiveAll] = b.resolve('workspace.archiveAllSessions', workspace)
     expect(archiveAll).toMatchObject({ id: 'archiveAllSessions', label: 'Archive all sessions', icon: { key: 'workspace.archive' } })
     expect(archiveAll?.disabled).toBe(false)
@@ -236,7 +249,7 @@ it('leaves a Workspace header toggle to a menu binding that already handled the 
   const onToggle = vi.fn()
   const onKeyDown = vi.fn((event: { preventDefault: () => void }) => { event.preventDefault() })
   const group: GroupNode = {
-    key: 'project', workspaceId: 'project' as WorkspaceId, section: 'directory', cwd: '/projects/project', createdAt: 0, label: 'Project',
+    key: 'project', workspaceId: 'project' as WorkspaceId, section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: false, label: 'Project',
     sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
   }
   render(createElement(ProjectRowItem, {

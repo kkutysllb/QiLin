@@ -5,7 +5,7 @@ import type { ContextFormed, ContextSnapshotSection } from '@qilin-agent/llm'
 import SessionStore, { SessionId } from '@qilin-agent/session'
 import { RuntimeContextProjection } from '../src/runtime-context.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test-compaction': { kind: 'test-compaction' } & ContextFormed
   }

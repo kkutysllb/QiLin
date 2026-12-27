@@ -127,7 +127,7 @@ describe('MCP OAuth', () => {
   it('accepts the cross-site return from the authorization server while Connection refuses other cross-site requests', async () => {
     const world = await oauthWorld()
     await world.ctx.plugin(Connection)
-    const stop = world.ctx.webServer.register({ kind: 'exact', path: '/public', handler: (_req, res) => { res.end('public') } })
+    const stop = world.ctx.webServer.register({ kind: 'exact', path: '/public', auth: 'anonymous', handler: (_req, res) => { res.end('public') } })
     onTestFinished(stop)
     const headers = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
     const owner = world.owner()

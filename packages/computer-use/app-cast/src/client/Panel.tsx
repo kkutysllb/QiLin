@@ -105,6 +105,10 @@ export function Panel({
     view.addEventListener('pointercancel', (cancelled) => {
       if (cancelled.pointerId === pointerId) end()
     }, { signal, capture: true })
+    // Capture loss hands the pointer back to the window; the panel keeps its kept position.
+    view.addEventListener('lostpointercapture', (lost) => {
+      if (lost.pointerId === pointerId) end()
+    }, { signal, capture: true })
     view.addEventListener('blur', end, { signal })
   }
 

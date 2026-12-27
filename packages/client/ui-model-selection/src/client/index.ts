@@ -15,7 +15,7 @@ import type {} from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
-import type { CommandUiContract, SelectOption } from '@qilin-agent/client-ui-commands/client'
+import type { CommandUiContract, SelectOption } from '@qilin-agent/client-commands/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the input.model seat).
 import type {} from '@qilin-agent/client-ui-conversation/client'
 // Type-only: pulls the sidebar.panellist SlotMap merge and its owner props.

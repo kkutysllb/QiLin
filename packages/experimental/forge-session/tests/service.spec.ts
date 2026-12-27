@@ -232,6 +232,18 @@ describe('forgeSession discovery', () => {
     await vi.waitFor(() => { expect(warn).toHaveBeenCalledWith('forge-session: change request lookup for feat failed: FORGE_DISCOVERY_TIMEOUT after 20ms') })
   })
 
+  it('logs a lookup the host refused', async () => {
+    const { ctx, provider, session } = await open()
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+    provider.findImpl = () => Promise.resolve({ code: 'unauthenticated', message: 'fake: head branch lookup failed: Bad credentials' })
+    push(session, 'push', 'feat')
+
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalledWith('forge-session: change request lookup for feat failed: fake: head branch lookup failed: Bad credentials')
+    })
+    expect(records(session)).toEqual([])
+  })
+
   it.each(['resolves', 'rejects'])('drops a lookup that %s after the service stops', async (outcome) => {
     const { ctx, provider, session, service } = await open()
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
@@ -322,7 +334,7 @@ describe('forgeSession watch', () => {
     const calls = listener.mock.calls.length
     ctx.emit('forge/providers-changed', 'fake')
     expect(listener).toHaveBeenCalledTimes(calls)
-    expect(ctx.forge.latest(pull(7))).toBeUndefined()
+    expect(ctx.forge.status.latest(pull(7))).toBeUndefined()
   })
 
   function lastList(listener: Mock<SessionChangeRequestsListener>): readonly SessionChangeRequest[] {
@@ -335,7 +347,7 @@ describe('forgeSession watch', () => {
     const other = await createLiveSession(ctx, { id: brandString<SessionId>('forge-watch-status-other') })
     create(other, 'other', pullUrl(1))
     // Another watcher read the status before the Sessions are watched.
-    const stop = ctx.forge.watch(pull(1), () => {})
+    const stop = ctx.forge.status.watch(pull(1), () => {})
     await vi.waitFor(() => { expect(provider.fetches).toEqual([[1]]) })
     await new Promise(resolve => setTimeout(resolve, 5))
 
@@ -369,8 +381,8 @@ describe('forgeSession watch', () => {
 
     ctx.forgeSession.dismiss(session, pullUrl(1))
     expect(lastList(listener).map(entry => entry.url)).toEqual(['https://github.com/octo/demo/pull/5', pullUrl(2)])
-    expect(ctx.forge.latest(pull(1))).toBeUndefined()
-    expect(ctx.forge.latest(pull(2))).toBeDefined()
+    expect(ctx.forge.status.latest(pull(1))).toBeUndefined()
+    expect(ctx.forge.status.latest(pull(2))).toBeDefined()
     expect(ctx.forgeSession.changeRequests(session)).toEqual(lastList(listener))
   })
 
@@ -410,16 +422,16 @@ describe('forgeSession watch', () => {
       },
     })
     await fiber
-    await vi.waitFor(() => { expect(ctx.forge.latest(pull(1))).toBeDefined() })
+    await vi.waitFor(() => { expect(ctx.forge.status.latest(pull(1))).toBeDefined() })
 
     stop()
-    expect(ctx.forge.latest(pull(1))).toBeDefined()
+    expect(ctx.forge.status.latest(pull(1))).toBeDefined()
     await fiber.dispose()
-    expect(ctx.forge.latest(pull(1))).toBeUndefined()
+    expect(ctx.forge.status.latest(pull(1))).toBeUndefined()
 
     create(session, 'second', pullUrl(2))
     await settle()
-    expect(ctx.forge.latest(pull(2))).toBeUndefined()
+    expect(ctx.forge.status.latest(pull(2))).toBeUndefined()
   })
 
   it('logs a listener failure and still notifies the others', async () => {
@@ -449,7 +461,7 @@ describe('forgeSession polls after commands', () => {
     create(session, 'unserved', UNSERVED)
     create(session, 'hidden', pullUrl(3))
     ctx.forgeSession.dismiss(session, pullUrl(3))
-    const announced = vi.spyOn(ForgeService.prototype, 'expectChange')
+    const announced = vi.spyOn(ctx.forge.status, 'expectChange')
     onTestFinished(() => { announced.mockRestore() })
 
     push(session, 'push', 'feat')
@@ -485,7 +497,7 @@ describe('forgeSession polls after commands', () => {
 
     const end = startShellTurn(session, [{ callId: 'merge', command: 'gh pr merge 1 --squash', output: '' }])
     await pause(5)
-    ctx.forge.refresh(pull(1))
+    ctx.forge.status.refresh(pull(1))
     await vi.waitFor(() => { expect(provider.fetches).toEqual([[1], [1]]) })
     end()
     await pause(20)

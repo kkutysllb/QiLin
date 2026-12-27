@@ -28,6 +28,9 @@
       "path": "../../core/agent"
     },
     {
+      "path": "../../llm/auxiliary-model"
+    },
+    {
       "path": "../../core/scope"
     },
     {

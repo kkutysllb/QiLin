@@ -3,47 +3,47 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/translator/README.md
 /:
-  en: f55d62d235c3a1f3
-  zh: 62063508c0ba87ad
-/qilin-agent-experimental-translator:
-  en: 9ecc4759496a419e
-  zh: ff4c0071db2622f3
-/qilin-agent-experimental-translator/summary:
-  en: dbfd4283d49cc598
-  zh: 1717743620294ec6
-/qilin-agent-experimental-translator/table-of-contents:
+  en: 09509c26c907f0bb
+  zh: 97bcf3e831526f50
+/deepseek-ai-qilin-agent-experimental-translator:
+  en: aaa5f76816c98e87
+  zh: 8509f37797aef387
+/deepseek-ai-qilin-agent-experimental-translator/summary:
+  en: 6f5102e288e57aa4
+  zh: 1652b9e6bfee530c
+/deepseek-ai-qilin-agent-experimental-translator/table-of-contents:
   en: d152484eb41ac6b4
   zh: 91dd6a6ee0635d20
-/qilin-agent-experimental-translator/use-this-package:
-  en: 825d246f37a03b79
-  zh: ff7ec2691b5a9440
-/qilin-agent-experimental-translator/understand-the-implementation:
-  en: 8fa99924e5a2993e
-  zh: 269b0e9546109251
-/qilin-agent-experimental-translator/further-exploration:
+/deepseek-ai-qilin-agent-experimental-translator/use-this-package:
+  en: b105552fd4267276
+  zh: 2d82cb192c309429
+/deepseek-ai-qilin-agent-experimental-translator/understand-the-implementation:
+  en: 668258eda03a0ffc
+  zh: 88e1cb1a17958efb
+/deepseek-ai-qilin-agent-experimental-translator/further-exploration:
   en: 1bc25b1e452aa0ea
   zh: e7349f0c2c02a704
-/qilin-agent-experimental-translator/model-experience:
+/deepseek-ai-qilin-agent-experimental-translator/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
-/qilin-agent-experimental-translator/model-experience/auxiliary-flash-translation-system-prompt:
-  en: 75b37930051f9b46
-  zh: e79f28804416b939
-/qilin-agent-experimental-translator/model-experience/auxiliary-flash-translation-system-prompt/what-the-model-sees:
-  en: 8e7fa23dc157c1ea
-  zh: 3d483952fed2b2cd
-/qilin-agent-experimental-translator/model-experience/auxiliary-flash-translation-system-prompt/what-the-model-sees/fixed-translation-instruction:
+/deepseek-ai-qilin-agent-experimental-translator/model-experience/auxiliary-translation-system-prompt:
+  en: 86c088fcc519091d
+  zh: 69bad930378dcfa2
+/deepseek-ai-qilin-agent-experimental-translator/model-experience/auxiliary-translation-system-prompt/what-the-model-sees:
+  en: 6d8ea186b1557b2e
+  zh: 15e88412e26cf26d
+/deepseek-ai-qilin-agent-experimental-translator/model-experience/auxiliary-translation-system-prompt/what-the-model-sees/fixed-translation-instruction:
   en: cd064594a1c325af
   zh: 736f9213f65c0b78
-/qilin-agent-experimental-translator/model-experience/auxiliary-flash-translation-system-prompt/token-effect:
-  en: 5d7b4e99ba5c776e
-  zh: 7e14e2679ec6aff3
-/qilin-agent-experimental-translator/model-experience/auxiliary-flash-translation-system-prompt/kv-cache-effect:
-  en: e6120b67c2543395
-  zh: af321d4edf9212fe
-/qilin-agent-experimental-translator/known-limitations-and-deferred-work:
-  en: 2c00a5295af60b8f
-  zh: b235aa5343c72a71
-/qilin-agent-experimental-translator/known-limitations-and-deferred-work/dev-note:
-  en: 9bcf2a23ca1f078b
-  zh: c8709d31badb6ba7
+/deepseek-ai-qilin-agent-experimental-translator/model-experience/auxiliary-translation-system-prompt/token-effect:
+  en: 87fff976daf0c4d7
+  zh: accd1f716c8247b1
+/deepseek-ai-qilin-agent-experimental-translator/model-experience/auxiliary-translation-system-prompt/kv-cache-effect:
+  en: 7ade120e8f4fddb4
+  zh: b0c7b6a23eb12714
+/deepseek-ai-qilin-agent-experimental-translator/known-limitations-and-deferred-work:
+  en: e7fbcf2ceb1cd05e
+  zh: dfbb93b7b68e33d9
+/deepseek-ai-qilin-agent-experimental-translator/known-limitations-and-deferred-work/dev-note:
+  en: 96686375e99911bc
+  zh: b2514a4d8fd2bdeb

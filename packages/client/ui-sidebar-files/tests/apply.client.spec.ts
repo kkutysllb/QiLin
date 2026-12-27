@@ -111,7 +111,7 @@ describe('ui-sidebar-files apply', () => {
       's-1', storeInstance.actions,
     )
     expect(Object.keys(face).sort()).toEqual([
-      'createEntry', 'load', 'openPreview', 'readFile', 'removeEntry', 'renameEntry', 'saveFile', 'search', 'start',
+      'createEntry', 'hosts', 'load', 'openPreview', 'readFile', 'removeEntry', 'renameEntry', 'saveFile', 'search', 'start',
       'toggle',
     ])
     const file = tabs.get(FILE_KIND)
@@ -126,11 +126,11 @@ describe('ui-sidebar-files apply', () => {
     const read = vi.fn()
     const page = createReadPage({ workspaceFiles: { read: read as never } })
     void page('s-1' as never, 'a.ts', 1, signal)
-    expect(read).toHaveBeenCalledWith('s-1', 'a.ts', { offset: 1 }, signal)
+    expect(read).toHaveBeenCalledWith('s-1', { path: 'a.ts' }, { offset: 1 }, signal)
     const write = vi.fn()
     const save = createWriteFile({ workspaceFiles: { write: write as never } })
-    void save('s-1' as never, 'a.ts', 'text', { baseVersion: 'v1' }, signal)
-    expect(write).toHaveBeenCalledWith('s-1', 'a.ts', 'text', { baseVersion: 'v1' }, signal)
+    void save('s-1' as never, { path: 'a.ts' }, 'text', { baseVersion: 'v1' }, signal)
+    expect(write).toHaveBeenCalledWith('s-1', { path: 'a.ts' }, 'text', { baseVersion: 'v1' }, signal)
   })
 
   it('hands every drawing of one store the same navigator face, and the toggle its write', async () => {

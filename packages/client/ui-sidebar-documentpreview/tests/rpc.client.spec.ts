@@ -35,8 +35,8 @@ describe('createReadPage', () => {
     const read = vi.fn<WorkspaceFilesReadRemote['workspaceFiles']['read']>(() => Promise.resolve(page(4, ['d'], true)))
     const signal = new AbortController().signal
     const readPage: ReadWorkspaceFilePage = createReadPage({ workspaceFiles: { read } })
-    await expect(readPage(SESSION, PATH, 4, signal)).resolves.toEqual(page(4, ['d'], true))
-    expect(read).toHaveBeenCalledWith(SESSION, PATH, { offset: 4 }, signal)
+    await expect(readPage(SESSION, { path: PATH }, 4, signal)).resolves.toEqual(page(4, ['d'], true))
+    expect(read).toHaveBeenCalledWith(SESSION, { path: PATH }, { offset: 4 }, signal)
   })
 })
 

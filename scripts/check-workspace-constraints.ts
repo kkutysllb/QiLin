@@ -194,6 +194,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@qilin-agent/dingtalk': ['skills'],
   // The shipped preset compositions travel inside the roster package.
   '@qilin-agent/agent-presets': ['presets'],
+  // The search provider loads its packaged SQL statements beside its entry at runtime.
+  '@qilin-agent/session-search-sqlite': ['resources/sql/**/*.sql'],
   // The plugin manager's official previews are build-time bundle assets under docs/.
   '@qilin-agent/experimental-badge-skill-bundle': ['docs'],
   '@qilin-agent/experimental-voice-input-bundle': ['docs'],

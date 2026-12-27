@@ -1,7 +1,7 @@
 /** Presentation formatters used by the Context dashboard. */
 import { describe, expect, it } from 'vitest'
 import { makeTranslate } from '@qilin-agent/client-test-runtime'
-import { cx, formatDelta, formatDuration, formatPercent, formatSpeed, formatTokens } from '../src/client/format.ts'
+import { cx, formatClock, formatDelta, formatDuration, formatPercent, formatSpeed, formatTokens } from '../src/client/format.ts'
 import { en } from '../src/client/locales.ts'
 
 const t = makeTranslate(en)
@@ -46,6 +46,11 @@ describe('context formatters', () => {
     expect(formatDelta(1500, t)).toBe('+1.5K')
     expect(formatDelta(-1500, t)).toBe('−1.5K')
     expect(formatDelta(Number.NaN, t)).toBe('0')
+  })
+
+  it('formats local clocks and tolerates non-finite timestamps', () => {
+    expect(formatClock(new Date(2026, 0, 1, 9, 5, 7).getTime())).toBe('09:05:07')
+    expect(formatClock(Number.NaN)).toBe('--:--:--')
   })
 
   it('joins defined class names', () => {

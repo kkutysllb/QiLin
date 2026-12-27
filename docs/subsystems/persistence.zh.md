@@ -141,9 +141,6 @@ interface SessionLocation {
 源码：[`packages/core/session/src/types.ts`](../../packages/core/session/src/types.ts)
 
 ```ts type-equiv
-/**
- * Immutable validated storage metadata, kept outside the conversation event log.
- */
 interface SessionHeader {
   /**
    * Current logical format version, stamped from {@link SESSION_FORMAT_VERSION}.
@@ -163,11 +160,8 @@ interface SessionHeader {
    * length is Session state rather than ordinary header metadata.
    */
   readonly isSeeded: boolean
-  /**
-   * Coarse product classification for a session created as a subagent child.
-   * This is presentation metadata, not proof that the child is continuable.
-   */
-  readonly origin?: 'subagent'
+  /** Coarse product classification for a session created as a subagent, side, or rewind child. */
+  readonly origin?: SessionOrigin
   /**
    * Delegation depth: absent (zero) for a top-level session, parent depth + 1
    * for a subagent child. Persisted so a recursion budget survives restart and
@@ -216,7 +210,7 @@ interface CreateSessionOptions {
     readonly parentSession?: SessionId
     readonly createdAt?: number
     readonly isSeeded?: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: SessionOrigin
     readonly delegationDepth?: number
     readonly agentPreset?: string
   }
@@ -350,6 +344,13 @@ Freshness: once an `append` or `flush` resolves, reads started afterwards on thi
 
 ```ts cordis-catalog
 /**
+ * Immediately emit any coalesced `session-persistence/flush` notifications
+ * with per-listener containment and clear the pending window timer. A derived
+ * index calls it before it trusts its view of the store.
+ */
+drainFlushed(): void
+
+/**
  * Create a new stored session and take its write ownership.
  * @param header - the immutable header (id, version, cwd, lineage) to store.
  * @param options - optional cancellation.
@@ -390,12 +391,15 @@ abstract flush(): Promise<void>
  * Observe one stored session without reading its event log or taking
  * ownership.
  *
- * The snapshot's `revision` is an opaque change token comparable only
- * against revisions from the same service instance and session id: equal
- * revisions may be treated as an unchanged log; unequal revisions promise
- * nothing. Write-ownership churn does not change a revision. It exists for
- * derived read-model caches keyed off `stat`/`list`; it plays no part in
- * open, read, or resume.
+ * The snapshot's `revision` is an opaque change token for one session id:
+ * equal revisions may be treated as an unchanged log; unequal revisions
+ * promise nothing. Revisions compare across service instances and process
+ * restarts of the store that {@link SessionPersistence.persistenceId} names;
+ * a backend without a `persistenceId` compares them only within one service
+ * instance. Replacing the store's files, such as restoring a backup, can
+ * repeat an earlier revision for a different log. Write-ownership churn does
+ * not change a revision. It exists for derived read-model caches keyed off
+ * `stat`/`list`; it plays no part in open, read, or resume.
  * @param id - the stored session to observe.
  * @param options - optional cancellation.
  * @returns the snapshot, or `undefined` when the session does not exist.

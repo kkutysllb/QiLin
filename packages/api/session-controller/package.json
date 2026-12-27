@@ -79,6 +79,7 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/agent-default-model": "workspace:*",
@@ -99,6 +100,7 @@
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/session-projection-cache": "workspace:*",
     "@qilin-agent/session-query": "workspace:*",
+    "@qilin-agent/session-search": "workspace:*",
     "@qilin-agent/session-title": "workspace:*",
     "@qilin-agent/skill": "workspace:*",
     "@qilin-agent/subagent": "workspace:*",
@@ -121,6 +123,7 @@
     }
   },
   "devDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/agent-default-model": "workspace:*",
@@ -148,6 +151,7 @@
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/session-projection-cache": "workspace:*",
     "@qilin-agent/session-query": "workspace:*",
+    "@qilin-agent/session-search": "workspace:*",
     "@qilin-agent/session-title": "workspace:*",
     "@qilin-agent/skill": "workspace:*",
     "@qilin-agent/storage": "workspace:*",

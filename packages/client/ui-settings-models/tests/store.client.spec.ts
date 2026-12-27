@@ -125,10 +125,48 @@ function api(overrides: {
     },
   }
   // The page plugin's context, scripted down to the namespaces it reaches.
-  const ctx = { remote: face } as never
+  const locale = {
+    bind: () => (key: string) => key,
+    resolveText: (label: string | { en: string }) => (typeof label === 'string' ? label : label.en),
+  }
+  const ctx = { remote: face, locale, get: () => undefined } as never
   return { ctx, face, mirror: new SettingsDescribeMirror(ctx), seenRefs }
 }
 
+/** Auxiliary fixture: auxiliary namespaces, the shared catalog read, and the locale face. */
+function auxStore(automatic: { provider: string; model: string } | undefined, catalogError?: string): ModelsSettingsStore {
+  const namespaces = [
+    { ns: 'auxiliary-model', schema: {}, value: {}, base: {}, applies: 'live' as const, secrets: [], revision: 0 },
+    { ns: 'auxiliary-model-session-title', schema: {}, value: {}, base: {}, applies: 'live' as const, secrets: [], revision: 0 },
+  ]
+  const catalog = {
+    default: { provider: 'deepseek-official', model: 'deepseek-flash' },
+    routableProviders: ['deepseek-official'],
+    groups: [{ id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-flash', name: 'DeepSeek Chat' }] }],
+    failures: [] as [],
+    auxiliarySlots: [{
+      id: 'session-title', settingsNs: 'auxiliary-model-session-title', defaultModel: 'auxiliary',
+      defaultEffort: 'lowest' as const, notice: 'sessionLog' as const,
+      label: { en: 'Session titles', zh: '会话标题' },
+    }],
+    ...automatic === undefined ? {} : { auxiliaryAutomatic: automatic },
+  }
+  const face = {
+    llm: {
+      listProviders: () => Promise.resolve(remoteOk([])),
+      listConfigurableProviders: () => Promise.resolve(remoteOk([])),
+      discoverModels: () => Promise.resolve(remoteOk([])),
+    },
+    settings: { describe: () => Promise.resolve(remoteOk({ writable: true, hasDocument: false, namespaces })), mutate: () => Promise.resolve(remoteFail('no writes')) },
+    credentials: { describe: () => Promise.resolve(remoteOk({})) },
+    session: {
+      modelCatalog: () => (catalogError === undefined
+        ? Promise.resolve(remoteOk(catalog)) : Promise.resolve(remoteFail(catalogError))),
+    },
+  }
+  const ctx = { remote: face, locale: { bind: () => (key: string) => key, resolveText: (label: string | { en: string }) => (typeof label === 'string' ? label : label.en) }, get: () => undefined } as never
+  return new ModelsSettingsStore(ctx, settingsSchema, new SettingsDescribeMirror(ctx))
+}
 describe('ModelsSettingsStore', () => {
   it('describes native variables without exposing secret values and respects the 64-reference limit', async () => {
     const providers = Array.from({ length: 65 }, (_, index) => ({
@@ -201,6 +239,26 @@ describe('ModelsSettingsStore', () => {
     expect(state.rows.every(row => row.credential === undefined)).toBe(true)
   })
 
+  it('joins the shared auxiliary row and built-in task rows when the profile serves them', async () => {
+    const store = auxStore({ provider: 'deepseek-official', model: 'deepseek-flash' })
+    await store.load()
+    const auxiliary = store.store.getSnapshot().auxiliary
+    expect(auxiliary).toBeDefined()
+    if (auxiliary === undefined || 'error' in auxiliary) return
+    expect(auxiliary.namespace.ns).toBe('auxiliary-model')
+    expect(auxiliary.catalog.auxiliaryAutomatic).toEqual({ provider: 'deepseek-official', model: 'deepseek-flash' })
+    expect(auxiliary.tasks).toEqual([expect.objectContaining({ id: 'session-title', settingsNs: 'auxiliary-model-session-title' })])
+    expect(store.slotLabel('Text')).toBe('Text')
+    expect(store.slotLabel({ en: 'Session titles' })).toBe('Session titles')
+  })
+
+  it('surfaces a catalog failure on the auxiliary view and keeps the provider rows', async () => {
+    const store = auxStore(undefined, 'catalog down')
+    await store.load()
+    const state = store.store.getSnapshot()
+    expect(state.status).toBe('ready')
+    expect(state.auxiliary).toEqual({ error: 'catalog down' })
+  })
   it('surfaces a directory failure and keeps the last good rows', async () => {
     const { ctx, mirror } = api()
     const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)

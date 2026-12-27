@@ -22,7 +22,7 @@ function hook<T>(snapshot: T) {
 }
 
 const view = (id: string, title: string, sessionIds: SessionId[]) => ({
-  workspaceId: id as WorkspaceId, defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], title, kind: 'directory' as const, path: `/home/a/${title}`, sessionIds,
+  workspaceId: id as WorkspaceId, defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], title, kind: 'directory' as const, path: `/home/a/${title}`, sessionIds, pinned: false,
   createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaces: WorkspaceSnapshot = {

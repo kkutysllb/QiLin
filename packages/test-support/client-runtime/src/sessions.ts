@@ -5,8 +5,11 @@ import {
   createScope, MutableSessionEventSource, scopeOf, SESSION_SEARCH_RESULT_LIMIT,
 } from '@qilin-agent/api-session-controller/client'
 import type {
+  SessionSearchFrame, SessionSearchItem, SessionSearchStreamRequest,
+} from '@qilin-agent/api-session-controller/client'
+import type {
   AgentContext, ISessions, ProjectionsFace, SessionBinding, SessionFace, SessionListState,
-  SessionEventLikeEntry, SessionLiveEventEntry, SessionSearchResultItem,
+  SessionEventLikeEntry, SessionLiveEventEntry,
   SessionReference, SessionReferenceSource, SessionRetainInfo, SessionRetainOptions,
   SessionSnapshot, SessionSummary, SessionTarget, SubmissionHandle,
 } from '@qilin-agent/api-session-controller/client'
@@ -136,6 +139,14 @@ export class FixtureSession implements SessionFace {
    */
   updateQueue(): never {
     throw new Error(`test session "${this.sessionId}": updateQueue is not stubbed — supply it on the fixture's session face`)
+  }
+
+  /**
+   * Fail-loud stub; supply `resumeQueue` on the fixture's session face to exercise it.
+   * @returns never — always throws.
+   */
+  resumeQueue(): never {
+    throw new Error(`test session "${this.sessionId}": resumeQueue is not stubbed — supply it on the fixture's session face`)
   }
 
   /**
@@ -319,15 +330,20 @@ export class TestSessions implements ISessions {
 
   /** Calls observed on the service-level face, newest last. */
   readonly calls: {
-    method: 'create' | 'refreshProjections' | 'refresh' | 'search' | 'fork'
+    method: 'create' | 'refreshProjections' | 'refresh' | 'searchStream' | 'fork'
     args: unknown[]
   }[] = []
 
-  /** The wire schema's `session.search` result bound (production parity). */
+  /** The first `session.searchStream` page size (production parity). */
   readonly searchResultLimit = SESSION_SEARCH_RESULT_LIMIT
 
   /** Replaceable search behavior (see {@link TestSessions.stubSearch}). */
-  private searchStub: ((query: string, signal: AbortSignal) => { items: SessionSearchResultItem[]; hasMore: boolean }) | undefined
+  private searchStub:
+    | ((
+      request: SessionSearchStreamRequest,
+      signal: AbortSignal,
+    ) => { items: SessionSearchItem[]; hasMore: boolean })
+    | undefined
   private createStub: ((opts: Parameters<ISessions['create']>[0]) => Promise<SessionId>) | undefined
 
   /**
@@ -660,23 +676,35 @@ export class TestSessions implements ISessions {
 
   /**
    * Replace the sidebar-search result page (the call is still recorded).
-   * @param impl - hits for a query, as the Host would rank them.
+   * @param impl - hits for a request, as the Host would rank them.
    */
-  stubSearch(impl: (query: string, signal: AbortSignal) => { items: SessionSearchResultItem[]; hasMore: boolean }): void {
+  stubSearch(
+    impl: (
+      request: SessionSearchStreamRequest,
+      signal: AbortSignal,
+    ) => { items: SessionSearchItem[]; hasMore: boolean },
+  ): void {
     this.searchStub = impl
   }
 
   /**
    * Content search over the fixture corpus (recorded). The default answers an
-   * empty page: content ranking is Host behavior, so a scenario that asserts
-   * hits declares them through {@link TestSessions.stubSearch}.
-   * @param query - non-blank literal phrase.
+   * empty result: content ranking is Host behavior, so a scenario that asserts
+   * hits declares them through {@link TestSessions.stubSearch}. Each hit arrives
+   * in its own `matches` frame, as a streaming Host may deliver them.
+   * @param request - search text, archived-Session choice, and follow-up `expanded`, `seen`, and `continuation` options.
    * @param signal - cancellation for a superseded search (recorded and forwarded).
-   * @returns the stubbed or empty result page.
+   * @returns the stubbed or empty result, then a `done` frame.
    */
-  search(query: string, signal: AbortSignal): ReturnType<ISessions['search']> {
-    this.calls.push({ method: 'search', args: [query, signal] })
-    return Promise.resolve({ ok: true, value: this.searchStub?.(query, signal) ?? { items: [], hasMore: false } })
+  searchStream(request: SessionSearchStreamRequest, signal: AbortSignal): AsyncIterable<SessionSearchFrame> {
+    this.calls.push({ method: 'searchStream', args: [request, signal] })
+    const result = this.searchStub?.(request, signal) ?? { items: [], hasMore: false }
+    const frames: SessionSearchFrame[] = [
+      ...result.items.map(item => ({ type: 'matches' as const, items: [item] })),
+      { type: 'done', hasMore: result.hasMore, available: true, complete: true },
+    ]
+    const iterator = frames.values()
+    return { [Symbol.asyncIterator]: () => ({ next: () => Promise.resolve(iterator.next()) }) }
   }
 
   /**

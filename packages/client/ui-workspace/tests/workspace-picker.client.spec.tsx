@@ -30,7 +30,7 @@ const wid = (id: string) => id as WorkspaceId
 function workspace(id: string, title = id): WorkspaceView {
   return {
     workspaceId: wid(id),
-    defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind: 'directory', title, sessionIds: [],
+    defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind: 'directory', title, sessionIds: [], pinned: false,
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   }
 }

@@ -383,3 +383,214 @@ describe('buildContextModel remaining fallbacks', () => {
     }
   })
 })
+
+describe('buildContextModel records and browser enhancements', () => {
+  const events = fixture<TrajectorySnapshot['eventNodes']>([
+    { kind: 'context', seq: 1, time: 100, content: [{ type: 'text', text: 'injected content' }], source: null, producer: { role: 'inject', label: 'runtime-context' }, form: 'snapshot' },
+    { kind: 'compaction', seq: 2, time: 200, summary: 'summary', summaryEventSeq: null, shadowedItemCount: 3, shadowedTokenCount: 40 },
+    {
+      kind: 'tool-result', seq: 3, time: 350, callId: 'r1', name: 'read', args: {},
+      call: { name: 'read', argsRaw: '{"file_path":"src/a.ts"}' }, callTime: 300,
+      meta: { path: 'src/a.ts', lines: [{ number: 1, text: 'a' }, { number: 2, text: 'b' }], totalLines: 10 },
+      content: [{ type: 'text', text: 'a\nb' }], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 4, time: 450, callId: 'w1', name: 'write', args: {},
+      call: { name: 'write', argsRaw: '{"file_path":"src/b.ts","content":"x"}' }, callTime: 400,
+      meta: { path: 'src/b.ts', operation: 'update', diffs: [{ path: 'src/b.ts', oldText: 'a\nb\nc', newText: 'a\nB\nc\nd' }] },
+      content: [], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 5, time: 550, callId: 'e1', name: 'edit', args: {},
+      call: { name: 'edit', argsRaw: '{"file_path":"src/c.ts","old_string":"two","new_string":"2"}' }, callTime: 500,
+      meta: { path: 'src/c.ts', diffs: [{ path: 'src/c.ts', oldText: 'one\ntwo', newText: 'one\n2' }] },
+      content: [], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 6, time: 600, callId: 'i1', name: 'read_image', args: {},
+      call: { name: 'read_image', argsRaw: '{"file_path":"img.png"}' }, callTime: 590,
+      meta: { path: 'img.png' }, content: [{ type: 'image', attachment: { id: 'img' } }], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 7, time: 750, callId: 'g1', name: 'grep', args: {},
+      call: { name: 'grep', argsRaw: '{"pattern":"a"}' }, callTime: 700,
+      meta: { shape: 'matches', files: [{ path: 'src/a.ts', matches: [{ lineNumber: 1, line: 'a' }, { lineNumber: 2, line: 'b' }] }], truncated: false, total: 2 },
+      content: [], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 8, time: 850, callId: 'gl1', name: 'glob', args: {},
+      call: { name: 'glob', argsRaw: '{"pattern":"**/*.ts"}' }, callTime: 800,
+      meta: { shape: 'paths', paths: ['src/a.ts', 'src/d.ts'], truncated: false, total: 2 },
+      content: [], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 9, time: 1200, callId: 'b1', name: 'bash', args: {},
+      call: { name: 'bash', argsRaw: '{"command":"npm test","description":"Run tests"}' }, callTime: 900,
+      content: [{ type: 'text', text: 'ok\n[exit code: 1]' }], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 10, time: 1500, callId: 'b2', name: 'bash', args: {},
+      call: { name: 'bash', argsRaw: '{"command":"npm test","run_in_background":true}' }, callTime: 1400,
+      content: [{ type: 'text', text: 'started background job job-1' }], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 11, time: 1800, callId: 'b3', name: 'bash', args: {},
+      call: { name: 'bash', argsRaw: '{"command":"echo hi"}' }, callTime: 1600,
+      content: [{ type: 'text', text: 'hi\n[exit code: 0]' }], isError: false, subCalls: [],
+    },
+    {
+      kind: 'tool-result', seq: 12, time: 2000, callId: 'b4', name: 'bash', args: {},
+      call: { name: 'bash', argsRaw: '{"command":"git status","description":"Check status"}' }, callTime: 1950,
+      content: [{ type: 'text', text: 'fatal' }], isError: true,
+      subCalls: [{
+        kind: 'tool-result', seq: 12.1, time: 1990, callId: 'b5', parentCallId: 'b4', name: 'bash', args: {},
+        call: { name: 'bash', argsRaw: '{"command":"ls"}' }, callTime: 1960, content: [], isError: false, subCalls: [],
+      }],
+    },
+    { kind: 'assistant', seq: 13, time: 1300, turn: 1, step: 1, messageId: 'a1', blocks: [{ kind: 'text', text: 'one' }], timing: { stepStartTime: 1000, firstTokenTime: 1100, completedTime: 1300 } },
+    { kind: 'assistant', seq: 14, time: 1700, turn: 1, step: 2, messageId: 'a2', blocks: [{ kind: 'text', text: 'two' }], timing: { stepStartTime: 1500, firstTokenTime: 1550, completedTime: 1700 } },
+    {
+      kind: 'tool-result', seq: 13.5, time: 1290, callId: 't13', name: 'skill', args: {},
+      call: { name: 'skill', argsRaw: '{}' }, callTime: 1250, content: [], isError: false, subCalls: [],
+    },
+  ])
+  const requests = fixture<RequestView[]>([
+    {
+      purpose: 'assistant', startSeq: 13, startedAt: 1000, completedAt: 1300, status: 'complete', turn: 1, step: 1,
+      resultSeq: 13, requestConfig: { provider: 'p', model: 'm1' },
+      prompt: { config: { provider: 'p', model: 'm1' }, system: 'sys', tools: [] },
+      usage: { inputTokens: 100, outputTokens: 20, reasoningTokens: 5 },
+    },
+    {
+      purpose: 'assistant', startSeq: 14, startedAt: 1500, completedAt: 1700, status: 'complete', turn: 1, step: 2,
+      resultSeq: 14, requestConfig: { provider: 'p', model: 'm2' },
+      prompt: { config: { provider: 'p', model: 'm2' }, system: 'sys', tools: [] },
+      usage: { inputTokens: 120, outputTokens: 10 },
+    },
+  ])
+  const snapshot = fixture<TrajectorySnapshot>({
+    eventNodes: events,
+    requests,
+    pruneEvents: [{ seq: 15, time: 2100, shadowedSeqs: [3], shadowedTokenCount: 50 }],
+    callSchemas: new Map(), partial: null, runningCalls: [],
+  })
+
+  it('derives context events, file activity, and command statistics', () => {
+    const model = buildContextModel(snapshot)
+    const kinds = model.events.map(event => event.kind)
+    expect(kinds).toEqual(['injection', 'compaction', 'modelSwitch', 'prune'])
+    const injection = model.events[0]!
+    expect(injection.label).toBe('runtime-context')
+    expect(injection.tokenDelta).toBeGreaterThan(0)
+    expect(injection.step).toBeNull()
+    const compaction = model.events[1]!
+    expect(compaction.shadowedItems).toBe(3)
+    expect(compaction.tokenDelta).toBeLessThan(0)
+    const prune = model.events[3]!
+    expect(prune).toMatchObject({ label: 'read', shadowedItems: 1, shadowedTokens: 50, tokenDelta: -50, turn: 1, step: 2 })
+    const switchEvent = model.events[2]!
+    expect(switchEvent).toMatchObject({ kind: 'modelSwitch', from: 'p · m1', to: 'p · m2', tokenDelta: null })
+
+    expect(model.files).toMatchObject({ total: 7, files: 5, reads: 1, writes: 2, searches: 3, images: 1 })
+    const byPath = Object.fromEntries(model.files.entries.map(entry => [entry.path, entry]))
+    expect(byPath['src/a.ts']).toMatchObject({ count: 3, reads: 1, searches: 2, lines: 4 })
+    expect(byPath['src/b.ts']).toMatchObject({ writes: 1, added: 2, deleted: 1 })
+    expect(byPath['src/c.ts']).toMatchObject({ writes: 1, added: 1, deleted: 1 })
+    expect(byPath['img.png']).toMatchObject({ images: 1 })
+    expect(byPath['src/d.ts']).toMatchObject({ searches: 1 })
+
+    expect(model.commands).toMatchObject({ total: 5, totalMs: 680, failures: 2, background: 1 })
+    expect(model.commands.slowest).toMatchObject({ callId: 'b1', program: 'npm', durationMs: 300 })
+    expect(model.commands.repeated).toEqual([{ command: 'npm test', count: 2 }])
+    expect(model.commands.programs).toEqual([
+      { name: 'npm', count: 2 }, { name: 'echo', count: 1 }, { name: 'git', count: 1 }, { name: 'ls', count: 1 },
+    ])
+    const byCall = Object.fromEntries(model.commands.commands.map(command => [command.callId, command]))
+    expect(byCall.b1).toMatchObject({ status: 'error', exitCode: 1, outputLines: 1 })
+    expect(byCall.b2).toMatchObject({ status: 'background', background: true })
+    expect(byCall.b3).toMatchObject({ status: 'success', exitCode: 0, description: null })
+    expect(byCall.b4).toMatchObject({ status: 'error', description: 'Check status' })
+    expect(byCall.b5).toMatchObject({ program: 'ls' })
+  })
+
+  it('records per-request token and timing activity plus browser estimates', () => {
+    const model = buildContextModel(snapshot)
+    expect(model.tokens.activity).toHaveLength(2)
+    expect(model.tokens.activity[0]?.buckets.reduce((sum, bucket) => sum + bucket.tokens, 0))
+      .toBe(model.tokens.activity[0]?.total)
+    expect(model.tokens.activity[0]?.total).toBe(120)
+    expect(model.timing.activity).toHaveLength(2)
+    expect(model.timing.activity[0]?.totalMs).toBeGreaterThan(0)
+    expect(model.timing.activity[0]?.buckets.some(bucket => bucket.category === 'toolExecution' && bucket.ms > 0)).toBe(true)
+    expect(model.browser[0]).toMatchObject({ estimatedTokens: model.browser[0]?.estimatedTokens, model: 'm1' })
+    expect(model.browser[0]?.estimatedTokens).toBeGreaterThan(0)
+    expect(model.browser[1]?.model).toBe('m2')
+  })
+
+  it('detects pruned tool results without raw prune events and covers fallback file paths', () => {
+    const prunedText = '[... tool result middle pruned ...]'
+    const fallbackEvents = fixture<TrajectorySnapshot['eventNodes']>([
+      {
+        kind: 'tool-result', seq: 1, time: 100, callId: 'p1', name: 'bash', args: {},
+        call: { name: 'bash', argsRaw: '{"command":"v"}' }, callTime: 50,
+        content: [{ type: 'text', text: 'head\n' + prunedText + '\ntail\n[exit code: 2]' }], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 2, time: 200, callId: 'p2', name: 'write', args: {},
+        call: { name: 'write', argsRaw: '{"file_path":"new.txt","content":"a\\nb"}' }, callTime: 150,
+        meta: { operation: 'create' }, content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 3, time: 300, callId: 'p3', name: 'apply_patch', args: {},
+        call: { name: 'apply_patch', argsRaw: '{"input":"*** Begin Patch\\n*** Add File: added.txt\\n+one\\n+two\\n*** End Patch"}' }, callTime: 250,
+        content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 4, time: 400, callId: 'p4', name: 'grep', args: {},
+        call: { name: 'grep', argsRaw: '{"path":"src"}' }, callTime: 350,
+        meta: { shape: 'matches', files: [], truncated: false, total: 0 }, content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 5, time: 500, callId: 'p5', name: 'glob', args: {},
+        call: { name: 'glob', argsRaw: '{"path":"src"}' }, callTime: 450,
+        content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 6, time: 600, callId: 'p6', name: 'str_replace_editor', args: {},
+        call: { name: 'str_replace_editor', argsRaw: '{"command":"view","path":"view.txt"}' }, callTime: 550,
+        content: [{ type: 'text', text: 'line1\nline2' }], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 7, time: 700, callId: 'p7', name: 'str_replace_editor', args: {},
+        call: { name: 'str_replace_editor', argsRaw: '{"command":"create","path":"create.txt","file_text":"a\\nb"}' }, callTime: 650,
+        content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 8, time: 800, callId: 'p8', name: 'str_replace_editor', args: {},
+        call: { name: 'str_replace_editor', argsRaw: '{"command":"str_replace","path":"edit.txt","old_str":"a","new_str":"b\\nc"}' }, callTime: 750,
+        content: [], isError: false, subCalls: [],
+      },
+      {
+        kind: 'tool-result', seq: 9, time: 900, callId: 'p9', name: 'str_replace_editor', args: {},
+        call: { name: 'str_replace_editor', argsRaw: '{"command":"insert","path":"insert.txt","new_str":"x"}' }, callTime: 850,
+        content: [], isError: false, subCalls: [],
+      },
+    ])
+    const model = buildContextModel({
+      eventNodes: fallbackEvents, requests: [], eventLocations: new Map(),
+      callSchemas: new Map(), partial: null, runningCalls: [],
+    })
+    const prune = model.events.find(event => event.kind === 'prune')
+    expect(prune).toMatchObject({ label: 'bash', tokenDelta: null })
+    expect(prune?.detail).toContain(prunedText)
+    const files = Object.fromEntries(model.files.entries.map(entry => [entry.path, entry]))
+    expect(files['new.txt']).toMatchObject({ writes: 1, added: 2 })
+    expect(files['added.txt']).toMatchObject({ writes: 1, added: 2 })
+    expect(files['src']).toMatchObject({ searches: 2 })
+    expect(files['view.txt']).toMatchObject({ reads: 1, lines: 2 })
+    expect(files['create.txt']).toMatchObject({ writes: 1, added: 2 })
+    expect(files['edit.txt']).toMatchObject({ writes: 1, added: 2, deleted: 1 })
+    expect(files['insert.txt']).toMatchObject({ writes: 1, added: 1 })
+    expect(model.commands.commands[0]).toMatchObject({ exitCode: 2, status: 'error', outputLines: 3 })
+  })
+})

@@ -1,5 +1,8 @@
 import { Context } from '@qilin-agent/kylin'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { AuxiliaryModel } from '@qilin-agent/auxiliary-model'
+import * as ModelSlot from '@qilin-agent/auxiliary-model/slot'
+import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import LlmRuntime, { createUserMessage, LlmAdapter, ToolCallId } from '@qilin-agent/llm'
 import type { GenerateOptions, StreamChunk } from '@qilin-agent/llm'
 import SessionStore, { Session, SessionId } from '@qilin-agent/session'
@@ -34,7 +37,9 @@ async function harness(script: readonly StreamChunk[] = TITLE_SCRIPT): Promise<{
   await ctx.plugin(SessionTitleService, TITLE_CONFIG)
   const adapter = new RecordingAdapter(script)
   ctx.llm.registerAdapter(['title-route'], adapter)
+  await pinTitleRoute(ctx)
   await ctx.plugin(providerPlugin, LLM_CONFIG)
+  onTestFinished(() => ctx.fiber.dispose())
   return { ctx, adapter }
 }
 
@@ -52,9 +57,15 @@ const LLM_CONFIG = {
   maxInputBytes: 1_000,
   maxOutputTokens: 32,
   timeoutMs: 1_000,
-  provider: 'title-route',
-  model: 'title-model',
 } as const
+
+/** Pin the title task to the scripted route through its preference row. */
+async function pinTitleRoute(ctx: Context): Promise<void> {
+  await ctx.plugin(AuxiliaryModel)
+  await liveConfig(ctx, { ...ModelSlot, name: 'auxiliary-model-session-title' }, {
+    model: { provider: 'title-route', model: 'title-model' },
+  })
+}
 
 async function settle(): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 0))
@@ -91,7 +102,9 @@ describe('first-prompt LLM title provider', () => {
     await ctx.plugin(SessionTitleService, TITLE_CONFIG)
     const adapter = new RecordingAdapter()
     ctx.llm.registerAdapter(['title-route'], adapter)
+    await pinTitleRoute(ctx)
     await ctx.plugin(providerPlugin, LLM_CONFIG)
+    onTestFinished(() => ctx.fiber.dispose())
     const session = ctx.sessions.create(SessionId('first-plugin'))
     session.append('turn/start', { turn: 1 })
     const first = session.append('user/message', createUserMessage({

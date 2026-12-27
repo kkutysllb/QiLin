@@ -32,7 +32,7 @@ describe('searchNames', () => {
     await write('readme.md', 'hi')
     await write('src/readme.ts', '!')
     await mkdir(join(harness.workspace, 'docs'))
-    const found = await harness.endpoint().searchNames(harness.scope, { query: 'ReadMe' }, signal())
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'ReadMe' }, signal())
     expect(found).toEqual({
       matches: [{ path: 'readme.md', bytes: 2 }, { path: 'src/readme.ts', bytes: 1 }],
       truncated: false,
@@ -42,19 +42,19 @@ describe('searchNames', () => {
   it('matches the workspace path instead of the basename in path mode', async () => {
     await write('src/feature/readme.ts')
     await write('manual/readme.md')
-    const found = await harness.endpoint().searchNames(harness.scope, { query: 'src/feature', mode: 'path' }, signal())
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'src/feature', mode: 'path' }, signal())
     expect(found).toEqual({ matches: [{ path: 'src/feature/readme.ts', bytes: 1 }], truncated: false })
   })
 
   it('skips request-only excluded directories without changing the configured list', async () => {
     await write('generated/a.md')
     await write('src/b.md')
-    const found = await harness.endpoint().searchNames(harness.scope, {
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, {
       query: '.md', extraExcludedDirectories: ['Generated'],
     }, signal())
     expect(found).toEqual({ matches: [{ path: 'src/b.md', bytes: 1 }], truncated: false })
     // The request's own rule does not leak into the configured walk.
-    const all = await harness.endpoint().searchNames(harness.scope, { query: 'a.md' }, signal())
+    const all = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'a.md' }, signal())
     expect(all.matches.map(match => match.path)).toEqual(['generated/a.md'])
   })
 
@@ -62,9 +62,9 @@ describe('searchNames', () => {
     await write('.config/readme.md')
     await write('.readme-notes')
     await write('readme.md')
-    const hidden = await harness.endpoint().searchNames(harness.scope, { query: 'readme', hidden: { dotfiles: true } }, signal())
+    const hidden = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'readme', hidden: { dotfiles: true } }, signal())
     expect(hidden).toEqual({ matches: [{ path: 'readme.md', bytes: 1 }], truncated: false })
-    const shown = await harness.endpoint().searchNames(harness.scope, { query: 'readme' }, signal())
+    const shown = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'readme' }, signal())
     expect(shown.matches.map(match => match.path)).toEqual(['.readme-notes', 'readme.md', '.config/readme.md'])
   })
 
@@ -72,14 +72,14 @@ describe('searchNames', () => {
     await write('node_modules/pkg/readme.md')
     await write('src/readme.ts')
     const found = await harness.endpoint({ searchExcludedDirectories: ['node_modules', 'dist'] })
-      .searchNames(harness.scope, { query: 'readme', hidden: { nodeModules: false } }, signal())
+      .searchNames(harness.scope, { path: '' }, { query: 'readme', hidden: { nodeModules: false } }, signal())
     expect(found.matches.map(match => match.path)).toEqual(['src/readme.ts', 'node_modules/pkg/readme.md'])
   })
 
   it('keeps the dependency store excluded when the hidden choice states it', async () => {
     await write('node_modules/pkg/readme.md')
     await write('src/readme.ts')
-    const found = await harness.endpoint({ searchExcludedDirectories: ['node_modules'] }).searchNames(harness.scope, {
+    const found = await harness.endpoint({ searchExcludedDirectories: ['node_modules'] }).searchNames(harness.scope, { path: '' }, {
       query: 'readme', hidden: { nodeModules: true },
     }, signal())
     expect(found.matches.map(match => match.path)).toEqual(['src/readme.ts'])
@@ -87,7 +87,7 @@ describe('searchNames', () => {
 
   it('matches nothing for a blank query', async () => {
     await write('readme.md')
-    const found = await harness.endpoint().searchNames(harness.scope, { query: '   ' }, signal())
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: '   ' }, signal())
     expect(found).toEqual({ matches: [], truncated: false })
   })
 
@@ -95,7 +95,7 @@ describe('searchNames', () => {
     await write('node_modules/pkg/readme.md')
     await write('src/readme.ts')
     const found = await harness.endpoint({ searchExcludedDirectories: ['node_modules'] })
-      .searchNames(harness.scope, { query: 'readme' }, signal())
+      .searchNames(harness.scope, { path: '' }, { query: 'readme' }, signal())
     expect(found).toEqual({ matches: [{ path: 'src/readme.ts', bytes: 1 }], truncated: false })
   })
 
@@ -103,7 +103,7 @@ describe('searchNames', () => {
     await writeFile(join(harness.outside, 'readme-outside.md'), 'x')
     await symlink(harness.outside, join(harness.workspace, 'elsewhere'))
     await write('readme-inside.md')
-    const found = await harness.endpoint().searchNames(harness.scope, { query: 'readme' }, signal())
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'readme' }, signal())
     expect(found).toEqual({ matches: [{ path: 'readme-inside.md', bytes: 1 }], truncated: false })
   })
 
@@ -111,7 +111,7 @@ describe('searchNames', () => {
     await write('a-readme.md')
     await write('b-readme.md')
     const found = await harness.endpoint({ maxSearchMatches: 1 })
-      .searchNames(harness.scope, { query: 'readme' }, signal())
+      .searchNames(harness.scope, { path: '' }, { query: 'readme' }, signal())
     expect(found).toEqual({ matches: [{ path: 'a-readme.md', bytes: 1 }], truncated: true })
   })
 
@@ -120,7 +120,7 @@ describe('searchNames', () => {
     await write('b.md')
     await write('c.md')
     const found = await harness.endpoint({ maxSearchVisited: 2 })
-      .searchNames(harness.scope, { query: 'a' }, signal())
+      .searchNames(harness.scope, { path: '' }, { query: 'a' }, signal())
     expect(found).toEqual({ matches: [{ path: 'a.md', bytes: 1 }], truncated: true })
   })
 
@@ -131,7 +131,7 @@ describe('searchNames', () => {
     // be offered, with `bytes` left absent rather than fabricated.
     vi.spyOn(harness.ctx.fs, 'listDir').mockImplementation(async (target, abort) =>
       (await listDir(target, abort)).map(withoutSize))
-    const found = await harness.endpoint().searchNames(harness.scope, { query: 'readme' }, signal())
+    const found = await harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'readme' }, signal())
     expect(found).toEqual({ matches: [{ path: 'readme.md' }], truncated: false })
   })
 
@@ -139,6 +139,6 @@ describe('searchNames', () => {
     await write('readme.md')
     const controller = new AbortController()
     controller.abort()
-    await expect(harness.endpoint().searchNames(harness.scope, { query: 'readme' }, controller.signal)).rejects.toThrow()
+    await expect(harness.endpoint().searchNames(harness.scope, { path: '' }, { query: 'readme' }, controller.signal)).rejects.toThrow()
   })
 })

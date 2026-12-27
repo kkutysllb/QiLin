@@ -18,7 +18,7 @@
  */
 import type { BoundActions } from '@qilin-agent/client-store'
 import type { RemoteResult } from '@qilin-agent/api-remotes/client'
-import type { WorkspaceFileStat } from '@qilin-agent/api-workspace-files/types'
+import type { WorkspaceFileStat, WorkspaceLocation } from '@qilin-agent/api-workspace-files/types'
 import type { TabId } from '@qilin-agent/client-ui-dockkit'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { WholeFileResult } from './file-pages.ts'
@@ -28,7 +28,7 @@ import type { createFilesStore } from './store.ts'
 /** The bound `workspaceFiles.write` call, as the generated client declares it. */
 export type WriteWorkspaceFile = (
   sessionId: SessionId,
-  path: string,
+  location: WorkspaceLocation,
   text: string,
   request: { readonly baseVersion?: string },
   signal: AbortSignal,
@@ -113,7 +113,8 @@ export function fileEditFace(
         const generation = nextGeneration(tabId)
         actions.editSaving(tabId)
         const request = options.force ? {} : { baseVersion: options.baseVersion }
-        void write(file.sessionId, file.path, text, request, signal).then((result) => {
+        const location = file.hostId === undefined ? { path: file.path } : { hostId: file.hostId, path: file.path }
+        void write(file.sessionId, location, text, request, signal).then((result) => {
           if (signal.aborted || generations.get(tabId) !== generation) return
           if (result.ok) actions.editSaved(tabId, text, result.value.version)
           else actions.editSaveFailed(tabId, result.error)

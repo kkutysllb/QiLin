@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy":
     - 'button "Using ONE run_code program: run" [disabled]'
+  - text: Coding mode
   - button "Session panel"
   - button "More session actions"
   - button "Open right sidebar"

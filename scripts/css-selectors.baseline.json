@@ -1,0 +1,155 @@
+{
+  "apps/web/src/auth/auth.css": {
+    "global-universal": {
+      "*": 1,
+      "*::after": 1,
+      "*::before": 1
+    }
+  },
+  "apps/web/src/landing/landing.css": {
+    "global-universal": {
+      "*": 1,
+      "*::after": 1,
+      "*::before": 1
+    }
+  },
+  "design/settings-redesign/shared.css": {
+    "global-universal": {
+      "*": 1
+    }
+  },
+  "packages/client/ui-approval/src/client/ApprovalPanel.module.css": {
+    "unkeyed-sibling": {
+      ".warningPopover p + p:last-child": 1
+    }
+  },
+  "packages/client/ui-chat/src/client/chat/ChatView.module.css": {
+    "unkeyed-costly-subject": {
+      ".column[data-chat-motion] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 2,
+      ".column[data-chat-motion] > :not([data-chat-motion])": 2,
+      ".column[data-input-fold] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 1,
+      ".column[data-input-fold] > :not([data-chat-motion])": 1
+    }
+  },
+  "packages/client/ui-chat/src/client/chat/MessageItem.module.css": {
+    "has-outside-subject": {
+      ".compactionRow:has(.compactionBody) .compactionButton": 1,
+      ".compactionRow:has(.compactionBody) .compactionButton:hover": 1
+    },
+    "unkeyed-costly-subject": {
+      ".compactionBody :has(:scope > [data-code-block-banner])": 1
+    }
+  },
+  "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css": {
+    "has-outside-subject": {
+      ":global(html[data-platform=\"darwin\"]) :global([data-sidebar-collapsed]) .header:has(.tabs) > div:not(.headerLeading):has(.titleRow)": 1,
+      ".scrollBody:has(.viewArea[data-conversation-view]:not([data-conversation-view=\"chat\"])) .composerSeat": 1
+    }
+  },
+  "packages/client/ui-permission-presets/src/client/PermissionSelect.module.css": {
+    "has-outside-subject": {
+      ".trigger:has(.triggerIcon) .triggerLabel": 1
+    }
+  },
+  "packages/client/ui-primitives/src/JsonTree.module.css": {
+    "has-outside-subject": {
+      ".row:has(:scope > .copySlot) > .stringField .stringToggleSlot": 1,
+      ".row:has(:scope > .stringField) > .copySlot": 1,
+      ".row:hover:not(:has(.row:hover)) > .copySlot": 1
+    }
+  },
+  "packages/client/ui-primitives/src/markdown/MarkdownText.module.css": {
+    "unkeyed-costly-subject": {
+      ".compact :global(.md-code-block) > :has(:scope > [data-code-block-banner])": 1,
+      ".compact :is(p, h1, h2, h3, h4, h5, h6, ul, ol):has(:global(.katex))": 1,
+      ".markdown :where(h4, h5, h6):has(:scope + :where(ul, ol))": 1,
+      ".markdown li > *:last-child:not(:global(.md-code-block))": 1
+    },
+    "unkeyed-sibling": {
+      ".markdown :where(h4, h5, h6) + :where(ul, ol)": 1
+    }
+  },
+  "packages/client/ui-primitives/src/settings-form/fields.module.css": {
+    "unkeyed-sibling": {
+      ".help > p + p": 1
+    }
+  },
+  "packages/client/ui-schedule/src/client/TaskManagerPage.module.css": {
+    "unkeyed-sibling": {
+      ".retentionRule p + p": 1
+    }
+  },
+  "packages/client/ui-session-panel/src/client/SessionPanel.module.css": {
+    "has-outside-subject": {
+      ".head:hover:has(:scope > .grip) > .actions": 1,
+      ".panel :where([data-session-panel-row] > [data-row-part=\"body\"]:has([data-row-part=\"detail\"]) > [data-row-part=\"icon\"])": 1
+    }
+  },
+  "packages/client/ui-settings-subagent/src/client/SubagentLimitsFields.module.css": {
+    "unkeyed-sibling": {
+      ".depthTable tr + tr": 1
+    }
+  },
+  "packages/client/ui-shortcuts/src/client/Reference.module.css": {
+    "has-outside-subject": {
+      ".row:has(:focus-visible) .rowActions": 1
+    }
+  },
+  "packages/client/ui-sidebar-documentpreview/src/client/pdf/PdfBody.module.css": {
+    "unkeyed-costly-subject": {
+      ".text :global(.textLayer) > :not(:global(.markedContent))": 1
+    }
+  },
+  "packages/client/ui-sidebar/src/client/SidebarRoot.module.css": {
+    "has-outside-subject": {
+      ":global([data-sidebar-collapsed]):has([class*=\"_headerLeading\"]) .topStripFixed": 1,
+      ".panelEntry:has(:focus-visible) .panelUnpin": 1,
+      ".panelEntry:has(.panelUnpin):has(:focus-visible) .panelTrailing": 1,
+      ".panelEntry:has(.panelUnpin):hover .panelTrailing": 1
+    }
+  },
+  "packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css": {
+    "unkeyed-sibling": {
+      ".lines li + li": 1
+    }
+  },
+  "packages/client/ui-user-questions/src/client/QuestionReplyView.module.css": {
+    "unkeyed-sibling": {
+      ".details > div + div": 1
+    }
+  },
+  "packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.module.css": {
+    "has-outside-subject": {
+      ".sectionHeader:has(.searchExpanded) .sectionLabelHidden": 1
+    },
+    "unkeyed-sibling": {
+      ".flatList > * + *": 1,
+      ".groupSection > * + *": 1
+    }
+  },
+  "packages/computer-use/cua/src/client/PermissionPanel.module.css": {
+    "unkeyed-sibling": {
+      ".card > * + *": 1
+    }
+  },
+  "packages/experimental/client-ui-forge/src/client/ChangedFiles.module.css": {
+    "unkeyed-costly-subject": {
+      ".viewed > :not(.chevron):not(.name):not(.threads)": 1
+    }
+  },
+  "packages/experimental/timeline/src/client/timeline.css": {
+    "has-outside-subject": {
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-action svg": 1,
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-close": 1,
+      "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-open": 1
+    },
+    "unkeyed-sibling": {
+      ".timeline-card-tasks > li + li": 1
+    }
+  },
+  "website/.vitepress/theme/code-group.css": {
+    "unkeyed-sibling": {
+      ".vp-code-group input:focus-visible + label": 1
+    }
+  }
+}

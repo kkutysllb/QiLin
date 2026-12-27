@@ -2,6 +2,7 @@
 import type { CSSProperties, KeyboardEventHandler, ReactNode, RefObject } from 'react'
 import type { LexicalEditor } from 'lexical'
 import clsx from 'clsx'
+import type { PropsRenderSlots } from '@qilin-agent/client-ui-slots'
 import type { InputState } from '../../contract/input.ts'
 import { ComposerContentEditable } from './ComposerContentEditable.tsx'
 import { DecoratorPortals } from './DecoratorPortals.tsx'
@@ -21,6 +22,7 @@ export interface DraftEditorProps {
   readonly onWorkspaceKeyDown: KeyboardEventHandler<HTMLDivElement>
   readonly hint: string | null
   readonly showPlaceholder: boolean
+  readonly renderSlot: PropsRenderSlots<'conversation.input.reference.icon'>['renderSlot']
 }
 
 /**
@@ -30,7 +32,7 @@ export interface DraftEditorProps {
  */
 export function DraftEditor({
   classNames: css, editor, scrollRef, editable, editorDisabled, phase, placeholderText, ariaLabel,
-  workspaceTrigger, workspacePickerOpen, onWorkspaceKeyDown, hint, showPlaceholder,
+  workspaceTrigger, workspacePickerOpen, onWorkspaceKeyDown, hint, showPlaceholder, renderSlot,
 }: DraftEditorProps): ReactNode {
   return (
     <div ref={scrollRef} className={css.scroll} data-input-scroll>
@@ -56,7 +58,7 @@ export function DraftEditor({
             {placeholderText}
           </div>
         )}
-        <DecoratorPortals editor={workspaceTrigger ? null : editor} />
+        <DecoratorPortals editor={workspaceTrigger ? null : editor} renderSlot={renderSlot} />
       </div>
     </div>
   )

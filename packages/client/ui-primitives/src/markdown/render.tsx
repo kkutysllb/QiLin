@@ -24,6 +24,7 @@ import type {} from 'mdast-util-math'
 import { normalizeUri } from 'micromark-util-sanitize-uri'
 import { CodeBlock } from './CodeBlock.tsx'
 import { FenceCodeBlock, FenceMathBlock } from './FenceBlocks.tsx'
+import { FenceSourceContext, useFenceSource, useMarkdownNodeRef, type MarkdownNodeMeta } from './range-to-markdown.ts'
 import type { CodeToolbarLabels } from '../CodeToolbar.tsx'
 import { MermaidDiagram } from './mermaid.tsx'
 import { parseFileLink } from './file-link.ts'
@@ -430,13 +431,15 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
 
 function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): ReactNode {
   const language = node.lang ?? undefined
+  // Authored fence facts travel through context so nested CodeBlocks can re-serialize
+  // the un-truncated source (range selection) instead of the trimmed display copy.
+  const fenceSource = { kind: 'fence' as const, lang: language, meta: node.meta ?? undefined, code: node.value }
+  const seat = (element: ReactNode): ReactNode => (
+    <FenceSourceContext.Provider key={key} value={fenceSource}>{element}</FenceSourceContext.Provider>
+  )
   if (node.value === '') {
     // Parity: the replaced pipeline kept the stock <pre> for an empty fence.
-    return (
-      <pre key={key}>
-        <code className={language === undefined ? undefined : `language-${language}`} />
-      </pre>
-    )
+    return seat(<MarkdownEmptyFence language={language} fenceSource={fenceSource} />)
   }
   // The replaced pipeline recovered the grammar id from the hast class with
   // /language-([\w-]+)/, which truncates at the first non-word character.
@@ -446,28 +449,41 @@ function renderCode(node: Md.Code, key: Key, context: MarkdownRenderContext): Re
   // chunk. A fence whose info string is still mid-chunk has no content yet and
   // took the empty-fence arm above, so `lang` here is final.
   if (lang === undefined) {
-    return <FenceCodeBlock key={key} code={node.value} streaming={context.streaming} labels={context.labels.code} />
+    return seat(<FenceCodeBlock code={node.value} streaming={context.streaming} labels={context.labels.code} />)
   }
   if (lang === 'mermaid') {
     // A mermaid fence renders as a lazy static diagram (its own chunk); the
     // streaming case keeps the source visible until the fence settles.
     const codeLabels = context.labels.code
     if (context.streaming) {
-      return <CodeBlock key={key} code={`${node.value}\n`}
-        copyLabel={codeLabels.copyLabel} copiedLabel={codeLabels.copiedLabel} streaming lang={lang} />
+      return seat(<CodeBlock code={`${node.value}\n`}
+        copyLabel={codeLabels.copyLabel} copiedLabel={codeLabels.copiedLabel} streaming lang={lang} />)
     }
     const mermaidLabels = context.labels.mermaid
     if (mermaidLabels !== undefined) {
-      return <MermaidDiagram key={key} code={node.value}
+      return seat(<MermaidDiagram code={node.value}
         copyLabel={codeLabels.copyLabel} copiedLabel={codeLabels.copiedLabel}
-        diagramLabel={mermaidLabels.diagramLabel} enlargedLabel={mermaidLabels.enlargedLabel} />
+        diagramLabel={mermaidLabels.diagramLabel} enlargedLabel={mermaidLabels.enlargedLabel} />)
     }
     // Consumers without diagram chrome keep the fence as a plain code block.
   }
   return (
-    <MarkdownFenceSeat
-      key={key} lang={lang} meta={node.meta ?? undefined} code={node.value} streaming={context.streaming} labels={context.labels.code}
-    />
+    seat(<MarkdownFenceSeat
+      lang={lang} meta={node.meta ?? undefined} code={node.value} streaming={context.streaming} labels={context.labels.code}
+    />)
+  )
+}
+
+/** The stock `<pre>` an empty fence keeps; registered so selection reads the authored fence. */
+function MarkdownEmptyFence({ language, fenceSource }: {
+  readonly language: string | undefined
+  readonly fenceSource: MarkdownNodeMeta & { kind: 'fence' }
+}): ReactNode {
+  const registerFence = useMarkdownNodeRef(fenceSource)
+  return (
+    <pre ref={registerFence}>
+      <code className={language === undefined ? undefined : `language-${language}`} />
+    </pre>
   )
 }
 
@@ -485,9 +501,15 @@ function MarkdownFenceSeat({ lang, meta, code, streaming, labels }: {
   readonly labels: MarkdownLabels['code']
 }): ReactNode {
   const { renderCode } = useMarkdownDelegate()
+  // The seat box carries the authored fence facts so a delegate's non-<pre>
+  // blocks (Mermaid, artifacts) re-serialize as their fence when selected.
+  const fenceSource = useFenceSource()
+  const registerSeat = useMarkdownNodeRef(fenceSource === null
+    ? null
+    : { kind: 'fence', lang: fenceSource.lang, meta: fenceSource.meta, code: fenceSource.code })
   if (renderCode !== undefined) {
     // The seat box spaces the fence among its siblings, so the delegate's blocks carry no margins of their own.
-    return <div className={css.fenceSeat}>{renderCode({ lang: lang.toLowerCase(), code, streaming, meta })}</div>
+    return <div className={css.fenceSeat} ref={registerSeat}>{renderCode({ lang: lang.toLowerCase(), code, streaming, meta })}</div>
   }
   // ```math fences render as display TeX once settled; while streaming they stay literal.
   if (!streaming && lang === 'math') return <FenceMathBlock code={code} />
@@ -625,19 +647,22 @@ function anchorWrapsOnlyImages(children: Md.PhrasingContent[]): boolean {
 function renderSafeLink(href: string, children: ReactNode[], key: Key, glyph = true): ReactNode {
   const safeHref = sanitizeUrl(href)
   if (safeHref === '') return <Fragment key={key}>{children}</Fragment>
-  return <MarkdownAnchor key={key} href={safeHref} glyph={glyph}>{children}</MarkdownAnchor>
+  return <MarkdownAnchor key={key} href={safeHref} glyph={glyph} metaUrl={href}>{children}</MarkdownAnchor>
 }
 
-function MarkdownAnchor({ href, glyph, children }: {
+function MarkdownAnchor({ href, glyph, metaUrl, children }: {
   readonly href: string
   readonly glyph: boolean
+  readonly metaUrl?: string | undefined
   readonly children: ReactNode[]
 }): ReactNode {
   const { openExternalLink, getTriggerProps } = useMarkdownDelegate()
+  const registerLink = useMarkdownNodeRef({ kind: 'link', url: metaUrl ?? href })
   const external = ['http:', 'https:'].includes(new URL(href).protocol)
   const open = external ? openExternalLink : undefined
   return (
     <a
+      ref={registerLink}
       href={href}
       {...external ? getTriggerProps?.({ kind: 'url', url: href }) : {}}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -657,17 +682,19 @@ function MarkdownAnchor({ href, glyph, children }: {
 function renderAnchor(url: string, children: ReactNode[], key: Key, glyph = true, streaming = false): ReactNode {
   const file = streaming ? undefined : parseFileLink(url)
   if (file !== undefined) {
-    return <MarkdownFileLink key={key} file={file} glyph={glyph}>{children}</MarkdownFileLink>
+    return <MarkdownFileLink key={key} file={file} glyph={glyph} sourceUrl={url}>{children}</MarkdownFileLink>
   }
   return renderSafeLink(normalizeUri(url), children, key, glyph)
 }
 
-function MarkdownFileLink({ file, glyph, children }: {
+function MarkdownFileLink({ file, glyph, sourceUrl, children }: {
   readonly file: { path: string; line?: number }
   readonly glyph: boolean
+  readonly sourceUrl: string
   readonly children: ReactNode[]
 }): ReactNode {
   const { openFile, fileImages, getTriggerProps } = useMarkdownDelegate()
+  const registerLink = useMarkdownNodeRef({ kind: 'link', url: sourceUrl })
   const [load] = useState(nextImageLoad)
   if (openFile === undefined) return <>{children}</>
   // Pure-image anchors already contain their preview and keep one navigation target.
@@ -677,6 +704,7 @@ function MarkdownFileLink({ file, glyph, children }: {
   const anchor = (
     <button
       type="button"
+      ref={registerLink}
       className={clsx(css.fileMention, css.fileLink)}
       title={src === undefined ? file.path : undefined}
       {...getTriggerProps?.({ kind: 'file', ...file })}
@@ -740,10 +768,11 @@ function LoadedMarkdownImage({ src, alt, destination, preview }: {
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => { setOpen(false) }, [])
+  const registerImage = useMarkdownNodeRef({ kind: 'image', alt, url: destination })
   if (failed) return <span className={css.imageAlt}>{preview === undefined ? '' : `${preview.labels.failed} · `}{alt || destination}</span>
   const file = parseFileLink(destination)
   const contextMenuProps = getTriggerProps?.({ kind: 'image', url: src, ...(file === undefined ? {} : { path: file.path }) })
-  const img = <img className={css.image} src={src} alt={alt}
+  const img = <img className={css.image} src={src} alt={alt} ref={registerImage}
     onError={() => { setFailed(true) }} loading="lazy" decoding="async" referrerPolicy="no-referrer" {...contextMenuProps} />
   if (preview === undefined) return img
   return <>

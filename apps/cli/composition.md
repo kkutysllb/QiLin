@@ -36,6 +36,16 @@ flowchart LR
   cfg --> plugin_qilin_base_session_environment
   plugin_qilin_base_session_title["session-title<br/>@qilin-agent/session-title"]
   cfg --> plugin_qilin_base_session_title
+  plugin_qilin_base_auxiliary_model["auxiliary-model<br/>@qilin-agent/auxiliary-model"]
+  cfg --> plugin_qilin_base_auxiliary_model
+  plugin_qilin_base_auxiliary_model_session_title["auxiliary-model-session-title<br/>@qilin-agent/auxiliary-model/slot"]
+  cfg --> plugin_qilin_base_auxiliary_model_session_title
+  plugin_qilin_base_auxiliary_model_timeline_report["auxiliary-model-timeline-report<br/>@qilin-agent/auxiliary-model/slot"]
+  cfg --> plugin_qilin_base_auxiliary_model_timeline_report
+  plugin_qilin_base_auxiliary_model_translation["auxiliary-model-translation<br/>@qilin-agent/auxiliary-model/slot"]
+  cfg --> plugin_qilin_base_auxiliary_model_translation
+  plugin_qilin_base_auxiliary_model_auto_review["auxiliary-model-auto-review<br/>@qilin-agent/auxiliary-model/slot"]
+  cfg --> plugin_qilin_base_auxiliary_model_auto_review
   plugin_qilin_base_session_title_llm["session-title-llm<br/>@qilin-agent/session-title-first-prompt-llm"]
   cfg --> plugin_qilin_base_session_title_llm
   plugin_qilin_base_user_questions["user-questions<br/>@qilin-agent/user-questions"]
@@ -64,6 +74,8 @@ flowchart LR
   cfg --> plugin_qilin_base_attachment_local
   plugin_qilin_base_session_query_sqlite["session-query-sqlite<br/>@qilin-agent/session-query-sqlite"]
   cfg --> plugin_qilin_base_session_query_sqlite
+  plugin_qilin_base_session_search_sqlite["session-search-sqlite<br/>@qilin-agent/session-search-sqlite"]
+  cfg --> plugin_qilin_base_session_search_sqlite
   plugin_qilin_base_working_directory["working-directory<br/>@qilin-agent/working-directory"]
   cfg --> plugin_qilin_base_working_directory
   plugin_qilin_base_tool_working_directory["tool-working-directory<br/>@qilin-agent/tool-working-directory"]
@@ -222,6 +234,11 @@ flowchart LR
 | `remote-access` | `@qilin-agent/api-remote-access` |
 | `session-environment` | `@qilin-agent/session-environment` |
 | `session-title` | `@qilin-agent/session-title` |
+| `auxiliary-model` | `@qilin-agent/auxiliary-model` |
+| `auxiliary-model-session-title` | `@qilin-agent/auxiliary-model/slot` |
+| `auxiliary-model-timeline-report` | `@qilin-agent/auxiliary-model/slot` |
+| `auxiliary-model-translation` | `@qilin-agent/auxiliary-model/slot` |
+| `auxiliary-model-auto-review` | `@qilin-agent/auxiliary-model/slot` |
 | `session-title-llm` | `@qilin-agent/session-title-first-prompt-llm` |
 | `user-questions` | `@qilin-agent/user-questions` |
 | `agent` | `@qilin-agent/agent` |
@@ -236,6 +253,7 @@ flowchart LR
 | `session-persistence-jsonl` | `@qilin-agent/session-persistence-jsonl` |
 | `attachment-local` | `@qilin-agent/attachment-local` |
 | `session-query-sqlite` | `@qilin-agent/session-query-sqlite` |
+| `session-search-sqlite` | `@qilin-agent/session-search-sqlite` |
 | `working-directory` | `@qilin-agent/working-directory` |
 | `tool-working-directory` | `@qilin-agent/tool-working-directory` |
 | `session-projection` | `@qilin-agent/session-projection` |

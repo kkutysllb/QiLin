@@ -138,6 +138,8 @@ const teamModeEventSchema = z.object({
 export interface TeamState {
   readonly id: TeamId
   readonly mode: TeamMode
+  /** Whether the log carries a `team/mode` record; a recorded root never re-applies the deployment default. */
+  readonly hasModeSelection?: boolean
   readonly members: readonly TeamMemberSnapshot[]
   readonly tasks: readonly TeamTaskSnapshot[]
   readonly messages: readonly TeamMessageSnapshot[]
@@ -176,6 +178,7 @@ declare module '@qilin-agent/session-projection/types' {
 const teamProjectionEntrySchema = z.object({
   id: teamIdSchema,
   mode: z.enum(['off', 'on']),
+  hasModeSelection: z.boolean().optional(),
   members: z.array(teamMemberSnapshotSchema),
   tasks: z.array(teamTaskSnapshotSchema),
   messages: z.array(teamMessageSnapshotSchema),
@@ -265,7 +268,7 @@ function applyCurrentTeamEvent(state: TeamProjectionState, event: TeamSessionEve
   switch (event.type) {
     case 'team/mode': {
       if (state.mode === event.data.mode) throw new Error(`team mode is already ${event.data.mode}`)
-      return { ...state, mode: event.data.mode }
+      return { ...state, mode: event.data.mode, hasModeSelection: true }
     }
     case 'team/member': {
       const member = event.data.member

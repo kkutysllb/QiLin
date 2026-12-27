@@ -46,8 +46,12 @@ export function CustomServersSection(props: CustomServersSectionProps): ReactNod
   const [acknowledged, setAcknowledged] = useState(false)
   useEffect(() => { ensure() }, [ensure])
   const open = view.kind === 'server' ? state.servers.find(server => server.id === view.id) : undefined
-  const onSave = useCallback((draft: ServerDraft): void => {
-    void save(draft, open?.id).then((saved) => { if (saved) setView({ kind: 'list' }) })
+  const onSave = useCallback((draft: ServerDraft): Promise<boolean> => {
+    const id = open?.id
+    return save(draft, id).then((saved) => {
+      if (saved && id === undefined) setView({ kind: 'list' })
+      return saved
+    })
   }, [open, save, setView])
   const cancelEnabling = useCallback((): void => { setEnabling(null) }, [])
   const probeOpen = useCallback((): void => {

@@ -29,6 +29,7 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-title": "workspace:*",
@@ -39,6 +40,7 @@
     "@qilin-agent/schemastery": "workspace:~"
   },
   "devDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/kylin-plugin-include": "workspace:~",
     "@qilin-agent/kylin-plugin-loader": "workspace:~",
     "@qilin-agent/llm": "workspace:*",

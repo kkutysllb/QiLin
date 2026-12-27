@@ -32,6 +32,8 @@
     "client": {
       "inject": [
         "@qilin-agent/api-session-controller",
+        "@qilin-agent/client-commands",
+        "@qilin-agent/client-input-trigger",
         "@qilin-agent/client-file-upload",
         "@qilin-agent/client-locale",
         "@qilin-agent/client-shortcuts",
@@ -68,7 +70,9 @@
     "@qilin-agent/api-workspace-controller": "workspace:*",
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/brand": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
     "@qilin-agent/client-file-upload": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-product-analytics": "workspace:*",
     "@qilin-agent/client-shortcuts": "workspace:*",

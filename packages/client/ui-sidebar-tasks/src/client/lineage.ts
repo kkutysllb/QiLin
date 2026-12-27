@@ -1,11 +1,11 @@
 /** UI Sidebar Tasks-owned projection of descendant counts from Session summaries. */
 
-import type { SessionId } from '@qilin-agent/session/types'
+import type { SessionId, SessionOrigin } from '@qilin-agent/session/types'
 
 interface LineageEntry {
   readonly id: SessionId
   readonly parentId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly running: boolean
 }
 

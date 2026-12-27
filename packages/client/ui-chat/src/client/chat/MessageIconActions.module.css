@@ -11,6 +11,7 @@
 
 /* The user clock keeps the secondary tier. */
 .timeStart {
+  user-select: none;
   padding-right: var(--qilin-space-3);
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
@@ -21,6 +22,7 @@
 /* Assistant-tail metadata keeps the smaller information size while sharing
    the action icons' resting color. */
 .timeEnd {
+  user-select: none;
   font-size: calc(var(--qilin-content-font-size-secondary, 13px) - 1px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
   color: inherit;
@@ -36,26 +38,17 @@
   color: var(--qilin-alias-label-tertiary);
 }
 
-/* Earlier user-authored flow rows and opted-in turn tails reveal the complete
+/* User messages of earlier exchanges and opted-in turn tails reveal the complete
    actions row on hover or focus-within. Opacity keeps layout stable, and
    devices without hover keep every row visible. */
 @media (hover: hover) {
-  [data-actions-reveal='hover'] .actions,
-  :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering']):has(
-    ~ :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'])
-  ) .actions {
+  [data-actions-reveal='hover'] .actions {
     opacity: 0;
     transition: opacity 80ms ease;
   }
 
   [data-actions-reveal='hover']:hover .actions,
-  [data-actions-reveal='hover']:focus-within .actions,
-  :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering']):has(
-    ~ :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'])
-  ):hover .actions,
-  :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering']):has(
-    ~ :is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'])
-  ):focus-within .actions {
+  [data-actions-reveal='hover']:focus-within .actions {
     opacity: 1;
   }
 

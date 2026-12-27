@@ -3,7 +3,7 @@
  * one selected-agent filter, and a detail panel that can narrow the page to a
  * participant or open its conversation.
  */
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { SessionTarget } from '@qilin-agent/api-session-controller/client'
 import type { TranslateNS } from '@qilin-agent/client-ui-slots'
@@ -25,6 +25,8 @@ export interface PulseEventsProps {
   readonly onSelectAgent: (id: SessionId | null) => void
   readonly selectedEventId: string | null
   readonly onSelectEvent: (event: CollaborationEvent | null) => void
+  /** A lane-node request: the inspector clears hiding filters and scrolls the row into view. */
+  readonly revealEvent?: { readonly id: string } | undefined
   readonly openAgent: (target: SessionTarget) => void
   readonly openTeammate: (sessionId: SessionId, childSessionId: SessionId) => void
   readonly t: TranslateNS<typeof NS>
@@ -57,10 +59,12 @@ const BADGE_CLASS: Readonly<Record<Exclude<PulseEventFilter, 'all'>, string | un
 /** Render the Event Inspection card. */
 export function PulseEvents({
   sessionId, agents, events, selectedAgentId, onSelectAgent,
-  selectedEventId, onSelectEvent, openAgent, openTeammate, t,
+  selectedEventId, onSelectEvent, revealEvent, openAgent, openTeammate, t,
 }: PulseEventsProps): ReactNode {
   const [kind, setKind] = useState<PulseEventFilter>('all')
   const [query, setQuery] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const handledReveal = useRef<{ readonly id: string } | null>(null)
   const selectedAgent = selectedAgentId === null ? undefined : agents.find(agent => agent.id === selectedAgentId)
   const selectedEvent = selectedEventId === null ? undefined : events.find(event => event.id === selectedEventId)
 
@@ -93,8 +97,34 @@ export function PulseEvents({
     else openTeammate(sessionId, agent.id)
   }
 
+  useEffect(() => {
+    if (revealEvent === undefined) {
+      handledReveal.current = null
+      return
+    }
+    if (handledReveal.current === revealEvent || revealEvent.id !== selectedEventId) return
+    if (!events.some(event => event.id === revealEvent.id)) return
+    if (!visible.some(event => event.id === revealEvent.id)) {
+      setKind('all')
+      setQuery('')
+      const agentScoped = selectedAgentId === null
+        || filterPulseEvents(events, agents, 'all', '', selectedAgentId)
+          .some(event => event.id === revealEvent.id)
+      if (!agentScoped) onSelectAgent(null)
+      return
+    }
+    const row = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-pulse-event]') ?? [])
+      .find(node => node.getAttribute('data-pulse-event') === revealEvent.id)
+    if (row === undefined) return
+    handledReveal.current = revealEvent
+    /* v8 ignore next -- jsdom lacks scrollIntoView; browsers always have it. */
+    if (typeof row.scrollIntoView === 'function') {
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+  }, [agents, events, kind, onSelectAgent, query, revealEvent, selectedAgentId, selectedEventId, visible])
+
   return (
-    <div className={css.root} data-pulse-events>
+    <div className={css.root} data-pulse-events ref={rootRef}>
       <div className={css.header}>
         <div className={css.titleGroup}>
           <span className={css.eyebrow} aria-hidden>↑</span>

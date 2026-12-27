@@ -1,6 +1,7 @@
 - banner:
   - navigation "Session hierarchy":
     - button "Read the attached file with" [disabled]
+  - text: Standard mode
   - button "Open right sidebar"
 - text: poem.txt TXT 16B
 - button "reference-1.png, click to view original":

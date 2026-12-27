@@ -4,14 +4,14 @@ import { Context } from '@qilin-agent/kylin'
 import { createUserMessage, ToolCallId } from '@qilin-agent/llm'
 import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime, { RUN_CODE_NAME, defineContentToolFixture } from '@qilin-agent/tools'
-import { Session, SessionId, type SessionEvent, type UserMessage } from '@qilin-agent/session'
+import { Session, SessionId, SESSION_FORMAT_VERSION, type SessionEvent, type UserMessage } from '@qilin-agent/session'
 import AgentRegistry, { agentEvents, type Agent } from '@qilin-agent/agent'
 import { createScope } from '@qilin-agent/scope'
 import UserQuestionService, {
   UserQuestionError, type AskUserQuestionAnswer, type AskUserQuestionRequest,
 } from '@qilin-agent/user-questions'
 import CommandRuntime from '@qilin-agent/commands'
-import { CodingRuntime, type CodingRunRequest, type CodingRunResult } from '@qilin-agent/coding-runtime'
+import { CodingInspectableValue, CodingRuntime, type CodingRunRequest, type CodingRunResult } from '@qilin-agent/coding-runtime'
 import SessionProjectionRegistry from '@qilin-agent/session-projection'
 import { turnBoundaryProjectionDefinition } from '@qilin-agent/agent-loop'
 import PlanModeController, { EXIT_PLAN_MODE, planProjectionDefinition, resolveConfig } from '../src/index.ts'
@@ -44,7 +44,10 @@ async function agentWithSession(
 ): Promise<Agent & { session: Session }> {
   // A live store session when a store is mounted (the command executor logs
   // lifecycle events through it); bare otherwise (fold/tool-only benches).
-  const session = Session.create(SessionId(id))
+  const session = Session.create(SessionId(id), undefined, owner === undefined ? undefined : {
+    version: SESSION_FORMAT_VERSION, id: SessionId(id), createdAt: 0, isSeeded: false,
+    parentSession: owner.id, origin: 'subagent',
+  })
   const agent = {
     id: SessionId(id),
     session,
@@ -939,7 +942,8 @@ describe('exit_plan_mode', () => {
       async run(request: CodingRunRequest): Promise<CodingRunResult> {
         const exit = request.bindings[0]?.functions[EXIT_PLAN_MODE]
         if (exit === undefined) throw new Error('missing exit_plan_mode binding')
-        return { logs: [], value: await exit({ plan }) }
+        const resolved = await exit({ plan })
+        return { logs: [], value: resolved instanceof CodingInspectableValue ? resolved.value : resolved }
       }
     }
     const ctx = new Context()

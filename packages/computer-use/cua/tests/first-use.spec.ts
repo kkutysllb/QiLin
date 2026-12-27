@@ -319,7 +319,7 @@ it.each([false, true])('emits first-use notice on getApp and applies the default
     await ctx.plugin(Cua, { enabled: true })
     // QiLin's direct plugin mount passes a plain config; the loader provides the volatile preference in product runs.
     if (ctx.get('cuaInputPreference') === undefined) {
-      ctx.provide('cuaInputPreference', { blocked: { get: () => true } as never, entry: ctx.fiber.entry, onChange: () => () => {} })
+      ctx.provide('cuaInputPreference', { blocked: { get: () => true }, entry: ctx.fiber.entry, onChange: () => () => {} })
     }
   }
 

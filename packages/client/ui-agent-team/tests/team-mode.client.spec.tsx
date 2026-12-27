@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import { bindSnapshotSelector } from '@qilin-agent/client-test-runtime'
 import { SessionId } from '@qilin-agent/session/types'
@@ -135,7 +135,7 @@ describe('TeamModeControl', () => {
 
   it('shows a rejected write in an alert and leaves retry enabled', async () => {
     const fx = fixture({ mode: 'off' })
-    const selectTeamMode = vi.fn(async () => 'gateway down')
+    const selectTeamMode = vi.fn(async () => { throw new Error('gateway down') })
     render(<TeamModeControl
       {...(asFixture<ComponentProps<typeof TeamModeControl>>({
         sessionId, t, locked: false, selectTeamMode, requestDisableConfirmation: vi.fn(),
@@ -146,6 +146,20 @@ describe('TeamModeControl', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe('无法确认智能体团队协作设置已保存，请重试：gateway down')
     expect(theSwitch().hasAttribute('disabled')).toBe(false)
+  })
+
+  it('shows a default-save warning verbatim without wrapping it as a failure', async () => {
+    const fx = fixture({ mode: 'off' })
+    const selectTeamMode = vi.fn(async () => zh['mode.defaultFailed'])
+    render(<TeamModeControl
+      {...(asFixture<ComponentProps<typeof TeamModeControl>>({
+        sessionId, t, locked: false, selectTeamMode, requestDisableConfirmation: vi.fn(),
+        useSession: fx.useSession, useSessions: fx.useSessions,
+      }))}
+    />)
+    fireEvent.click(theSwitch())
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe(zh['mode.defaultFailed'])
   })
 
   it('stays disabled while the composer is locked', () => {
@@ -159,8 +173,9 @@ describe('TeamDisableConfirmation', () => {
     disableTeam?: (sessionId: SessionId) => Promise<string | null>
   } = {}) {
     const requests = createSnapshotStore<TeamDisableRequest | null>(options.request ?? null)
-    const cancelDisable = vi.fn((id: SessionId) => {
-      if (requests.getSnapshot()?.sessionId === id) requests.set(null)
+    const cancelDisable = vi.fn((id: SessionId, warning?: string) => {
+      if (requests.getSnapshot()?.sessionId !== id) return
+      requests.set(warning === undefined ? null : { sessionId: id, warning })
     })
     const disableTeam = options.disableTeam ?? vi.fn(async () => null as string | null)
     render(<TeamDisableConfirmation
@@ -202,10 +217,10 @@ describe('TeamDisableConfirmation', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('keeps the dialog open with the failure visible when the write is rejected', async () => {
+  it('keeps the dialog open with the failure visible when the write throws', async () => {
     const { cancelDisable } = renderConfirmation({
       request: { sessionId },
-      disableTeam: vi.fn(async () => 'gateway down'),
+      disableTeam: vi.fn(async () => { throw new Error('gateway down') }),
     })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '关闭' }))
@@ -217,5 +232,25 @@ describe('TeamDisableConfirmation', () => {
     expect(cancelDisable).not.toHaveBeenCalled()
     // A failed confirm keeps the buttons enabled for the retry.
     expect(screen.getByRole('button', { name: '关闭' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('replaces the dialog with a warning toast when only the default failed to save', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => { vi.useRealTimers() })
+    const { cancelDisable, requests } = renderConfirmation({
+      request: { sessionId },
+      disableTeam: vi.fn(async () => zh['mode.defaultFailed']),
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '关闭' }))
+      await Promise.resolve()
+    })
+    expect(cancelDisable).toHaveBeenCalledWith(sessionId, zh['mode.defaultFailed'])
+    expect(requests.getSnapshot()).toEqual({ sessionId, warning: zh['mode.defaultFailed'] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(zh['mode.defaultFailed'])
+    await act(async () => { vi.advanceTimersByTime(4_100) })
+    expect(cancelDisable).toHaveBeenLastCalledWith(sessionId)
+    expect(requests.getSnapshot()).toBeNull()
   })
 })

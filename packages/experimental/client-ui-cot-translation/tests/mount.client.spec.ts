@@ -357,7 +357,7 @@ it('retains an invalidation raised synchronously while a refreshed snapshot is b
 
 it('advertises eligible paid routes without changing Bing selection or sending a translation', async () => {
   const b = await fixture()
-  b.setCatalog({ maxTextChars: 12, availableProviders: ['bing', 'google', 'deepseek-official'],
+  b.setCatalog({ maxTextChars: 12, availableProviders: ['bing', 'google', 'llm'],
     preferences: { provider: 'bing', targetLanguage: 'auto' } })
   try {
     const dispose = await mountTranslation(b.ctx, contribution)
@@ -373,10 +373,10 @@ it('advertises eligible paid routes without changing Bing selection or sending a
 })
 
 it('binds the selected paid route and delegates unavailable cache lookup to the Host', async () => {
-  const provider = 'deepseek-official' as const
+  const provider = 'llm' as const
   const b = await fixture(false, { provider, targetLanguage: 'auto' })
   const catalog: CotTranslationSnapshot = { maxTextChars: 12,
-    availableProviders: ['bing', 'google', 'deepseek-official'], preferences: { provider, targetLanguage: 'auto' } }
+    availableProviders: ['bing', 'google', 'llm'], preferences: { provider, targetLanguage: 'auto' } }
   b.setCatalog(catalog)
   try {
     const dispose = await mountTranslation(b.ctx, contribution)
@@ -406,10 +406,10 @@ it.each(['llm/adapters-updated',
     const settings = b.ctx.slots.entries('plugins.bundle.config')[0]!.inject!()
     const hooks = settings.hooks as { availableProviders: { getSnapshot: () => readonly string[] } }
     expect(hooks.availableProviders.getSnapshot()).toEqual(['bing', 'google'])
-    b.setCatalog({ maxTextChars: 12, availableProviders: ['bing', 'google', 'deepseek-official'],
+    b.setCatalog({ maxTextChars: 12, availableProviders: ['bing', 'google', 'llm'],
       preferences: { provider: 'bing', targetLanguage: 'auto' } })
     b.emitEvent(event)
-    await vi.waitFor(() => { expect(hooks.availableProviders.getSnapshot()).toContain('deepseek-official') })
+    await vi.waitFor(() => { expect(hooks.availableProviders.getSnapshot()).toContain('llm') })
     expect(b.translate).not.toHaveBeenCalled()
     await dispose()
   } finally { await b.ctx.fiber.dispose() }

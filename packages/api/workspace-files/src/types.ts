@@ -20,6 +20,14 @@
 // augments its error map rather than defining an unrelated ambient module.
 import type {} from '@qilin-agent/typert-protocol'
 
+/** File or directory coordinates on the local filesystem or an execution host. */
+export interface WorkspaceLocation {
+  /** Non-local execution host identifier; omit for the local filesystem. Empty or NUL-carrying values are refused. */
+  readonly hostId?: string
+  /** Path on `hostId`: absolute, or relative to the matched host's first authorized root. */
+  readonly path: string
+}
+
 /** Identity and freshness of one workspace file, without its content. */
 export interface WorkspaceFileStat {
   /**
@@ -222,6 +230,12 @@ export type WorkspaceFileWatchFrame =
 
 declare module '@qilin-agent/typert-protocol' {
   interface RemoteErrorDetailsMap {
+    /** The Session's selected execution host cannot be reached, or no exec-host registry is loaded. */
+    'workspace-file/host-unavailable': { readonly host?: string }
+    /** The requested execution host is not authorized for the addressed Session. */
+    'workspace-file/host-not-authorized': { readonly host?: string }
+    /** The filesystem provider cannot initialize a watch for this target, or the host is remote. */
+    'workspace-file/watch-unsupported': { readonly path: string }
     /** No entry exists at that path inside the workspace. */
     'workspace-file/not-found': { readonly path: string }
     /** The directory listing path or the write target resolves outside the session's workspace root. */

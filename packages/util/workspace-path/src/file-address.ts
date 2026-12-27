@@ -13,7 +13,9 @@
  *
  * - `qilin-resource://file/session/<sessionId>/<path>` names a file by its path,
  *   relative to that Session's workspace root or absolute; the
- *   Host resolves it against the root it holds for the Session.
+ *   Host resolves it against the root it holds for the Session. A
+ *   `?host=<hostId>` query routes the file at one execution host the Session
+ *   is authorized for; its absence keeps the local filesystem.
  * - `qilin-resource://file/absolute/<path>` names a file by its absolute path with
  *   the leading `/` dropped (`qilin-resource://file/absolute/home/ys/notes.txt`;
  *   Windows `qilin-resource://file/absolute/C:/x/y.txt`; a UNC path keeps an empty
@@ -31,6 +33,8 @@ export type FileAddress =
     readonly sessionId: string
     /** Absolute or workspace-relative `/`-separated path; empty for the workspace root itself. */
     readonly path: string
+    /** Execution host the file is addressed on; `undefined` keeps the local filesystem. */
+    readonly hostId?: string
   }
   | {
     readonly scope: 'absolute'
@@ -60,11 +64,13 @@ function isDriveSegment(segment: string | undefined): boolean {
  * Build the address of a file read through one Session.
  * @param sessionId - the Session whose Host workspace resolves the path.
  * @param path - absolute or workspace-relative path; backslashes are normalized to `/`, and leading `./` prefixes are dropped.
- * @returns the `qilin-resource://file/session/<sessionId>/<path>` address.
+ * @param hostId - execution host the file is addressed on; omitted keeps the local filesystem.
+ * @returns the `qilin-resource://file/session/<sessionId>/<path>` address, with `?host=` when a host is named.
  */
-export function sessionFileAddress(sessionId: string, path: string): string {
+export function sessionFileAddress(sessionId: string, path: string, hostId?: string): string {
   const normalized = path.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '')
-  return `${FILE_ADDRESS_PREFIX}session/${encodeSegment(sessionId)}/${encodePath(normalized)}`
+  const host = hostId === undefined ? '' : `?host=${encodeURIComponent(hostId)}`
+  return `${FILE_ADDRESS_PREFIX}session/${encodeSegment(sessionId)}/${encodePath(normalized)}${host}`
 }
 
 /**
@@ -89,12 +95,19 @@ export function absoluteFileAddress(path: string): string {
 export function parseFileAddress(address: string): FileAddress | undefined {
   try {
     if (!address.startsWith(FILE_ADDRESS_PREFIX)) return undefined
+    const queryStart = address.indexOf('?')
     const end = address.search(/[?#]/)
     const [scope, ...rest] = address.slice(FILE_ADDRESS_PREFIX.length, end === -1 ? undefined : end).split('/')
     if (scope === 'session') {
       const [id, ...segments] = rest
       if (id === undefined || id === '' || segments.length === 0) return undefined
-      return { scope, sessionId: decodeURIComponent(id), path: segments.map(decodeURIComponent).join('/') }
+      const hostId = queryStart === -1 ? undefined : hostQueryOf(address.slice(queryStart + 1).split('#')[0] ?? '')
+      return {
+        scope,
+        sessionId: decodeURIComponent(id),
+        path: segments.map(decodeURIComponent).join('/'),
+        ...hostId === undefined ? {} : { hostId },
+      }
     }
     if (scope === 'absolute') {
       // An empty first segment with more behind it is a UNC path's `//`; alone it is no path.
@@ -109,4 +122,18 @@ export function parseFileAddress(address: string): FileAddress | undefined {
     // `decodeURIComponent` throws URIError on a malformed escape.
     return undefined
   }
+}
+
+/**
+ * Read the `host` query parameter of a file address.
+ * @param query - the raw query string without `?` or fragment.
+ * @returns the decoded host id, or `undefined` when the query names no host.
+ */
+function hostQueryOf(query: string): string | undefined {
+  if (query === '') return undefined
+  for (const pair of query.split('&')) {
+    const [name, value = ''] = pair.split('=')
+    if (name === 'host') return value === '' ? undefined : decodeURIComponent(value)
+  }
+  return undefined
 }

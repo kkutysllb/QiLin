@@ -17,9 +17,9 @@ import { SessionId } from '@qilin-agent/session/types'
 import { remoteErrorOf } from '@qilin-agent/typert-protocol'
 import { WorkspaceFiles, type Config, type WorkspaceFileScope } from '../src/index.ts'
 
-/** Build the header-derived scope that direct service calls receive after Typert lookup. */
-function fileScope(workspaceRoot: string): WorkspaceFileScope {
-  return { sessionId: SessionId('s-test'), workspaceRoot }
+/** Build the authorized scope that direct service calls receive after Typert lookup. */
+function fileScope(rootDir: string): WorkspaceFileScope {
+  return { sessionId: SessionId('s-test'), roots: [{ host: { kind: 'local' }, rootDir }] }
 }
 
 export const signal = (): AbortSignal => new AbortController().signal

@@ -167,8 +167,12 @@ describe('continuable policy inheritance', () => {
     const started = await starting
     await waitNoActivation(ctx, started.childId)
     const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
+    // The fork cut reaches the parent's latest event while idle, so the prefix
+    // carries both delegation-time presets; the child's own captured preset
+    // lands after the inherited marker.
     expect(loaded.events.filter(event => event.type === 'permission/preset')).toMatchObject([
       { data: { preset: seedPreset } },
+      { data: { preset } },
       { data: { preset } },
     ])
   })
@@ -326,6 +330,7 @@ describe('continuable policy inheritance', () => {
     expect(loaded.inheritedEventCount).toBeGreaterThan(0)
     expect(loaded.events.filter(event => event.type === 'sandbox/mode')).toMatchObject([
       { data: { mode: 'workspace-write' } },
+      { data: { mode: 'read-only' } },
       { data: { mode: 'read-only', source: 'delegation' } },
     ])
     expect(foldedSandboxMode(ctx, started.childId, loaded.events)).toBe('read-only')

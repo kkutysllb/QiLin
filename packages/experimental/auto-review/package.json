@@ -33,6 +33,7 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/agent-instructions": "workspace:*",
     "@qilin-agent/llm": "workspace:*",

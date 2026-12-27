@@ -29,6 +29,10 @@ export interface WorkspaceMenuActions {
   archiveAllSessions: (workspaceId: WorkspaceId) => void
   /** Ask for the Edit workspace dialog of one Workspace. */
   requestProjectEdit: (workspaceId: WorkspaceId) => void
+  /** Pin a Workspace above the ordinary project list. */
+  pinWorkspace: (workspaceId: WorkspaceId) => void
+  /** Drop a Workspace's pin. */
+  unpinWorkspace: (workspaceId: WorkspaceId) => void
   /** Open the browser-owned Workspace delete dialog. */
   requestWorkspaceDelete: (workspaceId: WorkspaceId, currentTitle: string) => void
 }
@@ -127,6 +131,20 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       ? [{ id: 'edit', label: t('project.edit'), icon: { key: 'workspace.rename' }, run: () => { actions.requestProjectEdit(workspaceId) } }]
       : [],
   }), 'ui-workspace: Workspace edit menu')
+
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.pin', target: 'workspace', order: 150,
+    observe: () => [ctx.workspaces.list, ctx.locale],
+    resolve: ({ workspaceId }) => {
+      const workspace = state().items.find(row => row.workspaceId === workspaceId)
+      if (workspace === undefined) return []
+      return [{
+        id: 'pin', label: t(workspace.pinned ? 'menu.unpinWorkspace' : 'menu.pinWorkspace'),
+        icon: { key: workspace.pinned ? 'workspace.unpin' : 'workspace.pin' },
+        run: () => { (workspace.pinned ? actions.unpinWorkspace : actions.pinWorkspace)(workspaceId) },
+      }]
+    },
+  }), 'ui-workspace: Workspace pin menu')
 
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.archiveAllSessions', target: 'workspace', order: 250,

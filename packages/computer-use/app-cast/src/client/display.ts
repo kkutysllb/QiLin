@@ -23,18 +23,12 @@ function messageOf(error: unknown): string {
  * @returns The attach operation.
  */
 export function frameAttacher(frames: FrameForwardingClient, report: (error: unknown) => void): AttachDisplay {
-  // Unmount queues an invisible viewport. Closing the receiver here would cancel that update.
   const receivers = new Map<AppCastMedia['rx'], FrameRx>()
   return (element, media, failed) => {
     let rx = receivers.get(media.rx)
     if (!rx) {
-      const channel = frames.connect(media.rx)
-      receivers.set(media.rx, channel)
-      void channel.closed.then(() => {
-        receivers.delete(media.rx)
-        return channel.close()
-      }).catch(report)
-      rx = channel
+      rx = frames.connect(media.rx)
+      receivers.set(media.rx, rx)
     }
     const unsubscribe = rx.onEvent((event) => {
       if (event.kind === 'failure') failed(event.error)
@@ -47,6 +41,9 @@ export function frameAttacher(frames: FrameForwardingClient, report: (error: unk
     return () => {
       unmount?.()
       unsubscribe()
+      // The panel is gone, so the Host-opened channel has no consumer left; a close failure is nonterminal.
+      receivers.delete(media.rx)
+      void rx.close().catch((error: unknown) => { report(error) })
     }
   }
 }

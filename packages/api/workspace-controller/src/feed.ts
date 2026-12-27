@@ -47,6 +47,8 @@ export function workspaceView(
     kind,
     title: workspace.title,
     sessionIds: [...workspace.sessionIds],
+    pinned: workspace.pinned,
+    ...workspace.pinnedAt === undefined ? {} : { pinnedAt: workspace.pinnedAt },
     createdAt: workspace.createdAt,
     updatedAt: viewUpdatedAt(workspace.updatedAt, environments, workspace.defaultEnvironmentId),
   }
@@ -89,6 +91,8 @@ function changedWorkspaceView(
     kind,
     title: record.title,
     sessionIds: [...record.sessionIds],
+    pinned: record.pinned === true,
+    ...record.pinnedAt === undefined ? {} : { pinnedAt: record.pinnedAt },
     createdAt: record.createdAt,
     updatedAt: viewUpdatedAt(record.updatedAt, environments, record.defaultEnvironmentId),
   }

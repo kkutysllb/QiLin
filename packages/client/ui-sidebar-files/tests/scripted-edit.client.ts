@@ -2,7 +2,7 @@
 import { vi } from 'vitest'
 import type { Mock } from 'vitest'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { WorkspaceFileStat } from '@qilin-agent/api-workspace-files/types'
+import type { WorkspaceFileStat, WorkspaceLocation } from '@qilin-agent/api-workspace-files/types'
 import type { RemoteResult } from '@qilin-agent/api-remotes/client'
 import type { WriteWorkspaceFile } from '../src/client/file-face.ts'
 import type { WholeFileResult } from '../src/client/file-pages.ts'
@@ -30,7 +30,7 @@ export function scriptedEdit(): ScriptedEdit {
   const readWhole: Mock<ReadWhole> = vi.fn((_sessionId: SessionId, _path: string, _signal: AbortSignal) =>
     new Promise<WholeFileResult>((resolve) => { pendingReads.push(resolve) }))
   const write: Mock<WriteWorkspaceFile> = vi.fn((
-    _sessionId: SessionId, _path: string, _text: string,
+    _sessionId: SessionId, _location: WorkspaceLocation, _text: string,
     _request: { readonly baseVersion?: string }, _signal: AbortSignal,
   ) => new Promise<RemoteResult<WorkspaceFileStat>>((resolve) => { pendingWrites.push(resolve) }))
   const land = async <R>(settle: ((result: R) => void) | undefined, result: R): Promise<void> => {

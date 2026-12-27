@@ -6,7 +6,7 @@ import ToolRuntime, { defineTool, type Config as ToolConfig } from '@qilin-agent
 import { ToolCallId } from '@qilin-agent/llm'
 import type { Agent } from '@qilin-agent/agent'
 import { bindScopeParent, createScope, type Scope } from '@qilin-agent/scope'
-import { CodingRuntime, type CodingRunRequest, type CodingRunResult, type CodingRunSpec } from '@qilin-agent/coding-runtime'
+import { CodingInspectableValue, CodingRuntime, type CodingRunRequest, type CodingRunResult, type CodingRunSpec } from '@qilin-agent/coding-runtime'
 import McpResources, { type McpResourceProvider } from '../src/index.ts'
 
 const resourceToolNames = ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']
@@ -203,7 +203,8 @@ describe('MCP resource tools', () => {
     const runtime = ctx.codingRuntime as BindingProbe
     runtime.behavior = async (spec) => {
       const binding = spec.bindings[0]!.functions['list_mcp_resources']!
-      expect(await binding({ server: 'docs' })).toEqual({ resources: [] })
+      const resolved = await binding({ server: 'docs' })
+      expect(resolved instanceof CodingInspectableValue ? resolved.value : resolved).toEqual({ resources: [] })
       remove()
       await expect(binding({ server: 'docs' })).rejects.toThrow('unknown tool')
       return { logs: [] }

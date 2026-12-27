@@ -18,7 +18,7 @@ export function registerFileMenus(ctx: Context, actions: FileActions, t: (key: F
   const lifetime = new AbortController()
   ctx.effect(() => () => { lifetime.abort() }, 'file actions: feedback lifetime')
   const read = (sessionId: SessionId, path: string, mediaType: string, error: string) => async (signal: AbortSignal): Promise<Blob> => {
-    const result = await ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, signal)
+    const result = await ctx.remote.workspaceFiles.readBytes(sessionId, { path }, {}, signal)
     if (!result.ok) throw new Error(error)
     const bytes = typeof result.value.data === 'string'
       ? Uint8Array.from(atob(result.value.data), char => char.charCodeAt(0))
@@ -52,7 +52,7 @@ export function registerFileMenus(ctx: Context, actions: FileActions, t: (key: F
     resolve: async ({ sessionId, path }, signal) => {
       let absolutePath: string | undefined
       try {
-        const result = await ctx.remote.workspaceFiles.stat(sessionId, path, signal)
+        const result = await ctx.remote.workspaceFiles.stat(sessionId, { path }, signal)
         absolutePath = result.ok ? result.value.absolutePath : undefined
       } catch (_error) {
         // Failed metadata disables operations that require the source file.

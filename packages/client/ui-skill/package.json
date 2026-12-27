@@ -35,7 +35,7 @@
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-renderer",
         "@qilin-agent/client-ui-tool",
-        "@qilin-agent/client-ui-input-trigger",
+        "@qilin-agent/client-input-trigger",
         "@qilin-agent/api-remotes",
         "@qilin-agent/client-ui-sidebar-right"
       ],
@@ -57,7 +57,7 @@
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
-    "@qilin-agent/client-ui-input-trigger": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/client-ui-tool": "workspace:*",

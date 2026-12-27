@@ -9,7 +9,7 @@ import SessionProjectionRegistry from '@qilin-agent/session-projection'
 import TokenMeter from '@qilin-agent/token-meter'
 import type { TokenMeasurement, TokenMeterConfig } from '@qilin-agent/token-meter'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

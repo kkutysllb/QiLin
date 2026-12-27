@@ -21,7 +21,7 @@ function stream(address = appIconAddress(SESSION, NOTES)) {
 }
 
 it('names one application of one Session and reads its icon from the Host', async () => {
-  expect(appIconAddress(SESSION, NOTES)).toBe(`dsh-resource://cua-app-icon/session%2Fone/${NOTES}`)
+  expect(appIconAddress(SESSION, NOTES)).toBe(`qilin-resource://cua-app-icon/session%2Fone/${NOTES}`)
   const f = stream()
   expect(await f.frames.next()).toEqual({ done: false, value: { ok: true, value: ICON } })
   expect(f.sessionAppIcon).toHaveBeenCalledExactlyOnceWith(SESSION, NOTES)
@@ -83,11 +83,11 @@ it.each([
 })
 
 it.each([
-  'dsh-resource://cua-app-icon/session',
-  `dsh-resource://cua-app-icon/session/${NOTES}/extra`,
-  `dsh-resource://cua-app-icon//${NOTES}`,
+  'qilin-resource://cua-app-icon/session',
+  `qilin-resource://cua-app-icon/session/${NOTES}/extra`,
+  `qilin-resource://cua-app-icon//${NOTES}`,
   `dsh-resource://other/session/${NOTES}`,
-  `dsh-resource://cua-app-icon/%E0%A4%A/${NOTES}`,
+  `qilin-resource://cua-app-icon/%E0%A4%A/${NOTES}`,
 ])('refuses the malformed address %s', async (address) => {
   const f = stream(address)
   expect(await f.frames.next()).toMatchObject({ value: { ok: false, error: { code: 'gateway/bad-request' } } })

@@ -60,13 +60,15 @@ function props(overrides: Partial<Parameters<typeof SquadLanes>[0]> = {}): Param
 describe('SquadLanes', () => {
   it('renders each agent lane with its facts and event points', () => {
     render(<SquadLanes {...props()} />)
-    expect(screen.getByText('4 records · 4 lanes')).toBeTruthy()
+    expect(screen.getByText('4/4 records · 4 lanes')).toBeTruthy()
     const leadLane = document.querySelector('[data-squad-lane="lead"]') as HTMLElement
     expect(leadLane.textContent).toContain('lead')
-    expect(leadLane.textContent).toContain('m-1 · 1.5k · 1m05s · 7 steps')
+    expect(leadLane.textContent).toContain('m-1')
+    expect(leadLane.textContent).toContain('1.5k Token')
+    expect(leadLane.textContent).toContain('0 tasks · 1 events')
     const alphaLane = document.querySelector('[data-squad-lane="a"]') as HTMLElement
     expect(alphaLane.textContent).toContain('alpha')
-    expect(alphaLane.textContent).toContain('2.4k')
+    expect(alphaLane.textContent).toContain('2.4k Token')
     const points = document.querySelectorAll('[data-event-key]')
     expect(points).toHaveLength(4)
     expect(document.querySelector('[data-squad-target="a"][data-record="delegation"]')).not.toBeNull()
@@ -79,10 +81,23 @@ describe('SquadLanes', () => {
     expect(container.querySelectorAll('line[class*="arrow"]').length).toBeGreaterThanOrEqual(1)
     cleanup()
     const onlyLeadEdge = render(<SquadLanes {...props({ agents: [LEAD_AGENT, A_AGENT] })} />)
-    expect(onlyLeadEdge.container.querySelectorAll('line[class*="arrow"]')).toHaveLength(1)
+    expect(onlyLeadEdge.container.querySelectorAll('line[class*="arrow"]')).toHaveLength(2)
     cleanup()
     const hidden = render(<SquadLanes {...props({ agents: [A_AGENT, B_AGENT] })} />)
     expect(hidden.container.querySelectorAll('line[class*="arrow"]')).toHaveLength(0)
+  })
+
+  it('lays records out as node-step columns with source markers and arrows', () => {
+    const { container } = render(<SquadLanes {...props()} />)
+    const lefts = Array.from(container.querySelectorAll('[data-event-key]'))
+      .map(node => (node as HTMLElement).style.left)
+      .sort((left, right) => Number.parseFloat(left) - Number.parseFloat(right))
+    expect(lefts).toEqual(['24px', '56px', '88px', '120px'])
+    expect(container.querySelectorAll('[data-edge-key]')).toHaveLength(2)
+    const sources = Array.from(container.querySelectorAll('[data-edge-source]'))
+      .map(node => node.getAttribute('data-edge-source'))
+      .sort()
+    expect(sources).toEqual(['delegation:a', 'message:m1'])
   })
 
   it('announces event points with their clock and participants', () => {

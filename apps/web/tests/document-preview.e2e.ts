@@ -578,12 +578,12 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
     const releaseRead = Promise.withResolvers<undefined>()
     let waitingForRead = false
     const readPage = scaffold.ctx.workspaceFiles.read.bind(scaffold.ctx.workspaceFiles)
-    const heldRead = vi.spyOn(scaffold.ctx.workspaceFiles, 'read').mockImplementation(async (agent, path, range, signal) => {
-      if (path === 'pages.ts' && (range.offset ?? 1) === 1) {
+    const heldRead = vi.spyOn(scaffold.ctx.workspaceFiles, 'read').mockImplementation(async (agent, location, range, signal) => {
+      if (location.path.endsWith('pages.ts') && (range.offset ?? 1) === 1) {
         waitingForRead = true
         await releaseRead.promise
       }
-      return readPage(agent, path, range, signal)
+      return readPage(agent, location, range, signal)
     })
     let initialReading = false
     try {

@@ -128,13 +128,16 @@ describe('workspace browser rows', () => {
       running: true,
       runningSubagentCount: 0,
       completed: false,
+      field: 'response',
       snippet: 'matching message excerpt',
+      highlights: [],
     }
-    render(<SearchResultItem result={result} currentId={result.id} onOpen={onOpen} t={t} />)
+    render(<SearchResultItem result={result} query="" currentId={result.id} onOpen={onOpen} onUnarchive={vi.fn()} useSessionAccess={() => true} t={t} />)
     const row = screen.getByRole('treeitem')
     expect(row.getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByText('Workspace context')).toBeTruthy()
-    expect(screen.getByText('matching message excerpt')).toBeTruthy()
+    // A content match shows its excerpt in place of the Workspace label.
+    expect(screen.queryByText('Workspace context')).toBeNull()
+    expect(screen.getAllByText((_, element) => element?.textContent === 'matching message excerpt').length).toBeGreaterThan(0)
     expect(row.querySelector('[data-state="ongoing"]')).toBeTruthy()
     expect(screen.getByText('进行中')).toBeTruthy()
     expect(row.hasAttribute('draggable')).toBe(false)
@@ -151,7 +154,7 @@ describe('workspace browser rows', () => {
       id: sid(pendingInteraction), title: 'Needs input', workspace: 'Project',
       pendingInteraction, running: true, runningSubagentCount: 0, completed: false,
     }
-    render(<SearchResultItem result={result} currentId={undefined} onOpen={vi.fn()} t={t} />)
+    render(<SearchResultItem result={result} query="" currentId={undefined} onOpen={vi.fn()} onUnarchive={vi.fn()} useSessionAccess={() => true} t={t} />)
     const row = screen.getByRole('treeitem')
     expect(row.querySelector('[data-state="warning"]')).toBeTruthy()
     expect(row.querySelector('[data-state="ongoing"]')).toBeNull()
@@ -162,7 +165,7 @@ describe('workspace browser rows', () => {
     const onToggle = vi.fn()
     const onCreate = vi.fn()
     const group: GroupNode = {
-      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, label: 'Project',
+      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: false, label: 'Project',
       sessionCount: 1, expanded: true, containsCurrent: true, sessions: [],
     }
     render(<ProjectRowItem group={group} onToggle={onToggle} onCreate={onCreate} t={t} />)
@@ -180,7 +183,7 @@ describe('workspace browser rows', () => {
   it('toggles a Workspace row from the keyboard and stays out of nested controls', () => {
     const onToggle = vi.fn()
     const group: GroupNode = {
-      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, label: 'Project',
+      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: false, label: 'Project',
       sessionCount: 1, expanded: true, containsCurrent: false, sessions: [],
     }
     render(<ProjectRowItem group={group} onToggle={onToggle} onCreate={vi.fn()} t={t} />)
@@ -463,7 +466,7 @@ describe('workspace browser rows', () => {
       result={{
         id: sid('result'), title: 'Done', workspace: 'Workspace', running: false,
         runningSubagentCount: 0, completed: true       }}
-      currentId={undefined} onOpen={vi.fn()} t={t}
+      query="" currentId={undefined} onOpen={vi.fn()} onUnarchive={vi.fn()} useSessionAccess={() => true} t={t}
     />)
     expect(screen.getByRole('treeitem').querySelector('[data-state="done"]')).not.toBeNull()
   })
@@ -471,19 +474,23 @@ describe('workspace browser rows', () => {
   it('workspace row menu opens on the ellipsis, offers the edit dialog, and shows the danger delete row', () => {
     const onEdit = vi.fn()
     const onDelete = vi.fn()
+    const onPin = vi.fn()
     const onToggle = vi.fn()
     const group: GroupNode = {
-      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, label: 'Project',
+      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: false, label: 'Project',
       sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
     }
     render(<ProjectRowItem
       group={group} onToggle={onToggle} onCreate={vi.fn()}
-      actions={{ edit: onEdit, delete: onDelete }} t={t}
+      actions={{ edit: onEdit, pinned: false, pin: onPin, unpin: vi.fn(), delete: onDelete }} t={t}
     />)
     fireEvent.click(screen.getByRole('button', { name: '工作区“Project”的操作' }))
     // Opening the menu neither toggles the group nor opens the dialog yet.
     expect(onToggle).not.toHaveBeenCalled()
     expect(screen.getByRole('menuitem', { name: '删除工作区' }).className).toMatch(/danger/)
+    fireEvent.click(screen.getByRole('menuitem', { name: '置顶工作区' }))
+    expect(onPin).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('button', { name: '工作区“Project”的操作' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '编辑工作区…' }))
     expect(onEdit).toHaveBeenCalledOnce()
     expect(screen.queryByRole('menu')).toBeNull()
@@ -498,13 +505,30 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
+  it('marks a pinned workspace and offers unpin in its menu', () => {
+    const onUnpin = vi.fn()
+    const group: GroupNode = {
+      key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: true, label: 'Project',
+      sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
+    }
+    render(<ProjectRowItem
+      group={group} onToggle={vi.fn()} onCreate={vi.fn()}
+      actions={{ edit: vi.fn(), pinned: true, pin: vi.fn(), unpin: onUnpin, delete: vi.fn() }} t={t}
+    />)
+    // The pin marker stays on the title's line instead of wrapping beneath it.
+    expect(screen.getByRole('img', { name: '已置顶' }).parentElement).toBe(screen.getByText('Project').parentElement)
+    fireEvent.click(screen.getByRole('button', { name: '工作区“Project”的操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '取消置顶工作区' }))
+    expect(onUnpin).toHaveBeenCalledOnce()
+  })
+
   it('workspace hover card shows its details and copies the full directory path', async () => {
     vi.useFakeTimers()
     const writeText = vi.fn(async () => {})
     const restoreClipboard = installClipboard(writeText)
     try {
       const group: GroupNode = {
-        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, label: 'Project',
+        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: false, label: 'Project',
         sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
       }
       render(<ProjectRowItem group={group} onToggle={vi.fn()} onCreate={vi.fn()} t={t} />)
@@ -529,7 +553,7 @@ describe('workspace browser rows', () => {
     const restoreClipboard = installClipboard(writeText)
     try {
       const group: GroupNode = {
-        key: 'project', workspaceId: wid('project'), section: 'repository', cwd: '/home/u/Documents/project', createdAt: 0, label: 'Project',
+        key: 'project', workspaceId: wid('project'), section: 'repository', cwd: '/home/u/Documents/project', createdAt: 0, pinned: false, label: 'Project',
         sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
       }
       render(<ProjectRowItem group={group} home="/home/u" onToggle={vi.fn()} onCreate={vi.fn()} t={t} />)
@@ -549,7 +573,7 @@ describe('workspace browser rows', () => {
     vi.useFakeTimers()
     try {
       const group: GroupNode = {
-        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: undefined, createdAt: 0, label: 'Project',
+        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: undefined, createdAt: 0, pinned: false, label: 'Project',
         sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
       }
       render(<ProjectRowItem group={group} home="/home/u" onToggle={vi.fn()} onCreate={vi.fn()} t={t} />)
@@ -567,7 +591,7 @@ describe('workspace browser rows', () => {
     vi.useFakeTimers()
     try {
       const group: GroupNode = {
-        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: 'C:\\Users\\u\\project', createdAt: 0, label: 'Project',
+        key: 'project', workspaceId: wid('project'), section: 'directory', cwd: 'C:\\Users\\u\\project', createdAt: 0, pinned: false, label: 'Project',
         sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
       }
       render(<ProjectRowItem group={group} home="C:\\Users\\u" onToggle={vi.fn()} onCreate={vi.fn()} t={t} />)
@@ -581,7 +605,7 @@ describe('workspace browser rows', () => {
 
   it('ungrouped bucket renders no workspace menu and no dead New Session button', () => {
     const group: GroupNode = {
-      key: '', workspaceId: undefined, section: undefined, cwd: undefined, createdAt: undefined, label: 'Ungrouped',
+      key: '', workspaceId: undefined, section: undefined, cwd: undefined, createdAt: undefined, pinned: false, label: 'Ungrouped',
       sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
     }
     render(<ProjectRowItem group={group} onToggle={vi.fn()} onCreate={vi.fn()} t={t} />)
@@ -593,7 +617,7 @@ describe('workspace browser rows', () => {
   it('a real Workspace row keeps its New Session action', () => {
     const onCreate = vi.fn()
     const group: GroupNode = {
-      key: 'alpha', workspaceId: wid('alpha'), section: undefined, cwd: '/work/alpha', createdAt: 0, label: 'Alpha',
+      key: 'alpha', workspaceId: wid('alpha'), section: undefined, cwd: '/work/alpha', createdAt: 0, pinned: false, label: 'Alpha',
       sessionCount: 1, expanded: true, containsCurrent: false, sessions: [],
     }
     render(<ProjectRowItem group={group} onToggle={vi.fn()} onCreate={onCreate} t={t} />)
@@ -719,7 +743,7 @@ describe('workspace browser rows', () => {
       id: sid('untitled-result'), title: '', workspace: '', running: false,
       runningSubagentCount: 0, completed: false,
     }
-    render(<SearchResultItem result={result} currentId={undefined} onOpen={vi.fn()} t={t} />)
+    render(<SearchResultItem result={result} query="" currentId={undefined} onOpen={vi.fn()} onUnarchive={vi.fn()} useSessionAccess={() => true} t={t} />)
 
     expect(screen.getByText('未命名')).toBeTruthy()
     expect(screen.getByText('未分组')).toBeTruthy()

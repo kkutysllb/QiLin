@@ -11,7 +11,7 @@ import { z as zod } from 'zod'
 import type { Agent, PreStepDecision } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'time-context': { kind: 'time-context' } & ContextFormed
   }

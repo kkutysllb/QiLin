@@ -11,7 +11,9 @@ import { RowActionToast } from '../src/client/toast/RowActionToast.tsx'
 import { EditProjectDialog } from '../src/client/EditProjectDialog.tsx'
 import { WorkspacePicker } from '../src/client/WorkspacePicker.tsx'
 import { apply as hostApply } from '../src/index.ts'
-import type { SessionReference } from '@qilin-agent/api-session-controller/client'
+import type {
+  SessionReference, SessionSearchFrame,
+} from '@qilin-agent/api-session-controller/client'
 
 async function bench() {
   const ctx = new Context()
@@ -27,10 +29,13 @@ async function bench() {
   ctx.provide('remoteAccess', { source: () => ({ getSnapshot: () => true }) } as never)
   ctx.provide('uiSession', { pendingInteractions: { getSnapshot: () => new Map(), subscribe: () => () => {} } } as never)
   ctx.provide('uiSession:sessionStatus', { getSnapshot: () => new Map(), subscribe: () => () => {} } as never)
-  const search = vi.fn(async () => ({
-    ok: true as const,
-    value: { items: [{ sessionId: 'session' as never, snippet: 'match' }], hasMore: false },
-  }))
+  const search = vi.fn((request: { query: string }) => (async function* () {
+    if (request.query === 'failing') throw new RemoteError('gateway/internal', 'index unavailable', {})
+    yield request.query === 'match'
+      ? { type: 'matches' as const, items: [{ sessionId: 'session' as never, field: 'response' as const, snippet: 'match', highlights: [] }] }
+      : { type: 'matches' as const, items: [] }
+    yield { type: 'done' as const, hasMore: false, available: true, complete: true }
+  })())
   const renameSession = vi.fn(async (title: string) => ({ ok: true, value: { title, seq: 1 } }))
   const binding = vi.fn((_id: string) => ({ session: { rename: renameSession } }))
   const retain = vi.fn((target: string) => {
@@ -76,7 +81,7 @@ async function bench() {
     create: vi.fn(async () => 'created' as never),
     retain,
     using,
-    search,
+    searchStream: search,
     searchResultLimit: 20,
     binding,
     subagentAddress: vi.fn(() => undefined),
@@ -164,7 +169,7 @@ describe('ui-workspace apply', () => {
     await fiber.await()
     const ids = b.menus.map(menu => (menu as { id: string }).id).sort()
     expect(ids).toEqual([
-      'workspace.archiveAllSessions', 'workspace.delete', 'workspace.edit',
+      'workspace.archiveAllSessions', 'workspace.delete', 'workspace.edit', 'workspace.pin',
       'workspace.session.archive', 'workspace.session.fork', 'workspace.session.header.id',
       'workspace.session.id', 'workspace.session.pin', 'workspace.session.read', 'workspace.session.rename',
     ])
@@ -198,11 +203,13 @@ describe('ui-workspace apply', () => {
     browser.open('session' as never)
     expect(b.retain).toHaveBeenCalledWith('session', { source: 'mainView' })
     const signal = new AbortController().signal
-    await expect(browser.searchSessions('match', signal)).resolves.toEqual({
-      items: [{ sessionId: 'session', snippet: 'match' }],
-      hasMore: false,
-    })
-    expect(b.search).toHaveBeenCalledWith('match', signal)
+    const frames: SessionSearchFrame[] = []
+    for await (const frame of browser.searchSessions({ query: 'match' }, signal)) frames.push(frame)
+    expect(frames).toEqual([
+      { type: 'matches', items: [{ sessionId: 'session', field: 'response', snippet: 'match', highlights: [] }] },
+      { type: 'done', hasMore: false, available: true, complete: true },
+    ])
+    expect(b.search).toHaveBeenCalledWith({ query: 'match' }, signal)
     expect(browser.searchResultLimit).toBe(20)
     await browser.renameSession('session' as never, 'renamed session')
     expect(b.using).toHaveBeenCalledWith(
@@ -221,6 +228,25 @@ describe('ui-workspace apply', () => {
     expect(pin).toHaveBeenCalledWith('session')
     await browser.unpinSession('session' as never)
     expect(unpin).toHaveBeenCalledWith('session')
+    const pinWorkspace = vi.spyOn(b.ctx.uiWorkspace, 'pinWorkspace').mockResolvedValue()
+    const unpinWorkspace = vi.spyOn(b.ctx.uiWorkspace, 'unpinWorkspace').mockResolvedValue()
+    await browser.pinWorkspace('ws' as never)
+    expect(pinWorkspace).toHaveBeenCalledWith('ws')
+    await browser.unpinWorkspace('ws' as never)
+    expect(unpinWorkspace).toHaveBeenCalledWith('ws')
+    const limit = Object.assign(new Error('limit reached'), {
+      name: 'WorkspaceCommandError',
+      rpcError: { code: 'workspace/pin-limit', message: 'limit reached', details: { limit: 5 } },
+    })
+    pinWorkspace.mockRejectedValueOnce(limit)
+    await expect(browser.pinWorkspace('ws' as never)).rejects.toBe(limit)
+    expect(b.ctx.contextMenus.notify).toHaveBeenCalledWith('最多只能置顶 5 个工作区', false)
+    pinWorkspace.mockRejectedValueOnce(new Error('pin failed'))
+    await expect(browser.pinWorkspace('ws' as never)).rejects.toThrow('pin failed')
+    expect(b.ctx.contextMenus.notify).toHaveBeenCalledWith('无法置顶工作区', false)
+    unpinWorkspace.mockRejectedValueOnce(new Error('unpin failed'))
+    await expect(browser.unpinWorkspace('ws' as never)).rejects.toThrow('unpin failed')
+    expect(b.ctx.contextMenus.notify).toHaveBeenCalledWith('无法取消置顶工作区', false)
     await browser.requestProjectEdit('ws' as never)
     // The dialog entry receives the pending request; the browser's own hooks do not.
     const editEntry = b.slots.entries('shell.overlay').find(entry => entry.component === EditProjectDialog)
@@ -301,17 +327,16 @@ describe('ui-workspace apply', () => {
     expect(b.slots.spec('sidebar.workspaces.header.action')).toBeUndefined()
   })
 
-  it('rejects the browser search callback on a Session Controller business error', async () => {
+  it('surfaces a Session Controller stream failure to the browser search callback', async () => {
     const b = await bench()
-    b.search.mockImplementationOnce(async () => ({
-      ok: false,
-      error: new RemoteError('gateway/internal', 'index unavailable', {}),
-    }) as never)
     declare(b.slots, 'sidebar.workspaces')
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     const browser = (b.slots.entries('sidebar.workspaces')[0]!.inject as () => WorkspaceBrowserInjected)()
-    await expect(browser.searchSessions('needle', new AbortController().signal))
-      .rejects.toThrow('index unavailable')
+    await expect(async () => {
+      for await (const _frame of browser.searchSessions({ query: 'failing' }, new AbortController().signal)) {
+        // The first frame never arrives; the stream fails instead.
+      }
+    }).rejects.toThrow('index unavailable')
   })
 
   it('registers the row-notice overlay and routes Session id copies through it', async () => {

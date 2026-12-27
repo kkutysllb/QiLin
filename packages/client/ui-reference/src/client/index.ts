@@ -21,7 +21,7 @@ import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import { relativeTime } from '@qilin-agent/client-ui-primitives'
 import type {
   ClientSessionContext, InputTriggerCrumb, InputTriggerServiceContract, InputTriggerSource,
-} from '@qilin-agent/client-ui-input-trigger/client'
+} from '@qilin-agent/client-input-trigger/client'
 import { formatFileMention } from '@qilin-agent/file-reference/grammar'
 import type { FileReferenceCandidate } from '@qilin-agent/file-reference/types'
 import type { SessionReferenceMentionCandidate } from '@qilin-agent/session-reference/types'

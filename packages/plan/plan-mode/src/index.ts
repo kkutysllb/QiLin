@@ -36,7 +36,7 @@ import type { CommandDefinitionId, CommandId } from '@qilin-agent/commands'
 import type {} from '@qilin-agent/session-projection'
 import type { ProjectionDefinition } from '@qilin-agent/session-projection'
 import type { PlanProjection, PlanUnitState } from './types.ts'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'plan-mode': { kind: 'plan-mode' } & ContextFormed
   }

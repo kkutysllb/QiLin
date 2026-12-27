@@ -46,13 +46,14 @@ export type InputBarProps = ComposerBarProps
 export const InputBar = memo(function InputBar({
   useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
   retryFileUpload,
-  toggleCommandMenu, stop, t,
-  renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
+  toggleCommandMenu, stop, resumeQueue, t,
+  renderSlot, useAccess, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useProjection, sessionId, variant, disabled: inert = false, blocked,
   workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory, registerFileIntake,
 }: InputBarProps) {
   const input = useInput(s => s)
+  const resumeQueueDenied = useAccess('session/resumeQueue') === false
   const notice = useNotices(s => s)
   const busyEnter = useBusyEnter(s => s)
   const stopKeys = useStopShortcut(keys => keys)
@@ -63,6 +64,8 @@ export const InputBar = memo(function InputBar({
   // session switch closes any expansion so the next Session starts compact.
   const [activity, setActivity] = useState(false)
   useEffect(() => { setActivity(false) }, [sessionId])
+  // A queue resume is one in-flight RPC; the primary button disables until it settles.
+  const [resumingQueue, setResumingQueue] = useState(false)
   const promptError = useSession(s => s.promptError) ?? null
   const running = useSession(s => s.running) ?? false
   const subagent = useSession(s => s.subagent) ?? null
@@ -342,21 +345,38 @@ export const InputBar = memo(function InputBar({
   // plain Send. Only a submission in flight turns the primary into a progress
   // spinner and exposes Stop independently beside it.
   const primaryStops = running && steeringAvailable && !sending && (empty || blocked !== undefined)
+  // After a stop leaves queued rows behind, the empty idle composer turns its primary into the
+  // queue resume: one click wakes the Agent to consume the preserved queue in original order.
+  const primaryResumesQueue = !running && steeringAvailable && empty && !disabled && !machineBusy
+    && input.phase === 'plain' && input.queue.length > 0 && resumeQueue !== undefined && !resumeQueueDenied
   // Disabled native buttons may omit mouseleave; their tooltip must close from state.
-  const primaryDisabled = primaryStops ? stop === undefined : empty || disabled || machineBusy || uploadsPending
+  const primaryDisabled = primaryStops ? stop === undefined
+    : (!primaryResumesQueue && empty) || disabled || machineBusy || uploadsPending || (primaryResumesQueue && resumingQueue)
   const interruptible = running && steeringAvailable && sending
   const primarySubmitMode = resolveSubmitMode(busyEnter, running, 'enter', steeringAvailable)
   const plainMessageDraft = !empty && input?.phase === 'plain' && !draft.trimStart().startsWith('/')
-  const primaryLabel = primaryStops
+  const labelWithoutResume = primaryStops
     ? t('input.stop')
     : sending
       ? t('input.sending')
       : running && steeringAvailable && !disabled && !uploadsPending && plainMessageDraft
         ? t(primarySubmitMode === 'steer' ? 'input.send.steer' : 'input.send.queue')
         : t('input.send')
+  const primaryLabel = primaryResumesQueue ? t('queue.resume') : labelWithoutResume
   const onPrimary = (): void => {
     if (primaryStops) {
       stop?.()
+      return
+    }
+    if (primaryResumesQueue) {
+      /* v8 ignore next -- defensive: the primary button is disabled while a queue resume is in flight. */
+      if (resumingQueue) return
+      setResumingQueue(true)
+      void resumeQueue().catch(() => {
+        showToast(t('queue.resumeFailed'))
+      }).finally(() => {
+        setResumingQueue(false)
+      })
       return
     }
     if (keyboard === undefined) return // absent machine: the button is disabled
@@ -427,18 +447,20 @@ export const InputBar = memo(function InputBar({
           <div className={css.overlayAnchor} data-composer-overlay>{renderSlot('conversation.input.overlay', {})}</div>
         )}
         {accessory !== undefined && <div className={css.accessory}>{accessory}</div>}
-        {renderSlot('conversation.input.attachments', {
-          attachments,
-          canAcceptDrop,
-          onAddFiles: intakeFiles,
-          onRemoveAttachment: (id) => { removeAttachment?.(id) },
-          uploads,
-          onRetryFile: (id) => { retryFileUpload?.(id) },
-          dropLimits: imageLimits === undefined ? undefined : {
-            count: imageLimits.maxImagesPerMessage,
-            size: imageSizeText(imageLimits.maxImageBytes),
-          },
-        })}
+        <div className={css.attachments}>
+          {renderSlot('conversation.input.attachments', {
+            attachments,
+            canAcceptDrop,
+            onAddFiles: intakeFiles,
+            onRemoveAttachment: (id) => { removeAttachment?.(id) },
+            uploads,
+            onRetryFile: (id) => { retryFileUpload?.(id) },
+            dropLimits: imageLimits === undefined ? undefined : {
+              count: imageLimits.maxImagesPerMessage,
+              size: imageSizeText(imageLimits.maxImageBytes),
+            },
+          })}
+        </div>
         {/* One scrollport, one text surface: the contenteditable grows with
             its content and .scroll — capped at 14 lines in CSS — is the only
             thing that scrolls. Chips are decorator portals inside the same
@@ -458,6 +480,7 @@ export const InputBar = memo(function InputBar({
           onWorkspaceKeyDown={onWorkspaceKeyDown}
           hint={hint}
           showPlaceholder={draft === '' && attachments.length === 0 && !claimActive}
+          renderSlot={renderSlot}
         />
         <div ref={rowRef} className={css.row}>
           <div className={css.tools} hidden={activity}>
@@ -497,7 +520,9 @@ export const InputBar = memo(function InputBar({
               {input === undefined || sessionId === undefined
                 ? null
                 : renderSlot('conversation.input.right', {})}
-              {sessionId === undefined ? null : renderSlot('conversation.input.model', { locked: modelSeatLocked })}
+              {sessionId !== undefined && (
+                <div className={css.model}>{renderSlot('conversation.input.model', { locked: modelSeatLocked })}</div>
+              )}
             </div>
             {input === undefined || sessionId === undefined ? null : (
               <div className={activity ? css.activityExpanded : css.activity}>

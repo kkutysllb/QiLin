@@ -1,4 +1,7 @@
-/** DOM selection validation and visible-text projection, independent of business actions. */
+/** DOM selection validation and Markdown / plain-text projection, independent of business actions. */
+
+/** Serialize one selected slice using the mounted Markdown renderer. */
+export type ReadMarkdown = (source: HTMLElement, range: Range) => string | null
 
 const PROJECTED_BLOCK_TAGS = new Set([
   'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT', 'FIGCAPTION',
@@ -186,7 +189,8 @@ export function readTextSelection(root: HTMLElement, selection: Selection | null
 }
 
 /**
- * Project selected DOM text with visible block boundaries and without renderer chrome.
+ * Project selected DOM text as plain visible text with block boundaries and without renderer chrome.
+ * Plain projections back detail blocks and non-Markdown sources.
  * @param selection - range and its source, obtained through readTextSelection.
  * @returns trimmed visible text; empty or excluded selections return null.
  */
@@ -198,4 +202,43 @@ export function selectedText(selection: TextSelection): string | null {
   if (start === null || end === null) return null
   const text = projection.text.slice(start, end).trim()
   return text === '' ? null : text
+}
+
+/** Browser range within one selection source, resolved as Markdown prose or detail plain text. */
+export interface ResolvedTextSelection extends TextSelection {
+  /** Markdown prose restores authored structure; detail blocks keep layout-preserving plain text. */
+  readonly mode: 'markdown' | 'detail'
+}
+
+/**
+ * Find a single noncollapsed selection inside one enabled source and resolve its projection mode:
+ * detail blocks ([data-variant="think"]) read as plain text, every other source reads as Markdown
+ * through `readMarkdown` and falls back to the plain projection when the renderer yields nothing.
+ * @param root - mounted interaction area.
+ * @param selection - browser selection in that area's document.
+ * @param readMarkdown - Markdown serializer mounted by the area's Markdown provider.
+ * @returns the resolved selection, or null across sources and excluded content.
+ */
+export function readResolvedTextSelection(
+  root: HTMLElement, selection: Selection | null,
+): ResolvedTextSelection | null {
+  const base = readTextSelection(root, selection)
+  if (base === null) return null
+  const mode = base.source.closest('[data-variant="think"]') === null ? 'markdown' : 'detail'
+  return { ...base, mode }
+}
+
+/**
+ * Serialize a resolved selection: restored GFM + TeX Markdown for prose sources, or the
+ * plain projection for detail blocks and sources the Markdown renderer cannot restore.
+ * @param selection - resolved selection from readResolvedTextSelection.
+ * @param readMarkdown - Markdown serializer mounted by the area's Markdown provider.
+ * @returns serialized text; empty or excluded selections return null.
+ */
+export function resolvedSelectedText(selection: ResolvedTextSelection, readMarkdown: ReadMarkdown): string | null {
+  if (selection.mode === 'markdown') {
+    const markdown = readMarkdown(selection.source, selection.range)
+    if (markdown !== null) return markdown === '' ? null : markdown
+  }
+  return selectedText(selection)
 }

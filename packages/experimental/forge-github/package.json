@@ -34,9 +34,10 @@
   "dependencies": {
     "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-values": "workspace:*",
     "execa": "^10.0.0",
-    "zod": "^4.4.3",
-    "@qilin-agent/util-values": "workspace:*"
+    "which-command": "^0.1.0",
+    "zod": "^4.4.3"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~",

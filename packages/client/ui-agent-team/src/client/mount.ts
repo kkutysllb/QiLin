@@ -10,6 +10,7 @@ import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-workspace/client'
+import type {} from '@qilin-agent/client-ui-settings/client'
 import type {} from '@qilin-agent/agent-team/remote'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import { createSnapshotStore } from '@qilin-agent/client-store'
@@ -39,7 +40,7 @@ const TEAM_CONVERSATION_VIEW = 'agent-team'
  * output.
  */
 export const inject = ['sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
-  'uiSession:sessionStatus']
+  'uiSession:sessionStatus', 'configForms']
 
 /** What the UI registration itself needs: the services above plus the namespace {@link mountAgentTeamUi} mounts first. */
 const UI_INJECT = [...inject, 'remote:agentTeams']
@@ -79,7 +80,13 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
   const disableRequest = createSnapshotStore<TeamDisableRequest | null>(null)
   const selectTeamMode = async (sessionId: SessionId, enabled: boolean): Promise<string | null> => {
     const response = await ctx.remote.agentTeams.setEnabled(sessionId, enabled)
-    return response.ok ? null : response.error.message
+    if (!response.ok) throw response.error
+    const settings = ctx.configForms.get('agent-team')
+    const saved = await settings.set('defaultEnabled', enabled).catch((error: unknown) => {
+      ctx.logger.warn(error)
+      return false
+    })
+    return ! saved ? t('mode.defaultFailed') : null
   }
   ctx.effect(() => ctx.slots.inject('conversation.input.team', () => ctx.slots.register({
     name: 'conversation.input.team',
@@ -95,8 +102,9 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
     locale: NS,
     inject: (): TeamDisableConfirmationInjected => ({
       hooks: { disableRequest },
-      cancelDisable: (sessionId) => {
-        if (disableRequest.getSnapshot()?.sessionId === sessionId) disableRequest.set(null)
+      cancelDisable: (sessionId, warning) => {
+        if (disableRequest.getSnapshot()?.sessionId !== sessionId) return
+        disableRequest.set(warning === undefined ? null : { sessionId, warning })
       },
       disableTeam: sessionId => selectTeamMode(sessionId, false),
     }),

@@ -687,7 +687,7 @@ describe('prompt and cancel errors', () => {
     expect(result).toEqual({
       ok: true,
       value: {
-        attachment: { attachmentId: 'a', mediaType: 'image/png', bytes: 1, width: 1, height: 1 },
+        attachment: { attachmentId: 'a', mediaType: 'image/png', bytes: 1, width: 1, height: 1, coordinateSpace: { width: 4, height: 6 } },
         data: Uint8Array.of(0),
       },
     })

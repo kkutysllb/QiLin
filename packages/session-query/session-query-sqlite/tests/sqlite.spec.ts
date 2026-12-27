@@ -36,7 +36,7 @@ import {
   type SessionSearchRequest,
 } from '@qilin-agent/session-query'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

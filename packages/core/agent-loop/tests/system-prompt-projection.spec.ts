@@ -6,7 +6,7 @@ import type { Session, SurfaceIntent } from '@qilin-agent/session'
 import { SystemPromptProjection } from '../src/runtime-context.ts'
 import type { SystemPromptCommit, SystemPromptDecisionInput } from '../src/runtime-context.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test-compaction': { kind: 'test-compaction' } & import('@qilin-agent/llm').ContextFormed
   }

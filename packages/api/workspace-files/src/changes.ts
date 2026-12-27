@@ -31,30 +31,35 @@ export class WorkspaceChangeFeed {
   }
 
   /**
-   * Open one generation reporting observations inside `workspaceRoot`.
-   * @param workspaceRoot - the session's workspace root path.
+   * Open one generation reporting observations inside any of the authorized
+   * workspace roots.
+   * @param workspaceRoots - the Session's authorized local root paths.
    * @param signal - generation cancellation.
-   * @returns `ready` after observation is active and the root resolves, then
+   * @returns `ready` after observation is active and the roots resolve, then
    *   observations made after the generation was first pulled, in emission order.
    */
-  async *follow(workspaceRoot: string, signal: AbortSignal): AsyncIterable<WorkspaceFileWatchFrame> {
+  async *follow(workspaceRoots: readonly string[], signal: AbortSignal): AsyncIterable<WorkspaceFileWatchFrame> {
     signal.throwIfAborted()
-    // Registered before the root resolves, so nothing observed while it does is
-    // missed; the root only filters at drain time.
+    // Registered before the roots resolve, so nothing observed while they do is
+    // missed; the roots only filter at drain time.
     const follower = new ChangeFollower()
     this.followers.add(follower)
     try {
       // Under the generation's signal, so a consumer leaving mid-resolve on a slow
       // backend releases the follower now rather than when the resolve settles;
       // a rejection the abort caused is the quiet end every other abort takes here.
-      const root = await this.ctx.fs.resolve(workspaceRoot, { signal }).catch((error: unknown) => {
-        if (signal.aborted) return undefined
-        throw error
-      })
-      if (root === undefined || signal.aborted || follower.isClosed) return
+      const roots: FsTarget[] = []
+      for (const workspaceRoot of workspaceRoots) {
+        const root = await this.ctx.fs.resolve(workspaceRoot, { signal }).catch((error: unknown) => {
+          if (signal.aborted) return undefined
+          throw error
+        })
+        if (root !== undefined) roots.push(root)
+      }
+      if (roots.length === 0 || signal.aborted || follower.isClosed) return
       yield { kind: 'ready' }
       for await (const [target, observation] of follower.read(signal)) {
-        if (!this.ctx.fs.contains(root, target)) continue
+        if (!roots.some(root => this.ctx.fs.contains(root, target))) continue
         const absolutePath = this.ctx.fs.processPath(target)
         yield {
           kind: 'change',

@@ -11,7 +11,7 @@ import type { SessionListState, SessionSummary } from '@qilin-agent/api-session-
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { AgentMessageRecord, TeamProjection } from '@qilin-agent/agent-team/client'
-import type {} from '@qilin-agent/token-meter/client'
+import type { ContextActivityProjection } from '@qilin-agent/token-meter/client'
 import type { TurnStats } from '@qilin-agent/session-turn-outline/types'
 import type { TranslateNS } from '@qilin-agent/client-ui-slots'
 import type { NS } from './locales.ts'
@@ -54,6 +54,8 @@ export interface SquadAgent {
   readonly totals?: SquadTotals
   /** Inbound peer messages this agent received, when the messages projection is composed. */
   readonly messages?: readonly AgentMessageRecord[]
+  /** Active-bucket prompt-context additions, when the contextActivity projection is composed. */
+  readonly contextActivity?: ContextActivityProjection
   /** Durable delegation time from the parent's catalog, when the row carries one. */
   readonly createdAt?: number
   /** Latest durable activity time from the Session summary. */
@@ -284,6 +286,7 @@ export function squadAgentsOf(input: SquadInput): SquadAgent[] {
     const breakdown = values.contextBreakdown
     const stats: SquadTotals | undefined = values.turnStats
     const messages = values.agentMessages?.messages
+    const contextActivity = values.contextActivity
     agents.push({
       id,
       label,
@@ -301,6 +304,7 @@ export function squadAgentsOf(input: SquadInput): SquadAgent[] {
       ...(pressure === undefined ? {} : { pressure }),
       ...(stats === undefined ? {} : { totals: stats }),
       ...(messages === undefined ? {} : { messages }),
+      ...(contextActivity === undefined ? {} : { contextActivity }),
       ...(catalogEntry?.createdAt === undefined ? {} : { createdAt: catalogEntry.createdAt }),
       ...(summary?.updatedAt === undefined ? {} : { updatedAt: summary.updatedAt }),
       ...(breakdown === undefined
@@ -596,7 +600,23 @@ export function formatSquadTokens(value: number, t: TranslateNS<typeof NS>): str
   const scaled = (next: number): string => (next >= 100 ? String(Math.round(next)) : String(Math.round(next * 10) / 10))
   if (value < 1_000) return String(value)
   if (value < 1_000_000) return t('squad.tokens.thousand', { value: scaled(value / 1_000) })
-  return t('squad.tokens.million', { value: scaled(value / 1_000_000) })
+  if (value < 1_000_000_000) return t('squad.tokens.million', { value: scaled(value / 1_000_000) })
+  return t('squad.tokens.billion', { value: scaled(value / 1_000_000_000) })
+}
+
+/**
+ * Two-letter initials for a lane avatar, derived from the durable agent label.
+ * @param label - durable agent label.
+ * @returns up to two uppercase initials.
+ */
+export function agentInitials(label: string): string {
+  const words = label.trim().split(/[\s_-]+/u).filter(word => word !== '')
+  if (words.length >= 2) {
+    const first = Array.from(words[0] ?? '')[0] ?? ''
+    const second = Array.from(words[1] ?? '')[0] ?? ''
+    return `${first}${second}`.toUpperCase()
+  }
+  return Array.from(label.trim()).slice(0, 2).join('').toUpperCase()
 }
 
 /**

@@ -34,6 +34,7 @@ async function agent(ctx: Context): Promise<Agent> {
   const id = SessionId('todo-loader-agent')
   const session = Session.create(id)
   const value: Agent = {
+    wake: () => {},
     id, options: {}, session, inbox: unsupportedInbox(),
     status: 'idle', ctx: scope.ctx,
     followup: () => {}, retry: () => { throw new Error('retry is not supported by this Agent stand-in') }, steer: () => {}, inject: () => {}, send: () => {}, cancel() {},

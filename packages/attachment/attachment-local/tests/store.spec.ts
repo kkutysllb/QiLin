@@ -148,6 +148,16 @@ describe('local attachment store', () => {
     await expect(readImageFile(storageRoot, first)).resolves.toEqual({ ref: first, data: PNG })
   })
 
+  it('preserves per-reference metadata while verifying stored image facts', async () => {
+    const storageRoot = await root()
+    const saved = await saveImageFile(storageRoot, { data: PNG, mediaType: 'image/png' }, LIMITS, POLICY)
+    const supplied = {
+      ...saved, name: 'display.png', originalDimensions: { width: 8, height: 8 },
+      coordinateSpace: { width: 4, height: 6 },
+    }
+    await expect(readImageFile(storageRoot, structuredClone(supplied))).resolves.toEqual({ ref: supplied, data: PNG })
+  })
+
   it('rejects publication when the supplied digest does not match the staged bytes', async () => {
     const storageRoot = await root()
     const target = join(storageRoot, 'objects', '00', 'mismatch')

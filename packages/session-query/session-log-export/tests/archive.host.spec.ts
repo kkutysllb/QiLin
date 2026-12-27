@@ -20,7 +20,7 @@ import { HostConnectionService } from '@qilin-agent/client-connection'
 import type { BrowserAuth } from '@qilin-agent/client-connection/src/browser-auth.ts'
 import * as SessionLogExport from '../src/index.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface ContentBlockMap {
     'plugin:vendor': { type: 'plugin:vendor'; data: { content: readonly unknown[] }; content: readonly unknown[] }
   }

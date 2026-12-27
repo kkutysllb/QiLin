@@ -58,10 +58,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/client-commands` | no | Client command service definition and registration lifecycle for commands and decorations |
 | `@qilin-agent/client-config` | no | Types of browser-synced plugin configuration |
 | `@qilin-agent/client-connection` | yes | Authenticated RPC transport and generation lifecycle |
 | `@qilin-agent/client-file-upload` | no | Agent-scoped browser file upload, streaming intake, and staged receipt service |
 | `@qilin-agent/client-hmr` | yes | Web client graph synchronization and rebuilt-bundle reload transport |
+| `@qilin-agent/client-input-trigger` | no | Client input trigger detection, candidate sources and per-session pick routing |
 | `@qilin-agent/client-locale` | no | Locale plugin: Host-backed preference, extensible language catalog, browser fallback, and typed built-in dictionaries |
 | `@qilin-agent/client-modules` | no | Client module system, dual-face: node half composes the __QILIN_BOOT__ entry graph (incremental qilin.client scan, bundle route, index tap, webPlugins service); browser half is the lazy-CJS module table the vendored cordis Loader consumes as its internal seam |
 | `@qilin-agent/client-resources` | no | Unified client resource model: protocol-registered providers turn URL addresses into live values, consumed through the useResource global standard hook |
@@ -86,7 +88,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/client-ui-entry-customization` | no | Customize plugin entries in the left sidebar, conversation views, and right sidebar, and quickly create new plugins. |
 | `@qilin-agent/client-ui-file-actions` | no | Original-file saving and image clipboard actions for Web and Desktop |
 | `@qilin-agent/client-ui-goal` | no | Session goal surface: GoalBar docked above the composer, read from the goal session projection |
-| `@qilin-agent/client-ui-input-trigger` | no | Input trigger pipeline: '/' and '@' detection, candidate menu, pick routing to registered sources |
+| `@qilin-agent/client-ui-input-trigger` | no | Localized candidate menu for '/' and '@' input triggers |
 | `@qilin-agent/client-ui-jobs` | no | Session panel background-job list with on-demand streaming record panels |
 | `@qilin-agent/client-ui-layout` | no | Shell plugin: three-column AppFrame with drag handles, ctx.layout viewing-state service (navigation + panels) |
 | `@qilin-agent/client-ui-message-feedback` | no | The Web feedback surface: per-message Like/Dislike in the assistant-message action strip and the feedback dialog behind both ratings and /feedback, backed by the messageFeedback and sessionFeedback Host Remotes |
@@ -260,7 +262,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/experimental-tool-session-query` | yes | Workspace-authorized model-facing session history search, trace, and event read tools |
 | `@qilin-agent/experimental-tool-terminal` | yes | Six model-facing persistent PTY tools with owner isolation and generic background-job integration |
 | `@qilin-agent/experimental-tool-worktree` | no | Model tools that create or enter a Git worktree and return to the source checkout |
-| `@qilin-agent/experimental-translator` | yes | Machine translation with reusable Session results |
+| `@qilin-agent/experimental-translator` | yes | Translate text with anonymous services or a selected model and reuse saved Session results |
 | `@qilin-agent/experimental-webhook` | no | Fire-and-forget webhook rule runtime that creates Workspace-backed QiLin Sessions |
 | `@qilin-agent/experimental-webhook-github` | yes | Signed GitHub HTTP webhook adapter for the QiLin webhook runtime |
 | `@qilin-agent/experimental-worktree` | yes | Creates, enters, and leaves retained Git worktrees, records them in the Session log, and reclaims clean checkouts when the Session is archived |
@@ -285,6 +287,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/fs-exec-host` | yes | Execution-host registry and host file views for explicit-hostId workspace file operations |
 | `@qilin-agent/fs-local` | yes | Local-filesystem implementation of the QiLin filesystem seam (ctx.fs) |
 | `@qilin-agent/fs-observation-policy` | no | File-context policy plugin for the QiLin — observed-state, read-before-edit, and version-guarded write/edit added over the ctx.fs provider seam through the fs/* event gate (no service API) |
 | `@qilin-agent/fs-sandbox` | yes | Sandbox-enforcing implementation of the QiLin filesystem seam: fences write/edit by the per-call sandbox mode (read-only denies mutation, workspace-write contains it to the workspace + temp roots) while reads pass through |
@@ -349,6 +352,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@qilin-agent/auxiliary-model` | yes | Select a model and reasoning effort for each auxiliary task |
 | `@qilin-agent/deepseek-llm-api-extensions` | no | Additive request-field registry for the official DeepSeek LLM API adapter |
 | `@qilin-agent/llm` | no | Provider-neutral LLM service interface for the QiLin |
 | `@qilin-agent/llm-deepseek-api-key` | yes | DeepSeek api-key provider authentication and discovery |
@@ -433,6 +437,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 |---|---|---|
 | `@qilin-agent/session-log-export` | yes | Web Session-log export command and shared download dialog |
 | `@qilin-agent/session-query-sqlite` | yes | Concrete ctx.sessionQuery backend with SQLite FTS5 search |
+
+## session-search
+
+| Package | Config | Description |
+|---|---|---|
+| `@qilin-agent/session-search-sqlite` | yes | SQLite FTS5 trigram session search over Sessions read through ctx.sessionPersistence, with folded substring matching and highlighted excerpts |
 
 ## settings
 

@@ -18,6 +18,8 @@ import type { SessionId } from '@qilin-agent/session/types'
 export interface SessionFile {
   /** The Session whose workspace resolves relative paths and authorizes writes. */
   readonly sessionId: SessionId
+  /** Non-local execution host identifier; absent for the local filesystem. */
+  readonly hostId?: string
   /** The path handed to the Host, absolute or workspace-relative. */
   readonly path: string
 }
@@ -73,5 +75,9 @@ export function sessionFileOf(address: string): SessionFile {
     throw new Error(`ui-sidebar-files: not a session file address "${address}"`)
   }
   // The address is a string boundary: its id segment is the Session id it names.
-  return { sessionId: parsed.sessionId as SessionId, path: parsed.path }
+  return {
+    sessionId: parsed.sessionId as SessionId,
+    path: parsed.path,
+    ...(parsed.hostId === undefined ? {} : { hostId: parsed.hostId }),
+  }
 }

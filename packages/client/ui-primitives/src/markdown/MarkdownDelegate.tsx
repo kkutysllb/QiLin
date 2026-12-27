@@ -1,6 +1,7 @@
 /** Consumer-owned navigation for Markdown links. */
-import { createContext, useContext, useMemo } from 'react'
-import type { HTMLAttributes, ReactNode } from 'react'
+import { createContext, useContext, useImperativeHandle, useMemo } from 'react'
+import type { HTMLAttributes, ReactNode, RefObject } from 'react'
+import { rangeToMarkdown } from './range-to-markdown.ts'
 import type { ImageLightboxLabels } from '../ImageLightbox.tsx'
 
 /**
@@ -62,6 +63,11 @@ const MarkdownDelegateContext = createContext<MarkdownDelegate>({})
 /** Props for one Markdown navigation scope. */
 export interface MarkdownDelegateProviderProps extends MarkdownDelegate {
   readonly children: ReactNode
+  /** Read a validated range in a single text source as Markdown while this provider is mounted. */
+  readonly selectionRef?: RefObject<{
+    /** Return null for an empty range or one outside the source. */
+    readonly readText: (source: HTMLElement, range: Range) => string | null
+  } | null> | undefined
 }
 
 /**
@@ -72,12 +78,14 @@ export interface MarkdownDelegateProviderProps extends MarkdownDelegate {
  */
 export function MarkdownDelegateProvider({
   children,
+  selectionRef,
   openExternalLink,
   openFile,
   fileImages,
   getTriggerProps,
   renderCode,
 }: MarkdownDelegateProviderProps): ReactNode {
+  useImperativeHandle(selectionRef, () => ({ readText: rangeToMarkdown }), [])
   const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages, getTriggerProps, renderCode }),
     [openExternalLink, openFile, fileImages, getTriggerProps, renderCode])
   return (

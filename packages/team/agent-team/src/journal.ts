@@ -74,6 +74,25 @@ export class TeamJournal {
   }
 
   /**
+   * Apply the deployment default to one startup root without a saved selection.
+   * A Session that already carries a mode record keeps it, so restarts and
+   * explicit switches never re-apply the default. A flush failure rejects the
+   * caller so Agent creation surfaces it.
+   * @param root - exact live startup root whose Session owns the event.
+   * @param signal - cancellation signal from the creation announcement.
+   */
+  async enableByDefault(root: Agent, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) return
+    const state = this.state(root)
+    if (state.hasModeSelection === true) return
+    // v8 ignore next -- a restored checkpoint predating the flag can carry mode on without it.
+    if (state.mode === 'on') return
+    rawAppend(root)('team/mode', { mode: 'on', source: 'composition' })
+    await this.ctx.sessions.flush(root.session)
+    this.onCommit(root)
+  }
+
+  /**
    * Append and checkpoint one root-owned Team event before publication.
    * @param root - exact live Lead whose Session owns the event.
    * @param type - Team event discriminant.

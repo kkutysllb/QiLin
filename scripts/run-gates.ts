@@ -286,6 +286,7 @@ export function gatesForMode(selected: Mode): Gate[] {
         ...hygieneLeafGates(),
         pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
         pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
+        pnpmScript('cordis-context-isolation', 'verify-cordis-context-isolation', { label: 'Cordis Context isolation in shared types and Client imports' }),
         pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),
       ]
     case 'doc-sync':
@@ -308,6 +309,7 @@ function clientStaticGates(): Gate[] {
     pnpmScript('client-packages', 'verify-client-packages', { label: 'client packages' }),
     pnpmScript('client-ui-i18n', 'verify-client-ui-i18n', { label: 'client UI i18n' }),
     pnpmScript('css-tokens', 'verify-css-tokens', { label: 'client CSS tokens' }),
+    pnpmScript('css-selectors', 'verify-css-selectors', { label: 'bucketed CSS selectors' }),
     pnpmScript('client-route-resolution', 'verify-client-route-resolution', { label: 'client route resolution' }),
     pnpmScript('no-bare-dispatcher', 'verify-no-bare-dispatcher', { label: 'proxy-aware dispatchers' }),
     pnpmScript('remote-method-names', 'verify-remote-method-names', { label: 'Remote method names' }),
@@ -331,6 +333,7 @@ function ciSharedStaticGates(): Gate[] {
     pnpmScript('package-meta', 'verify-package-meta', { label: 'package metadata' }),
     pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
     pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
+    pnpmScript('cordis-context-isolation', 'verify-cordis-context-isolation', { label: 'Cordis Context isolation in shared types and Client imports' }),
     ...clientStaticGates(),
     pnpmScript('approval-policy', 'test:approval-policy', { label: 'Weighted approval policy' }),
     pnpmScript('issue-management', 'test:issue-management', { label: 'Issue management policy' }),

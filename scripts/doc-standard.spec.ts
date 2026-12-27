@@ -106,6 +106,8 @@ const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
   'packages/util/plugin-market-index': 'Plugin market index format 1 validator and install-argument library with plain function/type exports.',
   'packages/util/time': 'Zero-dependency time-zone canonicalization utility.',
   'packages/util/text-search': 'Stateless multilingual fuzzy search index over in-memory lists; plain function/type exports.',
+  'packages/util/text-detection': 'Text-or-binary decision and strict UTF-8 decoding over caller-owned bytes; plain function/type exports.',
+  'packages/util/text-secrets': 'Credential-range scanning over caller-owned text by published formats; plain class/function exports.',
   'packages/util/timeout': 'Zero-dependency timeout utility.',
   'packages/util/values': 'Stateless lossless-JSON and immutable-value helpers.',
   'packages/util/workspace-path': 'Zero-dependency Workspace path formatter.',

@@ -56,6 +56,9 @@ async function fixture() {
       },
     ) },
   })
+  // scopeOf resolves the addressed Session's authorized root from its header (live or stored).
+  ctx.provide('sessionPersistence', { stat: async (id: SessionId) =>
+    id === 'owner' ? { header: { id, cwd } } : undefined } as never)
   const readEvent = vi.fn(async (_request: SessionEventReadRequest) => {
     throw new SessionQueryError('missing', 'SESSION_QUERY_EVENT_NOT_FOUND')
   })

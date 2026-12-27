@@ -92,6 +92,9 @@ export const SESSION_FORMAT_VERSION = 8
 /**
  * Immutable validated storage metadata, kept outside the conversation event log.
  */
+/** Session creation origin: delegated subagent, side task, or rewind fork. */
+export type SessionOrigin = 'subagent' | 'side' | 'rewind'
+
 export interface SessionHeader {
   /**
    * Current logical format version, stamped from {@link SESSION_FORMAT_VERSION}.
@@ -111,11 +114,8 @@ export interface SessionHeader {
    * length is Session state rather than ordinary header metadata.
    */
   readonly isSeeded: boolean
-  /**
-   * Coarse product classification for a session created as a subagent child.
-   * This is presentation metadata, not proof that the child is continuable.
-   */
-  readonly origin?: 'subagent'
+  /** Coarse product classification for a session created as a subagent, side, or rewind child. */
+  readonly origin?: SessionOrigin
   /**
    * Delegation depth: absent (zero) for a top-level session, parent depth + 1
    * for a subagent child. Persisted so a recursion budget survives restart and
@@ -154,7 +154,7 @@ export interface CreateSessionOptions {
     readonly parentSession?: SessionId
     readonly createdAt?: number
     readonly isSeeded?: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: SessionOrigin
     readonly delegationDepth?: number
     readonly agentPreset?: string
   }

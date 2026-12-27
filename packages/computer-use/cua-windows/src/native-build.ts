@@ -42,6 +42,17 @@ export function nativeExecutablePath(packageRoot: string, architecture: NativeAr
   return join(root, 'native', 'bin', `win-${architecture}`, 'dsh-cua-windows.exe')
 }
 
+/**
+ * Locate the bundled application-capture helper shipped beside an installed Windows CUA helper.
+ * @param packageRoot Directory containing the Windows provider manifest.
+ * @param architecture Architecture of the process running the helper.
+ * @returns Absolute companion payload path.
+ */
+export function appCastExecutablePath(packageRoot: string, architecture: NativeArchitecture): string {
+  const root = packageRoot.replace(/([\\/])app\.asar(?=[\\/])/u, '$1app.asar.unpacked')
+  return join(root, 'native', 'bin', `win-${architecture}`, 'dsh-app-cast-helper.exe')
+}
+
 async function checkedExecutable(executable: string, signal: AbortSignal): Promise<string> {
   // Windows archives and net48 builds omit POSIX execute bits; WSL stages an executable copy before launch.
   await access(executable, constants.R_OK)

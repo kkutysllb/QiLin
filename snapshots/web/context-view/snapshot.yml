@@ -3,5 +3,7 @@ scenario: context-view
 profile: web
 composition: default
 recording: authored
+header:
+  class: skill
 session:
   source: ../../session/skill-load/session.v8.jsonl

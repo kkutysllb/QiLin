@@ -14,7 +14,6 @@ export {
   createSessionControlStream,
   SessionEventStream,
   SESSION_SEARCH_RESULT_LIMIT,
-  SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS,
 } from './transport.ts'
 export type {
   ClientSessionPageRequest,
@@ -31,7 +30,6 @@ export type { SessionBinding, SessionListState, SessionSummary } from './session
 export type {
   SessionListPhase,
   SessionListSnapshot,
-  SessionSearchResultItem,
   SessionProjectionSnapshot,
 } from './sessions/manager.ts'
 export type { Session } from './sessions/session.ts'
@@ -52,6 +50,9 @@ export type {
 export type {
   ISessions, SessionReference, SessionRetainInfo, SessionRetainOptions, SessionTarget,
 } from './contract/sessions.ts'
+export type {
+  SessionSearchArchived, SessionSearchFrame, SessionSearchItem, SessionSearchStreamRequest,
+} from '../types.ts'
 export { MutableSessionEventSource } from './contract/events.ts'
 export type {
   AssistantLiveChunkEvent,

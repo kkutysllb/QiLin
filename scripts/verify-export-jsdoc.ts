@@ -479,7 +479,10 @@ function exportedTargets(value: unknown): string[] {
   return Object.values(value).flatMap(exportedTargets)
 }
 
-function sourceEntry(target: string): string | undefined {
+/** Resolve the `src` file a package manifest's `./types` target compiles from.
+ * @param target - the `types` declaration path from the manifest.
+ * @returns the repository-relative-in-package source path, or `undefined` when the target is not a build output this gate maps. */
+export function sourceEntry(target: string): string | undefined {
   if (target.startsWith('./lib/types/') && target.endsWith('.d.ts')) {
     return `src/${target.slice('./lib/types/'.length, -'.d.ts'.length)}.ts`
   }

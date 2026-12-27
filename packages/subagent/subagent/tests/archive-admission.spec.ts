@@ -42,6 +42,7 @@ async function liveAgent(ctx: Context, session: Session, initial: AgentStatus): 
     retry: () => { throw new Error('retry is not supported by this Agent stand-in') },
     steer: () => {},
     inject: () => {},
+    wake: () => {},
     cancel: (cause, options) => { cancels.push([cause, options]) },
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),
@@ -66,7 +67,7 @@ function ask(ctx: Context, sessionId: SessionId): Promise<readonly SessionActivi
 }
 
 function stop(ctx: Context, sessionId: SessionId): Promise<void> {
-  return ctx.parallel('workspace/session-stop', { sessionId })
+  return ctx.parallel('workspace/session-stop', { sessionIds: [sessionId] })
 }
 
 describe('Subagent archive admission: reporting', () => {

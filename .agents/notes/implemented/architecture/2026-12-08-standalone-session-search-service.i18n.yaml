@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-08-standalone-session-search-service.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-08-standalone-session-search-service.md
+/agent-note-standalone-session-full-text-search-service:
+  en: 39a0d36f3b0807c7
+  zh: 1c7300c66c0a7bc3
+/agent-note-standalone-session-full-text-search-service/problem:
+  en: 278296ca8fdc90a4
+  zh: 99cde97a67d48401
+/agent-note-standalone-session-full-text-search-service/decision:
+  en: dc742d42aee3fc3d
+  zh: ed756290396bd4e5
+/agent-note-standalone-session-full-text-search-service/decision/service-placement-and-dependency-direction:
+  en: ea48f5aa4235f290
+  zh: 1b426c5ec5a9942c
+/agent-note-standalone-session-full-text-search-service/alternatives-considered:
+  en: 904d8d37a08ba6eb
+  zh: 07e9003bc3d1e7d9
+/agent-note-standalone-session-full-text-search-service/consequences:
+  en: da5914be70d00e56
+  zh: 5d6b320dfa2b5afb

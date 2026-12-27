@@ -414,11 +414,12 @@ abstract searchSessions( request: SessionSearchRequest, exec?: SessionSearchExec
 abstract searchEvents( request: SessionEventSearchRequest, exec?: SessionSearchExecContext, ): Promise<SessionEventSearchPage>
 
 /**
- * List the complete logical corpus using live-preferred records.
- * @param signal - optional cancellation for persistence listing.
+ * List the requested sessions, or the complete logical corpus, using live-preferred records.
+ * @param signal - optional cancellation for persistence reads.
+ * @param ids - exact session identities to inspect without listing unrelated sessions.
  * @returns deterministic newest-first cloned session records.
  */
-listSessions(signal?: AbortSignal): Promise<SessionRecord[]>
+listSessions(signal?: AbortSignal, ids?: ReadonlySet<SessionId>): Promise<SessionRecord[]>
 
 /**
  * Read and replay-validate one complete logical session log without making it live.

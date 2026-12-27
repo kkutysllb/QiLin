@@ -12,6 +12,13 @@ interface CompactionState {
   readonly checkpoint?: ConversationMatch
 }
 
+interface PruneState {
+  readonly seq: number
+  readonly time: number
+  readonly shadowedSeqs: readonly number[]
+  readonly shadowedTokenCount: number
+}
+
 function checkpointId(
   event: Parameters<ConversationNodeDefinition['match']>[0],
 ): string | undefined {
@@ -110,6 +117,33 @@ const trajectoryCompactionDefinition: ConversationNodeDefinition<CompactionState
   },
 }
 
+const trajectoryPruneDefinition: ConversationNodeDefinition<PruneState> = {
+  kind: 'trajectory-prune',
+  target: 'trajectory',
+  match: event => event.type === 'compaction/prune'
+    ? { id: String(event.seq), role: 'start' }
+    : null,
+  start: (_context, match) => {
+    if (match.event.type !== 'compaction/prune') {
+      throw new Error('trajectory-prune start requires compaction/prune')
+    }
+    const data = match.event.data
+    return {
+      seq: match.event.seq,
+      time: match.event.time,
+      shadowedSeqs: [...data.shadowedSeqs],
+      shadowedTokenCount: data.shadowedTokenCount,
+    }
+  },
+  update: context => context.state,
+  buildViewNode: context => context.state === undefined
+    ? null
+    : trajectoryNode(context, context.state.seq, {
+      kind: 'context-prune',
+      prune: context.state,
+    }),
+}
+
 interface SessionEndState {
   readonly seq: number
   readonly time: number
@@ -139,5 +173,6 @@ const trajectorySessionEndDefinition: ConversationNodeDefinition<SessionEndState
  */
 export function registerTrajectoryCompactionDefinitions(ctx: Context): void {
   ctx.uiConversation.events.register(trajectoryCompactionDefinition)
+  ctx.uiConversation.events.register(trajectoryPruneDefinition)
   ctx.uiConversation.events.register(trajectorySessionEndDefinition)
 }

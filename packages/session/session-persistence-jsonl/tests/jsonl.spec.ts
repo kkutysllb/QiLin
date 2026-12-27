@@ -311,17 +311,19 @@ afterEach(async () => {
 
 runPersistenceContract('jsonl-none', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'qilin-jsonl-'))
-  const instance = async (): Promise<{ persistence: SessionPersistence; dispose: () => Promise<void> }> => {
+  const instance = async (): Promise<{ persistence: SessionPersistence; dispose: () => Promise<void>; context: Context }> => {
     const ctx = new Context()
     const fiber = await ctx.plugin(JsonlSessionPersistence, { root: dir, compression: 'none' })
     return {
       persistence: ctx.sessionPersistence,
       dispose: async () => { await fiber.dispose() },
+      context: ctx,
     }
   }
   const primary = await instance()
   return {
     persistence: primary.persistence,
+    context: primary.context,
     dispose: async () => {
       await primary.dispose()
       await rm(dir, { recursive: true, force: true })

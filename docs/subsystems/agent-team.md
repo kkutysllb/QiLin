@@ -77,7 +77,7 @@ interface TeamTaskSnapshot {
 
 ## Web projection
 
-The Lead Session publishes `SessionProjectionMap.agentTeam` with durable roster rows and non-deleted task views. `failure` reports a rejected persisted record beside the last valid state. Member activity comes from Session status; model labels come from each member's `modelSelection` projection.
+The Lead Session publishes `SessionProjectionMap.agentTeam` with durable roster rows and non-deleted task views. `failure` reports a rejected persisted record beside the last valid state. Member activity comes from Session status; model labels come from each member's `modelSelection` projection. The `team/mode` event records both explicit selections and the initial activation a root applies from the live `defaultEnabled` value (source `composition`); the browser collaboration switch saves the same choice as the `agent-team.defaultEnabled` Settings field, and a root with any mode record never re-applies the default.
 
 ```ts type-equiv
 /** One durable roster row published through the `agentTeam` Session projection. */

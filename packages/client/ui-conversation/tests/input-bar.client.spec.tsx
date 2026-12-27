@@ -90,6 +90,10 @@ interface BenchOptions {
   nextStep?: InboxState['next-step']
   /** The hub's steer-all face (empty-draft accelerated Enter). */
   steerQueue?: () => void
+  /** Queue-resume handler injected into the composer bar. */
+  resumeQueue?: () => Promise<void>
+  /** Remote endpoints the access seat refuses. */
+  deniedEndpoints?: readonly string[]
   variant?: 'hero' | 'composer'
   placeholder?: string
   t?: InputBarProps['t']
@@ -156,11 +160,12 @@ function bench(over?: BenchOptions) {
   if (over?.draft !== undefined && over.draft !== '') shell.setDraft(over.draft)
   if (over?.attachments !== undefined) shell.addAttachments(over.attachments.map(attachment => attachment.id))
   const stop = vi.fn()
+  const resumeQueue = over?.resumeQueue ?? vi.fn(() => Promise.resolve())
   const removeAttachment = vi.fn((id: DraftAttachmentId) => { shell.removeAttachment(id) })
   const menuLauncher = createSnapshotStore<string | null>(over?.commandMenuOpen === true ? 'command' : null)
   const busyEnter = createSnapshotStore<'queue' | 'steer'>(over?.busyEnter ?? 'queue')
   const slotCalls: { key: string; owner: unknown }[] = []
-  const renderSlot = ((key: string, owner: object) => {
+  const renderSlot = ((key: string, owner: object, options?: { fallback?: React.ReactNode }) => {
     slotCalls.push({ key, owner })
     if (key === 'conversation.input.overlay') return over?.overlay ?? null
     if (key === 'conversation.input.left') return over?.leftItems ?? null
@@ -171,7 +176,7 @@ function bench(over?: BenchOptions) {
     if (key === 'conversation.input.team') return over?.teamEntry ?? null
     if (key === 'conversation.input.model') return over?.modelEntry ?? null
     if (key === 'conversation.input.activity') return over?.activityEntry?.(owner as InputActivityOwnerProps) ?? null
-    return null
+    return options?.fallback ?? null
   }) as never
   const props: InputBarProps = {
     ...themeHooks(),
@@ -186,6 +191,9 @@ function bench(over?: BenchOptions) {
     useContextMenu: contextMenuHook(),
     useResource,
     ...allowAllAccess,
+    ...(over?.deniedEndpoints !== undefined
+      ? { useAccess: (action: string) => !(over?.deniedEndpoints ?? []).includes(action) }
+      : {}),
     useSessions: bindSnapshotSelector(createSnapshotStore<SessionListState>({
       ids: [], byId: {}, phase: 'ready',
       projectionsBySession: {},
@@ -217,6 +225,7 @@ function bench(over?: BenchOptions) {
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(menuLauncher),
     stop,
+    resumeQueue,
     // Mirrors the real lookup chain (conversation namespace, then common).
     t: over?.t ?? makeTranslate(zh, commonZh),
     renderSlot,
@@ -247,15 +256,19 @@ function bench(over?: BenchOptions) {
   const uploadsPending = (over?.attachments ?? []).some(attachment =>
     attachment.kind === 'file' && over?.fileUploads?.[attachment.id]?.status !== 'ready')
   const plainMessageDraft = sendableDraft && !uploadsPending && !(over?.draft?.trimStart().startsWith('/') ?? false)
-  const primaryLabel = primaryStops
-    ? '停止生成'
-    : over?.running === true && steeringAvailable && !composerLocked && plainMessageDraft
-      ? (over.busyEnter === 'steer' ? '插话发送' : '排队发送')
-      : '发送消息'
+  const primaryResumesQueue = over?.running !== true && steeringAvailable && !sendableDraft && !composerLocked
+    && (over?.queue?.length ?? 0) > 0 && !(over?.deniedEndpoints ?? []).includes('session/resumeQueue')
+  const primaryLabel = primaryResumesQueue
+    ? '继续发送队列'
+    : primaryStops
+      ? '停止生成'
+      : over?.running === true && steeringAvailable && !composerLocked && plainMessageDraft
+        ? (over.busyEnter === 'steer' ? '插话发送' : '排队发送')
+        : '发送消息'
   const button = view.container.querySelector<HTMLButtonElement>(`button[aria-label="${primaryLabel}"]`)!
   const interruptButton = view.container.querySelector<HTMLButtonElement>('button[aria-label="停止生成"]')
   return {
-    view, textarea, button, interruptButton, props, sink, shell, wiring: shell, session, stop, removeAttachment, slotCalls,
+    view, textarea, button, interruptButton, props, sink, shell, wiring: shell, session, stop, resumeQueue, removeAttachment, slotCalls,
     menuLauncher, busyEnter,
     steerQueue: over?.steerQueue,
     get placeholder() { return placeholderOf(view.container) },
@@ -853,6 +866,62 @@ describe('Enter semantics', () => {
     fireEvent.keyDown(steering.textarea, { key: 'Enter', metaKey: true })
     expect(steering.steerQueue).not.toHaveBeenCalled()
     expect(steering.sink).not.toHaveBeenCalled()
+  })
+
+  it('switches the empty idle primary button to Resume queue while queued rows exist', async () => {
+    const pending = Promise.withResolvers<undefined>()
+    const resumeQueue = vi.fn(() => pending.promise)
+    const b = bench({ queue: [row('q1'), row('q2')], resumeQueue })
+    expect(b.button.disabled).toBe(false)
+    expect(b.button.getAttribute('aria-label')).toBe('继续发送队列')
+    fireEvent.click(b.button)
+    expect(resumeQueue).toHaveBeenCalledOnce()
+    expect(b.button.disabled).toBe(true)
+    expect(b.sink).not.toHaveBeenCalled()
+    pending.resolve(undefined)
+    await vi.waitFor(() => { expect(b.button.disabled).toBe(false) })
+    await act(async () => { b.shell.setDraft('A new instruction') })
+    const send = b.view.getByRole('button', { name: '发送消息' })
+    fireEvent.click(send)
+    await vi.waitFor(() => { expect(b.sink).toHaveBeenCalledOnce() })
+    expect(b.sink.mock.calls[0]?.[0]).toBe('A new instruction')
+    expect(resumeQueue).toHaveBeenCalledOnce()
+  })
+
+  it('shows a toast and re-enables the button when resuming the queue fails', async () => {
+    const deferred = Promise.withResolvers<undefined>()
+    const failing = bench({
+      queue: [row('q1')],
+      resumeQueue: vi.fn(() => deferred.promise),
+    })
+    fireEvent.click(failing.button)
+    expect(failing.button.disabled).toBe(true)
+    deferred.reject(new Error('offline'))
+    await vi.waitFor(() => {
+      expect(failing.view.getByText('继续发送失败，请重试。')).toBeTruthy()
+      expect(failing.button.disabled).toBe(false)
+    })
+    failing.view.unmount()
+  })
+
+  it.each([
+    { running: true },
+    { draft: 'typed' },
+    { attachments: [{ kind: 'image' as const, id: 'image' as DraftAttachmentId, file: new File([], 'x.png'), previewUrl: 'blob:test' }] },
+    { blocked: { reason: 'Select a model' } },
+    { disabled: true },
+    { subagent: { address: { mode: 'one-shot' as const, parentSessionId: 'parent' as SessionId, childSessionId: SID }, parentAvailable: true } },
+    { deniedEndpoints: ['session/resumeQueue'] },
+  ])('keeps the queue-resume primary action unavailable with %j', (options) => {
+    const b = bench({ ...options, queue: [row('q1')] })
+    expect(b.view.queryByRole('button', { name: '继续发送队列' })).toBeNull()
+  })
+
+  it('resume queue stays a click gesture: plain Enter over an empty draft is the machine no-op', () => {
+    const b = bench({ queue: [row('q1')], resumeQueue: vi.fn(() => Promise.resolve()) })
+    fireEvent.keyDown(b.textarea, { key: 'Enter' })
+    expect(b.resumeQueue).not.toHaveBeenCalled()
+    expect(b.sink).not.toHaveBeenCalled()
   })
 
   it('draft content outranks the queue: accelerated Enter steers the draft only', () => {

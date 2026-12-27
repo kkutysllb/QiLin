@@ -44,6 +44,8 @@ kind: "package-reference"
 
 ### 寻址与路径
 
+每个操作以 `WorkspaceLocation` 命名目标：线上可携带显式 `hostId` 把操作路由到一个已授权的执行宿主，缺省保持本地文件系统。Session 的授权 `(host, rootDir)` 绑定在每次 Session 查询时解析一次——header cwd 根、所跟随环境的其余目录、以及客户端为 Session 绑定的执行宿主——目录操作把目标约束在匹配宿主的根之内，操作既不能跨根也不能跨宿主。相对路径以匹配宿主的第一个授权根为基准解析。
+
 `read`、`readBytes`、`readAll`、`readRelated`、`stat`、`write`、`delete`、`move` 和 `createDirectory` 接受绝对路径或相对于所选 Session 工作区根的路径。组合文件系统决定路径是否可读；本服务不额外要求文件读取限定于工作区。写入是例外：只有解析后位于工作区根内的目标会被写入。`readRelated` 从基文件所在目录解析相对文件系统路径，基文件或目标文件位于工作区外时同样适用。这些方法以文件系统执行环境中的绝对路径报告文件。`list` 仍限定于工作区，并以相对于该根的路径报告被列举目录。`changes` 同样只报告工作区根内已埋点的文件系统观察。
 
 ### 分页

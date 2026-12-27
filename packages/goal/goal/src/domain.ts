@@ -52,7 +52,7 @@ export interface GoalMessageSource {
   readonly round: number
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     goal: GoalMessageSource
   }

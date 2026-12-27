@@ -10,7 +10,7 @@ import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime, { defineContentToolFixture } from '@qilin-agent/tools'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test-compaction': { kind: 'test-compaction' } & import('@qilin-agent/llm').ContextFormed
   }

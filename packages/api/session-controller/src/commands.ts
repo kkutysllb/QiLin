@@ -48,6 +48,8 @@ import type {
   SessionRetryValue,
   SessionRenameRequest,
   SessionRenameValue,
+  SessionResumeQueueRequest,
+  SessionResumeQueueValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionUpdateQueueRequest,
@@ -522,15 +524,7 @@ export class SessionCommandController {
       }
       agent = found.agent
     }
-    if (hasApiSessionSubagentOwner(this.ctx, agent.session, agent)) {
-      const identity = this.ctx.sessionProjections
-        .snapshot(agent.session, ['subagent'])
-        .values.subagent
-      if (identity?.mode !== 'continuable'
-        || !agent.session.isOwnSeq(identity.seq)) {
-        throw apiSessionSubagentOwnershipError(request.sessionId)
-      }
-    }
+    this.assertQueueMutable(agent, request.sessionId)
     const nextTurn = agent.inbox.nextTurn.find(message => message.id === request.itemId)
     const nextStep = agent.inbox.nextStep.find(message => message.id === request.itemId)
     const located = nextTurn === undefined
@@ -567,6 +561,38 @@ export class SessionCommandController {
         assertNever(request.action, 'queue action')
     }
     return { accepted: true }
+  }
+
+  /**
+   * Wake an idle Agent to consume its already-pending queue in original order,
+   * restoring an ordinary cold Agent when needed. Idempotent while the Agent
+   * is already running or when the queue is empty.
+   * @param request - Session whose pending queue should resume.
+   * @returns acknowledgement that the resume was admitted.
+   */
+  async resumeQueue(request: SessionResumeQueueRequest): Promise<SessionResumeQueueValue> {
+    let agent = this.ctx.agents.get(request.sessionId)
+    if (agent === undefined) {
+      const found = await this.agents.resolveAgent(request.sessionId)
+      if ('error' in found) throw found.error
+      agent = found.agent
+    }
+    this.assertQueueMutable(agent, request.sessionId)
+    agent.wake()
+    return { accepted: true }
+  }
+
+  /** Enforce the queue-mutation ownership fence (ordinary sessions and live own-suffix continuable children). */
+  private assertQueueMutable(agent: Agent, sessionId: SessionId): void {
+    if (hasApiSessionSubagentOwner(this.ctx, agent.session, agent)) {
+      const identity = this.ctx.sessionProjections
+        .snapshot(agent.session, ['subagent'])
+        .values.subagent
+      if (identity?.mode !== 'continuable'
+        || !agent.session.isOwnSeq(identity.seq)) {
+        throw apiSessionSubagentOwnershipError(sessionId)
+      }
+    }
   }
 
   /**

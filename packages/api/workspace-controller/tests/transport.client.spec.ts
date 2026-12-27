@@ -322,6 +322,8 @@ describe('WorkspaceController', () => {
     expect(client.ctx.workspaces.list).toBe(model)
     await expect(controller.create({ path: '/work/created' })).resolves.toMatchObject({ workspaceId: 'created' })
     await expect(controller.rename(wid('one'), 'renamed')).resolves.toMatchObject({ title: 'renamed' })
+    await expect(controller.setPinned(wid('one'), true)).resolves.toMatchObject({ pinned: true })
+    await expect(controller.setPinned(wid('one'), false)).resolves.toMatchObject({ pinned: false })
     await expect(controller.insertBefore(wid('one'))).resolves.toBeUndefined()
     await expect(controller.insertSessionBefore(wid('one'), sid('session'))).resolves.toMatchObject({
       sessionIds: ['session'],
@@ -334,6 +336,9 @@ describe('WorkspaceController', () => {
     // Each command crosses the wire as one positional request object.
     expect(mock.log.requests('workspace/create')).toEqual([{ path: '/work/created' }])
     expect(mock.log.requests('workspace/rename')).toEqual([{ workspaceId: 'one', title: 'renamed' }])
+    expect(mock.log.requests('workspace/setPinned')).toEqual([
+      { workspaceId: 'one', pinned: true }, { workspaceId: 'one', pinned: false },
+    ])
     expect(mock.log.requests('workspace/insertBefore')).toEqual([{ workspaceId: 'one' }])
     expect(mock.log.requests('workspace/insertSessionBefore')).toEqual([{ workspaceId: 'one', sessionId: 'session' }])
     expect(mock.log.requests('workspace/archiveSession')).toEqual([{ sessionId: 'session' }])
@@ -356,6 +361,10 @@ describe('WorkspaceController', () => {
 
     mock.remote.workspace.rename.mockResolvedValueOnce(err(missingWorkspace))
     await expect(controller.rename(wid('missing'), 'name')).rejects.toThrow('workspace rename failed: workspace/not-found: gone')
+    mock.remote.workspace.setPinned.mockResolvedValueOnce(err(new RemoteError('workspace/pin-limit', 'limit', { limit: 5 })))
+    await expect(controller.setPinned(wid('one'), true)).rejects.toThrow('workspace pin failed: workspace/pin-limit: limit')
+    mock.remote.workspace.setPinned.mockResolvedValueOnce(err(missingWorkspace))
+    await expect(controller.setPinned(wid('one'), false)).rejects.toThrow('workspace unpin failed: workspace/not-found: gone')
     mock.remote.workspace.delete.mockResolvedValueOnce(err(missingWorkspace))
     await expect(controller.delete(wid('missing'))).rejects.toThrow('workspace delete failed: workspace/not-found: gone')
     mock.remote.workspace.insertBefore.mockResolvedValueOnce(err(missingWorkspace))

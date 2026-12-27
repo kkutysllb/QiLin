@@ -134,14 +134,22 @@ export type WorkspaceFilesMutationRemote = {
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace.
  * @returns the mutations the tree's face performs.
  */
-export function createMutations(remote: WorkspaceFilesMutationRemote): WorkspaceFileMutations {
+export function createMutations(
+  remote: WorkspaceFilesMutationRemote,
+  currentHost: () => string | undefined = () => undefined,
+): WorkspaceFileMutations {
+  // The addressed host of one operation: undefined keeps the local filesystem.
+  const location = (path: string): { readonly path: string; readonly hostId?: string } => {
+    const hostId = currentHost()
+    return hostId === undefined ? { path } : { path, hostId }
+  }
   return {
-    createFile: (sessionId, path, signal) => remote.workspaceFiles.write(sessionId, path, '', {}, signal),
-    createDirectory: (sessionId, path, signal) => remote.workspaceFiles.createDirectory(sessionId, path, signal),
-    move: (sessionId, from, to, signal) => remote.workspaceFiles.move(sessionId, from, to, signal),
+    createFile: (sessionId, path, signal) => remote.workspaceFiles.write(sessionId, location(path), '', {}, signal),
+    createDirectory: (sessionId, path, signal) => remote.workspaceFiles.createDirectory(sessionId, location(path), signal),
+    move: (sessionId, from, to, signal) => remote.workspaceFiles.move(sessionId, location(from), location(to), signal),
     // The wire operation is `delete`: `remove` is reserved on the Host's
     // namespace service, which refuses a mounted method that shadows it.
-    remove: (sessionId, path, recursive, signal) => remote.workspaceFiles.delete(sessionId, path, recursive, signal),
+    remove: (sessionId, path, recursive, signal) => remote.workspaceFiles.delete(sessionId, location(path), recursive, signal),
   }
 }
 
@@ -196,7 +204,10 @@ export interface TabReconcile {
  * @param sidebar - the right Sidebar's tab paths.
  * @returns the reconciliation a mutation performs on success.
  */
-export function createTabReconcile(sidebar: SidebarTabReconcile): TabReconcile {
+export function createTabReconcile(
+  sidebar: SidebarTabReconcile,
+  currentHost: () => string | undefined = () => undefined,
+): TabReconcile {
   /**
    * The absolute path one tab addresses, or `undefined` for a tab this
    * reconciliation has no business touching: another Session's, a non-file
@@ -218,7 +229,7 @@ export function createTabReconcile(sidebar: SidebarTabReconcile): TabReconcile {
         if (path === undefined || !pathAtOrUnder(path, from)) continue
         sidebar.openResourceIn(
           sessionId,
-          fileAddressFor(sessionId, root, `${to}${path.slice(from.length)}`),
+          fileAddressFor(sessionId, root, `${to}${path.slice(from.length)}`, currentHost()),
           { replaceTab: tab.id },
         )
       }

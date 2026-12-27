@@ -6,7 +6,7 @@ import { createUserMessage, ToolCallId } from '@qilin-agent/llm'
 import { resolveAdapterOptions } from '../../src/config.ts'
 import { serialize } from '../../src/serialize.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'plugin:messages-input-history-snapshot': { kind: 'plugin:messages-input-history-snapshot' }
   }

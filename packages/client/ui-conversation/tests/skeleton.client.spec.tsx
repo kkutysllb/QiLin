@@ -132,7 +132,7 @@ const useTrajectory: SessionSlotProps['useTrajectory'] = () => { throw new Error
 
 function workspace(id = 'w1'): WorkspaceView {
   return {
-    workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind: 'directory', title: id, sessionIds: [],
+    workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind: 'directory', title: id, sessionIds: [], pinned: false,
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   }
 }
@@ -363,6 +363,7 @@ function mount(
           useLexicon={bindSnapshotSelector(wiring.lexicon)}
           useMenuLauncher={bindSnapshotSelector(createSnapshotStore<string | null>(null))}
           stop={stop}
+          resumeQueue={undefined}
           t={t}
           renderSlot={((key: string, seatOwner: object) => {
             // The bar's own seats: recorded so a case can assert what share

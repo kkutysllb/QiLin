@@ -14,7 +14,7 @@ import type { SessionSeq } from '@qilin-agent/session'
 import type { CompactionAgentContext } from '@qilin-agent/compaction'
 import type { ManualCompactAgentContext } from '@qilin-agent/compaction'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'other': { kind: 'other' } & ContextFormed
   }

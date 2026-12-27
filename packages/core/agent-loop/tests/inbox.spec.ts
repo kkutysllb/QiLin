@@ -33,6 +33,7 @@ function stubAgent(rawId: string, overrides: Partial<Agent> = {}): Agent {
     retry: () => { throw new Error('retry is not supported by this Agent stand-in') },
     steer: () => {},
     inject: () => {},
+    wake: () => {},
     cancel() {},
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),

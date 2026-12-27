@@ -10,7 +10,7 @@ import type { SessionId } from '@qilin-agent/session/types'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
 import type {
   CandidateRequest, ClientSessionContext, InputTriggerCandidate, InputTriggerSource,
-} from '@qilin-agent/client-ui-input-trigger/client'
+} from '@qilin-agent/client-input-trigger/client'
 import type { FileReferenceCandidate } from '@qilin-agent/file-reference/types'
 import type { SessionReferenceMentionCandidate } from '@qilin-agent/session-reference/types'
 import { apply, inject } from '../src/client/index.ts'

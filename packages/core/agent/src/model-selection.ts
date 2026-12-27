@@ -12,7 +12,7 @@ import {
 } from '@qilin-agent/llm'
 import type { PreStepDecision } from './runtime-types.ts'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'model-selection': { kind: 'model-selection' } & ContextFormed
   }

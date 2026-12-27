@@ -208,7 +208,7 @@ Source: [`packages/computer-use/cua/src/types.ts`](../../packages/computer-use/c
 
 Host control over one Agent retained program environment; registered as `ctx.cuaPrograms`.
 
-QiLin adaptation: the program tool runs on a dedicated `NodePtcRuntime` mounted in persistent-in-memory scoped-REPL mode with the calling Agent as state owner, instead of the upstream dedicated PTC runtime plus private tool registry. Programs reach the raw `cua` tool through a host-provided `tools.cua` binding, and a per-call bootstrap installs the global `cua` object from the bundled bridge on first use.
+QiLin adaptation: the program tool runs on a dedicated `NodePtcRuntime` mounted in persistent-in-memory scoped-REPL mode with the calling Agent as state owner, instead of the upstream dedicated PTC runtime plus private tool registry. Programs reach the raw `cua` tool through a host-provided `tools.cua` binding, and a per-call bootstrap installs the global `cua` object from the bundled bridge on first use. Extensions add private `tools` bindings and initializer statements to that bootstrap; an extension change releases every retained environment so the next program starts with the current extension set, which stands in for the upstream runtime-stack rebuild.
 
 ```ts cordis-catalog
 /**
@@ -238,6 +238,16 @@ releaseInputs(agent: Agent): Promise<void>
  * @returns The fixed target, or undefined when the Agent's model route selects the delivered version.
  */
 screenshotRequestTarget(image: ImageAttachmentRef): ImageRequestTarget | undefined
+
+/**
+ * Register a tool binding and initializer statement merged onto `globalThis.cua` inside `cua_run_code`.
+ * An extension change releases the Agents' retained environments so the next program picks up the new set.
+ * @param extension - Tool binding and initializer statement active until disposed.
+ * @returns A one-shot disposer for this registration. Registrations of the same object share one
+ * binding and initializer until the last disposer runs. A tool name already registered by another
+ * extension or the built-in `cua` binding is rejected.
+ */
+registerExtension(extension: CuaProgramExtension): () => void
 ```
 
 Types: [Agent](core.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestTarget](attachment.md)

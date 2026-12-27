@@ -13,7 +13,7 @@
  * Labels and secondaries are injected (`labelOf` / `secondaryOf`) so this
  * module stays free of the locale runtime. Pure over its inputs.
  */
-import type { SessionId } from '@qilin-agent/session/types'
+import type { SessionId, SessionOrigin } from '@qilin-agent/session/types'
 import type { SubagentAddress } from '@qilin-agent/subagent/client'
 import type { CatalogRow, Catalogs } from './rows.ts'
 
@@ -44,7 +44,7 @@ export interface GraphSummaryEntry {
   readonly displayTitle: string
   readonly running: boolean
   readonly parentId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
 }
 
 /** One member of a workflow run phase. */

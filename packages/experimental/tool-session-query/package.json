@@ -40,7 +40,8 @@
     "@qilin-agent/session-query": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
-    "@qilin-agent/tools": "workspace:*"
+    "@qilin-agent/tools": "workspace:*",
+    "@qilin-agent/session-search": "workspace:*"
   },
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
@@ -56,6 +57,7 @@
     "@qilin-agent/session-persistence-jsonl": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/session-query": "workspace:*",
+    "@qilin-agent/session-search": "workspace:*",
     "@qilin-agent/session-query-sqlite": "workspace:*",
     "@qilin-agent/session-title": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",

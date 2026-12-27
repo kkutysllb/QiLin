@@ -1,8 +1,9 @@
 /** Area-local text gestures, action ownership, dismissal, and content-relative placement. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { readTextSelection, selectedText } from './text-selection.ts'
-import type { TextSelection } from './text-selection.ts'
+import { readResolvedTextSelection, resolvedSelectedText } from './text-selection.ts'
+import type { ReadMarkdown, ResolvedTextSelection } from './text-selection.ts'
+import type { MarkdownDelegateProviderProps } from '@qilin-agent/client-ui-primitives'
 
 import type {
   TextInteractionGesture, TextInteractionSurface, TextInteractionTrigger,
@@ -15,7 +16,7 @@ export interface TextInteractionBinding extends Omit<TextInteractionSurface, 'tr
 
 interface Target {
   readonly source: HTMLElement
-  readonly selection: TextSelection | null
+  readonly selection: ResolvedTextSelection | null
   readonly text: string | null
   readonly point: { readonly x: number; readonly y: number } | null
 }
@@ -53,7 +54,7 @@ function sameRange(a: Range | null, b: Range | null): boolean {
     && a.startOffset === b.startOffset && a.endContainer === b.endContainer && a.endOffset === b.endOffset)
 }
 
-function available(root: HTMLElement, target: Target): boolean {
+function available(root: HTMLElement, target: Target, readMarkdown: ReadMarkdown): boolean {
   if (!root.isConnected || !root.contains(target.source) || !target.source.hasAttribute('data-text-interaction-source')) return false
   const view = root.ownerDocument.defaultView
   /* v8 ignore if -- Mounted browser content always has an owner window. */
@@ -64,7 +65,8 @@ function available(root: HTMLElement, target: Target): boolean {
       || style.display === 'none' || style.visibility === 'hidden') return false
   }
   return target.selection === null || (target.source.contains(target.selection.range.startContainer)
-    && target.source.contains(target.selection.range.endContainer) && selectedText(target.selection) === target.text)
+    && target.source.contains(target.selection.range.endContainer)
+    && resolvedSelectedText(target.selection, readMarkdown) === target.text)
 }
 
 function composerSeat(root: HTMLElement): HTMLElement | null {
@@ -108,6 +110,10 @@ export function useTextInteraction(
   rootRef: RefObject<HTMLElement | null>, surfaceRef: RefObject<HTMLElement | null>,
   dispatchInteraction: (gesture: TextInteractionGesture) => string | null,
   registeredIds: readonly string[],
+  /** Mounted Markdown provider's selection reader; absent readers keep the plain projection. */
+  selectionRef: RefObject<
+    NonNullable<NonNullable<MarkdownDelegateProviderProps['selectionRef']>['current']>
+  >,
 ): TextInteractionBinding {
   const target = useRef<Target | null>(null)
   const [active, setActive] = useState<TextInteractionBinding['active']>(null)
@@ -117,12 +123,14 @@ export function useTextInteraction(
     setActive(null)
   }, [surfaceRef])
   useEffect(dismiss, [registeredIds, dispatchInteraction, dismiss])
+  const readMarkdown = useCallback<ReadMarkdown>((source, range) =>
+    selectionRef.current?.readText(source, range) ?? null, [selectionRef])
   const readText = useCallback(() => {
     const root = rootRef.current
     const current = target.current
-    if (root === null || current === null || !available(root, current)) return null
-    return current.selection === null ? null : selectedText(current.selection)
-  }, [rootRef])
+    if (root === null || current === null || !available(root, current, readMarkdown)) return null
+    return current.selection === null ? null : resolvedSelectedText(current.selection, readMarkdown)
+  }, [rootRef, readMarkdown])
   const clearSelection = useCallback(() => { rootRef.current?.ownerDocument.getSelection()?.removeAllRanges() }, [rootRef])
 
   const place = useCallback(() => {
@@ -130,7 +138,7 @@ export function useTextInteraction(
     const surface = surfaceRef.current
     const current = target.current
     if (root === null || surface === null || current === null) return
-    if (!available(root, current)) { dismiss(); return }
+    if (!available(root, current, readMarkdown)) { dismiss(); return }
     const view = root.ownerDocument.defaultView
     /* v8 ignore if -- Mounted browser content always has an owner window. */
     if (view === null) return
@@ -191,7 +199,7 @@ export function useTextInteraction(
       frame = view.requestAnimationFrame(() => { frame = undefined; place() })
     }
     const dispatch = (trigger: TextInteractionTrigger, next: Target, event: Event): void => {
-      if (!available(root, next)) return
+      if (!available(root, next, readMarkdown)) return
       const id = dispatchInteraction({
         trigger, hasSelection: next.selection !== null,
         readText: () => next.text,
@@ -205,21 +213,21 @@ export function useTextInteraction(
       if (pointerSelecting || keyboardSelecting) { selectionChangedDuringGesture = true; return }
       if (target.current !== null && target.current.point !== null) return
       if (target.current !== null && surface.contains(document.activeElement)) return
-      const selection = readTextSelection(root, document.getSelection())
+      const selection = readResolvedTextSelection(root, document.getSelection())
       const range = selection?.range ?? null
       if (!selectionChangedDuringGesture && sameRange(previousRange, range)) return
       selectionChangedDuringGesture = false
       previousRange = range?.cloneRange() ?? null
       dismiss()
       if (selection === null) return
-      const text = selectedText(selection)
+      const text = resolvedSelectedText(selection, readMarkdown)
       if (text === null) return
       dispatch('selection', { source: selection.source, selection: { ...selection, range: selection.range.cloneRange() }, text, point: null }, event)
     }
     const insideSurface = (event: Event): boolean => event.composedPath().includes(surface)
     const pointerDown = (event: PointerEvent): void => {
       if (insideSurface(event)) return
-      previousRange = readTextSelection(root, document.getSelection())?.range.cloneRange() ?? null
+      previousRange = readResolvedTextSelection(root, document.getSelection())?.range.cloneRange() ?? null
       dismiss()
       selectionChangedDuringGesture = false
       pointerSelecting = event.button === 0 && root.contains(event.target as Node)
@@ -248,7 +256,7 @@ export function useTextInteraction(
         || element.closest?.('[data-text-interaction-exclude], button, input, textarea, [contenteditable="true"]')) return
       pointerSelecting = false
       dismiss()
-      const selected = readTextSelection(root, document.getSelection())
+      const selected = readResolvedTextSelection(root, document.getSelection())
       const keyboard = event.clientX === 0 && event.clientY === 0
       const inSelection = selected?.source === source && (keyboard || [...selected.range.getClientRects()].some(rect =>
         event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom))
@@ -256,7 +264,7 @@ export function useTextInteraction(
       const bounds = source.getBoundingClientRect()
       dispatch('contextmenu', {
         source, selection: selection === null ? null : { ...selection, range: selection.range.cloneRange() },
-        text: selection === null ? null : selectedText(selection),
+        text: selection === null ? null : resolvedSelectedText(selection, readMarkdown),
         point: {
           x: (keyboard ? 0 : event.clientX - bounds.left) + source.scrollLeft,
           y: (keyboard ? 0 : event.clientY - bounds.top) + source.scrollTop,
@@ -286,7 +294,7 @@ export function useTextInteraction(
       view.removeEventListener('blur', cancel)
       if (frame !== undefined) view.cancelAnimationFrame(frame)
     }
-  }, [dismiss, place, rootRef, surfaceRef, dispatchInteraction])
+  }, [dismiss, place, rootRef, surfaceRef, dispatchInteraction, readMarkdown])
   useEffect(() => {
     const root = rootRef.current
     const surface = surfaceRef.current

@@ -5,8 +5,11 @@ import type {} from '@qilin-agent/client-ui-session-status/client'
  * blank Session remains visible.
  */
 import {
-  type SessionListState, type SessionSearchResultItem, type SessionSummary,
+  type SessionListState, type SessionSearchItem, type SessionSummary,
 } from '@qilin-agent/api-session-controller/client'
+import type {
+  SessionSearchField, SessionSearchHighlightSpan,
+} from '@qilin-agent/session-search/types'
 import type { WorkspaceDirectoryKind, WorkspaceId, WorkspaceView } from '@qilin-agent/api-workspace-controller/client'
 import type { SessionStatusSnapshot } from '@qilin-agent/client-ui-session-status/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -69,7 +72,12 @@ export interface SessionRowState {
   pinnedSessionIds: readonly SessionId[]
   /** Registry-global archive set. */
   archivedSessionIds: readonly SessionId[]
+  /** Archived-visibility choice; defaults to hiding archived rows when omitted. */
+  archivedFilter?: ArchivedFilter
 }
+
+/** Which archived Sessions the list and its search show. */
+export type ArchivedFilter = 'default' | 'show' | 'only'
 
 /** One workspace group section: header row facts + visible top-level session rows. */
 export interface GroupNode {
@@ -86,6 +94,8 @@ export interface GroupNode {
   cwd: string | undefined
   /** Workspace creation time (epoch ms); absent only for the ungrouped bucket. */
   createdAt: number | undefined
+  /** Whether this Workspace is pinned ahead of ordinary Workspaces. */
+  pinned: boolean
   label: string
   /** Total visible sessions in the group. */
   sessionCount: number
@@ -108,7 +118,13 @@ export interface SearchResultNode {
   runningSubagentCount: number
   /** Finished running while not selected and not yet opened (the green "done" reminder dot). */
   completed: boolean
+  /** The row is an archived Session, surfaced by the `show`/`only` archived filter. */
+  archived?: boolean
+  /** Semantic field the excerpt comes from; it decides whether JSON escapes in a tool-call excerpt are decoded. */
+  field?: SessionSearchField
   snippet?: string
+  /** Ascending UTF-16 `[start, end)` ranges of `snippet` that matched. */
+  highlights?: readonly SessionSearchHighlightSpan[]
 }
 
 /** Bounded merged search projection plus the refine-query hint bit. */
@@ -130,6 +146,8 @@ interface Group {
   section: WorkspaceDirectoryKind | undefined
   cwd: string | undefined
   createdAt: number | undefined
+  pinned: boolean
+  pinnedAt: number | undefined
   label: string
   sessions: SessionSummary[]
 }
@@ -216,9 +234,14 @@ export function pinCurrentBlank(
  * sessions are visible nowhere, while their accounting slots remain so
  * unarchiving restores position.
  */
-function sessionVisible(session: SessionSummary, current: SessionId | undefined, archived: ReadonlySet<SessionId>): boolean {
+function sessionVisible(
+  session: SessionSummary,
+  current: SessionId | undefined,
+  archived: ReadonlySet<SessionId>,
+  archivedFilter: ArchivedFilter = 'default',
+): boolean {
   return session.origin !== 'subagent'
-    && !archived.has(session.id)
+    && (archivedFilter === 'only' ? archived.has(session.id) : archivedFilter === 'show' || !archived.has(session.id))
     && (!session.blank || session.id === current)
 }
 
@@ -240,8 +263,10 @@ function buildGroup(
   createdAt: number | undefined,
   label: string,
   members: readonly SessionSummary[],
+  pinned = false,
+  pinnedAt?: number,
 ): Group {
-  return { key, workspaceId, section, cwd, createdAt, label, sessions: [...members] }
+  return { key, workspaceId, section, cwd, createdAt, pinned, pinnedAt, label, sessions: [...members] }
 }
 
 /** Apply a stored Ungrouped order and append newly loose Sessions by recency. */
@@ -271,6 +296,7 @@ function groupByWorkspace(
   list: SessionListState,
   workspaces: readonly WorkspaceView[],
   archived: ReadonlySet<SessionId>,
+  archivedFilter: ArchivedFilter,
   ungroupedOrder: readonly string[] | undefined,
 ): Group[] {
   const current = mainSessionId(list)
@@ -282,18 +308,21 @@ function groupByWorkspace(
       const summary = list.byId[id]
       if (summary === undefined) continue // account may lead the list pull; the row appears when the summary lands
       accounted.add(id)
-      if (!sessionVisible(summary, current, archived)) continue
+      if (!sessionVisible(summary, current, archived, archivedFilter)) continue
       members.push(summary)
     }
+    const pinnedAt = workspace.pinnedAt === undefined ? undefined : Date.parse(workspace.pinnedAt)
     groups.push(buildGroup(
       workspace.workspaceId, workspace.workspaceId, workspace.kind, workspace.path,
       Date.parse(workspace.createdAt), workspace.title, members,
+      workspace.pinned === true,
+      pinnedAt === undefined || Number.isNaN(pinnedAt) ? undefined : pinnedAt,
     ))
   }
   const stray = list.ids
     .map(id => list.byId[id])
     .filter((s): s is SessionSummary =>
-      s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived))
+      s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived, archivedFilter))
   if (stray.length > 0) {
     groups.push(buildGroup(
       UNGROUPED_KEY,
@@ -316,15 +345,19 @@ function groupByWorkspace(
  * @returns the groups in render order.
  */
 function sectionOrder(groups: readonly Group[]): Group[] {
+  const pinned: Group[] = []
   const repositories: Group[] = []
   const directories: Group[] = []
   const ungrouped: Group[] = []
   for (const group of groups) {
-    if (group.section === 'repository') repositories.push(group)
+    if (group.pinned) pinned.push(group)
+    else if (group.section === 'repository') repositories.push(group)
     else if (group.section === 'directory') directories.push(group)
     else ungrouped.push(group)
   }
-  return [...repositories, ...directories, ...ungrouped]
+  // Pinned Workspaces lead every ordinary section, most recently pinned first.
+  pinned.sort((left, right) => (right.pinnedAt ?? 0) - (left.pinnedAt ?? 0))
+  return [...pinned, ...repositories, ...directories, ...ungrouped]
 }
 
 /** Keep navigation presentation independent from domain-owned interaction objects. */
@@ -411,7 +444,7 @@ export function deriveGroups(
     ? undefined
     : owningGroupKey(workspaces, current)
   const groups: GroupNode[] = []
-  for (const g of sectionOrder(groupByWorkspace(list, workspaces, archived, view.ungroupedOrder))) {
+  for (const g of sectionOrder(groupByWorkspace(list, workspaces, archived, rowState.archivedFilter ?? 'default', view.ungroupedOrder))) {
     const expanded = expandedGroups.has(g.key)
     groups.push({
       key: g.key,
@@ -419,6 +452,7 @@ export function deriveGroups(
       section: g.section,
       cwd: g.cwd,
       createdAt: g.createdAt,
+      pinned: g.pinned,
       label: g.label,
       sessionCount: g.sessions.length,
       expanded,
@@ -439,9 +473,14 @@ export function deriveGroups(
  */
 export function visibleSessionIds(
   list: SessionListState,
-  rowState: Pick<SessionRowState, 'archivedSessionIds'>,
+  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter'>,
 ): SessionId[] {
-  return memberIds(list, new Set(rowState.archivedSessionIds))
+  const archived = new Set(rowState.archivedSessionIds)
+  const current = mainSessionId(list)
+  return list.ids.filter((id) => {
+    const s = list.byId[id]
+    return s !== undefined && sessionVisible(s, current, archived, rowState.archivedFilter)
+  })
 }
 
 /**
@@ -452,14 +491,10 @@ export function visibleSessionIds(
  * @returns known ordinary Session ids, including archived ones.
  */
 export function sessionMemberIds(list: SessionListState): SessionId[] {
-  return memberIds(list, new Set())
-}
-
-function memberIds(list: SessionListState, archived: ReadonlySet<SessionId>): SessionId[] {
   const current = mainSessionId(list)
   return list.ids.filter((id) => {
     const s = list.byId[id]
-    return s !== undefined && sessionVisible(s, current, archived)
+    return s !== undefined && sessionVisible(s, current, new Set())
   })
 }
 
@@ -491,9 +526,9 @@ export function deriveFlat(
  * @param list - session metadata authority.
  * @param workspaces - Workspace membership and display labels.
  * @param query - caller text; surrounding whitespace is ignored.
- * @param rowState - registry-global archive membership (members never match).
+ * @param rowState - registry-global archive membership and the archived-visibility choice.
  * @param statuses - unified UI status by Session.
- * @param content - ranked Host content-search page.
+ * @param content - streamed ranked Host content-search hits collected so far.
  * @param limit - protocol-owned maximum merged row count.
  * @returns bounded deduplicated flat rows and a refine-query hint bit.
  */
@@ -501,13 +536,14 @@ export function deriveSearchResults(
   list: SessionListState,
   workspaces: readonly WorkspaceView[],
   query: string,
-  rowState: Pick<SessionRowState, 'archivedSessionIds'>,
+  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter'>,
   statuses: SessionStatuses,
-  content: { items: readonly SessionSearchResultItem[]; hasMore: boolean },
+  content: { items: readonly SessionSearchItem[]; hasMore: boolean },
   limit: number,
 ): SearchResultSet {
   const q = query.trim().toLowerCase()
   if (q === '') return { items: [], hasMore: false }
+  const archivedFilter = rowState.archivedFilter ?? 'default'
   const archived = new Set(rowState.archivedSessionIds)
   const descendants = indexSubagentDescendants(list.byId)
   const current = mainSessionId(list)
@@ -520,7 +556,7 @@ export function deriveSearchResults(
   }
   const labelOf = (summary: SessionSummary): string =>
     workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
-  const contentBySession = new Map<SessionId, SessionSearchResultItem>()
+  const contentBySession = new Map<SessionId, SessionSearchItem>()
   for (const item of content.items) {
     if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item)
   }
@@ -530,7 +566,7 @@ export function deriveSearchResults(
     const summary = list.byId[id]
     // Blank placeholders never match a query (their canonical title displays
     // localized, so matching it would tie search to one language).
-    if (summary === undefined || summary.blank || !sessionVisible(summary, current, archived)) continue
+    if (summary === undefined || summary.blank || !sessionVisible(summary, current, archived, archivedFilter)) continue
     if (
       sessionTitle(summary).toLowerCase().includes(q)
       || labelOf(summary).toLowerCase().includes(q)
@@ -552,7 +588,9 @@ export function deriveSearchResults(
   for (const summary of orderedLocal) include(summary)
   for (const item of content.items) {
     const summary = list.byId[item.sessionId]
-    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived)) include(summary)
+    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)) {
+      include(summary)
+    }
   }
 
   return {
@@ -570,7 +608,8 @@ export function deriveSearchResults(
           ? {}
           : { pendingInteraction }),
         completed: status?.completionUnread === true,
-        ...match === undefined ? {} : { snippet: match.snippet },
+        archived: archivedFilter !== 'default' && archived.has(summary.id),
+        ...match === undefined ? {} : { field: match.field, snippet: match.snippet, highlights: match.highlights },
       }
     }),
     hasMore: content.hasMore || ordered.length > limit,

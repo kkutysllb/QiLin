@@ -259,6 +259,7 @@ export class NodePtcRuntime extends CodingRuntime {
           ...binding.errorClass ? { errorClass: binding.errorClass } : {},
         })),
         maxOutputBytes: this.config.maxOutputBytes,
+        ...spec.discardCompletion === true ? { discardCompletion: true } : {},
       }
       const executable = await this.ctx.subprocess.resolveExecutable(this.config.launch.executable, undefined, signal)
       // Abort callbacks can settle execution before or during an awaited operation.
@@ -351,9 +352,11 @@ export class NodePtcRuntime extends CodingRuntime {
               finish(failure)
               return
             }
-            const value = raw.value === undefined ? undefined : decodePtcJsonWire(raw.value)
-            if (raw.value !== undefined && value === undefined) finish({ kind: 'invalid-output', message: 'program completion must be lossless JSON' })
-            else finish(undefined, value)
+            const value = raw.value === undefined || spec.discardCompletion === true
+              ? undefined : decodePtcJsonWire(raw.value)
+            if (spec.discardCompletion !== true && raw.value !== undefined && value === undefined) {
+              finish({ kind: 'invalid-output', message: 'program completion must be lossless JSON' })
+            } else finish(undefined, value)
             return
           }
           case 'call': {

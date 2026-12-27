@@ -9,6 +9,12 @@
   ],
   "references": [
     {
+      "path": "../commands"
+    },
+    {
+      "path": "../input-trigger"
+    },
+    {
       "path": "../../api/remotes/tsconfig.client.json"
     },
     {

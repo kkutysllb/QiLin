@@ -69,7 +69,7 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 
 [`focus.css`](src/styles/focus.css) 为 `:focus-visible` 提供兜底声明，通过 `var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary))` 指名环色、通过 `--qilin-focus-ring-width` 指名标准宽度，但从不指名 outline 样式——自行禁用 outline 的控件保持不绘制，未声明环的控件保持标准几何而不是 Chromium 的 `auto 1px`。两套调色板都把该蓝色解析为一致取值；组件 outline 与 focus-ring 阴影使用同一颜色表达式，包括绘制在后代与伪元素上的环。`--qilin-focus-ring-width`（2px）是标准宽度；稠密表格与工具栏可以保留 1px，偏移量仍由组件自己决定。
 
-指针模态下，`html[data-input-modality='pointer'] body :focus-visible:not(:read-write)` 把环色设为透明。后代与伪元素继承该值；该规则不清除 `box-shadow`，因此 elevation 与选中态边框不受环可见性影响。匹配 `:read-write` 的可编辑文本控件在点击时保留自己的焦点反馈。[输入模态](../ui-primitives/README.zh.md#input-modality)决定键盘焦点样式何时恢复；它不会移动 DOM 焦点。
+指针模态下，主题只在被标记 `data-qilin-pointer-focus` 的当前聚焦控件上匹配 `:focus-visible:not(:read-write)`，将环色设为透明。切换输入模态不会让这条规则重算整页样式。后代与伪元素继承该值；该规则不清除 `box-shadow`，因此 elevation 与选中态边框不受环可见性影响。匹配 `:read-write` 的可编辑文本控件在点击时保留自己的焦点反馈。[输入模态](../ui-primitives/README.zh.md#input-modality)决定键盘焦点样式何时恢复；它不会移动 DOM 焦点。
 
 `base.css` 只抑制被[primitive 焦点助手](../ui-primitives/README.zh.md)标记 `data-dsh-automatic-focus` 的聚焦元素 outline；普通键盘焦点样式、边框、阴影与错误状态保持不变。
 

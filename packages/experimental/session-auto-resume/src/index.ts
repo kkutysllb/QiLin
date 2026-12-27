@@ -38,7 +38,7 @@ declare module '@qilin-agent/kylin' {
   }
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     /** The continuation request sent to a Session this plugin resumed after a restart. */
     'session-auto-resume': { readonly kind: 'session-auto-resume' }

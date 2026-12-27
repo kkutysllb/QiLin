@@ -11,6 +11,7 @@ import {
   Button, IconChevronDown, MarkdownDelegateProvider, Modal, type MarkdownMenuTarget,
   FenceCodeBlock, type MarkdownDelegateFenceInfo,
 } from '@qilin-agent/client-ui-primitives'
+import type { MarkdownDelegateProviderProps } from '@qilin-agent/client-ui-primitives'
 import { markdownLabels } from '../markdown-labels.ts'
 import { useTextInteraction } from './text-interaction.ts'
 import { isAtOrOutside } from '../contract/group-tree.ts'
@@ -247,7 +248,14 @@ export function ChatView({
   const focusTranscript = useCallback(() => { listRef.current?.focus({ preventScroll: true }) }, [listRef])
   const interactionSurfaceRef = useRef<HTMLDivElement>(null)
   const interactionIds = useInteractionIds(ids => ids)
-  const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)
+  // The Markdown provider under this area owns selection serialization; the imperative
+  // reader stays null whenever the provider (and its Markdown renderer) is unmounted.
+  const markdownSelectionRef = useRef<
+    NonNullable<NonNullable<MarkdownDelegateProviderProps['selectionRef']>['current']>
+  >(null)
+  const textInteraction = useTextInteraction(
+    scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds, markdownSelectionRef,
+  )
 
   return (
     <div className={css.frame}>
@@ -282,7 +290,7 @@ export function ChatView({
             )}
             <MarkdownDelegateProvider getTriggerProps={getMarkdownTriggerProps}
               openExternalLink={openExternalLink} openFile={requestOpenFile} fileImages={fileImages}
-              renderCode={renderCode}>
+              renderCode={renderCode} selectionRef={markdownSelectionRef}>
               {renderSlot('conversation.chat.flow', {
                 entries, pendingInputs, lastInputTurn, deferCollapse,
                 cwd, openFile: requestOpenFile, openSkill, inspectCall, forkAt, loadImage, editUserMessage,

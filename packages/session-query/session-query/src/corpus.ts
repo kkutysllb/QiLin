@@ -3,6 +3,7 @@
 import type { Context, Fiber } from '@qilin-agent/kylin'
 import type { Session, SessionEvent, SessionHeader, SessionId , SessionLogOffset } from '@qilin-agent/session'
 import type SessionPersistence from '@qilin-agent/session-persistence'
+import type { SessionPersistenceSnapshot } from '@qilin-agent/session-persistence'
 import type { SessionRecord } from './types.ts'
 import { SessionQueryError } from './config.ts'
 import { readColdSessionLog, type ColdSessionLog } from './cold-read.ts'
@@ -54,20 +55,23 @@ export class SessionCorpus {
   }
 
   /**
-   * List the complete logical corpus with live precedence and cloned headers.
-   * @param signal - optional cancellation for persistence listing.
+   * List the requested sessions, or the complete logical corpus, with live precedence and cloned headers.
+   * @param signal - optional cancellation for persistence reads.
+   * @param ids - exact session identities to inspect without listing unrelated sessions.
    * @returns records in deterministic newest-first order.
    */
-  async listSessions(signal?: AbortSignal): Promise<SessionRecord[]> {
+  async listSessions(signal?: AbortSignal, ids?: ReadonlySet<SessionId>): Promise<SessionRecord[]> {
     signal?.throwIfAborted()
     const persistence = this._persistence
-    const persisted = persistence === undefined ? [] : await listPersisted(persistence, signal)
+    const persisted = persistence === undefined ? [] : await listPersisted(persistence, signal, ids)
     signal?.throwIfAborted()
     const records = new Map<SessionId, SessionRecord>()
     for (const header of persisted) {
       records.set(header.id, { header: structuredClone(header), live: false, persisted: true })
     }
-    for (const session of this._ctx.sessions.list()) {
+    const live = ids === undefined ? this._ctx.sessions.list() : Array.from(ids, id => this._ctx.sessions.get(id))
+    for (const session of live) {
+      if (session === undefined) continue
       const durable = records.get(session.id)
       if (durable !== undefined) assertSessionHeadersCompatible(session.header, durable.header)
       records.set(session.id, {
@@ -267,9 +271,24 @@ function orderedResults<Value>(
 async function listPersisted(
   persistence: SessionPersistence,
   signal?: AbortSignal,
+  ids?: ReadonlySet<SessionId>,
 ): Promise<SessionHeader[]> {
   try {
-    const snapshots = await persistence.list(signal === undefined ? undefined : { signal })
+    const options = signal === undefined ? undefined : { signal }
+    if (ids !== undefined) {
+      const snapshots: SessionPersistenceSnapshot[] = []
+      for (const id of ids) {
+        signal?.throwIfAborted()
+        const snapshot = await persistence.stat(id, options).catch((error: unknown) => {
+          // Persistence listings omit unreadable headers even though a point read reports the refusal.
+          if (error instanceof Error && (error.name === 'SessionFormatUnsupportedError' || error.name === 'SessionPersistenceCorruptionError')) return undefined
+          throw error
+        })
+        if (snapshot !== undefined) snapshots.push(snapshot)
+      }
+      return snapshots.map(snapshot => snapshot.header)
+    }
+    const snapshots = await persistence.list(options)
     return snapshots.map(snapshot => snapshot.header)
   } catch (error: unknown) {
     if (signal?.aborted) signal.throwIfAborted()

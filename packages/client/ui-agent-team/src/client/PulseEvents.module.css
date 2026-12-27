@@ -125,6 +125,7 @@
   padding: 3px 7px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-label-primary);
   font-size: 10.5px;
@@ -139,6 +140,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--lane-hue);
 }
 
@@ -212,6 +214,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
+  corner-shape: round;
   border: 1px solid color-mix(in srgb, var(--lane-hue, var(--qilin-alias-border-l2)) 44%, transparent);
   background: color-mix(in srgb, var(--lane-hue, var(--qilin-alias-border-l2)) 15%, transparent);
   color: var(--qilin-alias-label-primary);
@@ -246,6 +249,7 @@
   padding: 0 4px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-2);
   color: var(--qilin-alias-label-tertiary);
   font-size: 9px;
@@ -269,6 +273,7 @@
   padding: 1px 6px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-2);
   color: var(--qilin-alias-label-secondary);
   font-size: 9.5px;
@@ -366,6 +371,7 @@
   padding: 4px 7px;
   border: 1px solid color-mix(in srgb, var(--lane-hue, var(--qilin-alias-border-l2)) 35%, var(--qilin-alias-border-l2));
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--lane-hue, var(--qilin-alias-border-l2)) 7%, var(--qilin-alias-bg-layer-2));
 }
 

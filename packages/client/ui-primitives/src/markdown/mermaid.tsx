@@ -16,6 +16,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CodeBlock } from './CodeBlock.tsx'
+import { useFenceSource, useMarkdownNodeRef } from './range-to-markdown.ts'
 import css from './mermaid.module.css'
 
 /** The lazily resolved mermaid render entry. */
@@ -116,6 +117,10 @@ export interface MermaidDiagramProps {
 
 export function MermaidDiagram({ code, copyLabel, copiedLabel, diagramLabel, enlargedLabel }: MermaidDiagramProps): ReactNode {
   const reactId = useId()
+  const fenceSource = useFenceSource()
+  const registerDiagram = useMarkdownNodeRef(fenceSource === null
+    ? null
+    : { kind: 'fence', lang: 'mermaid', meta: fenceSource.meta, code: fenceSource.code })
   const [state, setState] = useState<DiagramState>({ status: 'loading' })
   const [zoom, setZoom] = useState<string | null>(null)
   const darkRef = useRef<boolean>(isDarkScheme())
@@ -149,6 +154,7 @@ export function MermaidDiagram({ code, copyLabel, copiedLabel, diagramLabel, enl
   }
   const stage = (
     <div
+      ref={registerDiagram}
       className={css.stage}
       data-mermaid-diagram
       // The sanitized SVG carries no event surface or script content.

@@ -32,11 +32,12 @@ async function bench(maxConcurrentFileUploads = 2) {
   ) => Promise.resolve({ ok: true as const, value: { accepted: true as const } }))
   const updateQueue = vi.fn(() => Promise.resolve({ ok: true as const, value: { accepted: true as const } }))
   const cancel = vi.fn(() => Promise.resolve({ ok: true as const, value: { accepted: true as const } }))
+  const resumeQueue = vi.fn(() => Promise.resolve({ ok: true as const, value: { accepted: true as const } }))
   const retry = vi.fn<SessionFace['retry']>(() => Promise.resolve({ ok: true, value: { accepted: true } }))
   const loadOlder = vi.fn(() => Promise.resolve())
   await runtime.sessions.add({
     id: 's1',
-    session: { prompt, updateQueue, cancel, loadOlder, retry },
+    session: { prompt, updateQueue, cancel, resumeQueue, loadOlder, retry },
   })
   const reference = runtime.sessions.retain('s1' as SessionId)
   await reference.ready
@@ -52,7 +53,7 @@ async function bench(maxConcurrentFileUploads = 2) {
   const root = runtime.ctx.get('conversation') as ConversationController
   const scoped = runtime.sessions.scope('s1')!.get('conversation') as ConversationController
   const shell = hub.shellFor(runtime.sessions.binding('s1')!)
-  return { runtime, fiber, root, scoped, hub, shell, prompt, updateQueue, cancel, retry, loadOlder, reference }
+  return { runtime, fiber, root, scoped, hub, shell, prompt, updateQueue, cancel, resumeQueue, retry, loadOlder, reference }
 }
 
 describe('ConversationController', () => {
@@ -104,10 +105,12 @@ describe('ConversationController', () => {
     await b.scoped.send('hello')
     await b.scoped.updateQueue('item-1' as never, { kind: 'remove' })
     await b.scoped.cancel()
+    await b.scoped.resumeQueue()
     await b.scoped.loadOlder()
     expect(b.prompt).toHaveBeenCalledWith([{ type: 'text', text: 'hello' }], 'queue')
     expect(b.updateQueue).toHaveBeenCalledWith('item-1', { kind: 'remove' })
     expect(b.cancel).toHaveBeenCalledOnce()
+    expect(b.resumeQueue).toHaveBeenCalledOnce()
     expect(b.loadOlder).toHaveBeenCalledOnce()
     await b.runtime.dispose()
   })
@@ -118,6 +121,8 @@ describe('ConversationController', () => {
     await expect(b.scoped.send('x')).rejects.toThrow('conversation.send failed: session/agent-busy: busy')
     b.cancel.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'nope', {}) } as never)
     await expect(b.scoped.cancel()).rejects.toThrow('conversation.cancel failed: gateway/internal: nope')
+    b.resumeQueue.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'down', {}) } as never)
+    await expect(b.scoped.resumeQueue()).rejects.toMatchObject({ code: 'gateway/internal' })
     b.updateQueue.mockResolvedValueOnce({
       ok: false, error: new RemoteError('gateway/internal', 'broken', {}),
     } as never)

@@ -205,8 +205,16 @@ declare module './types.ts' {
    * @param task - operation whose fulfillment or rejection is preserved, with a signal aborted by {@link cancel}.
    * @throws synchronously when turn-driving or another maintenance task already owns the agent.
    * @returns the task promise.
-   */
+    */
     runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>
+
+    /**
+   * Wake the driver to consume already-pending inbox input in order without
+   * inserting a new message. The wake latches behind an active maintenance
+   * task or an aborting turn and replays at convergence; it is a no-op when
+   * the inbox is empty or the agent is disposed.
+   */
+    wake(): void
 
     /**
    * Route identified input to an inbox boundary and optionally wake the driver.

@@ -37,7 +37,7 @@ import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from
 import { SessionWriteLease } from './lease.ts'
 import { isDeletionResidue, JsonlSessionDeletionReservation, type JsonlDeletionOwner } from './deletion.ts'
 import { SESSION_FORMAT_VERSION, SessionId as makeSessionId, SessionLogOffset } from '@qilin-agent/session'
-import type { SessionEvent, SessionId, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@qilin-agent/session'
+import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@qilin-agent/session'
 import {
   assertNoRetiredHeaderFields, encodeSegment, eventLines, generationLogFilename, generationLogPath, logPath, logSuffix,
   parseGenerationLogFilename, projectDir, scanLog, sessionDir, SessionLogScanner, toHeaderLine,
@@ -312,6 +312,7 @@ class JsonlSessionPersistence extends SessionPersistence {
     },
     forgetDeleted: (id) => {
       this.coldLogMemo.delete(id)
+      this.notifyFlushed(id)
     },
     reportResidue: (path, error) => {
       this.ctx.logger.warn(
@@ -321,7 +322,9 @@ class JsonlSessionPersistence extends SessionPersistence {
   }
 
   constructor(ctx: Context, public config: Config) {
-    super(ctx)
+    // Resolve once so later process.cwd() changes cannot split one backend across roots.
+    const root = resolve(config.root)
+    super(ctx, { kind: 'jsonl', root })
     /* v8 ignore next 5 -- generated catalog and Session source share one build-time version owner. */
     if (sessionFormatCatalog.currentVersion !== SESSION_FORMAT_VERSION) {
       throw new Error(
@@ -329,8 +332,7 @@ class JsonlSessionPersistence extends SessionPersistence {
         + `does not match Session v${SESSION_FORMAT_VERSION}`,
       )
     }
-    // Resolve once so later process.cwd() changes cannot split one backend across roots.
-    this.root = resolve(config.root)
+    this.root = root
     this.compression = config.compression ?? DEFAULT_COMPRESSION
     this.verifyCurrentFile = (config.verification ?? DEFAULT_VERIFICATION) === 'inline'
       ? verifyCurrentGenerationInline
@@ -344,7 +346,7 @@ class JsonlSessionPersistence extends SessionPersistence {
         error instanceof SessionFormatUnsupportedMigrationError,
     }
     this.assertUsableRoot()
-    this.tracker.install(ctx)
+    this.tracker.install(ctx, () => { this.drainFlushed() })
   }
 
   /**
@@ -902,6 +904,7 @@ class JsonlSessionPersistence extends SessionPersistence {
       revision: fileRevision(identity),
     }
     this.memoizeStoredLog(id, published)
+    this.notifyFlushed(id)
     return published
   }
 
@@ -1059,6 +1062,7 @@ class JsonlSessionPersistence extends SessionPersistence {
       await this.materialize(header, inheritedEventCount, events)
       this.tracker.materialized(header.id)
     }
+    this.notifyFlushed(header.id)
   }
 
   /**
@@ -1071,6 +1075,7 @@ class JsonlSessionPersistence extends SessionPersistence {
     await this.ensureRootEncoding()
     await this.materialize(header, inheritedEventCount, [])
     this.tracker.materialized(header.id)
+    this.notifyFlushed(header.id)
   }
 
   /**
@@ -1339,7 +1344,7 @@ class JsonlSessionPersistence extends SessionPersistence {
     readonly cwd?: string
     readonly parentSession?: string
     readonly isSeeded: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: SessionOrigin
     readonly delegationDepth: number
     readonly agentPreset?: string
   }): SessionHeader {

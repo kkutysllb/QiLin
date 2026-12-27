@@ -112,7 +112,7 @@ it('requests a Host PDF with source identity and borrows the same binary cache r
     expect(await h.read()).toBe(result)
     expect(h.stat).toHaveBeenCalledTimes(2)
     expect(h.readBytes).toHaveBeenCalledTimes(2)
-    expect(h.readBytes).toHaveBeenCalledWith(file.sessionId, file.path, { offset: 0, length: 1 }, expect.any(AbortSignal))
+    expect(h.readBytes).toHaveBeenCalledWith(file.sessionId, { path: file.path }, { offset: 0, length: 1 }, expect.any(AbortSignal))
     expect(h.render).toHaveBeenCalledOnce()
   } finally { await h.close() }
 })

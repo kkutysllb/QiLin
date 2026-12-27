@@ -95,7 +95,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "@qilin-agent/client-ui-context-menu": "workspace:*",
-    "@qilin-agent/client-ui-input-trigger": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
     "@qilin-agent/brand": "workspace:*",
     "@tanstack/react-virtual": "^3.14.9"

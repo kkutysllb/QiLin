@@ -19,7 +19,7 @@ import type {
 import { type SessionQueryErrorCode } from '@qilin-agent/session-query'
 import { TestSessionQueryEngine } from './test-service.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

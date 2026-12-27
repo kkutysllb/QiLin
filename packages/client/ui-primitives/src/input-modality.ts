@@ -11,14 +11,24 @@ export const INPUT_MODALITY = { pointer: 'pointer', keyboard: 'keyboard' } as co
 /** Attribute carrying whether focus navigation last owned focus. */
 export const INPUT_MODALITY_ATTRIBUTE = 'data-input-modality'
 
+/** Local focus-ring suppression for the theme, independent of selectors on the document root. */
+export const POINTER_FOCUS_ATTRIBUTE = 'data-qilin-pointer-focus'
+
 const FOCUS_NAVIGATION = new Set(['Tab', 'Home', 'End', 'PageUp', 'PageDown'])
 
 let pointer = false
 let pointerOwnsFocus = false
 let keyFocusOrigin: EventTarget | undefined
 
+function markFocus(): void {
+  const active = document.activeElement
+  if (active !== document.body) active?.toggleAttribute(POINTER_FOCUS_ATTRIBUTE, pointerOwnsFocus)
+}
+
 function publish(): void {
   document.documentElement.setAttribute(INPUT_MODALITY_ATTRIBUTE, pointerOwnsFocus ? INPUT_MODALITY.pointer : INPUT_MODALITY.keyboard)
+  // A pointer press or a navigation key can change ring visibility without moving focus.
+  markFocus()
 }
 
 /**
@@ -56,4 +66,8 @@ if (typeof window !== 'undefined') {
     publish()
   }, true)
   window.addEventListener('blur', () => { keyFocusOrigin = undefined })
+  window.addEventListener('focus', markFocus, true)
+  window.addEventListener('blur', (event) => {
+    if (event.target instanceof Element) event.target.removeAttribute(POINTER_FOCUS_ATTRIBUTE)
+  }, true)
 }

@@ -113,14 +113,13 @@ async function handlePresentOpen(ctx: Context, request: Request): Promise<Respon
   try {
     const read = await readTarget(ctx, request, id, seq)
     if (read instanceof Response) return read
-    const { target, session } = read
+    const { target } = read
     const file = target.type === 'deliverables/presented' && isPresentedData(target.data) ? target.data.files[index] : undefined
     if (!isPresentedFile(file)) return new Response('Presented file not found in this Session result.', { status: 404 })
     request.signal.throwIfAborted()
-    const { absolutePath: path } = await ctx.workspaceFiles.stat({
-      sessionId: id as SessionId,
-      workspaceRoot: session.cwd ?? ctx.sandboxPolicy.workspaceRoot,
-    }, file.path, request.signal)
+    const scope = await ctx.workspaceFiles.scopeOf(id as SessionId)
+    if (scope === undefined) return new Response('Presented file unavailable.', { status: 404 })
+    const { absolutePath: path } = await ctx.workspaceFiles.stat(scope, { path: file.path }, request.signal)
     return await openVerified(ctx, request, path, action)
   } catch (error: unknown) {
     request.signal.throwIfAborted()
@@ -184,10 +183,11 @@ async function handleChangesOpen(ctx: Context, request: Request): Promise<Respon
     if (!ctx.sessionController.workspaceDesktop().available) return new Response('Host desktop unavailable.', { status: 409 })
     const changes = ctx.workspaceChanges.summary(id, seq)
     if (changes === undefined) return new Response('Change summary unavailable.', { status: 404 })
-    const workspaceRoot = changes.cwd
     const file = changes.files[index]
     if (file === undefined) return new Response('Changed file not found in this summary.', { status: 404 })
-    const { absolutePath: path } = await ctx.workspaceFiles.stat({ sessionId: id, workspaceRoot }, file.path, request.signal)
+    const scope = await ctx.workspaceFiles.scopeOf(id)
+    if (scope === undefined) return new Response('Changed file unavailable.', { status: 404 })
+    const { absolutePath: path } = await ctx.workspaceFiles.stat(scope, { path: file.path }, request.signal)
     return await openVerified(ctx, request, path, 'open')
   } catch (error: unknown) {
     request.signal.throwIfAborted()

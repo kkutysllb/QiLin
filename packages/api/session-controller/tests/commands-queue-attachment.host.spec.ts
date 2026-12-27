@@ -18,7 +18,7 @@ import { SessionCommandController } from '../src/commands.ts'
 import { createInboxStub } from '@qilin-agent/agent-loop-testkit'
 import { installSessionReadTestServices, testSessionPersistence } from './test-remote.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }
@@ -33,6 +33,7 @@ async function commandHarness(
   inbox: Inbox
   steer: ReturnType<typeof vi.fn>
   cancel: ReturnType<typeof vi.fn>
+  wake: ReturnType<typeof vi.fn>
 }> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
@@ -80,6 +81,7 @@ async function commandHarness(
   const inbox = createInboxStub()
   const steer = vi.fn((message: UserMessage) => { inbox.append('next-step', message) })
   const cancel = vi.fn()
+  const wake = vi.fn()
   const agent = {
     id: session.id,
     session,
@@ -89,6 +91,7 @@ async function commandHarness(
     steer,
     followup: vi.fn(),
     cancel,
+    wake,
   } as unknown as Agent
   await ctx.agents.register(agent)
   ctx.provide('workspaceRegistry', { get: () => undefined, list: () => [] } as never)
@@ -115,6 +118,7 @@ async function commandHarness(
     inbox,
     steer,
     cancel,
+    wake,
   }
 }
 
@@ -303,6 +307,36 @@ describe('Session queue commands', () => {
       await ctx.fiber.dispose()
     }
   })
+
+  it('wakes an ordinary or continuable child agent to resume pending queue items', async () => {
+    const { ctx, controller, agent, inbox, wake } = await commandHarness()
+    // An empty queue still wakes: resumeQueue resolves idempotently on the driver.
+    expect(await controller.resumeQueue({ sessionId: agent.id })).toEqual({ accepted: true })
+    expect(wake).toHaveBeenCalledTimes(1)
+
+    const queued = createUserMessage({ content: [{ type: 'text', text: 'queued' }], source: { kind: 'user' } })
+    inbox.append('next-turn', queued)
+    expect(await controller.resumeQueue({ sessionId: agent.id })).toEqual({ accepted: true })
+    expect(wake).toHaveBeenCalledTimes(2)
+
+    // A missing session resolves cold and carries the resolver rejection.
+    await expectFailure(controller.resumeQueue({ sessionId: SessionId('missing') }), 'session/not-found')
+    expect(wake).toHaveBeenCalledTimes(2)
+    await ctx.fiber.dispose()
+
+    // A continuable child passes the ownership fence; a one-shot child stays behind it.
+    const child = await commandHarness('continuable')
+    child.inbox.append('next-step', createUserMessage({ content: [{ type: 'text', text: 'pending' }], source: { kind: 'user' } }))
+    expect(await child.controller.resumeQueue({ sessionId: child.agent.id })).toEqual({ accepted: true })
+    expect(child.wake).toHaveBeenCalledOnce()
+    await child.ctx.fiber.dispose()
+
+    const oneShot = await commandHarness('one-shot')
+    oneShot.inbox.append('next-turn', createUserMessage({ content: [{ type: 'text', text: 'blocked' }], source: { kind: 'user' } }))
+    await expectFailure(oneShot.controller.resumeQueue({ sessionId: oneShot.agent.id }), 'session/agent-busy')
+    expect(oneShot.wake).not.toHaveBeenCalled()
+    await oneShot.ctx.fiber.dispose()
+  })
 })
 
 function imageRef(id: string): ImageAttachmentRef {
@@ -354,7 +388,7 @@ describe('Session attachment authorization', () => {
     ['team/message/queued', 'message'], ['tool/ptc-dispatch', 'content'],
     ['compaction/summary', 'summary'], ['compaction/summary', 'rawOutput'],
   ] as const)('reads the declared %s %s content without rewriting it', async (type, field) => {
-    const ref = imageRef(`${type}-${field}`)
+    const ref = { ...imageRef(`${type}-${field}`), coordinateSpace: { width: 4, height: 6 } }
     const content = [{ type: 'image', attachment: ref }]
     const message = type === 'team/message/queued' ? { content }
       : type === 'tool/result' ? {

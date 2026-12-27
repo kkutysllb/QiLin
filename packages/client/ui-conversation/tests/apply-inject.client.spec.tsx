@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { CommandContribution, CommandUiContract } from '@qilin-agent/client-ui-commands/client'
+import type { CommandContribution, CommandUiContract } from '@qilin-agent/client-commands/client'
 import type { ISession, SessionReference } from '@qilin-agent/api-session-controller/client'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import { createSnapshotStore, type ObservableSnapshot } from '@qilin-agent/client-store'

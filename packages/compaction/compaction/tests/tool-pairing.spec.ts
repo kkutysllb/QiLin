@@ -5,7 +5,7 @@ import { CompactionId, compactCheckpointSource, toolPairingBalancedAfter, toolPa
 import { Session, SessionId, SessionSeq } from '@qilin-agent/session'
 import type { SessionEvent, SessionSeq as SessionSeqType } from '@qilin-agent/session'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

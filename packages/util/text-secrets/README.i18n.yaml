@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/util/text-secrets/README.md
+/:
+  en: ac994b3c9555e92d
+  zh: e19a122983266ab3
+/qilin-agent-util-text-secrets:
+  en: caa6ec2a0f3bff6c
+  zh: 738567c689310e0f
+/qilin-agent-util-text-secrets/summary:
+  en: e41e67b08456a6b1
+  zh: c64429b7b7606a4c
+/qilin-agent-util-text-secrets/table-of-contents:
+  en: 46ad67ed16113c81
+  zh: 94ce88652e476d7e
+/qilin-agent-util-text-secrets/use-this-package:
+  en: 896458646d7b72e5
+  zh: 8ff7047a0e4ff01f
+/qilin-agent-util-text-secrets/recognized-formats:
+  en: 58dd327f83c51708
+  zh: 863901515b86cb74
+/qilin-agent-util-text-secrets/understand-the-implementation:
+  en: 273cde6969d4c7b8
+  zh: 80aede474f9bdc75
+/qilin-agent-util-text-secrets/model-experience:
+  en: 07e9249c64b203af
+  zh: 2ddcbe63ed635bf5
+/qilin-agent-util-text-secrets/model-experience/kv-cache-effect:
+  en: 3729e5630da1b5e8
+  zh: c56bc426600e375a
+/qilin-agent-util-text-secrets/known-limitations-and-deferred-work:
+  en: fe8164dbdb90b3fd
+  zh: e963284a1cd5b1f5
+/qilin-agent-util-text-secrets/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

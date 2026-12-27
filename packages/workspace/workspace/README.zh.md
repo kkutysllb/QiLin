@@ -50,7 +50,7 @@ kind: "package-reference"
 
 ### 创建与排序项目
 
-从任何已存在的绝对目录路径创建项目：`C:\` 等文件系统根目录和普通目录都有效。相对路径、`C:work` 等 Windows 盘符相对路径、不存在的路径和文件都会被拒绝，且不会创建项目；为已有项目的目录再次创建会原样返回现有项目。你可以随时重命名项目，并把它移动到列表中的任意位置：
+从任何已存在的绝对目录路径创建项目：`C:\` 等文件系统根目录和普通目录都有效。相对路径、`C:work` 等 Windows 盘符相对路径、不存在的路径和文件都会被拒绝，且不会创建项目；为已有项目的目录再次创建会原样返回现有项目。你可以随时重命名项目、把它移动到列表中的任意位置，或用 `setPinned(true)` 置顶，使其位于浏览器项目列表最前；最多可同时置顶五个项目，取消置顶会清除置顶时间戳：
 
 ```text
 // Host consumer code, after the composition above is loaded:
@@ -97,11 +97,11 @@ ctx.workspaceRegistry.list() // shows the project, newest first
 <a id="api-behavior"></a>
 ### API 行为
 
-该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档、恢复或删除会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
+该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档、恢复或删除会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。会话置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。工作区置顶状态连同 `pinnedAt` 时间戳保存在记录上，最多置顶五个工作区（超出时抛出 `WorkspacePinLimitError`），重复置顶或取消置顶都是幂等的。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
 
-`deleteArchivedSession(sessionId)` 是归档集合上的终态操作：只有已归档会话可以删除，它不能有正在运行的工作（与归档同一套 `workspace/session-activity` waterfall），且不能在本进程存活。存储删除先经 `ctx.sessionPersistence.delete` 执行，因此后端的拒绝会原样保留归档集合；删除完成后，归档与置顶条目在写入一次中移除，会话的缓存投影通过 `ctx.get('sessionProjectionCache')?.forget()` 尽力弃置，注册表同时忘记该 id 的缓存 header——因此之后再归档或置顶该 id 会以「未知会话」失败，而不是复活一条已不存在的日志。
+`deleteSession(sessionId)` 永久删除一个会话及其 subagent 与 side 后代（普通 fork 与 rewind 子会话保留）。写入任何状态之前：根会话必须存在、不能是创建者仍存在的 subagent、持久化后端必须支持删除；随后注册表对整个集合派发 `workspace/session-stop`，并在 `deleteReleaseTimeoutMs`（配置项，默认 3000）内等待持有者释放——超时或成员写锁被其他进程持有时原样拒绝、不写任何状态，超时的释放仍在后台继续，因此重试可能成功。全部成员写锁到手后，先删后代再删根的顺序移除存储历史，然后在一次写入中把已移除成员从 header 索引、其 Workspace 记账与归档/置顶集合中清掉；已移除成员的缓存投影经 `ctx.get('sessionProjectionCache')?.forget()` 弃置。仍然存在的成员保留其注册表状态；`workspace/session-deleted` 通告确认移除的成员。删除在操作链之外逐个执行，其他注册表写入不受阻塞；取得锁之后的失败会报告仍存活的成员，且不重启已停止的工作。
 
-归档准入是本包声明并派发的三个宿主事件之上的能力接缝：`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel）请它们停止这些工作，`workspace/session-archived`（parallel）在归档落盘后上报，让提供方在安全时释放仍为其持有的资源（例如 worktree）；提供方抛错只记日志，归档保留。`archiveSession(sessionId)` 只询问一次活动 waterfall，对非空答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。两种询问都在存在性检查之后进行，对已归档 id 从不发生。随附的提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。
+归档准入是本包声明并派发的四个宿主事件之上的能力接缝：`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel，载荷 `{ sessionIds }`）请它们停止这些工作，`workspace/session-archived`（parallel）在归档落盘后上报，让提供方在安全时释放仍为其持有的资源（例如 worktree），`workspace/session-deleted`（parallel，不被等待）通告永久删除中确认移除的成员；提供方抛错只记日志，归档保留。`archiveSession(sessionId)` 只询问一次活动 waterfall，对非空答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再以该单个 id 派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。两种询问都在存在性检查之后进行，对已归档 id 从不发生。随附的提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。
 
 ### 源码地图
 

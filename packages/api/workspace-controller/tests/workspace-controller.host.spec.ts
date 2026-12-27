@@ -9,9 +9,9 @@ import { DomainFacility } from '@qilin-agent/storage-domain'
 import { RemoteError } from '@qilin-agent/typert-protocol'
 import LocalFileSystem from '@qilin-agent/fs-local'
 import WorkspaceRegistry, {
-  WorkspaceActiveSessionError,
-  WorkspaceLiveSessionDeleteError,
-  WorkspaceUnarchivedSessionDeleteError,
+  WorkspaceSessionDeleteOriginError,
+  WorkspaceSessionReleaseTimeoutError,
+  WorkspaceUnknownSessionError,
 } from '@qilin-agent/workspace'
 import { SessionPersistenceDeletionUnsupportedError } from '@qilin-agent/session-persistence'
 import type { WorkspaceId } from '@qilin-agent/workspace/types'
@@ -59,7 +59,17 @@ async function harness() {
   const storageDomain = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', storageDomain)
   ctx.provide('storageDomain', storageDomain)
-  ctx.provide('sessionPersistence', { list: () => Promise.resolve([]), delete: () => Promise.resolve() } as never)
+  ctx.provide('sessionPersistence', {
+    list: () => Promise.resolve([]),
+    delete: () => Promise.resolve(),
+    stat: () => Promise.resolve(undefined),
+    capabilities: () => ({ delete: true }),
+    reserveDeletion: (_id: SessionId) => Promise.resolve({
+      delete: () => Promise.resolve(),
+      release: () => Promise.resolve(),
+      [Symbol.asyncDispose]: () => Promise.resolve(),
+    }),
+  } as never)
   await ctx.plugin(WorkspaceRegistry)
   const dispose = (): void => {}
   ctx.provide('typert', {
@@ -104,6 +114,31 @@ describe('WorkspaceController commands', () => {
       created: false,
       workspace: { workspaceId, title: 'renamed' },
     })
+  })
+
+  it('pins and unpins Workspaces with a five-pin cap and stable failures', async () => {
+    const { controller, ctx, root } = await harness()
+    const created = []
+    for (let index = 0; index < 6; index += 1) {
+      created.push((await controller.create({ path: stageDir(root, `pin-${index}`) })).workspace)
+    }
+    const first = created[0]!
+    const pinned = await controller.setPinned({ workspaceId: first.workspaceId, pinned: true })
+    expect(pinned.workspace).toMatchObject({ workspaceId: first.workspaceId, pinned: true })
+    expect(pinned.workspace.pinnedAt).toEqual(expect.any(String))
+    expect((await controller.setPinned({ workspaceId: first.workspaceId, pinned: true })).workspace.pinnedAt)
+      .toBe(pinned.workspace.pinnedAt)
+    for (const workspace of created.slice(1, 5)) {
+      await controller.setPinned({ workspaceId: workspace.workspaceId, pinned: true })
+    }
+    await expect(controller.setPinned({ workspaceId: created[5]!.workspaceId, pinned: true }))
+      .rejects.toMatchObject({ code: 'workspace/pin-limit', details: { limit: 5 } })
+    expect((await controller.setPinned({ workspaceId: created[5]!.workspaceId, pinned: false })).workspace.pinned).toBe(false)
+    await expect(controller.setPinned({ workspaceId: 'missing' as WorkspaceId, pinned: true }))
+      .rejects.toMatchObject({ code: 'workspace/not-found' })
+    const workspace = ctx.workspaceRegistry.get(first.workspaceId)!
+    vi.spyOn(workspace, 'setPinned').mockRejectedValueOnce(new Error('pin store failed'))
+    await expect(controller.setPinned({ workspaceId: first.workspaceId, pinned: false })).rejects.toThrow('pin store failed')
   })
 
   it('maps invalid paths, blank names, conflicts, and unknown ids to stable failures', async () => {
@@ -165,32 +200,32 @@ describe('WorkspaceController commands', () => {
     await expect(controller.unarchiveSession({ sessionId: SessionId('session') }))
       .rejects.toBe(unarchiveFailure)
 
-    // Deleting an archived Session owns five stable refusals.
-    const notArchived = new WorkspaceUnarchivedSessionDeleteError(SessionId('session'))
-    vi.spyOn(ctx.workspaceRegistry, 'deleteArchivedSession').mockRejectedValueOnce(notArchived)
-    await expect(controller.deleteArchivedSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/not-archived' })
+    // Deleting a Session owns five stable refusals.
+    const unknown = new WorkspaceUnknownSessionError(SessionId('session'), 'delete')
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(unknown)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
+      .rejects.toMatchObject({ code: 'session/not-found' })
 
-    const live = new WorkspaceLiveSessionDeleteError(SessionId('session'))
-    vi.spyOn(ctx.workspaceRegistry, 'deleteArchivedSession').mockRejectedValueOnce(live)
-    await expect(controller.deleteArchivedSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/live' })
+    const origin = new WorkspaceSessionDeleteOriginError(SessionId('session'))
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(origin)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
+      .rejects.toMatchObject({ code: 'session/delete-origin' })
 
-    const active = new WorkspaceActiveSessionError(SessionId('session'), [{ kind: 'schedule' }], 'delete')
-    vi.spyOn(ctx.workspaceRegistry, 'deleteArchivedSession').mockRejectedValueOnce(active)
-    await expect(controller.deleteArchivedSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/active', details: { activity: ['schedule'] } })
+    const timeout = new WorkspaceSessionReleaseTimeoutError(SessionId('session'), [SessionId('session')], 3_000)
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(timeout)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
+      .rejects.toMatchObject({ code: 'session/delete-timeout', details: { sessionIds: ['session'] } })
 
-    const busy = new (await import('@qilin-agent/session-persistence')).SessionPersistenceBusyError(
-      SessionId('session'), 'delete',
+    const busy = new (await import('@qilin-agent/session-persistence')).SessionAlreadyOwnedError(
+      SessionId('session'),
     )
-    vi.spyOn(ctx.workspaceRegistry, 'deleteArchivedSession').mockRejectedValueOnce(busy)
-    await expect(controller.deleteArchivedSession({ sessionId: SessionId('session') }))
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(busy)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
       .rejects.toMatchObject({ code: 'session/delete-busy' })
 
     const unsupported = new SessionPersistenceDeletionUnsupportedError(SessionId('session'))
-    vi.spyOn(ctx.workspaceRegistry, 'deleteArchivedSession').mockRejectedValueOnce(unsupported)
-    await expect(controller.deleteArchivedSession({ sessionId: SessionId('session') }))
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(unsupported)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
       .rejects.toMatchObject({ code: 'session/delete-unsupported' })
 
     // Only the two mapped pin failures fold; every other registry fault stays live.
@@ -290,10 +325,9 @@ describe('WorkspaceController commands', () => {
 
     // Deleting runs last: it forgets the session, so nothing may name it again.
     await controller.archiveSession({ sessionId: session.id })
-    // A live Session is refused; deletion targets the archived, closed state.
     vi.spyOn(ctx.sessions, 'get').mockReturnValue(undefined)
-    await expect(controller.deleteArchivedSession({ sessionId: session.id }))
-      .resolves.toEqual({ archivedSessionIds: [] })
+    await expect(controller.deleteSession({ sessionId: session.id }))
+      .resolves.toEqual({ archivedSessionIds: [], deletedSessionIds: [session.id] })
     await expect(controller.archiveSession({ sessionId: session.id }))
       .rejects.toMatchObject({ code: 'session/not-found' })
   })
@@ -357,6 +391,15 @@ describe('WorkspaceController follow', () => {
     await expect(nextFrame(iterator)).resolves.toMatchObject({
       type: 'upsert', workspace: { title: 'renamed' },
     })
+    await controller.setPinned({ workspaceId: first.workspace.workspaceId, pinned: true })
+    await expect(nextFrame(iterator)).resolves.toMatchObject({
+      type: 'upsert', workspace: { workspaceId: first.workspace.workspaceId, pinned: true, pinnedAt: expect.any(String) },
+    })
+    await controller.setPinned({ workspaceId: first.workspace.workspaceId, pinned: false })
+    const unpinned = await nextFrame(iterator)
+    expect(unpinned).toMatchObject({ type: 'upsert', workspace: { pinned: false } })
+    if (unpinned.type !== 'upsert') throw new Error('expected an unpin upsert')
+    expect(unpinned.workspace).not.toHaveProperty('pinnedAt')
 
     const second = await controller.create({ path: stageDir(root, 'second') })
     await expect(nextFrame(iterator)).resolves.toMatchObject({

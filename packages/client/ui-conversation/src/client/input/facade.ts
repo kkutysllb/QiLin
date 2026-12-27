@@ -31,10 +31,7 @@ import { resolveDraftInput, snapshotDraft } from '../draft.ts'
 import { DraftEditorRuntime } from './editor/runtime.ts'
 import type { EditorProjection } from './editor/projection.ts'
 
-/** Popup face the shell needs (dismissal only; typed structurally to avoid a value import). */
-export interface PopupDismissFace {
-  dismiss(): void
-}
+import type { CommandPopup } from '@qilin-agent/client-commands/client'
 
 /**
  * Construction dependencies of one facade. The slash/popup faces are THUNKS: the
@@ -48,7 +45,7 @@ export interface SessionInputDeps {
   /** Enter adjudication face resolver; absent/undefined answer = every '/' line falls to the default sink. */
   inputTriggers?: (() => InputTriggerController | undefined) | undefined
   /** PopupSelect shell face resolver (dismissal on submit lock / escape). */
-  popup?: (() => PopupDismissFace | undefined) | undefined
+  popup?: (() => CommandPopup | undefined) | undefined
   /** Agent Inbox projection; its next-turn list is overlaid onto InputState.queue. */
   inbox?: ObservableSnapshot<InboxState | undefined> | undefined
   /**

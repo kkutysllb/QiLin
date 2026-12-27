@@ -11,7 +11,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { isPromise } from 'node:util/types'
 import { scopeTarget } from '@qilin-agent/scope'
 import type { Scoped } from '@qilin-agent/scope'
-import type { Session, SessionEvent, SessionId, SessionLogOffset } from '@qilin-agent/session'
+import type { Session, SessionEvent, SessionId, SessionOrigin, SessionLogOffset } from '@qilin-agent/session'
 import { installTurnArchiveAdmission } from './archive-admission.ts'
 import type { Agent, TurnBoundaryProjection } from './types.ts'
 import type {} from '@qilin-agent/session-projection'
@@ -82,7 +82,7 @@ export interface CreateAgentOptions {
     readonly cwd?: string
     readonly parentSession?: SessionId
     readonly isSeeded?: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: SessionOrigin
     readonly delegationDepth?: number
     readonly agentPreset?: string
   }

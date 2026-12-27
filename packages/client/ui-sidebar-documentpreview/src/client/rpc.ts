@@ -8,7 +8,7 @@
  */
 import type { RemoteResult } from '@qilin-agent/api-remotes/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { WorkspaceFileBytes, WorkspaceFileRange, WorkspaceFileText } from '@qilin-agent/api-workspace-files/types'
+import type { WorkspaceFileBytes, WorkspaceFileRange, WorkspaceFileText, WorkspaceLocation } from '@qilin-agent/api-workspace-files/types'
 import { parseFileAddress } from '@qilin-agent/util-workspace-path'
 
 /** The slice of the Client Remote this package calls. */
@@ -16,15 +16,15 @@ export interface WorkspaceFilesReadRemote {
   readonly workspaceFiles: {
     /**
      * Read one page of lines.
-     * @param sessionId - the session whose workspace resolves `path`.
-     * @param path - workspace path, absolute or relative to the workspace root.
+     * @param sessionId - the session authorizing the read.
+     * @param location - host and path the Host reads.
      * @param range - 1-based start line; the Host's page cap applies when `limit` is absent.
      * @param signal - cancels the call.
      * @returns the page, or the failure the Host declares.
      */
     read(
       sessionId: SessionId,
-      path: string,
+      location: WorkspaceLocation,
       range: WorkspaceFileRange,
       signal?: AbortSignal,
     ): Promise<RemoteResult<WorkspaceFileText>>
@@ -40,17 +40,28 @@ export interface WorkspaceFilesReadRemote {
  */
 export type ReadWorkspaceFilePage = (
   sessionId: SessionId,
-  path: string,
+  location: WorkspaceLocation,
   offset: number,
   signal: AbortSignal,
 ) => Promise<RemoteResult<WorkspaceFileText>>
 
-/** The file one tab reads: the session the read runs under and the path handed to the Host. */
+/** The file one tab reads: the session, optional execution host, and path handed to the Host. */
 export interface SessionFile {
-  /** The Session whose workspace resolves relative paths. */
+  /** The Session authorizing the read. */
   readonly sessionId: SessionId
-  /** The path the Host receives, absolute or relative to the addressed Session's workspace. */
+  /** Non-local execution host identifier; absent for the local filesystem. */
+  readonly hostId?: string
+  /** The path the Host receives on the addressed host. */
   readonly path: string
+}
+
+/**
+ * Build the wire `WorkspaceLocation` for one addressed Session file.
+ * @param file - path and optional host identity.
+ * @returns wire location carrying `path` and optional `hostId`.
+ */
+export function locationOf(file: Pick<SessionFile, 'hostId' | 'path'>): WorkspaceLocation {
+  return file.hostId === undefined ? { path: file.path } : { hostId: file.hostId, path: file.path }
 }
 
 /**
@@ -68,7 +79,11 @@ export function hostFileOf(address: string): SessionFile {
   const parsed = parseFileAddress(address)
   if (parsed?.scope !== 'session') throw new Error(`ui-sidebar-documentpreview: not a session file address "${address}"`)
   // The address is a string boundary: its id segment is the Session id it names.
-  return { sessionId: parsed.sessionId as SessionId, path: parsed.path }
+  return {
+    sessionId: parsed.sessionId as SessionId,
+    path: parsed.path,
+    ...(parsed.hostId === undefined ? {} : { hostId: parsed.hostId }),
+  }
 }
 
 /**
@@ -78,7 +93,7 @@ export function hostFileOf(address: string): SessionFile {
  * @returns the read the face performs.
  */
 export function createReadPage(remote: WorkspaceFilesReadRemote): ReadWorkspaceFilePage {
-  return (sessionId, path, offset, signal) => remote.workspaceFiles.read(sessionId, path, { offset }, signal)
+  return (sessionId, location, offset, signal) => remote.workspaceFiles.read(sessionId, location, { offset }, signal)
 }
 
 /** Complete document bytes borrowed read-only by renderers; copy before transferring to a Worker. */

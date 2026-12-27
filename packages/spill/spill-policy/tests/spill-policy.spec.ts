@@ -37,7 +37,7 @@ import Sandbox from '@qilin-agent/sandbox-local'
 import SandboxPolicy from '@qilin-agent/sandbox-policy'
 import SessionProjections from '@qilin-agent/session-projection'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

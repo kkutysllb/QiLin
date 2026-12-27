@@ -11,7 +11,8 @@ import type {
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
-  WorkspaceDeleteArchivedSessionRequest,
+  WorkspaceDeleteSessionRequest,
+  WorkspaceDeleteSessionValue,
   WorkspaceDeleteRequest,
   WorkspaceDeleteValue,
   WorkspaceFollowFrame,
@@ -21,6 +22,7 @@ import type {
   WorkspacePinSessionRequest,
   WorkspacePinValue,
   WorkspaceRenameRequest,
+  WorkspaceSetPinnedRequest,
   WorkspaceUnarchiveSessionRequest,
   WorkspaceUnpinSessionRequest,
   WorkspaceValue,
@@ -50,6 +52,7 @@ function workspace(
     kind: 'directory',
     title: id,
     sessionIds,
+    pinned: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt,
   }
@@ -85,6 +88,11 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     Promise.resolve(remoteOk({ workspace: workspace(request.path.split('/').pop() ?? 'workspace'), created: true }))
   onRename: (request: WorkspaceRenameRequest) => Promise<RemoteResult<WorkspaceValue>> = request =>
     Promise.resolve(remoteOk({ workspace: { ...workspace(String(request.workspaceId)), title: request.title } }))
+  onSetPinned: (request: WorkspaceSetPinnedRequest) => Promise<RemoteResult<WorkspaceValue>> = request =>
+    Promise.resolve(remoteOk({ workspace: {
+      ...workspace(String(request.workspaceId)), pinned: request.pinned,
+      ...request.pinned ? { pinnedAt: '2026-01-02T00:00:00.000Z' } : {},
+    } }))
   onDelete: (_request: WorkspaceDeleteRequest) => Promise<RemoteResult<WorkspaceDeleteValue>> = () =>
     Promise.resolve(remoteOk({ deleted: true }))
   onInsertBefore: (
@@ -104,10 +112,10 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     request: WorkspaceUnarchiveSessionRequest,
   ) => Promise<RemoteResult<WorkspaceArchiveValue>> = request =>
     Promise.resolve(remoteOk({ archivedSessionIds: [request.sessionId] }))
-  onDeleteArchivedSession: (
-    _request: WorkspaceDeleteArchivedSessionRequest,
-  ) => Promise<RemoteResult<WorkspaceArchiveValue>> = () =>
-    Promise.resolve(remoteOk({ archivedSessionIds: [] }))
+  onDeleteSession: (
+    _request: WorkspaceDeleteSessionRequest,
+  ) => Promise<RemoteResult<WorkspaceDeleteSessionValue>> = () =>
+    Promise.resolve(remoteOk({ archivedSessionIds: [], deletedSessionIds: [] }))
   onPinSession: (
     request: WorkspacePinSessionRequest,
   ) => Promise<RemoteResult<WorkspacePinValue>> = request =>
@@ -152,6 +160,11 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     return this.onRename(request)
   }
 
+  setPinned(request: WorkspaceSetPinnedRequest): Promise<RemoteResult<WorkspaceValue>> {
+    this.record('setPinned', request)
+    return this.onSetPinned(request)
+  }
+
   delete(request: WorkspaceDeleteRequest): Promise<RemoteResult<WorkspaceDeleteValue>> {
     this.record('delete', request)
     return this.onDelete(request)
@@ -177,9 +190,9 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
     return this.onUnarchiveSession(request)
   }
 
-  deleteArchivedSession(request: WorkspaceDeleteArchivedSessionRequest): Promise<RemoteResult<WorkspaceArchiveValue>> {
-    this.record('deleteArchivedSession', request)
-    return this.onDeleteArchivedSession(request)
+  deleteSession(request: WorkspaceDeleteSessionRequest): Promise<RemoteResult<WorkspaceDeleteSessionValue>> {
+    this.record('deleteSession', request)
+    return this.onDeleteSession(request)
   }
 
   pinSession(request: WorkspacePinSessionRequest): Promise<RemoteResult<WorkspacePinValue>> {
@@ -257,6 +270,21 @@ describe('ClientWorkspaceModel', () => {
     await expect(model.create({ path: '/w/created' })).resolves.toMatchObject({ ok: true })
     expect(remote.calls).toContainEqual({ method: 'create', request: { path: '/w/created' } })
     expect(model.getSnapshot().items[0]?.workspaceId).toBe('created')
+  })
+
+  it('merges a setPinned echo and leaves the row untouched on failure', async () => {
+    const remote = new FakeWorkspaceRemote()
+    const model = modelFor(remote)
+    baseline(model, [workspace('one'), workspace('two')])
+    await expect(model.setPinned(wid('one'), true)).resolves.toMatchObject({ ok: true })
+    expect(model.getSnapshot().items.find(item => item.workspaceId === wid('one'))).toMatchObject({
+      pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z',
+    })
+    expect(remote.calls).toContainEqual({ method: 'setPinned', request: { workspaceId: wid('one'), pinned: true } })
+    remote.onSetPinned = () => Promise.resolve(workspaceError(new RemoteError('workspace/pin-limit', 'limit', { limit: 5 })))
+    const refused = await model.setPinned(wid('two'), true)
+    expect(refused).toMatchObject({ ok: false, error: { code: 'workspace/pin-limit' } })
+    expect(model.getSnapshot().items.find(item => item.workspaceId === wid('two'))?.pinned).toBe(false)
   })
 
   it('lets newer stream order outrank unary echoes and rolls failures back', async () => {

@@ -21,7 +21,7 @@ import { turnOutlineProjectionDefinition } from '@qilin-agent/session-turn-outli
 import { turnStatsProjectionDefinition } from '@qilin-agent/session-turn-outline/src/stats-projection.ts'
 import type { TurnOutlineEntry, TurnOutlineState, TurnStats } from '@qilin-agent/session-turn-outline/types'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test-injector': { kind: 'test-injector' } & ContextFormed
   }

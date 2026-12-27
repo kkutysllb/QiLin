@@ -37,7 +37,8 @@
   "dependencies": {
     "@qilin-agent/fs-patch": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "diff": "^9.0.0"
+    "diff": "^9.0.0",
+    "@qilin-agent/util-text-detection": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~",

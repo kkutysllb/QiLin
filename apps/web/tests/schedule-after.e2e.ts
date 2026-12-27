@@ -66,7 +66,7 @@ async function executeToolFixture(ctx: Context, input: ToolExecutionInput): Prom
   return ctx.tools.execute(input)
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'schedule-web-e2e': { kind: 'schedule-web-e2e' } & ContextFormed
   }

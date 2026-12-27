@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.md
+/explicit-hostid-workspace-files:
+  en: f62c68435b1e6acd
+  zh: 5ca21f0447f72119
+/explicit-hostid-workspace-files/what-changed:
+  en: 0840e0e128231a7b
+  zh: dfefd76219e75e7f
+/explicit-hostid-workspace-files/what-you-must-do:
+  en: d183050c7b8b7c77
+  zh: f6141dd5c8bc71cd

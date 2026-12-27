@@ -91,7 +91,7 @@ function ask(ctx: Context, sessionId: SessionId): Promise<readonly SessionActivi
 }
 
 function stop(ctx: Context, sessionId: SessionId): Promise<void> {
-  return ctx.parallel('workspace/session-stop', { sessionId })
+  return ctx.parallel('workspace/session-stop', { sessionIds: [sessionId] })
 }
 
 const owner = SessionId('owner')
@@ -115,7 +115,7 @@ describe('Job archive admission', () => {
     expect(await ask(ctx, SessionId('nobody'))).toEqual([{ kind: 'turn' }])
   })
 
-  it('kills each owned live job with the archive reason and keeps going when one producer refuses', async () => {
+  it('kills each owned live job with the stop reason and keeps going when one producer refuses', async () => {
     const { ctx, jobs } = await harness()
     jobs.rows.push(
       { id: 'bash-1', label: 'stubborn', owner, status: 'running' },
@@ -125,7 +125,7 @@ describe('Job archive admission', () => {
     jobs.refusing = 'bash-1'
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     await stop(ctx, owner)
-    expect(jobs.kills).toEqual([[JobId('bash-2'), owner, 'session archived']])
+    expect(jobs.kills).toEqual([[JobId('bash-2'), owner, 'session stopped']])
     expect(warn.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('killing "bash-1"')])
     expect(jobs.get(JobId('bash-3')).status).toBe('running')
     // A second stop finds the survivor already stopping and asks it again; the refusal is logged again.

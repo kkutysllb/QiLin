@@ -45,11 +45,38 @@ declare module '@qilin-agent/kylin' {
      * @mode waterfall
      */
     'webserver/request'(request: IncomingMessage, response: ServerResponse, next: () => Promise<void>): Promise<void>
+    /**
+     * Answer one authenticated route's admission. Every listener either
+     * returns an admission or calls `next()`; when none answers, an
+     * `anonymous` policy admits and every other policy denies with 503 —
+     * a deployment composing no authorizer cannot silently open routes.
+     * @param request - request facts the policy and fence decisions read.
+     * @param policy - the route's resolved auth policy.
+     * @param next - delegate to later listeners; resolves to no admission.
+     * @mode waterfall
+     */
+    'webserver/authorize'(request: WebAuthRequest, policy: WebAuthPolicy, next: () => Promise<WebAdmission | undefined>): Promise<WebAdmission | undefined>
   }
 }
 
 /** Route match kind: 'exact' matches the pathname verbatim; 'prefix' p matches p and p/<anything>. */
 export type WebRouteKind = 'exact' | 'prefix'
+
+/** How a route admits requests: open to everyone, authenticated only, or closed. */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+
+/** A static policy or a per-request classifier answering the policy. */
+export type WebAuthenticationRule = WebAuthPolicy | ((request: WebAuthRequest) => WebAuthPolicy)
+
+/** The request facts an auth rule and the `webserver/authorize` waterfall read. */
+export interface WebAuthRequest {
+  readonly method: string
+  readonly url: URL
+  readonly headers: IncomingMessage['headers']
+}
+
+/** First authorization decision; `deny` names the pre-handler response status. */
+export type WebAdmission = { kind: 'allow' } | { kind: 'deny'; status: 401 | 403 | 503 }
 
 /** One named route registration. */
 export interface WebRoute {
@@ -58,6 +85,12 @@ export interface WebRoute {
   path: string
   /** Owns the full response lifecycle (may hold the response open, e.g. SSE). */
   handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
+  /**
+   * Admission gate run before the handler; omitted routes keep the
+   * historical unauthenticated dispatch. The `webserver/authorize`
+   * waterfall answers the gate; see its JSDoc for the unanswered default.
+   */
+  auth?: WebAuthenticationRule
 }
 
 /** One exact-path HTTP upgrade registration. */
@@ -560,6 +593,25 @@ export class WebServer extends Service {
     return `${this.protocol}//${host}:${String(this.listenedPort)}`
   }
 
+  /**
+   * Resolve one route's auth rule against the request facts, then ask the
+   * `webserver/authorize` waterfall for the admission decision.
+   */
+  private async authorize(req: IncomingMessage, auth: WebAuthenticationRule): Promise<WebAdmission> {
+    const request: WebAuthRequest = {
+      method: req.method ?? 'GET',
+      url: new URL(req.url ?? '/', 'http://x'),
+      headers: req.headers,
+    }
+    const policy = typeof auth === 'function' ? auth(request) : auth
+    if (policy === 'deny') return { kind: 'deny', status: 403 }
+    const admission = await this.ctx.waterfall(
+      this, 'webserver/authorize', request, policy,
+      () => Promise.resolve<WebAdmission | undefined>(undefined),
+    )
+    return admission ?? (policy === 'anonymous' ? { kind: 'allow' } : { kind: 'deny', status: 503 })
+  }
+
   /** Listen; resolves once the socket is bound (rejection = FAILED fiber). */
   async [Service.init](): Promise<void> {
     const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
@@ -568,6 +620,14 @@ export class WebServer extends Service {
       const rawPath = new URL(req.url ?? '/', 'http://x').pathname
       const route = this.match(rawPath)
       if (route !== undefined) {
+        if (route.auth !== undefined) {
+          const admission = await this.authorize(req, route.auth)
+          if (admission.kind === 'deny') {
+            res.writeHead(admission.status)
+            res.end(admission.status === 401 ? 'unauthorized' : admission.status === 503 ? 'authentication unavailable' : 'forbidden')
+            return
+          }
+        }
         await route.handler(req, res)
         return
       }

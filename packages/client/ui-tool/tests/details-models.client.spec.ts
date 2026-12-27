@@ -110,9 +110,36 @@ describe('control detail adapters', () => {
     expect(detailsCardModel(output('wait_agent', JSON.stringify(value)), translate, 'zh-CN')?.summary).toBe(summary)
   })
 
+  it('counts recorded subagents while keeping the root in the agent list', () => {
+    const translate = makeTranslate(zh, commonZh)
+    const agents = [
+      { name: 'lead', status: 'inactive', description: 'root agent' },
+      { name: 'review', status: 'running' },
+      { name: 'review/ui', status: 'inactive' },
+      { name: 'docs', status: 'inactive' },
+      { name: 'old-id', status: 'unavailable' },
+    ]
+    const text = 'Subagent capacity: running=1, limit=8\nlead [inactive] — root agent\nreview [running]\nreview/ui [inactive]\ndocs [inactive]\nold-id [unavailable]'
+    expect(translate('tool.title.listAgents')).toBe('查看代理')
+    for (const result of [text, JSON.stringify({ running: 1, limit: 8, agents })]) {
+      const model = detailsCardModel(output('list_agents', result), translate, 'zh-CN')
+      expect(model?.summary).toBe('4 个子代理')
+      expect(model?.items).toHaveLength(5)
+      expect(model?.items[0]).toMatchObject({ title: 'root agent', subtitle: 'lead' })
+    }
+  })
+
+  it('distinguishes a root-only result, an empty list, and historical rows without a root marker', () => {
+    for (const text of ['lead [running] — root agent', '(no subagents)', '[]']) {
+      expect(details('list_agents', text)?.summary).toBe('0 subagents')
+    }
+    expect(details('list_agents', '[{"name":"lead"},{"name":"check"}]')?.summary).toBe('1 subagent')
+    expect(details('list_agents', '[{"name":"check","description":"lead"},{"name":"review"}]')?.summary).toBe('2 agents')
+  })
+
   it('uses producer wording for agent, job, terminal, and LSP lists', () => {
     const agents = details('list_agents', 'lead [running] — root agent\nreviewer/checker [inactive] — Check tests\nold-id [unavailable]')
-    expect(agents?.summary).toBe('3 agents')
+    expect(agents?.summary).toBe('2 subagents')
     expect(agents?.items).toEqual([
       { title: 'root agent', subtitle: 'lead', badge: { label: 'Running', tone: 'info' }, fields: [] },
       { title: 'Check tests', subtitle: 'reviewer/checker', badge: { label: 'Inactive', tone: 'warning' }, fields: [] },
@@ -260,18 +287,47 @@ describe('inspection detail adapters', () => {
 
   it('uses the session-query producer presentation for searches, reads, and traces', () => {
     const session = sessionRecord('s1', true, true)
-    const hit = { ...session, bestMatch: { sessionId: 's1' as never, seq: 2, type: 'user/message', time: 2_000, surface: 'current', snippet: 'needle' } }
     const title = { text: 'Session one' }
     const titles = new Map([
       ['s1' as never, title], ['s2' as never, { text: 'Child' }], ['s3' as never, { text: 'Grandchild' }],
-    ]) as Parameters<typeof presentation.formatSessionSearch>[1]
-    const sessionSearch = presentation.formatSessionSearch({ items: [hit as never], capped: true }, titles, new Set())
+    ]) as Parameters<typeof presentation.formatSessionTrace>[4]
+    const sessionSearch = presentation.formatSessionSearch(
+      {
+        items: [{
+          sessionId: 's1' as never, title: 'Session one', createdAt: 1_000,
+          match: { field: 'response', seq: 2 as never, time: 2_000, snippet: 'needle', highlights: [] },
+        }],
+        capped: true, complete: true,
+      },
+      new Set(),
+    )
     expect(details('session_search', sessionSearch)?.items[0]).toMatchObject({ title: 'Session one', subtitle: 's1', description: 'needle' })
+    expect(details('session_search', sessionSearch)?.items[0]?.fields).toContainEqual({ label: 'Match', value: 'seq 2 | response | 1970-01-01T00:00:02.000Z' })
     const eventSearch = presentation.formatEventSearch(
       's1' as never, title,
-      { items: [{ sessionId: 's1' as never, seq: 2 as never, type: 'tool/call', time: 2_000, surface: 'current', snippet: 'needle' }], capped: false },
+      {
+        items: [{ field: 'tool-call', seq: 2 as never, time: 2_000, snippet: 'needle', highlights: [] }],
+        capped: false, complete: true,
+      },
     )
     expect(details('session_event_search', eventSearch)?.items[0]?.title).toBe('needle')
+    expect(details('session_event_search', eventSearch)?.items[0]?.subtitle).toBe('tool-call · #2')
+    expect(details('session_event_search', eventSearch)?.items[0]?.fields).toHaveLength(1)
+    const titleMatch = presentation.formatEventSearch(
+      's1' as never, title,
+      {
+        items: [{ field: 'title', seq: null, time: 2_000, snippet: 'Session one', highlights: [] }],
+        capped: false, complete: true,
+      },
+    )
+    expect(details('session_event_search', titleMatch)?.items[0]).toMatchObject({ title: 'Session one', subtitle: 'title' })
+    // Session logs recorded before the session search service carry event type and surface.
+    const legacy = details(
+      'session_event_search',
+      'Session s1 — Session one\n\n1. seq 2 | tool/call | current | 1970-01-01T00:00:02.000Z\n   Snippet: needle',
+    )?.items[0]
+    expect(legacy).toMatchObject({ title: 'needle', subtitle: 'tool/call · #2' })
+    expect(legacy?.fields).toHaveLength(2)
     const trace = presentation.formatSessionTrace(
       { target: session as never, ancestors: [], descendants: [], complete: true, root: session as never } as never,
       [], false, [{ record: sessionRecord('s2', true, true) as never, descendants: [{ record: sessionRecord('s3', true, true) as never, descendants: [] }] }], titles,

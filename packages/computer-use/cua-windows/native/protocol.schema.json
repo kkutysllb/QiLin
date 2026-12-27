@@ -70,13 +70,9 @@
           "type": "object",
           "properties": {
             "query": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ]
             },
             "maxAppMatches": {

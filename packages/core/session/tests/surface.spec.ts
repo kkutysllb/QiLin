@@ -25,7 +25,7 @@ import {
 } from '@qilin-agent/llm'
 import type { ContextFormed, MessageSource } from '@qilin-agent/llm'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
     'watcher': { kind: 'watcher' } & ContextFormed

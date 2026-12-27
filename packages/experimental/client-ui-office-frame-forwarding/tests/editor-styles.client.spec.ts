@@ -26,8 +26,8 @@ describe('Editor.module.css native layout', () => {
       expect(declarations(selector), selector).not.toMatch(/(?:^|; )(?:margin[^:]*|padding[^:]*|border[^:]*|(?:row-|column-)?gap):/)
     }
     expect(declarations('.headerCorner, .columnHeaders button, .rowHeaders button')).toContain('border-radius: 0;')
-    expect(declarations('.headerCorner, .columnHeaders')).toBe('border-bottom: 0.5px solid var(--qilin-alias-border-l3);')
-    expect(declarations('.headerCorner, .rowHeaders')).toBe('border-right: 0.5px solid var(--qilin-alias-border-l3);')
+    expect(declarations('.headerCorner, .columnHeaders')).toBe('border-bottom: 1px solid var(--qilin-alias-border-l3);')
+    expect(declarations('.headerCorner, .rowHeaders')).toBe('border-right: 1px solid var(--qilin-alias-border-l3);')
   })
 
   it('retains document overlay levels and sheet header colors', () => {

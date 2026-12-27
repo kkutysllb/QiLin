@@ -137,7 +137,7 @@ describe('createList', () => {
       .mockResolvedValue({ ok: true, value: listing })
     const signal = new AbortController().signal
     const result = await createList({ workspaceFiles: { list } })(SESSION, `${ROOT}/src`, signal)
-    expect(list).toHaveBeenCalledWith(SESSION, `${ROOT}/src`, signal)
+    expect(list).toHaveBeenCalledWith(SESSION, { path: `${ROOT}/src` }, signal)
     expect(result).toEqual({ ok: true, value: { entries: listing.entries, truncated: true } })
   })
 
@@ -252,7 +252,7 @@ describe('createSearch', () => {
       .mockResolvedValue({ ok: true, value: answer })
     const signal = new AbortController().signal
     const result = await createSearch({ workspaceFiles: { searchNames } })(SESSION, { query: 'a' }, signal)
-    expect(searchNames).toHaveBeenCalledWith(SESSION, { query: 'a' }, signal)
+    expect(searchNames).toHaveBeenCalledWith(SESSION, { path: '' }, { query: 'a' }, signal)
     expect(result).toEqual({ ok: true, value: answer })
   })
 })

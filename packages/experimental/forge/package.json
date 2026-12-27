@@ -37,7 +37,8 @@
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~",
-    "@qilin-agent/timeout": "workspace:*"
+    "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*"
   },
   "peerDependencies": {
     "@qilin-agent/kylin": "workspace:~"

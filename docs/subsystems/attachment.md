@@ -30,6 +30,11 @@ interface ImageAttachmentRef {
   width: number
   /** Intrinsic encoded height in pixels. */
   height: number
+  /** Logical dimensions of the full image with origin at the top left. Omit when no coordinate mapping applies. */
+  coordinateSpace?: {
+    width: number
+    height: number
+  }
   /** Optional display name stripped of local path information. */
   name?: string
   /**
@@ -58,7 +63,7 @@ interface ImageAttachmentLimits {
 
 The local backend admits at most 20 images and 200 MiB of encoded source data per message. One source may use up to 20 MiB, 64,000,000 pixels, and 8192 pixels on either side. These source limits precede the independent normalization stage, which limits the long edge to 2048 pixels and encoded data to 4 MiB by default.
 
-The reference records intrinsic dimensions and encoded length so clients can lay out history without decoding first, while every authoritative read still re-checks digest, media signature, dimensions, and metadata against the object.
+The reference records intrinsic dimensions and encoded length so clients can lay out history without decoding first, while every authoritative read still re-checks digest, media signature, dimensions, and metadata against the object. The optional `name`, `originalDimensions`, and `coordinateSpace` fields belong to the individual reference; reads return them unchanged without checking them against the stored bytes.
 
 ## Commit and verified-read payloads
 
@@ -235,7 +240,7 @@ abstract saveImage(input: SaveImageAttachment): Promise<ImageAttachmentRef>
 
 /**
  * Read one image and verify that bytes still match the recorded reference.
- * @param ref - durable reference from the session log.
+ * @param ref - durable reference from the session log; the optional `name`, `originalDimensions`, and `coordinateSpace` fields are returned unchanged without object verification.
  * @param signal - optional cancellation for backend read and verification work.
  * @returns the verified bytes and normalized attachment reference.
  * @throws the signal reason when aborted, or a storage error when verification fails.

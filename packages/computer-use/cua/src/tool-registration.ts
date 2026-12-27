@@ -1,6 +1,6 @@
 /** Agent-scoped raw CUA and persistent program tool registrations. */
 import { extname } from 'node:path'
-import type { Context } from '@qilin-agent/kylin'
+import type { Context, Fiber } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
 import { createScope, type Scope } from '@qilin-agent/scope'
 import NodePtcRuntime from '@qilin-agent/coding-runtime-node'
@@ -9,11 +9,20 @@ import { longEdgeDimensions, type ImageAttachmentRef, type ImageRequestTarget } 
 import type { PromptSection } from '@qilin-agent/system-prompt'
 import type { ContentBlock } from '@qilin-agent/llm'
 import type { JsonValue } from '@qilin-agent/util-values'
+import type { SkillCandidate, SkillProvider } from '@qilin-agent/skill'
 import type {} from '@qilin-agent/agent-presets'
 import type {} from '@qilin-agent/working-directory'
 import type { CuaConfig } from './index.ts'
 import type { CuaScreenshotTargetConfig } from './config.ts'
 import { CUA_PROMPT_SECTION_NAME } from './guidance.ts'
+import {
+  COMPUTER_USE_API_ONLY_DESCRIPTION,
+  COMPUTER_USE_DISCLOSURE_DESCRIPTION,
+  COMPUTER_USE_SKILL_DESCRIPTION,
+  COMPUTER_USE_SKILL_NAME,
+  COMPUTER_USE_SKILL_PROVIDER,
+  readComputerUseRules,
+} from './skill.ts'
 
 /** Model-facing description for the per-Agent persistent program tool. */
 const programDescription = 'Run a TypeScript program to observe and operate desktop applications. '
@@ -21,12 +30,26 @@ const programDescription = 'Run a TypeScript program to observe and operate desk
   + 'Call other session tools directly outside cua_run_code. '
   + 'Use inspect(...values) to display selected text and images.'
 
+/** Tool binding and initializer statement merged onto `globalThis.cua` inside `cua_run_code`. */
+export interface CuaProgramExtension {
+  /** Private tool binding registered inside the `cua_run_code` tool registry. */
+  readonly tool: ToolDefinition
+  /**
+   * JavaScript statement evaluated after `globalThis.cua` is initialized inside `cua_run_code`.
+   * May use top-level `await` and replace `globalThis.cua` using `tools.<tool.name>`.
+   */
+  readonly initializer: string
+}
+
 /** Host control over one Agent retained program environment; registered as `ctx.cuaPrograms`.
  *
  * QiLin adaptation: the program tool runs on a dedicated `NodePtcRuntime` mounted in persistent-in-memory
  * scoped-REPL mode with the calling Agent as state owner, instead of the upstream dedicated PTC runtime plus
  * private tool registry. Programs reach the raw `cua` tool through a host-provided `tools.cua` binding, and a
- * per-call bootstrap installs the global `cua` object from the bundled bridge on first use.
+ * per-call bootstrap installs the global `cua` object from the bundled bridge on first use. Extensions add
+ * private `tools` bindings and initializer statements to that bootstrap; an extension change releases every
+ * retained environment so the next program starts with the current extension set, which stands in for the
+ * upstream runtime-stack rebuild.
  */
 export interface CuaPrograms {
   /**
@@ -54,6 +77,15 @@ export interface CuaPrograms {
    * @returns The fixed target, or undefined when the Agent's model route selects the delivered version.
    */
   screenshotRequestTarget(image: ImageAttachmentRef): ImageRequestTarget | undefined
+  /**
+   * Register a tool binding and initializer statement merged onto `globalThis.cua` inside `cua_run_code`.
+   * An extension change releases the Agents' retained environments so the next program picks up the new set.
+   * @param extension - Tool binding and initializer statement active until disposed.
+   * @returns A one-shot disposer for this registration. Registrations of the same object share one
+   * binding and initializer until the last disposer runs. A tool name already registered by another
+   * extension or the built-in `cua` binding is rejected.
+   */
+  registerExtension(extension: CuaProgramExtension): () => void
 }
 
 declare module '@qilin-agent/kylin' {
@@ -75,9 +107,55 @@ export function fixedScreenshotTarget(configured: CuaScreenshotTargetConfig, ima
   }
 }
 
-/** Program-visible failure carrying the coding runtime failure classification and message. */
-class ProgramRunError extends Error {
-  constructor(readonly kind: string, message: string) { super(message) }
+/** Standard precedence rank for the provider-owned `computer-use` skill catalog entry. */
+const CUA_SKILL_RANK = 250
+
+/**
+ * Register the `computer-use` skill provider whose body carries the current CUA API guidance.
+ * @param ctx - Context carrying the skill registry.
+ * @param rules - Packaged operating rules, or undefined when `offerSkill` is off.
+ * @param getApiGuidance - Current API guidance and platform notes for the owning scope.
+ * @param isDisclosing - Whether the owning scope currently loads guidance through the skill.
+ * @param fallbackToRules - Whether the rules-only catalog entry survives when disclosure is off.
+ * @returns Exact registration disposer.
+ */
+function registerComputerUseProvider(
+  ctx: Context,
+  rules: string | undefined,
+  getApiGuidance: () => string,
+  isDisclosing: () => boolean,
+  fallbackToRules: boolean,
+): () => void {
+  const includeRules = rules !== undefined
+  const provider: SkillProvider = {
+    name: COMPUTER_USE_SKILL_PROVIDER,
+    list: () => {
+      const disclosing = isDisclosing()
+      if (!disclosing && (!fallbackToRules || !includeRules)) return Promise.resolve([])
+      const description = disclosing
+        ? includeRules ? COMPUTER_USE_DISCLOSURE_DESCRIPTION : COMPUTER_USE_API_ONLY_DESCRIPTION
+        : COMPUTER_USE_SKILL_DESCRIPTION
+      return Promise.resolve([{
+        name: COMPUTER_USE_SKILL_NAME,
+        description,
+        invocation: { modelInvocable: true, userInvocable: includeRules },
+        provider: COMPUTER_USE_SKILL_PROVIDER,
+        source: 'runtime',
+        rank: CUA_SKILL_RANK,
+        locator: COMPUTER_USE_SKILL_NAME,
+      } satisfies SkillCandidate])
+    },
+    get: (candidate) => {
+      const { rank: _rank, locator: _locator, ...summary } = candidate
+      const api = getApiGuidance().trim()
+      let content = api
+      if (rules !== undefined) {
+        content = isDisclosing() ? `# CUA API reference and platform rules\n\n${api}\n\n${rules}` : rules
+      }
+      return Promise.resolve({ ...summary, content })
+    },
+  }
+  return ctx.skills.registerProvider(() => provider)
 }
 
 /**
@@ -98,7 +176,7 @@ export function installCuaTools(
   // Programs import the bundled JS entry; in source tests the same relative URL points at the .ts bridge.
   const programBridgeUrl = JSON.stringify(new URL(`./bridge${extname(new URL(import.meta.url).pathname)}`, import.meta.url).href)
   const prompt = { retirement: 'The CUA instructions no longer apply.', name: CUA_PROMPT_SECTION_NAME, order: ctx.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE') }
-  const rawPrompt: PromptSection = { ...prompt, text: () => {
+  const rawText = (): string => {
     const runtime = ctx.get('codingRuntime')
     if (runtime === undefined) return guidance
     const mode = runtime.retainsState
@@ -106,7 +184,56 @@ export function installCuaTools(
       : 'If using per-call PTC, include the bridge initialization at the start of every program before using cua; variables and objects do not persist between calls.'
     const label = runtime.retainsState ? 'Persistent' : 'Per-call'
     return [guidance, mode, label + ' PTC initialization:', '', '```ts', 'var { connectCua } = await import(' + programBridgeUrl + ');', 'var cua = connectCua(() => tools.cua);', '```', ''].join('\n')
-  } }
+  }
+  const canDisclose = (scope: Context): boolean =>
+    config.progressiveDisclosure && scope.get('skills') !== undefined && scope.tools.get('skill') !== undefined
+  const skillCallHint = (scope: Context): string =>
+    scope.tools.get('skill') !== undefined ? 'skill({ name: "computer-use" })' : 'inspect(await tools.skill({ name: "computer-use" }))'
+  const rawInstructions = (scope: Context): PromptSection => ({
+    ...prompt,
+    interpolate: false,
+    text: () => {
+      if (!canDisclose(scope)) return rawText()
+      return scope.tools.get('skill') !== undefined
+        ? 'Use cua to observe and operate native applications. The cua API reference and platform rules are NOT in this prompt; before using cua, you MUST call skill({ name: "computer-use" }) to load them.'
+        : 'Use cua inside run_code to observe and operate native applications. The cua API reference, bridge initialization, and platform rules are NOT in this prompt; before using cua, you MUST call inspect(await tools.skill({ name: "computer-use" })) to load them.'
+    },
+  })
+  const programInstructions = (scope: Context): PromptSection => ({
+    ...prompt,
+    interpolate: false,
+    text: () => canDisclose(scope)
+      ? `Use cua_run_code (with preinstalled global cua) to observe and operate native applications. The cua API reference and platform rules are NOT in this prompt; before calling cua_run_code, you MUST call ${skillCallHint(scope)} to load them.`
+      : programGuidance,
+  })
+  const mountCuaSkill = (scope: Context, getContent: () => string, globalLayer: boolean): Fiber | undefined => {
+    if (!config.progressiveDisclosure) return undefined
+    return scope.inject(['skills'], (skillCtx) => {
+      const computerUseRules = config.offerSkill ? readComputerUseRules() : undefined
+      skillCtx.effect(() => registerComputerUseProvider(
+        skillCtx,
+        computerUseRules,
+        getContent,
+        () => canDisclose(scope),
+        globalLayer,
+      ), 'cua.skill')
+      // A scope without a loadable provider-registered skill falls back to the full inline guidance.
+      skillCtx.on('system-prompt/assemble', async (_assembly, context, next) => {
+        const nextAssembly = await next()
+        if (!canDisclose(scope)) return nextAssembly
+        const targetScope = context.scope
+        const listed = await skillCtx.skills.list(targetScope === undefined ? {} : { scope: targetScope })
+        const resolved = listed.find(summary => summary.name === COMPUTER_USE_SKILL_NAME)
+        if (resolved?.provider === COMPUTER_USE_SKILL_PROVIDER && resolved.invocation.modelInvocable) return nextAssembly
+        return {
+          ...nextAssembly,
+          sections: nextAssembly.sections.map(section =>
+            section.name === CUA_PROMPT_SECTION_NAME ? { ...section, text: getContent().trim() } : section),
+        }
+      })
+    })
+  }
+  // Raw mode registers the native tool; program mode includes the persistent program tool that offers cua_run_code.
   const register = (scope: Context, source: ToolDefinition, instructions: PromptSection): (() => void) => {
     const removeTool = scope.tools.register(source)
     let removePrompt: () => void
@@ -114,28 +241,16 @@ export function installCuaTools(
     catch (error) { removeTool(); throw error }
     return () => { try { removePrompt() } finally { removeTool() } }
   }
-  const release = async (agent: Agent, programRuntime?: NodePtcRuntime): Promise<void> => {
-    try {
-      if (programRuntime !== undefined) await programRuntime.release(agent)
-    } catch (error) {
-      try { await releaseInputs(agent) }
-      catch (cleanup) {
-        throw new AggregateError([error, cleanup], `Environment release failed: ${String(error)}. Held-input cleanup failed: ${String(cleanup)}`)
-      }
-      throw error
-    }
-    await releaseInputs(agent)
-  }
   if (config.agentPreset === false) {
-    ctx.provide('cuaPrograms', {
-      release: agent => release(agent), releaseInputs,
-      screenshotRequestTarget: image => config.screenshotTarget === undefined
-        ? undefined : fixedScreenshotTarget(config.screenshotTarget, image),
-    } satisfies CuaPrograms)
-    return register(ctx, tool, rawPrompt)
+    const skillFiber = mountCuaSkill(ctx, rawText, true)
+    const remove = register(ctx, tool, rawInstructions(ctx))
+    return async () => { try { await skillFiber?.dispose() } finally { remove() } }
   }
   return ctx.inject(['tools', 'agents', 'systemPrompt'], (base) => {
-    const scopes = new Map<Agent, { scope: Scope; current?: { source: ToolDefinition; guidanceMode: 'raw' | 'program'; remove: () => void } }>()
+    const scopes = new Map<Agent, { scope: Scope; skillContent: () => string; current?: { source: ToolDefinition; remove: () => void } }>()
+    const registrations = new Map<CuaProgramExtension, { count: number }>()
+    const reloadRef: { current: (() => void) | undefined } = { current: undefined }
+    let transition: Promise<void> = Promise.resolve()
     let closing = false
     // The preset registry is optional; while none is mounted no Agent runs the configured preset.
     const modeOf = (agent: Agent): 'raw' | 'program' =>
@@ -151,10 +266,55 @@ export function installCuaTools(
       if (runtime === undefined) throw new Error('CUA program runtime is unavailable')
       return runtime
     }
+    const release = async (agent: Agent, programRuntime?: NodePtcRuntime): Promise<void> => {
+      try {
+        if (programRuntime !== undefined) await programRuntime.release(agent)
+      } catch (error) {
+        try { await releaseInputs(agent) }
+        catch (cleanup) {
+          throw new AggregateError([error, cleanup], `Environment release failed: ${String(error)}. Held-input cleanup failed: ${String(cleanup)}`)
+        }
+        throw error
+      }
+      await releaseInputs(agent)
+    }
+    // An extension change drops each retained environment so the next program evaluates the current
+    // initializer set on a fresh `cua` global; this is the QiLin counterpart of the upstream runtime reload.
+    const rebuild = async (): Promise<void> => {
+      if (closing) return
+      const runtime = runtimeCtx.get('codingRuntime') as NodePtcRuntime | undefined
+      if (runtime !== undefined) {
+        await Promise.all([...scopes.keys()].map(agent => runtime.release(agent).catch((error: unknown) => {
+          base.logger.warn(`CUA extension environment release failed: ${String(error)}`)
+        })))
+      }
+    }
     const programs: CuaPrograms = {
       release: agent => release(agent, runtimeOf()), releaseInputs,
       screenshotRequestTarget: image => config.screenshotTarget === undefined
         ? undefined : fixedScreenshotTarget(config.screenshotTarget, image),
+      registerExtension: (extension: CuaProgramExtension) => {
+        for (const registered of registrations.keys()) {
+          if (registered !== extension && registered.tool.name === extension.tool.name) {
+            throw new Error(`CUA program extension tool name is already registered: ${extension.tool.name}`)
+          }
+        }
+        let registered = true
+        const registration = registrations.get(extension) ?? { count: 0 }
+        registration.count++
+        if (registration.count === 1) {
+          registrations.set(extension, registration)
+          reloadRef.current?.()
+        }
+        return () => {
+          if (!registered) return
+          registered = false
+          registration.count--
+          if (registration.count > 0) return
+          registrations.delete(extension)
+          reloadRef.current?.()
+        }
+      },
     }
     ctx.provide('cuaPrograms', programs)
     const programTool: ToolDefinition = defineTool({
@@ -174,9 +334,12 @@ export function installCuaTools(
         const agent = exec.agent
         if (agent === undefined) throw new Error('cua_run_code requires a calling Agent')
         const { code } = args as { code: string }
+        const extensions = [...registrations.keys()]
+        // Extension initializers run once per environment, guarded by the same fresh-`cua` check as the bridge install.
         const bootstrap = [
           'if (globalThis.cua === undefined) {',
-          '  globalThis.cua = (await import(' + programBridgeUrl + ')).connectCua(() => tools.cua)',
+          `  globalThis.cua = (await import(${programBridgeUrl})).connectCua(() => tools.cua)`,
+          ...extensions.map(extension => `  ${extension.initializer}`),
           '}',
         ].join('\n')
         const runtime = runtimeOf()
@@ -189,6 +352,10 @@ export function installCuaTools(
               cua: async (operation, signal) => {
                 return await tool.execute(operation, { ...exec, signal: signal ?? exec.signal }) as never
               },
+              ...Object.fromEntries(extensions.map(extension => [extension.tool.name,
+                async (operation: unknown, signal?: AbortSignal) => {
+                  return await extension.tool.execute(operation, { ...exec, signal: signal ?? exec.signal }) as never
+                }])),
             },
           }],
         }))
@@ -208,15 +375,20 @@ export function installCuaTools(
         entry.current.remove()
         delete entry.current
       }
+      const skillContent = mode === 'raw' ? rawText : () => programGuidance
       if (entry === undefined) {
         const scope = createScope(base, agent)
-        entry = { scope }
-        scopes.set(agent, entry)
+        const active = { scope, skillContent }
+        entry = active
+        scopes.set(agent, active)
         scope.ctx.effect(() => () => { scopes.delete(agent) }, 'cua.agent-tools')
+        mountCuaSkill(scope.ctx, () => active.skillContent(), false)
+      } else {
+        entry.skillContent = skillContent
       }
-      const instructions = mode === 'raw' ? rawPrompt : { ...prompt, text: programGuidance }
+      const instructions = mode === 'raw' ? rawInstructions(entry.scope.ctx) : programInstructions(entry.scope.ctx)
       const remove = register(entry.scope.ctx, source, instructions)
-      entry.current = { source, guidanceMode: mode, remove }
+      entry.current = { source, remove }
     }
     const syncAll = (): void => { for (const agent of base.agents.list()) sync(agent) }
     // A preset or registry change updates each Agent separately, so one failed registration leaves the others current.
@@ -224,11 +396,17 @@ export function installCuaTools(
       try { sync(agent) } catch (error) { base.logger.warn(`CUA tool scope update failed: ${String(error)}`) }
     }
     const resyncAll = (): void => { for (const agent of base.agents.list()) resync(agent) }
+    reloadRef.current = () => {
+      transition = transition.then(rebuild, rebuild)
+      void transition.catch((error: unknown) => {
+        base.logger.error('CUA program extension reload failed. Change the extensions or reload the provider to retry.', error)
+      })
+    }
     base.effect(function* () {
       yield async () => {
         await Promise.all([...scopes.values()].map(({ scope }) => scope.dispose()))
       }
-      yield base.on('agent/created', async ({ agent }) => {
+      yield base.on('agent/created', ({ agent }) => {
         if (closing) return
         sync(agent)
       })
@@ -250,4 +428,9 @@ export function installCuaTools(
       syncAll()
     }, 'cua.program-runtime')
   }).dispose
+}
+
+/** Program-visible failure carrying the coding runtime failure classification and message. */
+class ProgramRunError extends Error {
+  constructor(readonly kind: string, message: string) { super(message) }
 }

@@ -81,9 +81,12 @@ describe('code block line highlight', () => {
     }
   })
 
-  it('keeps the gutter counter as the sheet\'s only unselectable text', () => {
+  it('keeps the gutter counter and the header banner as the sheet\'s only unselectable text', () => {
     const selection = allRules().filter(rule => rule.properties.includes('user-select'))
-    expect(selection).toHaveLength(1)
-    expect(selection[0]?.selectors).toEqual(['.numbered :where(pre) code > :global(.line)::before'])
+    // The banner's language label and copy action are chrome, not selectable content.
+    expect(selection.map(rule => rule.selectors).sort()).toEqual([
+      ['.banner'],
+      ['.numbered :where(pre) code > :global(.line)::before'],
+    ])
   })
 })

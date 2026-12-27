@@ -1,6 +1,8 @@
 /** Explicitly enabled billed Flash smoke through the actual native official provider. */
 import type { ModuleLoaderV2 } from '@qilin-agent/kylin-plugin-loader'
 import { boot } from '@qilin-agent/app-boot'
+import AuxiliaryModel from '@qilin-agent/auxiliary-model'
+import * as ModelSlot from '@qilin-agent/auxiliary-model/slot'
 import LlmRuntime from '@qilin-agent/llm'
 import SessionStore, { SessionId } from '@qilin-agent/session'
 import JsonlPersistence from '@qilin-agent/session-persistence-jsonl'
@@ -22,12 +24,16 @@ it.skipIf(!enabled)('translates a small independent billed query with exact Flas
     const configPath = join(root, 'cordis.yml')
     await writeFile(configPath, JSON.stringify([
       { id: 'llm', name: '@qilin-agent/llm' },
+      { id: 'auxiliary-model', name: '@qilin-agent/auxiliary-model',
+        config: { model: { provider: 'deepseek-official', model: 'deepseek-flash' } } },
+      { id: 'auxiliary-model-translation', name: '@qilin-agent/auxiliary-model/slot', config: { model: 'auxiliary' } },
       { id: 'sessions', name: '@qilin-agent/session' },
       { id: 'storage', name: '@qilin-agent/session-persistence-jsonl', config: { root: join(root, 'sessions'), compression: 'none' } },
       { id: 'official-live-owner', name: '@qilin-agent/llm-deepseek-api-key' },
-      { id: 'translator', name: '@qilin-agent/experimental-translator', config: { deepseekMaxOutputTokens: 128 } },
+      { id: 'translator', name: '@qilin-agent/experimental-translator', config: { llmMaxOutputTokens: 128 } },
     ]))
     const modules = new Map<string, unknown>([
+      ['@qilin-agent/auxiliary-model', AuxiliaryModel], ['@qilin-agent/auxiliary-model/slot', ModelSlot],
       ['@qilin-agent/llm', LlmRuntime], ['@qilin-agent/session', SessionStore],
       ['@qilin-agent/session-persistence-jsonl', JsonlPersistence],
       ['@qilin-agent/llm-deepseek-api-key', Official], ['@qilin-agent/experimental-translator', Translator],
@@ -49,8 +55,8 @@ it.skipIf(!enabled)('translates a small independent billed query with exact Flas
     close = async () => { await ctx.fiber.dispose() }
     const session = ctx.sessions.create(SessionId('paid-live-translation'), { meta: { cwd: root } })
     await using _writer = await ctx.sessionPersistence.create(session.header)
-    expect(await ctx.translator.availableProviders()).toContain('deepseek-official')
-    const result = await ctx.translator.translate(ctx.translator.resolve({ provider: 'deepseek-official', text: 'Hello world.',
+    expect(await ctx.translator.availableProviders()).toContain('llm')
+    const result = await ctx.translator.translate(ctx.translator.resolve({ provider: 'llm', text: 'Hello world.',
       targetLanguage: 'zh', sourceLanguage: 'en', sessionId: session.id }))
     expect(result).toContain('世界')
     expect(session.deriveMessages()).toEqual([])

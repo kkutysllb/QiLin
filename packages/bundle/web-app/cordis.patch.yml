@@ -400,8 +400,15 @@
     - id: ui-workflow-run
       name: '@qilin-agent/client-ui-workflow-run'
 
-    # Input triggers: the '/' | '@' pipeline (ui-input-trigger), the command surface over
-    # it (ui-commands), and the reference sources (ui-skill / ui-reference).
+    # Input triggers: the '/' | '@' pipeline (ui-input-trigger), the command service
+    # definition and surface over it (commands / ui-commands), and the reference
+    # sources (ui-skill / ui-reference).
+    - id: client-commands
+      name: '@qilin-agent/client-commands'
+
+    - id: input-trigger
+      name: '@qilin-agent/client-input-trigger'
+
     - id: ui-input-trigger
       name: '@qilin-agent/client-ui-input-trigger'
 

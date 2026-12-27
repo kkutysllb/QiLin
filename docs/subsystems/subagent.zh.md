@@ -12,7 +12,7 @@ Service Definition：[qilin-subagent](../../packages/subagent/subagent)（`ctx.s
 
 ## 两类能力，两种发现方式
 
-提供方通过一个静态描述符公布其**启动时**功能，服务会在单次 run 存在之前即行检查；如果请求依赖提供方不具备的功能，会被明确拒绝（`SubagentError('UNSUPPORTED_CAPABILITY')`），绝不会被接受后静默忽略。这些 flag 同时描述本地继续执行和单次 [`start()`](#the-provider-contract-subagentprovider) 请求。提供方声明 `continuable: true` 时由继续执行管理器运行本地 Agent，或实现 `start()` 执行一次外部 run；`inheritsParentContext` 决定管理器是否为可继续子级 fork 父级的已完成轮次。
+提供方通过一个静态描述符公布其**启动时**功能，服务会在单次 run 存在之前即行检查；如果请求依赖提供方不具备的功能，会被明确拒绝（`SubagentError('UNSUPPORTED_CAPABILITY')`），绝不会被接受后静默忽略。这些 flag 同时描述本地继续执行和单次 [`start()`](#the-provider-contract-subagentprovider) 请求。提供方声明 `continuable: true` 时由继续执行管理器运行本地 Agent，或实现 `start()` 执行一次外部 run；`inheritsParentContext` 决定可继续子级是否继承父级历史（进行中的步骤除外）。
 
 ```ts type-equiv
 /**
@@ -128,7 +128,7 @@ persisted Session
        -> zero or more owned child Activations
 ```
 
-`SubagentRuntime.startActivation()` 会预留稳定的子 agent id，对版本化的 `subagent/descriptor` payload 建立快照，通过提供方的 `inheritsParentContext` 声明选择父级历史（spawn 为全新，fork 为已完成轮次前缀），通过私有的 activation-owner 作用域创建子 Agent，建立任何可继续父级的所有权，并把初始提示词作为归因于父级的 `agent-message` 提交，首个文本块为 `Agent <名称> sent a message: `。当收件箱（inbox）准入产出消息 id 时，它以 `{ childId, messageId }` resolve——无需等待轮次开始，也无需等待消息进入会话日志。在该准入之前的任何失败都会以两个 id 都不返回的方式 reject，并 dispose（资源释放）任何已创建的 handle，回滚 Activation 与父级所有权。
+`SubagentRuntime.startActivation()` 会预留稳定的子 agent id，对版本化的 `subagent/descriptor` payload 建立快照，通过提供方的 `inheritsParentContext` 声明选择父级历史（spawn 为全新，fork 为委派时捕获的前缀，止于父级进行中步骤（如有）之前），通过私有的 activation-owner 作用域创建子 Agent，建立任何可继续父级的所有权，并把初始提示词作为归因于父级的 `agent-message` 提交，首个文本块为 `Agent <名称> sent a message: `。当收件箱（inbox）准入产出消息 id 时，它以 `{ childId, messageId }` resolve——无需等待轮次开始，也无需等待消息进入会话日志。在该准入之前的任何失败都会以两个 id 都不返回的方式 reject，并 dispose（资源释放）任何已创建的 handle，回滚 Activation 与父级所有权。
 
 `SubagentRuntime.sendMessage()` 是唯一由模型编写消息的操作。它接收确切在线 sender 与目标 id，只允许直接 parent 或直接可继续 child，自行推导 sender 来源信息，并根据目标 child 的 Activation 驻留状态路由：
 
@@ -253,7 +253,7 @@ interface SettlementFlushReport {
 }
 ```
 
-提供方声明管理器如何组合可继续子级：`continuable: true` 使该提供方成为本地后端，`inheritsParentContext` 决定管理器是否用父级已完成轮次前缀为子级注入种子。全新子级不带种子；fork 子级获得一份在创建时捕获一次的分离平衡前缀。冷恢复根本不经由提供方分发：管理器折叠通用描述符，通过同一个 activation-owner 作用域调用 `ctx.agents.resume()`，并提交等待中的轮次。
+提供方声明管理器如何组合可继续子级：`continuable: true` 使该提供方成为本地后端，`inheritsParentContext` 决定管理器是否用父级历史为子级注入种子。全新子级不带种子；fork 子级获得一份在创建时捕获一次的分离前缀——父级有进行中的步骤（`step/start`）时止于该步骤开始之前，否则取父级最新事件。冷恢复根本不经由提供方分发：管理器折叠通用描述符，通过同一个 activation-owner 作用域调用 `ctx.agents.resume()`，并提交等待中的轮次。
 
 描述符（[descriptor.ts](../../packages/subagent/subagent/src/descriptor.ts) 中的 `SubagentDescriptorData`）是每个由会话支撑的 subagent 所使用、按模式判别的持久化身份。两种模式都携带提供方名称。`one-shot` 描述符可以携带调用方拥有的可选显示 `label`；`continuable` 描述符要求以委派 `description` 作为持久化创建标签，并另外对已解析的子 agent `agentOptions.provider`／`model`／`reasoningEffort` 与可选的 `persona`／`toolFilter` 建立快照，用于冷恢复。它绝不会对可合并扩展的 `AgentOptions` 对象建立快照，因此无关的扩展值不会破坏继续执行，后续新增组合配置输入则是一次有意的版本更改。描述符省略 `subagentDepth`（冷恢复以持久化 header 中的 `delegationDepth` 作为单调下界）和 `outputSchema`（单次运行或 Activation 的结果约定，而非持久化身份）。
 
@@ -389,7 +389,7 @@ interface SubagentRun {
 
 ## 提供方约定：`SubagentProvider`
 
-每个提供方都是一个具名的子 agent 传输层，多个提供方可以共存。服务在启动前校验请求的启动时能力，并拒绝在没有 `continuable` 声明或 `start()` 的提供方上发起 start。`continuable: true` 使提供方成为由管理器运行的本地后端，否则提供方通过 `start()` 执行一次外部 run。`inheritsParentContext` 决定管理器是否为可继续子级注入父级已完成轮次前缀（`fork`：true；`spawn` 和 `acp`：false），使消费方能生成准确的面向模型措辞，而不暗示继承了工具、服务或权限。如果某个提供方的一次性路由拥有静态的提供方自有默认值，它会公开可选且不可变的 `agentRouteDefaults`，使 Consumer 能够在预检前以正确基线合并模型与工具覆盖。实时 Host 模型选择设置通过 `setChildRoutePolicyProvider` 授权显式路由，并以 `MODEL_ROUTE_NOT_ALLOWED` 拒绝当前设置之外的路由。
+每个提供方都是一个具名的子 agent 传输层，多个提供方可以共存。服务在启动前校验请求的启动时能力，并拒绝在没有 `continuable` 声明或 `start()` 的提供方上发起 start。`continuable: true` 使提供方成为由管理器运行的本地后端，否则提供方通过 `start()` 执行一次外部 run。`inheritsParentContext` 决定可继续子级是否继承父级历史（进行中的步骤除外）（`fork`：true；`spawn` 和 `acp`：false），使消费方能生成准确的面向模型措辞，而不暗示继承了工具、服务或权限。如果某个提供方的一次性路由拥有静态的提供方自有默认值，它会公开可选且不可变的 `agentRouteDefaults`，使 Consumer 能够在预检前以正确基线合并模型与工具覆盖。实时 Host 模型选择设置通过 `setChildRoutePolicyProvider` 授权显式路由，并以 `MODEL_ROUTE_NOT_ALLOWED` 拒绝当前设置之外的路由。
 
 ```ts type-equiv
 /**
@@ -406,10 +406,10 @@ interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child starts with the parent's completed turns. The subagent manager forks a
-   * {@link SubagentProvider.continuable} provider's child there; a `start()` provider that sets
-   * it gives its child the same history. The model-facing tool derives its wording from it. It
-   * says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child inherits the parent's history. A {@link SubagentProvider.continuable}
+   * child inherits all events recorded at delegation except the step in progress, if any.
+   * A `start()` provider that sets this flag supplies the history itself.
+   * The flag informs the tool description and grants no tools, services, or authority.
    */
   readonly inheritsParentContext: boolean
   /**
@@ -452,7 +452,7 @@ spawn 和 fork 后端通过 `parent.ctx` 创建一个普通的单次 agent，将
 - **委派权限**在首次 await 前捕获。Auto 与 Full access 父级在 fresh child 完成 fork seed 和 sandbox／approval override 后，追加捕获的 `permission/preset` 身份。单次与可继续 child 共用此路径；cold resume 只读取 child 日志。Read Only 与 Workspace Write 保留继承的 sandbox override 加 `approval: never`，不匹配预设的组合仍为 `custom`。每个 Auto child 调用都使用既有 `parentSession`、创建 prompt 和经过核验的 human／直接父级消息独立审查。[Auto review 决策](../../.agents/notes/implemented/feature/2026-08-28-auto-review.zh.md)定义 low／medium／high 语义；不增加 委派记录、receipt、Header 字段、descriptor 字段或 Session format。
 
 - **委派深度**由持久 `SessionHeader.delegationDepth` 与可合并扩展的运行时字段 `AgentOptions.subagentDepth` 共同表示；缺失表示顶层深度为零，存在的较大值具有权威性。两个字段都归该 seam 所有——循环既不设置也不读取它们——因此进程内子 agent 会持久保存 parent 深度 + 1，冷恢复无法降低深度，而且每次 start 都会拒绝超出安全整数域、或高于已定义绝对 `request.maxDepth` 上限的派生深度。
-- **Fork 种子注入**使用 [`CreateAgentOptions.seed`](core.zh.md#creation-and-ownership)（一个 `SessionEvent[]` 前缀，经由 `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })` 传递，与 `ctx.agents.resume()` 使用的原语相同）。对于声明 `inheritsParentContext: true` 的提供方，subagent 管理器传入父级日志的一段*平衡的已完成轮次前缀*——父级事件直到并包括其最后一个 `turn/end`——因此种子从 0 连续（进行中的、未平衡的轮次被排除在外）。
+- **Fork 种子注入**使用 [`CreateAgentOptions.seed`](core.zh.md#creation-and-ownership)（一个 `SessionEvent[]` 前缀，经由 `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })` 传递，与 `ctx.agents.resume()` 使用的原语相同）。对于声明 `inheritsParentContext: true` 的提供方，subagent 管理器传入委派时捕获的父级日志前缀——父级有进行中的步骤（`step/start`）时为该步骤开始前的全部事件，否则为全部已记录事件——因此种子从 0 连续；`buildForkSeed` 会以 `forked` 原因的合成事件闭合未平衡的尾部轮次（不计入继承数），管理器还会清空子级继承到的收件箱，让排队输入留在父级。
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 

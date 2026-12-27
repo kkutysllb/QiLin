@@ -6,6 +6,7 @@ import { makeTranslate } from '@qilin-agent/client-test-runtime'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
 import {
   SQUAD_CARD_H,
+  agentInitials,
   SQUAD_STAGE_FALLBACK_WIDTH,
   collaborationEvents,
   delegationRows,
@@ -204,6 +205,18 @@ describe('squadAgentsOf', () => {
     })
     expect(agents[1]?.messages).toEqual(messages)
     expect(agents[0]?.messages).toBeUndefined()
+  })
+
+  it('carries active context activity buckets for the Fleet timeline', () => {
+    const activity = { bucketMs: 60_000, buckets: [{ start: 0, addedTokens: 120 }] }
+    const projections: Projections = {
+      [A]: snapshot({ contextActivity: activity }),
+    }
+    const agents = squadAgentsOf({
+      byId: { [LEAD]: summary(LEAD), [A]: row(A, LEAD) }, projections, statuses: new Map(), sessionId: LEAD,
+    })
+    expect(agents[1]?.contextActivity).toEqual(activity)
+    expect(agents[0]?.contextActivity).toBeUndefined()
   })
 
   it('carries step and turn totals and the durable times a timeline needs', () => {
@@ -611,6 +624,14 @@ describe('formatting', () => {
     expect(formatSquadTokens(1_200, t)).toBe('1.2k')
     expect(formatSquadTokens(120_000, t)).toBe('120k')
     expect(formatSquadTokens(2_500_000, t)).toBe('2.5M')
+    expect(formatSquadTokens(1_600_000_000, t)).toBe('1.6B')
+  })
+
+  it('derives two-letter lane initials from durable labels', () => {
+    expect(agentInitials('forge-plugins')).toBe('FP')
+    expect(agentInitials('alpha')).toBe('AL')
+    expect(agentInitials('b2_coord')).toBe('BC')
+    expect(agentInitials('主控')).toBe('主控')
   })
 
   it('formats durations with decreasing precision', () => {

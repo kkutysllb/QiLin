@@ -49,7 +49,7 @@ Assistant Markdown 中的 HTTP(S) 链接在普通点击时会在该类型已注�
 <a id="markdown-fences-and-text-gestures"></a>
 ## Markdown 围栏与文本手势
 
-transcript 中的每个代码围栏按语言经 `conversation.chat.markdown.fence` hoc slot 派发，最内层内容是普通代码块。Chat 注册了 `math` 层（文档落定后渲染行间公式，流式期间保持源码块）和 `diff`/`patch` 层（统一 diff 行，按文件语言的语法着色）；没有对应层的语言渲染普通代码块。助手正文与展开的推理体是文本手势来源：Chat 针对渲染后文本校验浏览器选区（`text-selection`），拥有区域级的定位与关闭（`text-interaction`），并把每个手势交给会话交互注册表分发给已注册消费者；获选的消费者在 transcript 上方的 `conversation.chat.text-interaction` keyed slot 中渲染。
+transcript 中的每个代码围栏按语言经 `conversation.chat.markdown.fence` hoc slot 派发，最内层内容是普通代码块。Chat 注册了 `math` 层（文档落定后渲染行间公式，流式期间保持源码块）和 `diff`/`patch` 层（统一 diff 行，按文件语言的语法着色）；没有对应层的语言渲染普通代码块。助手正文与展开的推理体是文本手势来源：Chat 针对渲染后文本校验浏览器选区（`text-selection`），拥有区域级的定位与关闭（`text-interaction`），并把每个手势交给会话交互注册表分发给已注册消费者；获选的消费者在 transcript 上方的 `conversation.chat.text-interaction` keyed slot 中渲染。选区引用经本流程 `MarkdownDelegateProvider.selectionRef` 读取：正文序列化回 GFM + TeX Markdown，标题、列表、带 info string 的围栏、表格、链接、图片与公式都保留原始结构；细节块（推理正文）及序列化器无法恢复的来源保持纯文本投影。
 
 <a id="quota-notice-host"></a>
 ## 额度提示宿主

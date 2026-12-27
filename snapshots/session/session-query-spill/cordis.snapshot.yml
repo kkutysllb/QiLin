@@ -55,6 +55,10 @@
     - id: tool-session-query
       name: '@qilin-agent/experimental-tool-session-query'
 
+- id: tool-bash
+  config:
+    promoteOnTimeout: false
+
 - id: timeout-policy
   name: '@qilin-agent/tool-call-timeout-policy'
 

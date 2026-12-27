@@ -125,13 +125,13 @@ describe('createMutations', () => {
     const remote: WorkspaceFilesMutationRemote = { workspaceFiles: calls }
     const mutations = createMutations(remote)
     await mutations.createFile(SESSION, `${ROOT}/a.ts`, signal)
-    expect(calls.write).toHaveBeenCalledWith(SESSION, `${ROOT}/a.ts`, '', {}, signal)
+    expect(calls.write).toHaveBeenCalledWith(SESSION, { path: `${ROOT}/a.ts` }, '', {}, signal)
     await mutations.createDirectory(SESSION, `${ROOT}/docs`, signal)
-    expect(calls.createDirectory).toHaveBeenCalledWith(SESSION, `${ROOT}/docs`, signal)
+    expect(calls.createDirectory).toHaveBeenCalledWith(SESSION, { path: `${ROOT}/docs` }, signal)
     await mutations.move(SESSION, `${ROOT}/a.ts`, `${ROOT}/b.ts`, signal)
-    expect(calls.move).toHaveBeenCalledWith(SESSION, `${ROOT}/a.ts`, `${ROOT}/b.ts`, signal)
+    expect(calls.move).toHaveBeenCalledWith(SESSION, { path: `${ROOT}/a.ts` }, { path: `${ROOT}/b.ts` }, signal)
     await mutations.remove(SESSION, `${ROOT}/docs`, true, signal)
-    expect(calls.delete).toHaveBeenCalledWith(SESSION, `${ROOT}/docs`, true, signal)
+    expect(calls.delete).toHaveBeenCalledWith(SESSION, { path: `${ROOT}/docs` }, true, signal)
   })
 })
 

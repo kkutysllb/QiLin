@@ -33,6 +33,7 @@ export async function externalTestParent(ctx: Context, cwd?: string): Promise<Ag
   })
   const inbox = createInboxStub()
   const parent: Agent = {
+    wake: () => {},
     id: session.id,
     session,
     ctx,

@@ -31,7 +31,7 @@ import type {
   SummaryResult,
 } from '@qilin-agent/compaction-basic/src/summarizer.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'listener': { kind: 'listener' } & ContextFormed
     'rival': { kind: 'rival' } & ContextFormed

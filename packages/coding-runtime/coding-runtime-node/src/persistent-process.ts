@@ -170,7 +170,7 @@ export async function runPersistentMain(stream: Duplex, maxMessageBytes: number,
         evaluator.evaluate(data.code, (result) => {
           if (!evaluation.active) return
           evaluation.finish(result.ok
-            ? prepareCompletion(result.value, logs.remainingOutputBytes(), data.maxOutputBytes)
+            ? data.discardCompletion === true ? {} : prepareCompletion(result.value, logs.remainingOutputBytes(), data.maxOutputBytes)
             : prepareException(result.error, logs.remainingOutputBytes(), data.maxOutputBytes))
         })
       } catch (error: unknown) {

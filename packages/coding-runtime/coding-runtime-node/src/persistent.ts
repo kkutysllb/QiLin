@@ -110,6 +110,7 @@ class Kernel {
       data: {
         code, maxOutputBytes: this.config.maxOutputBytes, programFormat: this.format,
         ...this.config.disableNodeApi ? { disableNodeApi: true } : {},
+        ...spec.discardCompletion === true ? { discardCompletion: true } : {},
         namespaces: [...bindings.values()].map(binding => ({
           global: binding.global, names: Object.keys(binding.functions), ...binding.errorClass ? { errorClass: binding.errorClass } : {},
         })),
@@ -253,8 +254,10 @@ class Kernel {
           const failure = { kind: error.kind, message: error.message } as CodingRunFailure
           setImmediate(() => { evaluation.finish(failure, undefined, failure.kind === 'output-limit') })
         } else {
-          const value = payload.value === undefined ? undefined : decodePtcJsonWire(payload.value)
-          const failure: CodingRunFailure | undefined = payload.value !== undefined && value === undefined
+          const value = payload.value === undefined || evaluation.spec.discardCompletion === true
+            ? undefined : decodePtcJsonWire(payload.value)
+          const failure: CodingRunFailure | undefined = evaluation.spec.discardCompletion !== true
+            && payload.value !== undefined && value === undefined
             ? { kind: 'invalid-output', message: 'program completion must be lossless JSON' } : undefined
           // Raw stdio may be queued beside the terminal control frame on separate pipes.
           setImmediate(() => { evaluation.finish(failure, value) })

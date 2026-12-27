@@ -147,7 +147,7 @@ None, as the LLM service adds no content; adapters choose when to add the shared
 
 #### KV Cache effect
 
-Reasoning-effort materialization preserves the assembled request prefix. Image identity and request-preview text are deterministic, while an optional execution-world path is resolved for each request; a changed path or an offload decision can prevent reuse from that image.
+Reasoning-effort materialization preserves the assembled request prefix. Image identity and request-preview text are deterministic, while an optional execution-world path is resolved for each request; a changed path or an offload decision can prevent reuse from that image. When a reference specifies a `coordinateSpace` that differs in size from the final preview, `requestImageHandleText()` includes a per-axis preview-pixel conversion.
 
 ## Known Limitations and Deferred Work
 

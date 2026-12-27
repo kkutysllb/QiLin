@@ -1,7 +1,7 @@
 /**
- * The in-process fork provider: a continuable provider whose children start
- * with the parent's completed turns. The subagent manager selects and forks
- * that history.
+ * The in-process fork provider: a continuable provider whose children inherit
+ * the parent's completed steps. The subagent manager selects and cuts that
+ * history.
  * @module @qilin-agent/subagent-fork-in-process
  */
 
@@ -43,7 +43,7 @@ class ForkInProcessProvider implements SubagentProvider {
     toolFilter: true,
     persona: true,
   }
-  // A forked child starts with the parent's completed-turn prefix.
+  // A forked child inherits the parent's history except the step in progress.
   readonly inheritsParentContext = true
   readonly continuable = true
 

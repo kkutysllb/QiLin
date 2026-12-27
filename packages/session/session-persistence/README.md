@@ -33,6 +33,8 @@ The seam ships the [JSONL](../session-persistence-jsonl/README.md) backend: one 
 
 ### What the service provides
 
+A backend backed by a durable location exposes a `persistenceId` that identifies both the backend kind and its resolved storage root across instances and restarts. Derived caches use it to decide whether revisions from two instances describe the same logical store, so per-store caches can be shared instead of rebuilt. It is not a revision: restoring or editing history can change the data without changing `persistenceId`. Ephemeral or in-memory backends omit it (`undefined`).
+
 With a backend mounted, five service methods address stored sessions:
 
 ```text
@@ -61,7 +63,7 @@ Every log read and write flows through the returned `SessionHandle`; there are n
 
 ### The live write path and shutdown drain
 
-The backend owns the live write path: it installs the session listeners once and routes every published session's events by id to that session's active write handle — `session/event` copies into a bounded internal batching window, `session/flush` is the immediate durability and error-observation barrier, and `session/disposed` runs the final drain and closes the handle. A published session without an active write handle persists nothing. A background write failure retains its events in order, pauses the automatic path, and is logged; the next explicit flush retries and rejects loudly. `close()` itself drains the routed buffer through the still-open storage before releasing ownership, so backend teardown's close sweep keeps application shutdown lossless even though root-fiber disposal runs fibers' disposers concurrently.
+The backend owns the live write path: it installs the session listeners once and routes every published session's events by id to that session's active write handle — `session/event` copies into a bounded internal batching window, `session/flush` is the immediate durability and error-observation barrier, and `session/disposed` runs the final drain and closes the handle. Durable writes, migrations, and deletions are reported in coalesced `session-persistence/flush` batches (at most 5 Hz), drained on `drainFlushed()` and service teardown; with no listener the backend records nothing and keeps no timer. A published session without an active write handle persists nothing. A background write failure retains its events in order, pauses the automatic path, and is logged; the next explicit flush retries and rejects loudly. `close()` itself drains the routed buffer through the still-open storage before releasing ownership, so backend teardown's close sweep keeps application shutdown lossless even though root-fiber disposal runs fibers' disposers concurrently.
 
 ### Resuming and crash recovery
 

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/commands/README.md
+/:
+  en: d719efd7e68440a4
+  zh: 849acf97cc3e51f7
+/qilin-agent-client-commands:
+  en: e966c4ed13bdc688
+  zh: 706946e2986ddee4
+/qilin-agent-client-commands/summary:
+  en: 2c029dbd25d6e167
+  zh: 5f02884908913091
+/qilin-agent-client-commands/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-client-commands/use-this-package:
+  en: e6d2eba2b3e1bfff
+  zh: a659b7b72e6028d6
+/qilin-agent-client-commands/understand-the-implementation:
+  en: aba02d535cbc80e8
+  zh: 524ffab84fcae656
+/qilin-agent-client-commands/further-exploration:
+  en: 3256de4b705a5b64
+  zh: f947eea31ef9fa2c
+/qilin-agent-client-commands/model-experience:
+  en: e659eec9af52882c
+  zh: 645f0afcd8972ec6
+/qilin-agent-client-commands/model-experience/kv-cache-effect:
+  en: 34ee43b790ab8d4b
+  zh: 1a275b48049ed729
+/qilin-agent-client-commands/known-limitations-and-deferred-work:
+  en: dd1473329c1cad4f
+  zh: 4dcd5ed7d26cbe7f
+/qilin-agent-client-commands/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

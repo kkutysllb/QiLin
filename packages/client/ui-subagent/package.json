@@ -40,7 +40,7 @@
         "@qilin-agent/client-ui-primitives",
         "@qilin-agent/client-ui-session-panel",
         "@qilin-agent/client-ui-sidebar-right",
-        "@qilin-agent/client-ui-input-trigger",
+        "@qilin-agent/client-input-trigger",
         "@qilin-agent/client-ui-workspace"
       ],
       "platform": "web"
@@ -62,7 +62,7 @@
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/client-ui-chat": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
-    "@qilin-agent/client-ui-input-trigger": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",

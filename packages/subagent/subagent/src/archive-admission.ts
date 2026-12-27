@@ -15,8 +15,9 @@ import { foldSubagentDescriptor } from './descriptor.ts'
 
 /**
  * Answer `workspace/session-activity` with the running subagent descendants of
- * the asked Session, and `workspace/session-stop` by cancelling each of them
- * as their parent would. Both listeners live as long as `ctx`'s fiber.
+ * the asked Session, and `workspace/session-stop` by cancelling the running
+ * descendants of every stopped Session as their parent would. Both listeners
+ * live as long as `ctx`'s fiber.
  * @param ctx - context carrying the Agent registry; the Session query service is optional and only supplies labels.
  */
 export function installSubagentArchiveAdmission(ctx: Context): void {
@@ -27,13 +28,15 @@ export function installSubagentArchiveAdmission(ctx: Context): void {
     const own: SessionActivity = { kind: 'subagent', items: await Promise.all(running.map(child => describe(ctx, child))) }
     return [own, ...rest]
   })
-  ctx.on('workspace/session-stop', ({ sessionId }) => {
-    for (const child of runningDescendants(ctx, sessionId)) {
-      try {
-        child.cancel({ kind: 'parent' })
-      } catch (error: unknown) {
-        // One child refusing its cancel must not keep its siblings running for an archived parent.
-        ctx.logger.warn(`subagent: cancelling "${child.id}" for an archived Session failed: ${String(error)}`)
+  ctx.on('workspace/session-stop', ({ sessionIds }) => {
+    for (const sessionId of sessionIds) {
+      for (const child of runningDescendants(ctx, sessionId)) {
+        try {
+          child.cancel({ kind: 'parent' })
+        } catch (error: unknown) {
+          // One child refusing its cancel must not keep its siblings running for a stopped parent.
+          ctx.logger.warn(`subagent: cancelling "${child.id}" for a stopped Session failed: ${String(error)}`)
+        }
       }
     }
   })

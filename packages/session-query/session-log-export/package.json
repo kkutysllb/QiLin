@@ -57,7 +57,7 @@
     "@qilin-agent/client-connection": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-store": "workspace:*",
-    "@qilin-agent/client-ui-commands": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-renderer": "workspace:*",
@@ -74,7 +74,7 @@
     "client": {
       "inject": [
         "@qilin-agent/client-locale",
-        "@qilin-agent/client-ui-commands",
+        "@qilin-agent/client-commands",
         "@qilin-agent/client-ui-conversation",
         "@qilin-agent/client-ui-renderer",
         "@qilin-agent/client-ui-session"

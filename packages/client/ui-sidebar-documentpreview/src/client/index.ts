@@ -27,7 +27,7 @@ import type { TextPreviewInjected } from './TextPreview.tsx'
 import { TextTitle } from './TextTitle.tsx'
 import { TEXTPREVIEW_ID, textDefinition } from './definition.ts'
 import { textFace } from './face.ts'
-import { createReadPage, documentFileBytes } from './rpc.ts'
+import { createReadPage, documentFileBytes, locationOf } from './rpc.ts'
 import { createTextStore } from './store.ts'
 import { en, zh } from './locales.ts'
 import { DocumentPreviewRegistry } from './document/registry.ts'
@@ -97,7 +97,7 @@ export function apply(ctx: ClientContext): void {
   const face = textFace(
     createReadPage(ctx.remote),
     async (file, signal) => {
-      const result = await ctx.remote.workspaceFiles.readAll(file.sessionId, file.path, signal)
+      const result = await ctx.remote.workspaceFiles.readAll(file.sessionId, locationOf(file), signal)
       return result.ok ? { ok: true, value: documentFileBytes(result.value) } : result
     },
     ctx.resources,

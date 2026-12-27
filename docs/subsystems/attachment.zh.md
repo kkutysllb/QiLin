@@ -30,6 +30,11 @@ interface ImageAttachmentRef {
   width: number
   /** Intrinsic encoded height in pixels. */
   height: number
+  /** Logical dimensions of the full image with origin at the top left. Omit when no coordinate mapping applies. */
+  coordinateSpace?: {
+    width: number
+    height: number
+  }
   /** Optional display name stripped of local path information. */
   name?: string
   /**
@@ -58,7 +63,7 @@ interface ImageAttachmentLimits {
 
 本地后端每条消息最多准入 20 张图片，源图编码数据总量不超过 200 MiB。单张源图不得超过 20 MiB、64,000,000 像素和单边 8192 像素。这些源文件限制先于独立的规范化阶段执行；该阶段默认把长边限制为 2048 像素，把编码数据限制为 4 MiB。
 
-引用记录固有尺寸和编码长度，使客户端无需先解码即可排布历史记录；每次权威读取仍会根据对象重新校验摘要、媒体签名、尺寸和元数据。
+引用记录固有尺寸和编码长度，使客户端无需先解码即可排布历史记录；每次权威读取仍会根据对象重新校验摘要、媒体签名、尺寸和元数据。可选字段 `name`、`originalDimensions` 和 `coordinateSpace` 属于单次引用；读取时原样返回这些字段，不根据存储字节校验。
 
 ## 提交与经校验读取的数据
 
@@ -235,7 +240,7 @@ abstract saveImage(input: SaveImageAttachment): Promise<ImageAttachmentRef>
 
 /**
  * Read one image and verify that bytes still match the recorded reference.
- * @param ref - durable reference from the session log.
+ * @param ref - durable reference from the session log; the optional `name`, `originalDimensions`, and `coordinateSpace` fields are returned unchanged without object verification.
  * @param signal - optional cancellation for backend read and verification work.
  * @returns the verified bytes and normalized attachment reference.
  * @throws the signal reason when aborted, or a storage error when verification fails.

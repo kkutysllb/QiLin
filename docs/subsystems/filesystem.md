@@ -312,6 +312,80 @@ type FsErrorCode = typeof FS_ERROR_CODES[number]
 
 Generated from source by `scripts/gen-kylin-catalog.ts` (verified fresh by `pnpm run verify-kylin-catalog` in doc-sync; regenerate with `pnpm run gen-kylin-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../kylin-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [kylin-api/inherited.md](../kylin-api/inherited.md).
 
+<a id="ctxexechosts--exechostregistry"></a>
+
+### `ctx.execHosts` — `ExecHostRegistry`
+
+Execution-host registry: declared hosts, their file views, and live Session bindings.
+
+```ts cordis-catalog
+/**
+ * Attach the filesystem view one host's operations run through. Compositions
+ * with a remote transport call this at load; a host without an attachment
+ * resolves to the Host's own filesystem.
+ * @param hostId - A declared host id.
+ * @param access - The host's filesystem view and root.
+ * @throws `ExecHostUnknownError` when no declared host carries that id.
+ */
+attach(hostId: string, access: ExecHostAccess): void
+
+/**
+ * Read the declared hosts.
+ * @returns the hosts in declaration order.
+ */
+list(): readonly ExecHostSpec[]
+
+/**
+ * Resolve one host's file access.
+ * @param hostId - A declared host id.
+ * @returns the host's access: its attached filesystem, or the Host filesystem rooted at its declared root.
+ * @throws `ExecHostUnknownError` when no declared host carries that id.
+ */
+resolve(hostId: string): ExecHostAccess
+
+/**
+ * Open one host's read-oriented file view.
+ * @param hostId - A declared host id.
+ * @returns the view whose text streaming runs over byte-range windows.
+ * @throws `ExecHostUnknownError` when no declared host carries that id.
+ */
+files(hostId: string): ExecHostFileView
+
+/**
+ * Bind one live Session to an execution host. The binding replaces any
+ * previous one and dies with the Session; no durable record carries it.
+ * @param sessionId - The live Session identity.
+ * @param hostId - A declared host id.
+ * @throws `ExecHostUnknownError` when no declared host carries that id.
+ */
+bind(sessionId: SessionId, hostId: string): void
+
+/**
+ * Remove one Session's binding, when present.
+ * @param sessionId - The Session identity.
+ */
+unbind(sessionId: SessionId): void
+
+/**
+ * Read the execution host a Session targets.
+ * @param sessionId - The Session identity.
+ * @returns the bound host id, or `undefined` when the Session targets no execution host.
+ */
+hostOf(sessionId: SessionId): ExecHostId | undefined
+
+/**
+ * The availability message of a failed host operation.
+ * @param error - The failure a host file operation rejected with.
+ * @returns the availability message, or `undefined` when the failure is not
+ *   an availability failure and keeps its own identity.
+ */
+unavailableMessage(error: unknown): string | undefined
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/fs/fs-exec-host/src/index.ts`](../../packages/fs/fs-exec-host/src/index.ts)
+
 <a id="ctxfs--filesystem-abstract-seam"></a>
 
 ### `ctx.fs` — `FileSystem` (abstract seam)

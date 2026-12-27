@@ -179,7 +179,7 @@ export class FaceModelEmitter {
       .filter(declaration => declaration.id !== root)
       .map(declaration => ({
         name: declaration.name,
-        declaration: this.renderer.renderDeclaration(declaration.id),
+        declaration: declaration.text,
       }))
       .sort((left, right) => left.name.localeCompare(right.name))
   }

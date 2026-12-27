@@ -13,7 +13,7 @@ import { SessionId } from '@qilin-agent/session'
 import type { UserMessage } from '@qilin-agent/session'
 import * as goalSession from '../src/index.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

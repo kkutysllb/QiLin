@@ -2,6 +2,7 @@
 import { createRef, useCallback, useMemo, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
+import type { MarkdownDelegateProviderProps } from '@qilin-agent/client-ui-primitives'
 import { useTextInteraction } from '../src/client/chat/text-interaction.ts'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { TextInteractionBinding } from '../src/client/chat/text-interaction.ts'
@@ -52,6 +53,9 @@ function Area({ id = 'action', admit, onBinding, enabled = true, composer = fals
 }) {
   const root = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
+  const selectionRef = useRef<
+    NonNullable<NonNullable<MarkdownDelegateProviderProps['selectionRef']>['current']>
+  >({ readText: (source, range) => readMarkdown?.(source, range) ?? null })
   const ids = useMemo(() => enabled ? [id] : [], [enabled, id])
   const dispatch = useCallback((gesture: TextInteractionGesture): string | null => {
     if (!enabled) return null
@@ -61,7 +65,7 @@ function Area({ id = 'action', admit, onBinding, enabled = true, composer = fals
     else admit(request)
     return opened ? id : null
   }, [id, admit, enabled])
-  const interaction = useTextInteraction(root, surface, dispatch, ids)
+  const interaction = useTextInteraction(root, surface, dispatch, ids, selectionRef)
   onBinding?.(interaction)
   return <div data-viewport="" data-conversation-scroll="" style={{ overflowX: 'auto', overflowY: 'auto' }}>
     <div ref={root} data-area={id} style={{ position: 'relative' }}>
@@ -75,6 +79,8 @@ function Area({ id = 'action', admit, onBinding, enabled = true, composer = fals
     {composer && <div data-composer-seat="">Composer and dock</div>}
   </div>
 }
+
+let readMarkdown: ((source: HTMLElement, range: Range) => string | null) | undefined = undefined
 
 function select(source: Element) {
   const range = document.createRange()
@@ -310,9 +316,25 @@ describe('text interaction lifecycle', () => {
   it('supports an unmounted area', () => {
     const root = createRef<HTMLDivElement>()
     const surface = createRef<HTMLDivElement>()
-    const hook = renderHook(() => useTextInteraction(root, surface, () => null, []))
+    const hook = renderHook(() => useTextInteraction(root, surface, () => null, [], { current: { readText: () => null } }))
     expect(hook.result.current.readText()).toBeNull()
     act(() => { hook.result.current.dismiss(); hook.result.current.clearSelection() })
+  })
+
+  it('reads selected text through the mounted Markdown provider reader', () => {
+    let binding: TextInteractionBinding | undefined
+    readMarkdown = (source, range) => range.collapsed || !source.hasAttribute('data-text-interaction-source')
+      ? null
+      : '**Hello action**'
+    try {
+      const view = render(<Area onBinding={(value) => { binding = value }} />)
+      select(view.container.querySelector('[data-text-interaction-source]')!)
+      expect(view.getByRole('button', { name: 'action' })).toBeTruthy()
+      expect(binding!.readText()).toBe('**Hello action**')
+      view.unmount()
+    } finally {
+      readMarkdown = undefined
+    }
   })
 
   it('dismisses a surface when its plugin unregisters', () => {

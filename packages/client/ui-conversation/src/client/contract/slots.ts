@@ -219,6 +219,18 @@ declare module '@qilin-agent/client-ui-slots' {
     /** Floating entries rendered inside the resident composer card;
     /** fixed overlays must portal to the document body because the docked composer contains them. */
     'conversation.input.overlay': { kind: 'list'; scope: 'session' }
+    /**
+     * Decorative draft reference icon keyed by source name. The entry receives the source's
+     * `reference` ID, the icon `size` in CSS pixels and the placement `className`.
+     * Invalid references skip the slot. For invalid references or unmatched sources, the chip
+     * shows the standard icon for its appearance or `@` when it has no appearance.
+     */
+    'conversation.input.reference.icon': {
+      kind: 'keyed'
+      scope: 'session'
+      inline: true
+      owner: ConversationInputReferenceIconOwnerProps
+    }
     /** Ambient entries below the composer card;
     /** fixed overlays must portal to the document body because the docked composer contains them. */
     'conversation.composer.dock': { kind: 'list'; scope: 'session' }
@@ -503,6 +515,8 @@ export interface ComposerBarInjected {
   retryFileUpload: ((id: DraftAttachmentId) => void) | undefined
   toggleCommandMenu: ((selection: EditSelection) => void) | undefined
   stop: (() => void) | undefined
+  /** Wake the session to consume its already-pending queued messages; absent without a session. */
+  resumeQueue: (() => Promise<void>) | undefined
   /**
    * Join this composer to the plugin's paste router, so a file pasted while the
    * editor is unfocused still lands in the most recently used composer.
@@ -530,6 +544,16 @@ export interface InputControlOwnerProps {
   locked: boolean
 }
 
+/** Inputs from the draft reference chip to its source's icon renderer. */
+export interface ConversationInputReferenceIconOwnerProps {
+  /** Reference ID scoped to the source. */
+  readonly reference: string
+  /** Icon width and height in CSS pixels. */
+  readonly size: number
+  /** Class for positioning the icon within the chip. */
+  readonly className: string | undefined
+}
+
 /** A toolbar activity hides ordinary accessory controls while expanded; its occupant must release expansion on unmount. */
 export interface InputActivityOwnerProps extends InputControlOwnerProps {
   /** @param active - whether the occupant needs the toolbar width before the submit action. */
@@ -544,6 +568,7 @@ export interface InputActivityOwnerProps extends InputControlOwnerProps {
  */
 export type ComposerBarProps<K extends keyof SlotMap & string =
   | 'conversation.input.attachments' | 'conversation.input.overlay'
+  | 'conversation.input.reference.icon'
   | 'conversation.input.permission' | 'conversation.input.team'
   | 'conversation.input.left' | 'conversation.input.plan'
   | 'conversation.input.right' | 'conversation.input.model' | 'conversation.input.activity'

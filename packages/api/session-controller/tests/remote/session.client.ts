@@ -139,9 +139,10 @@ export const sessionWorld: RemoteTable = {
     'session/prompt': ok({ accepted: true }),
     'session/cancel': ok({ accepted: true }),
     'session/updateQueue': ok({ accepted: true }),
+    'session/resumeQueue': ok({ accepted: true }),
     'session/rename': ok({ title: 'fk-renamed', seq: 0 }),
     'session/attachment': ok({
-      attachment: { attachmentId: 'a', mediaType: 'image/png', bytes: 1, width: 1, height: 1 },
+      attachment: { attachmentId: 'a', mediaType: 'image/png', bytes: 1, width: 1, height: 1, coordinateSpace: { width: 4, height: 6 } },
       data: 'AA==',
     }),
     'session/page': pageRule(ok({ records: [], hasMore: false })),

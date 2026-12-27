@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { MarkdownText } from '@qilin-agent/client-ui-primitives'
-import { readTextSelection, selectedText } from '../src/client/chat/text-selection.ts'
+import { rangeToMarkdown } from '@qilin-agent/client-ui-primitives/src/markdown/range-to-markdown.ts'
+import { readResolvedTextSelection, readTextSelection, resolvedSelectedText, selectedText } from '../src/client/chat/text-selection.ts'
+import type { ReadMarkdown } from '../src/client/chat/text-selection.ts'
 
 function readSelection(root: HTMLElement, selection: Selection | null) {
   const result = readTextSelection(root, selection)
@@ -13,6 +15,8 @@ const markdownLabels = {
   code: { copyLabel: 'Copy', copiedLabel: 'Copied' },
   footnotes: 'Footnotes',
 }
+
+const markdownReader: ReadMarkdown = rangeToMarkdown
 
 afterEach(() => {
   cleanup()
@@ -42,6 +46,55 @@ describe('quote selection', () => {
     expect(readSelection(root, selection)).toMatchObject({
       text: 'Hello world',
     })
+  })
+
+  it('restores Markdown structure for prose sources through the mounted reader', () => {
+    const view = render(
+      <div>
+        <MarkdownText text={'Answer\n\n- **bold item**\n- plain item'} labels={markdownLabels} textInteractionSource />
+      </div>,
+    )
+    const source = view.container.querySelector<HTMLElement>('[data-text-interaction-source]')!
+    const firstItem = source.querySelector('li')!
+    const range = document.createRange()
+    range.selectNodeContents(firstItem)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    const resolved = readResolvedTextSelection(view.container, selection)!
+    expect(resolved.mode).toBe('markdown')
+    expect(resolvedSelectedText(resolved, markdownReader)).toBe('- **bold item**')
+  })
+
+  it('keeps detail blocks on the plain projection and falls back when the reader yields nothing', () => {
+    const view = render(
+      <div>
+        <div data-variant="think" data-text-interaction-source="">
+          {'**reasoning note** with plain text'}
+        </div>
+      </div>,
+    )
+    const source = view.container.querySelector<HTMLElement>('[data-text-interaction-source]')!
+    const range = document.createRange()
+    range.selectNodeContents(source)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    const resolved = readResolvedTextSelection(view.container, selection)!
+    expect(resolved.mode).toBe('detail')
+    expect(resolvedSelectedText(resolved, markdownReader)).toBe('**reasoning note** with plain text')
+
+    // A prose source whose reader returns nothing keeps the plain projection.
+    const prose = render(<div data-text-interaction-source="">plain fallback text</div>)
+    const proseSource = prose.container.querySelector<HTMLElement>('[data-text-interaction-source]')!
+    const proseRange = document.createRange()
+    proseRange.selectNodeContents(proseSource)
+    selection.removeAllRanges()
+    selection.addRange(proseRange)
+    const proseResolved = readResolvedTextSelection(prose.container, selection)!
+    expect(proseResolved.mode).toBe('markdown')
+    expect(resolvedSelectedText(proseResolved, () => null)).toBe('plain fallback text')
+    expect(resolvedSelectedText(proseResolved, () => '')).toBeNull()
   })
 
   it('rejects cross-block and pending text selections', () => {

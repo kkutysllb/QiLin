@@ -37,7 +37,7 @@ kind: "package-reference"
 
 ### 永久删除会话
 
-垃圾桶操作会打开确认对话框；因为删除不可撤销，在勾选确认框之前「永久删除」一直不可用。确认后调用 `ctx.uiWorkspace.deleteArchivedSession`，它会删除该会话的持久日志（包括全部保留代次与该存储写入的派生检查点）并移除归档条目；该行同样通过回传的归档集合消失；由于没有存活 Session 会上报冷日志的移除，Workspace 客户端会重新拉取宿主会话列表，因此被删除的对话也会从侧边栏与搜索中消失。宿主会拒绝不安全的删除，页面负责说明命中的拒绝原因：仍在分组视图中的会话尚未归档；在本应用里打开的会话、或仍有任务在运行的会话，需要先关闭或停止；存储句柄仍被占用、或后端不支持删除时，日志保持原样。被拒绝时该行连同原因保留在屏幕上，因此失败不会被误当成已删除。
+垃圾桶操作会打开确认对话框；因为删除不可撤销，在勾选确认框之前「永久删除」一直不可用。确认后调用 `ctx.uiWorkspace.deleteSession`，它会永久删除该会话的持久日志（包括全部保留代次与该存储写入的派生检查点）及其 subagent 与 side 后代，并移除它们的归档条目；各行同样通过回传的归档集合消失；由于没有存活 Session 会上报冷日志的移除，Workspace 客户端会重新拉取宿主会话列表，因此被删除的对话也会从侧边栏与搜索中消失。宿主会拒绝不安全的删除，页面负责说明命中的拒绝原因：会话不存在；是创建者仍在的子代理会话；其持有者未在时限内释放或写锁仍被其他方占用；存储句柄仍被占用、或后端不支持删除时，日志保持原样。被拒绝时该行连同原因保留在屏幕上，因此失败不会被误当成已删除。
 
 -----
 
@@ -51,7 +51,7 @@ kind: "package-reference"
 
 ### 注册与数据来源
 
-`apply()` 注册并绑定 locale namespace，再用 `ctx.slots.inject()` 贡献该分区，因此延迟声明或恢复声明的 slot 依然能触达它。页面从 `useWorkspaces` 读取 `state.archivedSessionIds` 与 `state.items`，从 `useSessions` 读取 Session 摘要；它不持有 store 也不持有 transport，写入是注册处以 `ctx.uiWorkspace.unarchiveSession` 与 `ctx.uiWorkspace.deleteArchivedSession` 闭包注入的 `unarchive` 与 `deleteArchivedSession` 回调。注册处把删除被拒的 Remote 失败码映射成页面要解释的原因，因此组件不解析传输层文字。
+`apply()` 注册并绑定 locale namespace，再用 `ctx.slots.inject()` 贡献该分区，因此延迟声明或恢复声明的 slot 依然能触达它。页面从 `useWorkspaces` 读取 `state.archivedSessionIds` 与 `state.items`，从 `useSessions` 读取 Session 摘要；它不持有 store 也不持有 transport，写入是注册处以 `ctx.uiWorkspace.unarchiveSession` 与 `ctx.uiWorkspace.deleteSession` 闭包注入的 `unarchive` 与 `deleteSession` 回调。注册处把删除被拒的 Remote 失败码映射成页面要解释的原因，因此组件不解析传输层文字。
 
 ### 行的派生
 

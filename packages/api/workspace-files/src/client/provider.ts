@@ -30,11 +30,13 @@ import type { WorkspaceFileStat } from '../types.ts'
 import type { ChangeFeed } from './change-feed.ts'
 import type { WorkspaceFilesRemote } from './remote.ts'
 
-/** The Session and unmodified path submitted to the Host. */
+/** The Session, path, and optional execution host submitted to the Host. */
 interface HostFile {
   readonly sessionId: SessionId
   /** The path the Host receives: absolute or workspace-relative. */
   readonly path: string
+  /** Execution host the file is addressed on; `undefined` keeps the local filesystem. */
+  readonly hostId?: string
 }
 
 /**
@@ -55,10 +57,11 @@ export function createFileResourceProvider(
         yield resolved
         return
       }
-      const { sessionId, path } = resolved.value
+      const { sessionId, path, hostId } = resolved.value
       // Queue changes delivered to this Client while stat is pending.
-      const notices = changes.follow(sessionId, signal)
-      const stat = (): Promise<RemoteResult<WorkspaceFileStat>> => remote.workspaceFiles.stat(sessionId, path, signal)
+      const notices = changes.follow(sessionId, hostId, signal)
+      const location = hostId === undefined ? { path } : { path, hostId }
+      const stat = (): Promise<RemoteResult<WorkspaceFileStat>> => remote.workspaceFiles.stat(sessionId, location, signal)
       // Read through a call: a plain `signal.aborted` is narrowed to `false` by
       // the first check and would read as always-false after the later awaits.
       const aborted = (): boolean => signal.aborted

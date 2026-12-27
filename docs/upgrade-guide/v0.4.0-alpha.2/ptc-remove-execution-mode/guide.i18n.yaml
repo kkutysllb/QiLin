@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.2/ptc-remove-execution-mode/guide.md
+/:
+  en: eef79d467f586720
+  zh: ed9b38b7ef169f69
+/node-coding-runtime-mode-convergence-is-deferred-in-qilin:
+  en: ed9f39b1d9eaca37
+  zh: 5865df24f25410db
+/node-coding-runtime-mode-convergence-is-deferred-in-qilin/change:
+  en: e62b10c909ee6aa4
+  zh: 405bcb4e4273218b
+/node-coding-runtime-mode-convergence-is-deferred-in-qilin/migration:
+  en: a427035cd8219749
+  zh: 86aa6c249ca545b8

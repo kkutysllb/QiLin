@@ -23,6 +23,8 @@ export interface ProgramBootData {
   }[]
   /** Hard cap for the combined serialized outer logs plus completion value or failure diagnostic. */
   maxOutputBytes: number
+  /** Drop the completion value: the worker posts no value and does not validate it. */
+  discardCompletion?: boolean
 }
 
 /** Program → host: one bridged binding call. */

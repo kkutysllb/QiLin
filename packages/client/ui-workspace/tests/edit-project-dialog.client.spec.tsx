@@ -43,7 +43,7 @@ const docs = environment('env-docs', ['/home/u/docs', '/home/u/notes'])
 
 const projectOf = (id: string, title: string, env: EnvironmentView): WorkspaceView => ({
   workspaceId: wid(id), defaultEnvironmentId: env.environmentId, title, path: env.resources[0]!.path,
-  kind: 'directory', sessionIds: [], createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  kind: 'directory', sessionIds: [], pinned: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const alpha = projectOf('alpha', 'Alpha', app)
 const beta = projectOf('beta', 'Beta', docs)

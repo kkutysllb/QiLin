@@ -33,7 +33,7 @@
       "inject": [
         "@qilin-agent/api-session-controller",
         "@qilin-agent/client-locale",
-        "@qilin-agent/client-ui-commands",
+        "@qilin-agent/client-commands",
         "@qilin-agent/api-remotes"
       ],
       "platform": "web"
@@ -52,9 +52,9 @@
     "@qilin-agent/api-session-controller": "workspace:*",
     "@qilin-agent/client-locale": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
-    "@qilin-agent/client-ui-commands": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
-    "@qilin-agent/client-ui-input-trigger": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",

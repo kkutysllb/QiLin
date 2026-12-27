@@ -71,6 +71,7 @@ export const Config = Schema.object({
   approvalTimeoutMs: CuaConfigFields.approvalTimeoutMs,
   agentPreset: CuaConfigFields.agentPreset,
   offerSkill: CuaConfigFields.offerSkill,
+  progressiveDisclosure: CuaConfigFields.progressiveDisclosure,
   standaloneRunCode: CuaConfigFields.standaloneRunCode,
   screenshotTarget: CuaConfigFields.screenshotTarget,
   allowedApps: CuaConfigFields.allowedApps,

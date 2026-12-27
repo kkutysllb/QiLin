@@ -16,7 +16,7 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 }
 
-const PREFIX = 'dsh-resource://cua-app-icon/'
+const PREFIX = 'qilin-resource://cua-app-icon/'
 
 /**
  * Address of an application icon in a Computer Use panel or saved Session decision.

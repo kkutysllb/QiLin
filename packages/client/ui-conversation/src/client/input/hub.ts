@@ -25,15 +25,11 @@ import type {
 } from '../contract/input.ts'
 import type { ComposerKeyboard } from '../contract/draft-editor.ts'
 import type { InputSubmitMode } from '../contract/composer-submission.ts'
-import type { PopupDismissFace } from './facade.ts'
+import type {} from '@qilin-agent/client-commands/client'
+import type { CommandPopup } from '@qilin-agent/client-commands/client'
 import { SessionInputShell } from './facade.ts'
 import { reportMessageSubmission } from './submission-analytics.ts'
 import { readConversationDraft } from '../stores.ts'
-
-/** Structural command face for per-session popup resolution. */
-interface CommandFace {
-  popupFor(actx: Context): PopupDismissFace
-}
 
 /** Optional input-trigger service resolved without importing its implementation. */
 interface InputTriggerServiceFace {
@@ -380,9 +376,9 @@ export class InputHub implements SessionInputResolver {
     return inputTriggers?.sessionOf(actx)
   }
 
-  private popup(actx: Context): PopupDismissFace | undefined {
+  private popup(actx: Context): CommandPopup | undefined {
     if (this.sessions().sessionOf(actx) === undefined) return undefined
-    const command = this.rootCtx.get('commandUi') as CommandFace | undefined
+    const command = this.rootCtx.get('commandUi') as { popupFor(actx: Context): CommandPopup } | undefined
     return command?.popupFor(actx)
   }
 

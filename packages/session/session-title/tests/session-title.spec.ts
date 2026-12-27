@@ -12,7 +12,7 @@ import SessionTitleService, {
   truncateTitleUtf8,
 } from '@qilin-agent/session-title'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'seed': { kind: 'seed' } & ContextFormed
   }

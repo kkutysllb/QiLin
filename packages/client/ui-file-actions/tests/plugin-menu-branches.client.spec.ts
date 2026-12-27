@@ -260,7 +260,7 @@ describe('image target menu', () => {
       const source = copyImage.mock.calls[0]?.[0]
       expect(source).toMatchObject({ name: 'Pic', mediaType: 'image/png', url: 'https://x/pic.png' })
       await expect(source!.read!(new AbortController().signal)).resolves.toBeInstanceOf(Blob)
-      expect(b.readBytes).toHaveBeenCalledWith(SessionId('s1'), '/a/b/pic.png', {}, expect.any(AbortSignal))
+      expect(b.readBytes).toHaveBeenCalledWith(SessionId('s1'), { path: '/a/b/pic.png' }, {}, expect.any(AbortSignal))
 
       void b.byId(actions, 'download').run?.()
       await vi.waitFor(() => { expect(b.notify).toHaveBeenCalledWith('Download started', true, undefined) })
@@ -297,7 +297,7 @@ describe('image target menu', () => {
       expect(source.name).toBe('y.zzz')
       expect(source.mediaType).toBeUndefined()
       await expect(source.read!(new AbortController().signal)).rejects.toThrow('Original image unavailable')
-      expect(b.readBytes).toHaveBeenCalledWith(SessionId('s1'), '/w/y.zzz', {}, expect.any(AbortSignal))
+      expect(b.readBytes).toHaveBeenCalledWith(SessionId('s1'), { path: '/w/y.zzz' }, {}, expect.any(AbortSignal))
     } finally { await b.fiber.dispose() }
   })
 

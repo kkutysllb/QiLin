@@ -32,7 +32,7 @@ const withMain = (state: SessionListState, id: SessionId): SessionListState => (
 const workspace = (id: string, sessionIds: string[], title = id, kind: WorkspaceView['kind'] = 'directory'): WorkspaceView => ({
   workspaceId: wid(id),
   defaultEnvironmentId: `env-${id}` as WorkspaceView['defaultEnvironmentId'], path: `/projects/${id}`, kind, title,
-  sessionIds: sessionIds.map(sid), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  sessionIds: sessionIds.map(sid), pinned: false, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const view = (expandedGroups: readonly string[] = [], ungroupedOrder?: readonly string[]) => ({
   expandedGroups,
@@ -92,6 +92,20 @@ describe('deriveGroups', () => {
     const groups = deriveGroups(sessions, workspaces, noArchive, noAttention, view(['first']))
     expect(groups.map(group => group.key)).toEqual(['first', 'empty'])
     expect(groups[0]!.sessions.map(session => session.id)).toEqual([sid('older'), sid('newer')])
+  })
+
+  it('leads with pinned Workspaces, most recently pinned first, ahead of repository sections', () => {
+    const sessions = list()
+    const repo = workspace('repo', [], 'Repo', 'repository')
+    const directory = workspace('directory', [], 'Directory', 'directory')
+    const older = { ...workspace('older', []), pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z' }
+    const newer = { ...workspace('newer', []), pinned: true, pinnedAt: '2026-01-03T00:00:00.000Z' }
+    const undated = { ...workspace('undated', []), pinned: true }
+    const invalid = { ...workspace('invalid', []), pinned: true, pinnedAt: 'not-a-date' }
+    const groups = deriveGroups(sessions, [repo, directory, older, newer, undated, invalid], noArchive, noAttention, view())
+    expect(groups.map(group => group.key)).toEqual(['newer', 'older', 'undated', 'invalid', 'repo', 'directory'])
+    expect(groups[0]).toMatchObject({ key: 'newer', pinned: true })
+    expect(groups.find(group => group.key === 'repo')).toMatchObject({ pinned: false })
   })
 
   it('projects pending-interaction state into grouped and flat rows', () => {
@@ -352,7 +366,7 @@ describe('deriveSearchResults archive filtering', () => {
       'needle',
       archived('gone'),
       noAttention,
-      { items: [{ sessionId: gone.id, snippet: 'needle body' }], hasMore: false },
+      { items: [{ sessionId: gone.id, field: 'response' as const, snippet: 'needle body', highlights: [] }], hasMore: false },
       10,
     )
     expect(result.items.map(item => item.id)).toEqual([hit.id])
@@ -381,10 +395,10 @@ describe('deriveSearchResults', () => {
       } as SessionPendingInteraction)]]),
       {
         items: [
-          { sessionId: contentHit.id, snippet: 'body needle excerpt' },
-          { sessionId: contentHit.id, snippet: 'ignored duplicate excerpt' },
-          { sessionId: titleHit.id, snippet: 'title session body excerpt' },
-          { sessionId: sid('unknown'), snippet: 'not in session.list' },
+          { sessionId: contentHit.id, field: 'response' as const, snippet: 'body needle excerpt', highlights: [] },
+          { sessionId: contentHit.id, field: 'response' as const, snippet: 'ignored duplicate excerpt', highlights: [] },
+          { sessionId: titleHit.id, field: 'title' as const, snippet: 'title session body excerpt', highlights: [] },
+          { sessionId: sid('unknown'), field: 'response' as const, snippet: 'not in session.list', highlights: [] },
         ],
         hasMore: false,
       },
@@ -401,7 +415,10 @@ describe('deriveSearchResults', () => {
           runningSubagentCount: 0,
           pendingInteraction: 'plan-review',
           completed: false,
+          archived: false,
+          field: 'title',
           snippet: 'title session body excerpt',
+          highlights: [],
         },
         {
           id: workspaceHit.id,
@@ -410,6 +427,7 @@ describe('deriveSearchResults', () => {
           running: false,
           runningSubagentCount: 0,
           completed: false,
+          archived: false,
         },
         {
           id: contentHit.id,
@@ -418,11 +436,51 @@ describe('deriveSearchResults', () => {
           running: false,
           runningSubagentCount: 0,
           completed: false,
+          archived: false,
+          field: 'response',
           snippet: 'body needle excerpt',
+          highlights: [],
         },
       ],
       hasMore: false,
     })
+  })
+
+  it('follows the archived filter: hide by default, show grayed rows, and archive-only scoping', () => {
+    const archivedHit = summary('archived-hit', 5, '/projects/a')
+    archivedHit.displayTitle = 'Needle archived'
+    const plainHit = summary('plain-hit', 4, '/projects/b')
+    plainHit.displayTitle = 'Needle plain'
+    const sessions = list(archivedHit, plainHit)
+    const ws = [workspace('a', ['archived-hit'], 'Alpha'), workspace('b', ['plain-hit'], 'Beta')]
+    const rowState = {
+      archivedSessionIds: [archivedHit.id], archivedFilter: 'show' as const,
+    }
+    const content = {
+      items: [
+        { sessionId: archivedHit.id, field: 'response' as const, snippet: 'needle excerpt', highlights: [] },
+        { sessionId: plainHit.id, field: 'response' as const, snippet: 'needle excerpt', highlights: [] },
+      ],
+      hasMore: false,
+    }
+
+    // Default keeps archived rows out of the merged result set.
+    expect(deriveSearchResults(sessions, ws, 'needle',
+      { archivedSessionIds: [archivedHit.id], archivedFilter: 'default' },
+      noAttention, content, 10,
+    ).items.map(row => row.id)).toEqual([plainHit.id])
+
+    // Show includes them and marks the archived rows.
+    const shown = deriveSearchResults(sessions, ws, 'needle', rowState, noAttention, content, 10)
+    expect(shown.items.map(row => [row.id, row.archived])).toEqual([
+      [archivedHit.id, true], [plainHit.id, false],
+    ])
+
+    // Only narrows the whole set to the archive.
+    expect(deriveSearchResults(sessions, ws, 'needle',
+      { archivedSessionIds: [archivedHit.id], archivedFilter: 'only' },
+      noAttention, content, 10,
+    ).items.map(row => row.id)).toEqual([archivedHit.id])
   })
 
   it('excludes blank sessions from search regardless of query or content hits', () => {
@@ -439,8 +497,8 @@ describe('deriveSearchResults', () => {
       noAttention,
       {
         items: [
-          { sessionId: staleBlank.id, snippet: 'stale body' },
-          { sessionId: currentBlank.id, snippet: 'current body' },
+          { sessionId: staleBlank.id, field: 'response' as const, snippet: 'stale body', highlights: [] },
+          { sessionId: currentBlank.id, field: 'response' as const, snippet: 'current body', highlights: [] },
         ],
         hasMore: false,
       },
@@ -473,7 +531,7 @@ describe('deriveSearchResults', () => {
       'needle',
       noArchive,
       noAttention,
-      { items: [{ sessionId: sid('body'), snippet: 'needle' }], hasMore: true },
+      { items: [{ sessionId: sid('body'), field: 'response' as const, snippet: 'needle', highlights: [] }], hasMore: true },
       3,
     )
     expect(backendMore.items).toHaveLength(1)

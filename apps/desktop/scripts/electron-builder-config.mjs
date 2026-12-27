@@ -203,7 +203,7 @@ export function createElectronBuilderConfig(
       writeUpdateInfo: false,
     },
     beforePack: async context => {
-      await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
+      await verifySharedTextureAddons(context.packager.info.appDir, { platform: resolvedPlatform, arch: resolvedArch })
       const office = await officePackageDirectories(buildPaths.qilin, { platform: resolvedPlatform, arch: resolvedArch })
       const patterns = office.map(directory => `**/${relative(buildPaths.qilin, directory).split(sep).join('/')}/**/*`)
       const existing = context.packager.config.asarUnpack ?? []

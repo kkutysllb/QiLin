@@ -21,7 +21,7 @@ import GoalService, { GoalId, applyGoalProjection, foldGoal, goalProjectionDefin
 import type { GoalProjection, GoalProjectionState, GoalRef } from '@qilin-agent/goal'
 import { unsupportedInbox } from '@qilin-agent/agent-loop-testkit'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }
@@ -39,6 +39,7 @@ interface Bench {
 async function liveAgent(ctx: Context, session: Session): Promise<Agent> {
   const status: AgentStatus = 'idle'
   const agent: Agent = {
+    wake: () => {},
     id: session.id,
     options: {},
     session,

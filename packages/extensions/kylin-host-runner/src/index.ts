@@ -9,7 +9,7 @@ import type { Fiber } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import type { Agent } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'kylin-host-runner': { kind: 'kylin-host-runner' }
   }

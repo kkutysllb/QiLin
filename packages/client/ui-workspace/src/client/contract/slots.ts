@@ -29,7 +29,7 @@ import type {} from '@qilin-agent/client-ui-sidebar/client'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 // Type-only: pulls the `useRemoteAccess` standard-hook merge.
 import type {} from '@qilin-agent/api-remote-access/client'
-import type { SessionSearchResultItem } from '@qilin-agent/api-session-controller/client'
+import type { SessionSearchFrame, SessionSearchStreamRequest } from '@qilin-agent/api-session-controller/client'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type {
   EnvironmentResource, EnvironmentView, WorkspaceId, WorkspaceView,
@@ -221,6 +221,10 @@ export type WorkspaceBrowserInjected = {
     sessionRenameRequest: HostObservable<SessionRenameRequest | null>
     /** Workspace delete requested by the shared context menu. */
     workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>
+    /** Synced initial pause in milliseconds before repeating an incomplete search. */
+    searchRetryMs: HostObservable<number | undefined>
+    /** Synced upper bound in milliseconds between repeated incomplete-search requests. */
+    searchRetryMaxMs: HostObservable<number | undefined>
   }
   /** Open the browser search and focus its input. */
   requestSearch: () => void
@@ -241,13 +245,17 @@ export type WorkspaceBrowserInjected = {
   /** Open a real Session. */
   open: (sessionId: SessionId) => void
   /**
-   * Search current visible conversation messages. The Host fixes the result
-   * bound; `hasMore` means the query needs narrowing.
+   * Stream ranked Host content-search hits for one query: `matches` batches arrive best first,
+   * followed by one `done` frame. A `done` frame with `available: false` reports a deployment
+   * without a usable index.
+   * @param request - search text and follow-up options.
+   * @param signal - cancellation for a superseded search; it closes the stream.
+   * @returns the frame stream.
    */
   searchSessions: (
-    query: string,
+    request: SessionSearchStreamRequest,
     signal: AbortSignal,
-  ) => Promise<{ items: readonly SessionSearchResultItem[]; hasMore: boolean }>
+  ) => AsyncIterable<SessionSearchFrame>
   /** Maximum number of merged rows rendered for one search. */
   searchResultLimit: number
   /** Rename a Session (explicit user title; resolves on host acceptance). */
@@ -283,6 +291,10 @@ export type WorkspaceBrowserInjected = {
   pinSession: (sessionId: SessionId) => Promise<void>
   /** Drop one Session's pin; saved positions stay as they are. */
   unpinSession: (sessionId: SessionId) => Promise<void>
+  /** Pin a Workspace above the ordinary project list; rejects at the five-pin limit. */
+  pinWorkspace: (workspaceId: WorkspaceId) => Promise<void>
+  /** Drop a Workspace's pin. */
+  unpinWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   /** Adopt a picked host directory as a real Workspace before targeting a Session. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
   /** Copy the complete Session id and report acceptance or failure through the keyed notice. */

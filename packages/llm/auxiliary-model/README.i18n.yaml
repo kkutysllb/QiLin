@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/llm/auxiliary-model/README.md
+/:
+  en: 965d49795cae4933
+  zh: 55cda1c8e662eb57
+/qilin-agent-auxiliary-model:
+  en: 547980e30a5d20be
+  zh: 090e57970e21802a
+/qilin-agent-auxiliary-model/summary:
+  en: 0610c3440d4c1958
+  zh: 9f30625fbebb28f8
+/qilin-agent-auxiliary-model/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: 89582dc0294d0776
+/qilin-agent-auxiliary-model/use-this-package:
+  en: 0663aed361de8c4f
+  zh: a2a8e7588649bf69
+/qilin-agent-auxiliary-model/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-auxiliary-model/model-experience/auxiliary-requests:
+  en: 49f061b5a956cd5b
+  zh: 9e0ae4ae9573c141
+/qilin-agent-auxiliary-model/model-experience/auxiliary-requests/what-the-model-sees:
+  en: 771ecf71b2f025f0
+  zh: 1a67542791cac249
+/qilin-agent-auxiliary-model/model-experience/auxiliary-requests/token-effect:
+  en: 6e43bf60bf6c62e7
+  zh: 57af6d5602d64cc2
+/qilin-agent-auxiliary-model/model-experience/auxiliary-requests/kv-cache-effect:
+  en: 7369e23cef655f5c
+  zh: 6294e4fc9859ee7c
+/qilin-agent-auxiliary-model/known-limitations-and-deferred-work:
+  en: b28ae3b35ace81fa
+  zh: 1c335a5673af08fa
+/qilin-agent-auxiliary-model/known-limitations-and-deferred-work/dev-note:
+  en: c99a76726afc746d
+  zh: db1649a9c9e13e9f

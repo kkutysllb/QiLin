@@ -14,6 +14,7 @@ import type { SessionId } from '@qilin-agent/session/types'
 import type { TabId } from '@qilin-agent/client-ui-dockkit'
 import { fileEditFace } from '../src/client/file-face.ts'
 import type { WriteWorkspaceFile } from '../src/client/file-face.ts'
+import type { WorkspaceLocation } from '@qilin-agent/api-workspace-files/types'
 import type { SessionFile } from '../src/client/file-guard.ts'
 import type { WholeFileResult } from '../src/client/file-pages.ts'
 import { createFilesStore } from '../src/client/store.ts'
@@ -34,7 +35,7 @@ function mount() {
   const instance = createFilesStore().create()
   const reads = scripted<[SessionId, string, AbortSignal], WholeFileResult>()
   const writes = scripted<
-    [SessionId, string, string, { readonly baseVersion?: string }, AbortSignal],
+    [SessionId, WorkspaceLocation, string, { readonly baseVersion?: string }, AbortSignal],
     Awaited<ReturnType<WriteWorkspaceFile>>
   >()
   const face = fileEditFace(reads.fn, writes.fn)(SESSION, instance.actions)
@@ -75,7 +76,7 @@ describe('fileEditFace', () => {
     face.readFile(TAB, FILE, signal)
     await land(() =>{  reads.calls[0]!.resolve({ ok: true, value: { text: 'one', version: 'v1' } }) })
     face.saveFile(TAB, FILE, 'one!', { baseVersion: 'v1', force: false }, signal)
-    expect(writes.fn).toHaveBeenCalledWith(SESSION, FILE.path, 'one!', { baseVersion: 'v1' }, signal)
+    expect(writes.fn).toHaveBeenCalledWith(SESSION, { path: FILE.path }, 'one!', { baseVersion: 'v1' }, signal)
     expect(edit()).toMatchObject({ saving: true })
     await land(() =>{  writes.calls[0]!.resolve({ ok: true, value: { absolutePath: '/a.ts', version: 'v2' } }) })
     expect(edit()).toMatchObject({ saving: false, saveState: 'saved', text: 'one!', version: 'v2' })

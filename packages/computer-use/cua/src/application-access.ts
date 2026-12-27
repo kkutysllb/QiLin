@@ -299,7 +299,7 @@ export class ApplicationAccess {
     legacyPersistable?: boolean, attended = false): Promise<void> {
     const allowSavedGrants = legacyPersistable !== false
     const observation = identity
-    const sessionId = this.consentSession(agent)
+    const { sessionId, delegated } = this.consentRoot(agent)
     identity = { ...identity }
     const selection = () => this.withOperation(agent, client, identity, signal, async (signal, op) => {
       signal.throwIfAborted()
@@ -370,6 +370,10 @@ export class ApplicationAccess {
         authorized = observed.authorized
       } else {
         requireOpenClient()
+        if (delegated) {
+          throw new NativeError('APP_APPROVAL_UNAVAILABLE',
+            `Application approval is unavailable in delegated tasks; use send_message to ask the root agent to approve ${identity.name} for this session, then retry`)
+        }
         const questions = this.ctx.get('userQuestions')
         if (!questions) throw new NativeError('APP_APPROVAL_UNAVAILABLE', 'No human answerer is available for application access')
         const options = [{ label: 'Allow for this session' }, { label: 'Deny' }]
@@ -540,6 +544,24 @@ export class ApplicationAccess {
       return subagents.rootOf(agent).session.id
     } catch (error) {
       if (error instanceof HarnessError && error.code === 'UNAUTHORIZED') return agent.id
+      throw error
+    }
+  }
+
+  /**
+   * Whether this Agent acts for a delegated task and the Session whose decision governs it. A delegated Agent whose
+   * tree root is not live still cannot ask on its own.
+   */
+  private consentRoot(agent: Agent): { sessionId: Agent['id']; delegated: boolean } {
+    const subagents = this.ctx.get('subagents')
+    if (subagents === undefined) return { sessionId: agent.id, delegated: agent.session.header.origin === 'subagent' }
+    try {
+      const root = subagents.rootOf(agent)
+      return { sessionId: root.session.id, delegated: root.id !== agent.id }
+    } catch (error) {
+      if (error instanceof HarnessError && error.code === 'UNAUTHORIZED') {
+        return { sessionId: agent.id, delegated: agent.session.header.origin === 'subagent' }
+      }
       throw error
     }
   }

@@ -44,6 +44,7 @@ async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
     version: SESSION_FORMAT_VERSION, id, createdAt: 0, ...cwd === undefined ? {} : { cwd }, isSeeded: false,
   })
   const value: Agent = {
+    wake: () => {},
     id,
     options: {},
     session,

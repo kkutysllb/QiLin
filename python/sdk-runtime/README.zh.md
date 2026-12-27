@@ -49,6 +49,8 @@ primary_runtime = download_primary_runtime()
 
 `@qilin-agent/base` 等官方组合包经安装锚（`installAnchor`）解析，而不走闭包依赖图：私有 manifest 是部署根，profile 列出而安装实例不携带的组合包会让启动失败，并在诊断中点名该组合包与原因。base 因此被有意排除在打包 manifest 之外——若在其中声明它，会经 `session-telemetry-otel` 与 `message-feedback` 形成闭环，被 `verify-runtime-closure` 拒绝。以闭包形态部署、又在 profile 中挂载 base 的形态必须自行提供该包；参照做法是下游产品显式补挂 `credentials → @qilin-agent/credentials-local` 层，该模块本就经闭包传递依赖在场。原生共享库与 Windows ConPTY addon 会同其他原生 addon 一起打包；ripgrep 与 macOS PTY helper 仍是可执行伴随程序。
 
+在 Windows 上，无论工作目录位于哪个盘，运行时都将内置原生模块解包到 `~/.cache/pkg/<sha256>/`。设置 `PKG_NATIVE_CACHE_PATH` 后，解包目录改为 `<PKG_NATIVE_CACHE_PATH>/pkg/<sha256>/`。其中 `<sha256>` 是 `.node` 文件的 SHA-256 摘要。外部原生模块从原路径加载。
+
 Python 与打包的 bootstrap 共享资源布局：`<cache>/<identity>/office/`、`node/bin/node[.exe]` 与 `node_modules/@deepseek-ai/libreoffice-kit/lib/cli.js`。自动发现 Office 缓存要求 `complete` 标记匹配清单 identity；显式 `QILIN_OFFICE_SIDECAR` 要求 Node 与 CLI 文件存在。Python bootstrap 从显式下载或选择的 sidecar 解析 Office kit，让原生辅助程序与 URL Worker 使用真实文件系统路径。kit 负责文档操作；Python bootstrap 不增加运行时下载或编译。
 
 外部 profile 管理使用 `qilin plugin --profile <name> ...`。显式调用 `download_primary_runtime()` 准备资源后，打包启动器会将所选载荷的独立 Node 和 pnpm 提供给该命令及 SDK `plugin_manager` 工具。独立 Node 目录仅加入包操作子进程（包括构建脚本）的环境；普通工具保留原有 `PATH`。`QILIN_PRIMARY_RUNTIME` 覆盖缓存选择，空值禁用它。所选载荷格式错误或不完整时启动失败，不会静默改用系统 pnpm。没有选中包含 Node/pnpm 的载荷时，包操作使用 `PATH` 中的 pnpm 或显式 `plugin-manager.pnpmCommand`。不会隐式触发下载。普通 SDK／profile 运行及列举/切换现有插件不需要 pnpm。每个面向模型的管理操作仍要求完整权限或客户端审批应答方；保存的变更影响后续启动使用的共享 SDK profile。

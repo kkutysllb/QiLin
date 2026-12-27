@@ -11,13 +11,16 @@ import { Context, Service } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import pLimit, { type LimitFunction } from 'p-limit'
 import type { SessionHeader, SessionId } from '@qilin-agent/session'
-import type {} from '@qilin-agent/session-persistence'
+import type { SessionDeletionReservation } from '@qilin-agent/session-persistence'
 import type { DomainGlobal, KvTable } from '@qilin-agent/storage-domain'
 import { currentWorkspaceRecord, WorkspaceEntity } from './entity.ts'
 import type { WorkspaceEntityHost } from './entity.ts'
+import { collectDeletionSet } from './deletion.ts'
 import { Environments, mainDirectoryOf } from './environments.ts'
 
-export { WorkspaceMoveInvalidError, WorkspaceSessionOwnedError } from './entity.ts'
+export {
+  MAX_PINNED_WORKSPACES, WorkspaceMoveInvalidError, WorkspacePinLimitError, WorkspaceSessionOwnedError,
+} from './entity.ts'
 export { EnvironmentResourcesInvalidError, EnvironmentUnknownError } from './environments.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath, realpathNormalize } from './paths.ts'
 import { workspaceDomainSpec } from './spec.ts'
@@ -47,16 +50,16 @@ export function WorkspaceId(id: string): WorkspaceId {
 }
 
 /**
- * An archiveSession or pinSession request named a session neither live nor in
- * session persistence — a definite miss only; storage faults propagate as
- * themselves.
+ * An archiveSession, pinSession, or deleteSession request named a session
+ * neither live nor in session persistence — a definite miss only; storage
+ * faults propagate as themselves.
  */
-export class WorkspaceUnknownSessionError extends Error {
+export class WorkspaceUnknownSessionError extends /* plain-error: Routed by class like the archive errors. */ Error {
   /**
    * @param sessionId - The unknown session id.
    * @param verb - The registry operation that named the session.
    */
-  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin') {
+  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin' | 'delete') {
     super(`cannot ${verb} session '${sessionId}': live sessions and session persistence hold no such session`)
     this.name = 'WorkspaceUnknownSessionError'
   }
@@ -72,12 +75,8 @@ export class WorkspaceActiveSessionError extends Error {
    * @param sessionId - The active session id.
    * @param activity - The reported activity, in listener order.
    */
-  constructor(
-    readonly sessionId: SessionId,
-    readonly activity: readonly SessionActivity[],
-    verb: 'archive' | 'delete' = 'archive',
-  ) {
-    super(`cannot ${verb} session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)
+  constructor(readonly sessionId: SessionId, readonly activity: readonly SessionActivity[]) {
+    super(`cannot archive session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)
     this.name = 'WorkspaceActiveSessionError'
   }
 }
@@ -93,21 +92,69 @@ export class WorkspaceArchivedSessionPinError extends Error {
   }
 }
 
-/** A deleteArchivedSession request named a session this process still holds live. */
-export class WorkspaceLiveSessionDeleteError extends Error {
-  /** @param sessionId - The live session the caller asked to delete. */
+/**
+ * A deleteSession request named a subagent Session. A subagent is deleted
+ * only together with the Session that created it. Nothing was written.
+ */
+export class WorkspaceSessionDeleteOriginError extends /* plain-error: Routed by class like the archive errors. */ Error {
+  /**
+   * @param sessionId - The subagent Session id.
+   */
   constructor(readonly sessionId: SessionId) {
-    super(`cannot delete session '${sessionId}': the session is open in this process; close it first`)
-    this.name = 'WorkspaceLiveSessionDeleteError'
+    super(`cannot delete session '${sessionId}': a subagent session is deleted only with the session that created it`)
+    this.name = 'WorkspaceSessionDeleteOriginError'
   }
 }
 
-/** A deleteArchivedSession request named a session outside the archive set. */
-export class WorkspaceUnarchivedSessionDeleteError extends Error {
-  /** @param sessionId - The session the caller asked to delete. */
+/**
+ * A deleteSession request found that session persistence cannot delete
+ * Sessions (`capabilities().delete` is false). Nothing was written.
+ */
+export class WorkspaceSessionDeleteUnsupportedError extends /* plain-error: Routed by class like the archive errors. */ Error {
+  /**
+   * @param sessionId - The Session the caller asked to delete.
+   */
   constructor(readonly sessionId: SessionId) {
-    super(`cannot delete session '${sessionId}': deletion only applies to archived sessions`)
-    this.name = 'WorkspaceUnarchivedSessionDeleteError'
+    super(`cannot delete session '${sessionId}': the session persistence backend does not support deletion`)
+    this.name = 'WorkspaceSessionDeleteUnsupportedError'
+  }
+}
+
+/**
+ * A deleteSession request waited `deleteReleaseTimeoutMs` for the
+ * `workspace/session-stop` listeners to release the deletion set's live
+ * holders. Nothing was written; the release keeps running in the background,
+ * so a retry can succeed once it finishes.
+ */
+export class WorkspaceSessionReleaseTimeoutError extends /* plain-error: Routed by class like the archive errors. */ Error {
+  /**
+   * @param sessionId - The Session the caller asked to delete.
+   * @param sessionIds - The deletion set whose release did not finish.
+   * @param timeoutMs - The release wait that elapsed.
+   */
+  constructor(readonly sessionId: SessionId, readonly sessionIds: readonly SessionId[], readonly timeoutMs: number) {
+    super(`cannot delete session '${sessionId}': releasing session(s) ${sessionIds.join(', ')} did not finish within ${String(timeoutMs)} ms`)
+    this.name = 'WorkspaceSessionReleaseTimeoutError'
+  }
+}
+
+/**
+ * A deletion failed after it held every member's write lock: stored history
+ * could not be removed, or removing the deleted members from the registry
+ * failed. Members that still exist keep their registry state; members already
+ * removed from session persistence stay removed. Work that
+ * `workspace/session-stop` listeners stopped is not restarted.
+ */
+export class WorkspaceSessionDeleteFailedError extends /* plain-error: Routed by class like the archive errors. */ Error {
+  /**
+   * @param sessionId - The Session the caller asked to delete.
+   * @param remainingSessionIds - Members of the deletion set that still exist;
+   *   the whole set when removing members from the registry failed.
+   * @param cause - The failure that stopped the deletion.
+   */
+  constructor(readonly sessionId: SessionId, readonly remainingSessionIds: readonly SessionId[], cause: unknown) {
+    super(`deleting session '${sessionId}' failed; session(s) ${remainingSessionIds.join(', ')} still exist`, { cause })
+    this.name = 'WorkspaceSessionDeleteFailedError'
   }
 }
 
@@ -125,6 +172,20 @@ export class WorkspaceOrderInvalidError extends Error {
 /** The session an archive request is about to write into the archive set. */
 export interface SessionActivityRequest {
   readonly sessionId: SessionId
+}
+
+/**
+ * The Sessions one `workspace/session-stop` dispatch stops: the archived
+ * Session, or every member of a deletion set, root first.
+ */
+export interface SessionStopRequest {
+  readonly sessionIds: readonly SessionId[]
+}
+
+/** The members of one permanent deletion that are gone. */
+export interface SessionDeletionRequest {
+  /** Members gone from session persistence and from the registry, root first. */
+  readonly sessionIds: readonly SessionId[]
 }
 
 /** Caller choices for {@link WorkspaceRegistry.archiveSession}. */
@@ -159,20 +220,21 @@ declare module '@qilin-agent/kylin' {
       next: () => Promise<readonly SessionActivity[]>,
     ): Promise<readonly SessionActivity[]>
     /**
-     * Stop a session's running work because the caller archived it with
-     * `stopActivity`; the archive set is durable when this dispatches. Each
-     * provider stops its own families — cancelling a turn, its subagent
-     * descendants, owned jobs, or active schedules — through the same cancel
-     * paths the user's own stop actions use, so the session log ends every
-     * open turn regularly and a later unarchive can continue the
-     * conversation. Listeners issue their stop requests without waiting for
-     * running work to settle; a listener may await its own durability
-     * barrier. A rejection is logged by the registry and does not undo the
-     * archive.
-     * @param request - the session being archived.
+     * Stop the work of Sessions and release their holders. Dispatched for the
+     * Session that an archive with `stopActivity` made durable, and for every
+     * member of a permanent deletion before any write lock is taken; a
+     * listener handles both the same way. Each provider stops its own
+     * families: cancelling a turn, disposing subagent descendants, killing
+     * owned jobs, or removing active schedules. A holder of an Agent for a
+     * Session disposes it, which closes the write handle, and an owner that
+     * needs a Session's log for later clean-up reads it now. An archive logs
+     * a rejection without undoing the archive and does not bound the wait; a
+     * deletion waits up to `deleteReleaseTimeoutMs`, logs a rejection, and
+     * fails when a holder is still open.
+     * @param request - the Sessions to stop.
      * @mode parallel
      */
-    'workspace/session-stop'(request: SessionActivityRequest): Promise<void> | void
+    'workspace/session-stop'(request: SessionStopRequest): Promise<void> | void
     /**
      * Release what a provider holds for a Session that is durably archived.
      * The archive set is durable when this dispatches; listeners release only
@@ -189,11 +251,25 @@ declare module '@qilin-agent/kylin' {
      * @mode parallel
      */
     'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void
+    /**
+     * Announce the members of a permanent deletion that are gone from session
+     * persistence and from the registry, so owners remove their data about
+     * them. Dispatched once per deletion with that subset; not dispatched when
+     * no member is gone, including a deletion refused before removal. A
+     * deletion interrupted by a process exit announces nothing. The registry
+     * does not await listeners; a rejection is logged.
+     * @param request - the deleted Sessions.
+     * @mode parallel
+     */
+    'workspace/session-deleted'(request: SessionDeletionRequest): Promise<void> | void
   }
 }
 
 /** Default maximum Session cwd resolutions in flight during the history bootstrap. */
 const DEFAULT_INDEX_CONCURRENCY = 4
+
+/** Default wait for `workspace/session-stop` listeners during a deletion. */
+const DEFAULT_DELETE_RELEASE_TIMEOUT_MS = 3_000
 
 /** Workspace registry deployment policy. */
 export interface Config {
@@ -202,6 +278,11 @@ export interface Config {
    * one-time history bootstrap groups stored Sessions by directory. Defaults to 4.
    */
   readonly indexConcurrency?: number
+  /**
+   * Milliseconds a Session deletion waits for the `workspace/session-stop`
+   * listeners before it fails. Defaults to 3000.
+   */
+  readonly deleteReleaseTimeoutMs?: number
 }
 
 interface BootstrapGroup {
@@ -244,6 +325,7 @@ export class WorkspaceRegistry extends Service {
 
   static Config: z<Config> = z.object({
     indexConcurrency: z.number().step(1).min(1).default(DEFAULT_INDEX_CONCURRENCY),
+    deleteReleaseTimeoutMs: z.number().step(1).min(1).default(DEFAULT_DELETE_RELEASE_TIMEOUT_MS),
   })
 
   private table?: KvTable<WorkspaceId, StoredWorkspaceRecord>
@@ -252,9 +334,12 @@ export class WorkspaceRegistry extends Service {
   private state?: WorkspaceDomainState
   /** Bounds Session cwd resolutions of the history bootstrap. */
   private readonly indexLimit: LimitFunction
+  private readonly deleteReleaseTimeoutMs: number
   private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()
   private readonly headers = new Map<SessionId, SessionHeader>()
   private operationTail: Promise<void> = Promise.resolve()
+  /** Serializes Session deletions so their release and removal steps never interleave. */
+  private deletionTail: Promise<void> = Promise.resolve()
 
   /**
    * The environments. Each workspace names exactly one as its default
@@ -271,6 +356,13 @@ export class WorkspaceRegistry extends Service {
     table: () => this.requireTable(),
     sessionIndexed: id => this.headers.has(id),
     readSessionHeader: id => this.readSessionHeader(id),
+    pinnedWorkspaceCount: (excluding) => {
+      let count = 0
+      for (const [id, stored] of this.requireTable().entries()) {
+        if (id !== excluding && currentWorkspaceRecord(id, stored).pinned === true) count += 1
+      }
+      return count
+    },
     sessionHeader: (id) => {
       const header = this.headers.get(id)
       /* v8 ignore next 3 -- `sessionIds` returns indexed ids only. */
@@ -287,7 +379,9 @@ export class WorkspaceRegistry extends Service {
    */
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'workspaceRegistry')
-    this.indexLimit = pLimit(WorkspaceRegistry.Config(config).indexConcurrency ?? DEFAULT_INDEX_CONCURRENCY)
+    const resolved = WorkspaceRegistry.Config(config)
+    this.indexLimit = pLimit(resolved.indexConcurrency ?? DEFAULT_INDEX_CONCURRENCY)
+    this.deleteReleaseTimeoutMs = resolved.deleteReleaseTimeoutMs ?? DEFAULT_DELETE_RELEASE_TIMEOUT_MS
     this.environmentRecords = new Environments({
       table: () => this.requireEnvironmentTable(),
       enqueue: operation => this.enqueueOperation(operation),
@@ -298,7 +392,13 @@ export class WorkspaceRegistry extends Service {
   /** Open the domain, rewrite version 2 records, finish bootstrap when required, and rebuild the ordered cache. */
   protected async [Service.init](): Promise<void> {
     const domain = await this.ctx.storageDomain.open(workspaceDomainSpec)
-    this.ctx.effect(() => () => domain.close(), 'workspace.domainClose')
+    // One disposer waits for an in-flight deletion before closing the domain
+    // it finalizes through; disposers run concurrently, so separate effects
+    // would let the close race the drain.
+    this.ctx.effect(() => async () => {
+      await this.deletionTail
+      await domain.close()
+    }, 'workspace.domainClose')
     this.table = domain.table('workspaces')
     this.environmentTable = domain.table('environments')
     this.global = domain.global
@@ -517,60 +617,6 @@ export class WorkspaceRegistry extends Service {
   }
 
   /**
-   * Delete one archived session and its stored log, freeing the disk space the
-   * session holds. Only the archive set can be deleted from: a session on a
-   * grouping surface must be archived first, so deleting never removes work the
-   * user is still looking at. The session must own no running work (the
-   * `workspace/session-activity` waterfall is asked once, like archiving) and
-   * must not be live in this process; both refusals happen before any write or
-   * removal, so a refusal leaves the log intact.
-   *
-   * Storage removal runs first and owns its own refusals — a backend that keeps
-   * a handle open, or cannot delete at all, refuses with its own error and the
-   * archive set stays untouched. After removal the archive and pin entries are
-   * dropped durably in one write; the session's cached projections are
-   * relinquished best-effort because they are derived data.
-   * @param sessionId - The archived session to delete.
-   * @returns resolution after the stored log and registry entries are gone.
-   * @throws {WorkspaceUnarchivedSessionDeleteError} when the session is not archived.
-   * @throws {WorkspaceLiveSessionDeleteError} when the session is live in this process.
-   * @throws {WorkspaceActiveSessionError} when a provider reports running work.
-   * @throws {SessionPersistenceBusyError} when this process holds a session handle.
-   */
-  deleteArchivedSession(sessionId: SessionId): Promise<void> {
-    return this.enqueueOperation(async () => {
-      const state = this.requireState()
-      if (!state.archivedSessionIds.includes(sessionId)) {
-        throw new WorkspaceUnarchivedSessionDeleteError(sessionId)
-      }
-      if (this.ctx.get('sessions')?.get(sessionId) !== undefined) {
-        throw new WorkspaceLiveSessionDeleteError(sessionId)
-      }
-      const activity = await this.ctx.waterfall(
-        'workspace/session-activity', { sessionId }, () => Promise.resolve([]),
-      )
-      if (activity.length > 0) throw new WorkspaceActiveSessionError(sessionId, activity, 'delete')
-      await this.ctx.sessionPersistence.delete(sessionId)
-      // Optional peer: the derived-data cache lives in its own package, and a
-      // deployment may compose without it. Its only operation this package
-      // needs is dropping one session's checkpoint.
-      const cache = this.ctx.get('sessionProjectionCache') as
-        { forget(cacheSessionId: SessionId): Promise<void> } | undefined
-      await cache?.forget(sessionId)
-      // The startup/live header index is this package's only session-existence
-      // witness. Forgetting the row keeps a later archive or pin from
-      // resurrecting a session whose log is gone, and drops it from every
-      // Workspace projection that filters by a known header.
-      this.headers.delete(sessionId)
-      await this.setState({
-        ...state,
-        archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
-        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),
-      })
-    })
-  }
-
-  /**
    * The registry-global pin set: sessions surfaced ahead of every unpinned
    * session on grouping surfaces. Pinning never touches workspace accounting.
    * @returns Session ids in pin order (most recently pinned first).
@@ -639,6 +685,210 @@ export class WorkspaceRegistry extends Service {
     return this.headers.has(id)
   }
 
+  /**
+   * Permanently delete one Session together with its subagent and
+   * side-conversation descendants, removing their stored history and every
+   * registry reference. Deletions run one at a time, outside the queue of
+   * other registry writes.
+   *
+   * Before anything is written the root must exist and must not be a
+   * subagent whose creator still exists and session persistence must support
+   * deletion. The registry dispatches `workspace/session-stop` for the whole
+   * set, waits up to `deleteReleaseTimeoutMs`, and then takes each member's
+   * write lock; a stop that does not finish in time or a member still owned
+   * by another process refuses the deletion before any state changes. With
+   * every lock held it removes the stored history, descendants first. It
+   * then checks which members are gone and removes those from the header
+   * index, their Workspace accounts, and the archive and pin sets; members
+   * that still exist keep their registry state. `workspace/session-deleted`
+   * announces the gone members, which is a subset of the set when some
+   * member survives. The registry writes no state while
+   * the deletion runs, so admission is not blocked, and a crash mid-deletion
+   * is not recovered. The deletion dispatches no `workspace/session-archived`
+   * and asks no `workspace/session-activity` provider.
+   * @param sessionId - The Session to delete.
+   * @returns the deleted Session ids, root first.
+   * @throws {WorkspaceUnknownSessionError} when the root does not exist.
+   * @throws {WorkspaceSessionDeleteOriginError} when the root is a subagent whose creator still exists.
+   * @throws {WorkspaceSessionDeleteUnsupportedError} when session persistence cannot delete.
+   * @throws {WorkspaceSessionReleaseTimeoutError} when releasing the live holders does not finish in time.
+   * @throws {SessionAlreadyOwnedError} when another process holds a member's write lock.
+   * @throws {WorkspaceSessionDeleteFailedError} when removing stored history or registry references fails.
+   */
+  deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
+    const result = this.deletionTail.then(() => this.deleteSerialized(sessionId))
+    this.deletionTail = result.then(() => {}, () => {})
+    return result
+  }
+
+  private async deleteSerialized(rootId: SessionId): Promise<readonly SessionId[]> {
+    const persistence = this.ctx.sessionPersistence
+    const root = await this.knownHeader(rootId)
+    if (root === undefined) throw new WorkspaceUnknownSessionError(rootId, 'delete')
+    if (root.origin === 'subagent' && root.parentSession !== undefined && await this.sessionKnown(root.parentSession)) {
+      throw new WorkspaceSessionDeleteOriginError(rootId)
+    }
+    if (!persistence.capabilities().delete) throw new WorkspaceSessionDeleteUnsupportedError(rootId)
+    const sessionIds = collectDeletionSet(rootId, [
+      ...await this.listStoredHeaders(),
+      ...(this.ctx.get('sessions')?.list() ?? []).map(session => session.header),
+    ])
+    let reservations: SessionDeletionReservation[] = []
+    try {
+      reservations = await this.acquireDeletionReservations(rootId, sessionIds)
+      // A live-only root can end during its release; nothing is left to delete.
+      if (!(await this.sessionKnown(rootId))) throw new WorkspaceUnknownSessionError(rootId, 'delete')
+      let failure: { readonly cause: unknown } | undefined
+      try {
+        // Descendants go first: a failed child leaves the root as the retry entry.
+        for (const reservation of [...reservations].reverse()) await reservation.delete()
+      } catch (error: unknown) {
+        failure = { cause: error }
+      }
+      let remaining: readonly SessionId[]
+      try {
+        const forgotten = await this.enqueueOperation(() => this.forgetDeletedSessions(sessionIds))
+        remaining = forgotten.remaining
+        this.announceDeletion(forgotten.gone)
+      } catch (error: unknown) {
+        throw new WorkspaceSessionDeleteFailedError(rootId, sessionIds, failure === undefined
+          ? error
+          : /* plain-error: Groups the removal and registry update failures as the coded failure's cause. */ new AggregateError(
+            [failure.cause, error], `deleting session '${rootId}' and updating the registry both failed`,
+          ))
+      }
+      if (failure !== undefined || remaining.length > 0) {
+        throw new WorkspaceSessionDeleteFailedError(rootId, remaining, failure?.cause
+          ?? /* plain-error: Cause of the coded deletion failure. */ new Error(`session(s) ${remaining.join(', ')} still exist after deletion`))
+      }
+      return sessionIds
+    } finally {
+      await this.releaseReservations(reservations)
+    }
+  }
+
+  /**
+   * Stop the deletion set and take every member's write lock. A stop timeout
+   * or a lock held by another process throws; every reservation already
+   * taken is released first.
+   */
+  private async acquireDeletionReservations(
+    rootId: SessionId,
+    sessionIds: readonly SessionId[],
+  ): Promise<SessionDeletionReservation[]> {
+    await this.stopDeletionSet(rootId, sessionIds)
+    const persistence = this.ctx.sessionPersistence
+    const reservations: SessionDeletionReservation[] = []
+    try {
+      for (const id of sessionIds) reservations.push(await persistence.reserveDeletion(id))
+      return reservations
+    } catch (error: unknown) {
+      await this.releaseReservations(reservations)
+      throw error
+    }
+  }
+
+  /** Release reservations, logging failures instead of masking the deletion outcome. */
+  private async releaseReservations(reservations: readonly SessionDeletionReservation[]): Promise<void> {
+    for (const reservation of reservations) {
+      try {
+        await reservation.release()
+      } catch (error: unknown) {
+        this.ctx.logger.warn(`workspace: releasing a session deletion reservation failed: ${String(error)}`)
+      }
+    }
+  }
+
+  /** Dispatch `workspace/session-deleted` for the members confirmed gone. */
+  private announceDeletion(gone: readonly SessionId[]): void {
+    if (gone.length === 0) return
+    this.ctx.parallel('workspace/session-deleted', { sessionIds: gone }).catch((error: unknown) => {
+      this.logListenerFailures(error, `announcing the deletion of session(s) ${gone.join(', ')} failed`)
+    })
+  }
+
+  /**
+   * Dispatch `workspace/session-stop` for a deletion set and wait for it up to
+   * the configured timeout. A stop that outlives the timeout keeps running;
+   * its failures are logged whenever they settle.
+   */
+  private async stopDeletionSet(rootId: SessionId, sessionIds: readonly SessionId[]): Promise<void> {
+    const released = this.ctx.parallel('workspace/session-stop', { sessionIds }).then(() => true, (error: unknown) => {
+      this.logListenerFailures(error, `stopping deleted session(s) ${sessionIds.join(', ')} failed`)
+      return true
+    })
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timedOut = new Promise<false>((resolve) => {
+      timer = setTimeout(() => { resolve(false) }, this.deleteReleaseTimeoutMs)
+    })
+    try {
+      if (!(await Promise.race([released, timedOut]))) {
+        throw new WorkspaceSessionReleaseTimeoutError(rootId, sessionIds, this.deleteReleaseTimeoutMs)
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  /**
+   * Remove the members of a deletion set that no longer exist from the header
+   * index, every Workspace account, and the archive and pin sets, and drop
+   * the derived projection cache entries this process keeps about them.
+   * Members that still exist keep their registry state.
+   * @param sessionIds - The deletion set.
+   * @returns the members that no longer exist and the members that still exist.
+   */
+  private async forgetDeletedSessions(sessionIds: readonly SessionId[]): Promise<{
+    readonly gone: readonly SessionId[]
+    readonly remaining: readonly SessionId[]
+  }> {
+    const remaining: SessionId[] = []
+    const gone = new Set<SessionId>()
+    for (const id of sessionIds) {
+      const exists = this.ctx.get('sessions')?.get(id) !== undefined
+        || await this.ctx.sessionPersistence.stat(id) !== undefined
+      if (exists) remaining.push(id)
+      else gone.add(id)
+    }
+    if (gone.size === 0) return { gone: [], remaining }
+    for (const id of gone) this.headers.delete(id)
+    for (const entity of this.entities.values()) {
+      const record = currentWorkspaceRecord(entity.id, this.requireTable().get(entity.id) as StoredWorkspaceRecord)
+      for (const id of record.sessionIds) {
+        if (gone.has(id)) await entity.detachSession(id)
+      }
+    }
+    const state = this.requireState()
+    await this.setState({
+      ...state,
+      archivedSessionIds: state.archivedSessionIds.filter(id => !gone.has(id)),
+      pinnedSessionIds: state.pinnedSessionIds.filter(id => !gone.has(id)),
+    })
+    // Optional peer: the derived-data cache lives in its own package, and a
+    // deployment may compose without it. Its only operation this package
+    // needs is dropping one session's checkpoint.
+    const cache = this.ctx.get('sessionProjectionCache') as
+      { forget(cacheSessionId: SessionId): Promise<void> } | undefined
+    for (const id of gone) await cache?.forget(id)
+    return { gone: [...gone], remaining }
+  }
+
+  /** Log each listener failure that `ctx.parallel` aggregated. */
+  private logListenerFailures(error: unknown, message: string): void {
+    const failures = error instanceof AggregateError ? error.errors : [error]
+    for (const failure of failures) {
+      this.ctx.logger.warn(`workspace: ${message}: ${String(failure)}`)
+    }
+  }
+
+  /** The live or stored header of a Session, or `undefined` for a definite miss. */
+  private async knownHeader(id: SessionId): Promise<SessionHeader | undefined> {
+    const live = this.ctx.get('sessions')?.get(id)
+    if (live !== undefined) return live.header
+    if (!(await this.sessionKnown(id))) return undefined
+    return this.headers.get(id)
+  }
+
   /** Dispatch `workspace/session-archived` for a newly archived Session; a listener failure is logged without undoing archival. */
   private async releaseArchivedSession(sessionId: SessionId): Promise<void> {
     try {
@@ -656,14 +906,9 @@ export class WorkspaceRegistry extends Service {
   /** Request every provider's stop; a failing provider is logged, never a reason to keep the session visible. */
   private async stopSessionActivity(sessionId: SessionId): Promise<void> {
     try {
-      await this.ctx.parallel('workspace/session-stop', { sessionId })
+      await this.ctx.parallel('workspace/session-stop', { sessionIds: [sessionId] })
     } catch (error: unknown) {
-      // ctx.parallel settles every listener and rejects with one AggregateError.
-      /* v8 ignore next -- the plain arm guards a rethrowing dispatcher. */
-      const failures = error instanceof AggregateError ? error.errors : [error]
-      for (const failure of failures) {
-        this.ctx.logger.warn(`workspace: stopping session '${sessionId}' for archive failed: ${String(failure)}`)
-      }
+      this.logListenerFailures(error, `stopping session '${sessionId}' for archive failed`)
     }
   }
 

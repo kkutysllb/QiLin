@@ -480,6 +480,9 @@ export class OfficeToPdf extends TypertRemoteService {
   ): Promise<RenderedDocumentBytes> {
     try {
       signal.throwIfAborted()
+      if (path.includes('\0') || !(path.startsWith('/') || path.startsWith('\\\\') || /^[A-Za-z]:[/\\]/u.test(path))) {
+        throw new RemoteError('gateway/bad-request', 'Office path must be absolute.', {})
+      }
       const extension = extname(path).slice(1).toLowerCase()
       if (extension !== 'doc' && extension !== 'docx' && extension !== 'xls'
         && extension !== 'xlsx' && extension !== 'ppt' && extension !== 'pptx') {
@@ -488,8 +491,11 @@ export class OfficeToPdf extends TypertRemoteService {
       const files = this.ctx.get('workspaceFiles')
       const fs = this.ctx.get('fs')
       if (files === undefined || fs === undefined) throw new OfficeToPdfError('unavailable', 'Office file rendering requires workspaceFiles and fs.')
-      const authorized = await files.readBytes(scope, path, { offset: 0, length: 1 }, signal)
-      const source = await files.stat(scope, path, signal)
+      if (!scope.roots.some(root => root.host.kind === 'local')) {
+        throw new OfficeToPdfError('unavailable', 'Remote execution-host Office rendering is not supported yet.')
+      }
+      const authorized = await files.readBytes(scope, { path }, { offset: 0, length: 1 }, signal)
+      const source = await files.stat(scope, { path }, signal)
       const assertUnchanged = (current: WorkspaceFileStat): void => {
         if (current.absolutePath !== source.absolutePath || current.version !== source.version) {
           throw new OfficeToPdfError('source-changed', 'The source changed.')
@@ -498,7 +504,7 @@ export class OfficeToPdf extends TypertRemoteService {
       assertUnchanged(authorized)
       signal.throwIfAborted()
       const result = await this.convert({ extension, priority, source: {
-        key: brandString<OfficeSourceKey>(JSON.stringify([scope.sessionId, scope.workspaceRoot, source.absolutePath])),
+        key: brandString<OfficeSourceKey>(JSON.stringify([scope.sessionId, source.absolutePath])),
         version: source.version, ...(source.bytes === undefined ? {} : { bytes: source.bytes }),
         read: async (upstream, maxBytes) => {
           const target = await fs.resolve(source.absolutePath, { signal: upstream })
@@ -507,13 +513,13 @@ export class OfficeToPdf extends TypertRemoteService {
           assertUnchanged({ absolutePath: fs.processPath(target), version: info.version })
           const bytes = await fs.readBytes(target, upstream, maxBytes).catch(async (cause: unknown) => {
             if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'FS_TOO_LARGE') {
-              assertUnchanged(await files.stat(scope, path, upstream))
+              assertUnchanged(await files.stat(scope, { path }, upstream))
               throw new OfficeToPdfError('input-too-large', 'The source exceeds the reserved byte capacity.', { cause })
             }
             throw cause
           })
           upstream.throwIfAborted()
-          const after = await files.stat(scope, path, upstream)
+          const after = await files.stat(scope, { path }, upstream)
           assertUnchanged(after)
           return { bytes, version: source.version }
         },

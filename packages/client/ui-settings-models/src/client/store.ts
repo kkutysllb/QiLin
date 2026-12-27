@@ -8,6 +8,8 @@
  */
 
 import type { Context as ClientContext } from '@qilin-agent/kylin'
+import type { AuxiliarySlotDescriptor } from '@qilin-agent/auxiliary-model/types'
+import type { ModelCatalog } from '@qilin-agent/api-remotes/client'
 import type {
   CredentialInfo, LlmConfigurableProvider, LlmNativeAuth, LlmProviderInfo, SettingsNamespaceView,
 } from '@qilin-agent/api-remotes/client'
@@ -96,6 +98,19 @@ export interface ProviderRow {
   credentialChecks?: Readonly<Record<string, CredentialInfo>>
 }
 
+/** Shared preference namespace used on the Models page. */
+export const AUXILIARY_NS = 'auxiliary-model'
+
+type CatalogResult = { catalog: ModelCatalog } | { error: string }
+
+/** One active task's descriptor joined with its preference namespace on this page. */
+export type AuxiliaryTaskView = AuxiliarySlotDescriptor & { namespace: SettingsNamespaceView }
+
+/** The latest confirmed auxiliary preferences and available models, or the catalog failure. */
+export type AuxiliarySettings =
+  | { catalog: ModelCatalog; namespace: SettingsNamespaceView; tasks: readonly AuxiliaryTaskView[] }
+  | { error: string }
+
 /** Page snapshot. */
 export interface ModelsSettingsState {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -109,6 +124,8 @@ export interface ModelsSettingsState {
   rows: readonly ProviderRow[]
   /** Namespace views by ns, for the editor's schema/layers/secrets. */
   namespaces: ReadonlyMap<string, SettingsNamespaceView>
+  /** Present only in profiles serving auxiliary models; carries the shared row and the task catalog. */
+  auxiliary?: AuxiliarySettings
 }
 
 /**
@@ -178,6 +195,12 @@ function apiKeyEnvOf(
 }
 
 /** The models settings page controller (one per settings surface). */
+/** The model-catalog resolver surface this page reads, when the model-selection plugin is mounted. */
+interface CatalogDirectory {
+  readonly catalogState: { getSnapshot(): { status: string; value: ModelCatalog | null; error: string | null } }
+  loadCatalog(): Promise<ModelCatalog>
+}
+
 export class ModelsSettingsStore {
   /** The snapshot the section renders from (uSES-safe store). */
   readonly store: SnapshotStore<ModelsSettingsState> = createSnapshotStore<ModelsSettingsState>({
@@ -197,7 +220,8 @@ export class ModelsSettingsStore {
    */
   constructor(
     private readonly ctx: ClientContext,
-    private readonly schema: SettingsSchemaOperations,
+    /** Settings-owned schema and immutable path operations, shared with the auxiliary rows. */
+    readonly schema: SettingsSchemaOperations,
     private readonly describeFace: SettingsDescribeFace,
   ) {}
 
@@ -277,6 +301,11 @@ export class ModelsSettingsStore {
      * superseded at the earlier generation check never reaches this second guard;
      * it stays for a future multi-batch describe where supersede windows reopen. */
     if (generation !== this.generation) return
+    let result: CatalogResult | undefined
+    if (namespaces.has(AUXILIARY_NS)) {
+      result = await this.readCatalog()
+      if (generation !== this.generation) return
+    }
     this.store.update((s) => {
       s.status = 'ready'
       s.error = null
@@ -299,7 +328,87 @@ export class ModelsSettingsStore {
         }
       })
       s.namespaces = namespaces
+      this.publishNamespaces(s, namespaces, result)
     })
+  }
+
+  /**
+   * Revalidate settings and model discovery together for the auxiliary rows.
+   * @returns the refresh failure, or null after both reads succeed.
+   */
+  async reloadAuxiliary(): Promise<string | null> {
+    const [, result] = await Promise.all([this.describeFace.ensure(), this.readCatalog(true)])
+    if (this.describeFace.getSnapshot().error !== null) {
+      const error = this.ctx.locale.bind('settings.models')('auxiliarySettingsFailed')
+      this.store.update((s) => { if (s.auxiliary) s.auxiliary = { error } })
+      return error
+    }
+    this.updateAuxiliary(result)
+    return 'error' in result ? result.error : null
+  }
+
+  /** Resolve a plugin's label in the current UI language. */
+  slotLabel(label: AuxiliarySlotDescriptor['label']): string {
+    return typeof label === 'string' ? label : this.ctx.locale.resolveText(label)
+  }
+
+  /** Fold a confirmed change only while the mirrored namespace still has the edited revision. */
+  acceptWrite(previous: SettingsNamespaceView, saved: SettingsNamespaceView): void {
+    const current = this.describeFace.getSnapshot().view?.namespaces.find(row => row.ns === previous.ns)
+    if (current?.revision === previous.revision) this.describeFace.acceptView(saved)
+    if (previous.ns === AUXILIARY_NS) this.updateAuxiliary(this.store.getSnapshot().auxiliary)
+  }
+
+  private async readCatalog(refresh = false): Promise<CatalogResult> {
+    const directory = this.ctx.get('modelDirectories') as CatalogDirectory | undefined
+    if (directory !== undefined) {
+      // The resolver keeps the Host-generation catalog fresh on llm/settings/
+      // credentials events, so a refresh folds into the next shared load.
+      const snapshot = directory.catalogState.getSnapshot()
+      if (!refresh && snapshot.status === 'ready' && snapshot.value !== null) return { catalog: snapshot.value }
+      try {
+        return { catalog: await directory.loadCatalog() }
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) }
+      }
+    }
+    const response = await this.ctx.remote.session.modelCatalog()
+    if (!response.ok) return { error: response.error.message }
+    return { catalog: response.value }
+  }
+
+  /** Keep the provider join intact when only the auxiliary preferences change. */
+  private updateAuxiliary(result: CatalogResult | undefined): void {
+    const state = this.store.getSnapshot()
+    if (state.status === 'idle') return
+    this.store.update((s) => { this.publishNamespaces(s, new Map(state.namespaces), result) })
+  }
+
+  /** Refold the auxiliary view from the mirrored namespaces and the latest catalog read. */
+  private publishNamespaces(
+    state: ModelsSettingsState, namespaces: Map<string, SettingsNamespaceView>, result: CatalogResult | undefined,
+  ): void {
+    const { view } = this.describeFace.getSnapshot()
+    const namespace = view?.namespaces.find(row => row.ns === AUXILIARY_NS)
+    if (view) state.writable = view.writable
+    if (namespace) namespaces.set(AUXILIARY_NS, namespace)
+    else namespaces.delete(AUXILIARY_NS)
+    state.namespaces = namespaces
+    if (!namespace || !result) delete state.auxiliary
+    else if ('error' in result) state.auxiliary = result
+    else if (result.catalog.auxiliarySlots === undefined) delete state.auxiliary
+    else {
+      // QiLin renders every auxiliary row on the Models page: the built-in tasks
+      // (no Loader row id) join here; bundle-owned rows belong to their plugin
+      // page and stay off this one.
+      const tasks = result.catalog.auxiliarySlots
+        .filter(slot => slot.rowId === undefined)
+        .flatMap((slot) => {
+          const view = namespaces.get(slot.settingsNs)
+          return view === undefined ? [] : [{ ...slot, namespace: view }]
+        })
+      state.auxiliary = { namespace, catalog: result.catalog, tasks }
+    }
   }
 
   /** Settle callers only while this read still owns the current refresh. */

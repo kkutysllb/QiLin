@@ -7,15 +7,19 @@ export function apply(ctx) {
   const shell = ctx.shell
   const fs = ctx.fs
   const run = shell.run
+  const start = shell.start
   const suffix = "; grep -Fq request/header \"$file\" && grep -Fq session_event_search \"$file\" && printf 'SPILL_CANONICAL_OK\\n'"
+  const translate = (spec) => {
+    const match = /^file="([^"]+)"/.exec(spec.command)
+    if (match === null || spec.command !== match[0] + suffix) return spec
+    const target = fs.processPathFromHostPath(match[1])
+    if (target === undefined) throw new Error('snapshot spill path is not readable by the shell')
+    const path = target.replaceAll("'", "'\"'\"'")
+    return { ...spec, command: "file='" + path + "'" + suffix }
+  }
   ctx.effect(() => {
-    shell.run = async (spec) => {
-      const match = /^file="([^"]+)"/.exec(spec.command)
-      if (match === null || spec.command !== match[0] + suffix) return run.call(shell, spec)
-      const target = await fs.resolve(match[1])
-      const path = fs.processPath(target).replaceAll("'", "'\"'\"'")
-      return run.call(shell, { ...spec, command: "file='" + path + "'" + suffix })
-    }
-    return () => { shell.run = run }
+    shell.run = spec => run.call(shell, translate(spec))
+    shell.start = spec => start.call(shell, translate(spec))
+    return () => { shell.run = run; shell.start = start }
   })
 }

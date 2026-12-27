@@ -73,6 +73,13 @@ export interface WorkspaceEntityHost {
    * @returns the immutable indexed header.
    */
   sessionHeader(id: SessionId): SessionHeader
+
+  /**
+   * Count other Workspaces currently pinned in the registry.
+   * @param excluding - Workspace being pinned, excluded so its own previous state never counts.
+   * @returns number of other pinned Workspaces at this write's serialized slot.
+   */
+  pinnedWorkspaceCount(excluding: WorkspaceId): number
 }
 
 /**
@@ -87,6 +94,20 @@ export function currentWorkspaceRecord(id: WorkspaceId, record: StoredWorkspaceR
     throw /* plain-error: a defect; the startup rewrite leaves no version 2 record */ new Error(`workspace '${id}' still has its version 2 record`)
   }
   return record
+}
+
+/** Maximum number of Workspaces that may be pinned at once. */
+export const MAX_PINNED_WORKSPACES = 5
+
+/** Pinning a Workspace would exceed {@link MAX_PINNED_WORKSPACES}; nothing was written. */
+export class WorkspacePinLimitError extends Error {
+  /**
+   * @param limit - Maximum number of pinned Workspaces.
+   */
+  constructor(readonly limit: number) {
+    super(`cannot pin workspace: at most ${String(limit)} workspaces may be pinned`)
+    this.name = 'WorkspacePinLimitError'
+  }
 }
 
 /** Chain-slot abort sentinel thrown by the update fn when the record needs no change; only `mutate` observes it. */
@@ -125,6 +146,14 @@ export class WorkspaceEntity implements Workspace {
     return this.record.updatedAt
   }
 
+  get pinned(): boolean {
+    return this.record.pinned === true
+  }
+
+  get pinnedAt(): string | undefined {
+    return this.record.pinned === true ? this.record.pinnedAt : undefined
+  }
+
   get sessionIds(): readonly SessionId[] {
     return this.record.sessionIds.filter(id => this.host.sessionIndexed(id))
   }
@@ -145,6 +174,20 @@ export class WorkspaceEntity implements Workspace {
 
   async setTitle(title: string): Promise<void> {
     await this.mutate(record => ({ ...record, title }))
+  }
+
+  async setPinned(pinned: boolean): Promise<void> {
+    await this.mutate((record) => {
+      if ((record.pinned === true) === pinned) return record
+      if (pinned) {
+        if (this.host.pinnedWorkspaceCount(this.id) >= MAX_PINNED_WORKSPACES) {
+          throw new WorkspacePinLimitError(MAX_PINNED_WORKSPACES)
+        }
+        return { ...record, pinned: true, pinnedAt: new Date().toISOString() }
+      }
+      const { pinnedAt: _pinnedAt, ...unpinned } = record
+      return { ...unpinned, pinned: false }
+    })
   }
 
   async attachSession(sessionId: SessionId): Promise<void> {

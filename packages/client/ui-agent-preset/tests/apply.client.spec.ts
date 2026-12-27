@@ -1,6 +1,6 @@
 /**
- * Registration: the settings section, the new-session chip, and the plugin
- * page's creator item all come from one apply, and each defers until the slot
+ * Registration: the settings section, the new-session chip, the session-header
+ * label, and the plugin page's creator item all come from one apply, and each defers until the slot
  * it fills has been declared. A pushed settings change refreshes the surfaces
  * that are already showing, so a default set from one converges the other.
  */
@@ -14,6 +14,8 @@ import { RemoteError, TestRemote } from '@qilin-agent/client-test-runtime'
 import { SessionId } from '@qilin-agent/session'
 import { apply as settingsApply, inject as settingsInject } from '@qilin-agent/client-ui-settings/client'
 import { apply, inject } from '@qilin-agent/client-ui-agent-preset/client'
+import { AgentPresetLabel } from '../src/client/AgentPresetLabel.tsx'
+import type { AgentPresetLabelInjected } from '../src/client/AgentPresetLabel.tsx'
 import { AgentPresetSection } from '../src/client/AgentPresetSection.tsx'
 import { CreatePluginMenuItem } from '../src/client/CreatePluginMenuItem.tsx'
 import type { AgentPresetSectionInjected } from '../src/client/AgentPresetSection.tsx'
@@ -351,7 +353,7 @@ describe('ui-agent-preset apply', () => {
     expect(calls.length - before).toBe(2)
   })
 
-  it('registers the new-session chip and drops it on disposal', async () => {
+  it('registers the new-session chip and the header label, and drops both on disposal', async () => {
     const { ctx, slots } = await bench()
     declareRoot(slots)
     const conversation = declareConversation(slots)
@@ -363,11 +365,30 @@ describe('ui-agent-preset apply', () => {
 
     const chip = slots.entries('conversation.hero.agentPreset')[0]!
     expect(chip.component).toBe(AgentPresetSeat)
-    expect(slots.entries('conversation.session.header.actions')).toHaveLength(0)
+    const label = slots.entries('conversation.session.header.actions')[0]!
+    expect(label.component).toBe(AgentPresetLabel)
+    expect(label.options).toMatchObject({ id: 'agent-preset', order: -10 })
     await fiber.dispose()
     expect(slots.entries('conversation.hero.agentPreset')).toHaveLength(0)
+    expect(slots.entries('conversation.session.header.actions')).toHaveLength(0)
     expect(slots.entries('settings.section')).toHaveLength(0)
     conversation()
+  })
+
+  it('loads the header label from the shared roster store', async () => {
+    const { ctx, slots } = await bench()
+    declareRoot(slots)
+    declareConversation(slots)
+    ctx.provide('conversation', {} as never)
+    ctx.provide('sessions', sessionsDouble(ctx, { byId: {} }) as never)
+    ctx.provide('uiWorkspace', uiWorkspaceDouble() as never)
+    await ctx.plugin({ inject: [...inject, 'conversation', 'sessions', 'uiWorkspace'], apply }).await()
+    const label = (slots.entries('conversation.session.header.actions')[0]!
+      .inject as unknown as () => AgentPresetLabelInjected)()
+
+    await label.load()
+
+    expect(label.hooks.agentPresets.getSnapshot().options).toEqual([{ id: 'standard', trust: 'system' }])
   })
 
   it('moves the chip when the default changes on the settings surface', async () => {

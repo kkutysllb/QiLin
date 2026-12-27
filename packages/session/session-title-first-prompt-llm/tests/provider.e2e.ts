@@ -1,4 +1,7 @@
 import { createUserMessage } from '@qilin-agent/llm'
+import { AuxiliaryModel } from '@qilin-agent/auxiliary-model'
+import * as ModelSlot from '@qilin-agent/auxiliary-model/slot'
+import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import LlmRuntime from '@qilin-agent/llm'
@@ -33,8 +36,10 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('first-prompt title provider with
       maxInputBytes: 4_096,
       maxOutputTokens: 64,
       timeoutMs: 60_000,
-      provider: 'deepseek-official',
-      model: 'deepseek-flash',
+    })
+    await ctx.plugin(AuxiliaryModel)
+    await liveConfig(ctx, { ...ModelSlot, name: 'auxiliary-model-session-title' }, {
+      model: { provider: 'deepseek-official', model: 'deepseek-flash' },
     })
     const session = ctx.sessions.create(SessionId('real-title-provider'))
     session.append('turn/start', {

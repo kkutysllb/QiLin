@@ -36,9 +36,16 @@ function mount(reader: PlanReader) {
 }
 
 describe('createReader', () => {
-  it('hands the workspaceFiles namespace to the scan unchanged', () => {
+  it('routes each workspaceFiles read through a local-host location', async () => {
     const workspaceFiles = { list: vi.fn(), read: vi.fn(), stat: vi.fn() }
-    expect(createReader({ workspaceFiles })).toBe(workspaceFiles)
+    const reader = createReader({ workspaceFiles })
+    const signal = new AbortController().signal
+    await reader.list(SESSION, '/w/dir', signal)
+    await reader.read(SESSION, '/w/file.md', { offset: 1, limit: 20 }, signal)
+    await reader.stat(SESSION, '/w/file.md', signal)
+    expect(workspaceFiles.list).toHaveBeenCalledWith(SESSION, { path: '/w/dir' }, signal)
+    expect(workspaceFiles.read).toHaveBeenCalledWith(SESSION, { path: '/w/file.md' }, { offset: 1, limit: 20 }, signal)
+    expect(workspaceFiles.stat).toHaveBeenCalledWith(SESSION, { path: '/w/file.md' }, signal)
   })
 })
 

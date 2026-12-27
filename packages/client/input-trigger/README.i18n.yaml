@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/input-trigger/README.md
+/:
+  en: d6313cfc15f0216a
+  zh: 4cc2a6666f6b372e
+/qilin-agent-client-input-trigger:
+  en: 86347902f76b1714
+  zh: 32e4dabc3de1d411
+/qilin-agent-client-input-trigger/summary:
+  en: 8759e663fbdf6a4e
+  zh: ef11b4f4bc8679a4
+/qilin-agent-client-input-trigger/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-client-input-trigger/use-this-package:
+  en: e2ea070c34ddd1d9
+  zh: 938e4cbb0d51c333
+/qilin-agent-client-input-trigger/understand-the-implementation:
+  en: f24070b971436e54
+  zh: 831d487d03e86120
+/qilin-agent-client-input-trigger/further-exploration:
+  en: e2090b68221514fa
+  zh: 40f5ecb9e54b4e6a
+/qilin-agent-client-input-trigger/model-experience:
+  en: e939b9e1912fbb13
+  zh: 98a6649e3dcb2da6
+/qilin-agent-client-input-trigger/model-experience/kv-cache-effect:
+  en: 34ee43b790ab8d4b
+  zh: 1a275b48049ed729
+/qilin-agent-client-input-trigger/known-limitations-and-deferred-work:
+  en: ef7679207abdb429
+  zh: eed5e9555b289d0f
+/qilin-agent-client-input-trigger/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

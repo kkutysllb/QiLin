@@ -169,4 +169,37 @@ describe('PulseEvents', () => {
     render(<PulseEvents {...props({ selectedEventId: 'missing' })} />)
     expect(document.querySelector('[data-pulse-event-detail]')).toBeNull()
   })
+
+  it('reveals a lane-selected event by clearing hiding filters and scrolling its row', () => {
+    const scrollIntoView = vi.fn()
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView })
+    try {
+      const onSelectAgent = vi.fn()
+      const revealEvent = { id: 'message:m1' }
+      const { rerender } = render(<PulseEvents {...props({ selectedAgentId: B, onSelectAgent })} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Delegations 2' }))
+      fireEvent.change(screen.getByRole('searchbox', { name: en['squad.events.search'] }), { target: { value: 'hello' } })
+      expect(eventRow('message:m1')).toBeNull()
+      rerender(<PulseEvents {...props({
+        selectedAgentId: B, onSelectAgent, selectedEventId: 'message:m1', revealEvent,
+      })} />)
+      expect(onSelectAgent).toHaveBeenCalledWith(null)
+      rerender(<PulseEvents {...props({
+        selectedAgentId: null, onSelectAgent, selectedEventId: 'message:m1', revealEvent,
+      })} />)
+      expect(eventRow('message:m1')).not.toBeNull()
+      expect(screen.getByRole('button', { name: 'All 4' }).getAttribute('aria-pressed')).toBe('true')
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
+      expect(scrollIntoView.mock.instances.at(-1)).toBe(eventRow('message:m1'))
+      scrollIntoView.mockClear()
+      rerender(<PulseEvents {...props({
+        selectedAgentId: null, onSelectAgent, selectedEventId: 'message:m1', revealEvent,
+      })} />)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    } finally {
+      if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+      else Object.defineProperty(Element.prototype, 'scrollIntoView', descriptor)
+    }
+  })
 })

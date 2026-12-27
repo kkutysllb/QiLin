@@ -56,7 +56,7 @@ export const remoteDefaultResponses: RemoteTable = {
     // api-workspace-controller client `apply`: the follow stream's opening baseline, then open.
     'workspace/follow': openStream([{
       type: 'baseline',
-      value: { items: [], archivedSessionIds: [], pinnedSessionIds: [] },
+      value: { items: [], environments: [], archivedSessionIds: [], pinnedSessionIds: [] },
     }]),
     // ui-agent-opens `apply` watches the viewed Session; open requests are a
     // transient push with no replay, so the open-empty stream is the default.

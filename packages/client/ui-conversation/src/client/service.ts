@@ -59,6 +59,13 @@ export interface IConversation {
    */
   updateQueue(itemId: MessageId, action: QueueAction): Promise<void>
   /**
+   * Wake the scoped session's idle Agent to consume its already-pending queued
+   * messages in original order without inserting a new message; idempotent
+   * while running or when the queue is empty.
+   * @returns completion; failures reject (and land in promptError).
+   */
+  resumeQueue(): Promise<void>
+  /**
    * Cancel the scoped session's in-flight turn while preserving its pending Queue.
    * @returns completion; failures reject as in send.
    */
@@ -570,6 +577,13 @@ export class ConversationController extends Service implements IConversation {
     const session = this.scopedSession('cancel')
     const result = await session.cancel()
     if (!result.ok) throw new Error(`conversation.cancel failed: ${result.error.code}: ${result.error.message}`)
+  }
+
+  /** Wake the scoped session's idle Agent to consume its already-pending queue in original order. */
+  async resumeQueue(): Promise<void> {
+    const session = this.scopedSession('resumeQueue')
+    const result = await session.resumeQueue()
+    if (!result.ok) throw result.error
   }
 
   /** Pull one older history page for the scoped Session. */

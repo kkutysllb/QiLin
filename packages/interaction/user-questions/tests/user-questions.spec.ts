@@ -32,11 +32,11 @@ function provider(answer = 'approved'): QuestionAnswerer & { seen: AskUserQuesti
   }
 }
 
-function stubAgent(id: string, delegationDepth = 0): Agent {
+function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent'): Agent {
   const agentId = id as Agent['id']
   return {
     id: agentId,
-    session: { id: agentId, header: { delegationDepth } },
+    session: { id: agentId, header: { delegationDepth, ...(origin === undefined ? {} : { origin }) } },
   } as unknown as Agent
 }
 
@@ -203,7 +203,7 @@ describe('UserQuestionService', () => {
     const p = { ask: vi.fn(async () => ({ answers: [] })) }
     registerAnswerer(ctx, p)
     const root = stubAgent('root', 0)
-    const child = stubAgent('child', 0)
+    const child = stubAgent('child', 0, 'subagent')
     ctx.agents.enter(root, undefined)
     ctx.agents.enter(child, root)
 

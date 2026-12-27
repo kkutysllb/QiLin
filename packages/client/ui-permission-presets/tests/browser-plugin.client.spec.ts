@@ -16,7 +16,7 @@ import { TestRemote } from '@qilin-agent/client-test-runtime'
 import { remoteDefaultResponses } from '@qilin-agent/client-test-runtime/src/assembly/remote-default-responses.ts'
 import { RemoteMock } from '@qilin-agent/remote-mock'
 import { apply as settingsApply, inject as settingsInject } from '@qilin-agent/client-ui-settings/client'
-import type { CommandDecoration, PopupSelectSpec } from '@qilin-agent/client-ui-commands/client'
+import type { CommandDecoration, PopupSelectSpec } from '@qilin-agent/client-commands/client'
 import { PopupSelectController } from '@qilin-agent/client-ui-commands/client'
 import type {
   PermissionCatalog, PermissionSelection,

@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for session-search.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/session-search.md
+/session-search:
+  en: 57c88760c37ed62e
+  zh: 5fda554b5753a37f
+/session-search/fields-scopes-and-highlighted-matches:
+  en: 693c8d75d1b7f242
+  zh: 1033cdee75e944e9
+/session-search/streaming-and-single-session-search:
+  en: 9bfc47b20d90ad8a
+  zh: f841e856fea46316

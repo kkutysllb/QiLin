@@ -4,6 +4,7 @@ import { Context } from '@qilin-agent/kylin'
 import { Remote, TypertRemoteService } from '@qilin-agent/typert-protocol'
 import { WorkspaceCommands } from './commands.ts'
 import { DirectoryPickerController } from './directory-picker.ts'
+import { FileHostsController } from './file-hosts.ts'
 import { WorkspaceFeed } from './feed.ts'
 import { WorkspaceKinds } from './kinds.ts'
 import type {
@@ -15,8 +16,9 @@ import type {
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
-  WorkspaceDeleteArchivedSessionRequest,
   WorkspaceDeleteRequest,
+  WorkspaceDeleteSessionRequest,
+  WorkspaceDeleteSessionValue,
   WorkspaceDeleteValue,
   WorkspaceFollowFrame,
   WorkspaceInsertBeforeRequest,
@@ -25,6 +27,7 @@ import type {
   WorkspacePinSessionRequest,
   WorkspacePinValue,
   WorkspaceRenameRequest,
+  WorkspaceSetPinnedRequest,
   WorkspaceUnarchiveSessionRequest,
   WorkspaceUnpinSessionRequest,
   WorkspaceValue,
@@ -32,6 +35,7 @@ import type {
 
 export type * from './types.ts'
 export { DirectoryPickerController } from './directory-picker.ts'
+export { FileHostsController } from './file-hosts.ts'
 
 declare module '@qilin-agent/kylin' {
   interface Context {
@@ -60,6 +64,9 @@ export class WorkspaceController extends TypertRemoteService {
     // stays pending until a picking backend is composed, so a host without one
     // registers no picking namespace instead of answering an unservable verb.
     ctx.plugin(DirectoryPickerController)
+    // Same rationale as the picking seam: the exec-host registry is an optional
+    // composition, so a host without one registers no file-host namespace.
+    ctx.plugin(FileHostsController)
   }
 
   /**
@@ -80,6 +87,17 @@ export class WorkspaceController extends TypertRemoteService {
   @Remote('rename')
   rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue> {
     return this.commands.rename(request)
+  }
+
+  /**
+   * Pin or unpin one Workspace. At most five Workspaces may be pinned; a sixth
+   * pin is refused as `workspace/pin-limit` without changing state.
+   * @param request - Workspace identity and desired pin state.
+   * @returns the updated Workspace projection.
+   */
+  @Remote('setPinned')
+  setPinned(request: WorkspaceSetPinnedRequest): Promise<WorkspaceValue> {
+    return this.commands.setPinned(request)
   }
 
   /**
@@ -162,13 +180,14 @@ export class WorkspaceController extends TypertRemoteService {
   }
 
   /**
-   * Delete one archived Session and its stored log, freeing the disk space it holds.
-   * @param request - Archived Session identity to delete.
-   * @returns the complete resulting archive set.
+   * Permanently delete one Session together with its subagent and side-conversation
+   * descendants, freeing the disk space their stored history holds.
+   * @param request - Session identity to delete.
+   * @returns the complete resulting archive set and the members confirmed gone.
    */
-  @Remote('deleteArchivedSession')
-  deleteArchivedSession(request: WorkspaceDeleteArchivedSessionRequest): Promise<WorkspaceArchiveValue> {
-    return this.commands.deleteArchivedSession(request)
+  @Remote('deleteSession')
+  deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
+    return this.commands.deleteSession(request)
   }
 
   /**

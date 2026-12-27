@@ -4,11 +4,15 @@ import type { NativeFileApplication } from '@qilin-agent/native-command/types'
 import type {
   AttachmentIdType, ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
 } from '@qilin-agent/attachment'
+import type { AuxiliarySlotDescriptor } from '@qilin-agent/auxiliary-model/types'
 import type { Branded } from '@qilin-agent/brand'
 import type { LlmAttemptId, MessageId } from '@qilin-agent/llm/brand'
-import type { LlmModelBadge, ModelModality, TextBlock } from '@qilin-agent/llm'
-import type { SessionId, SessionSeqCursor } from '@qilin-agent/session/types'
+import type { LlmModelBadge, ModelModality, TextBlock } from '@qilin-agent/llm/types'
+import type { SessionId, SessionOrigin, SessionSeqCursor } from '@qilin-agent/session/types'
 import type { SessionProjectionMap } from '@qilin-agent/session-projection/types'
+import type {
+  SessionSearchField, SessionSearchHighlightSpan, SessionSearchStreamFrame,
+} from '@qilin-agent/session-search/types'
 import type { Principal } from '@qilin-agent/typert-protocol'
 import type { JsonValue } from '@qilin-agent/util-values'
 import type { WorkspaceId } from '@qilin-agent/workspace/types'
@@ -161,6 +165,10 @@ export interface ModelCatalog {
   readonly routableProviders: readonly string[]
   readonly groups: readonly ModelProviderGroup[]
   readonly failures: readonly ModelCatalogFailure[]
+  /** Active auxiliary tasks in declaration order; present only when the auxiliary model service is mounted. */
+  readonly auxiliarySlots?: readonly AuxiliarySlotDescriptor[]
+  /** The Automatic preview over this catalog: the first listed candidate, 'primary' after exhausting them, or null on a blocked lookup. */
+  readonly auxiliaryAutomatic?: { readonly provider: string; readonly model: string } | 'primary' | null
 }
 
 /** One client-requested mutation of a still-pending queue item. */
@@ -182,22 +190,28 @@ export interface SessionSummary {
   readonly running: boolean
   readonly blank: boolean
   readonly parentSessionId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly cwd?: string
   readonly projections?: SessionProjectionHints
 }
 
-/** One session-content search result. */
+/** One ranked Session search hit with its strongest highlighted excerpt. */
 export interface SessionSearchItem {
   readonly sessionId: SessionId
+  /**
+   * Latest title the search index holds for the Session, when it has one. A Session list that has not read the
+   * Session's title yet can show this one.
+   */
+  readonly title?: string
+  /** Field the excerpt comes from. */
+  readonly field: SessionSearchField
   readonly snippet: string
+  /** Ascending, non-overlapping UTF-16 `[start, end)` intervals of `snippet` that matched. */
+  readonly highlights: readonly SessionSearchHighlightSpan[]
 }
 
-/** Maximum number of Sessions returned by one search. */
+/** Hits requested for the first page of a streamed Session search. */
 export const SESSION_SEARCH_RESULT_LIMIT = 20
-
-/** Maximum search snippet length in Unicode code points. */
-export const SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS = 240
 
 declare module '@qilin-agent/typert-protocol' {
   interface RemoteErrorDetailsMap {
@@ -273,16 +287,44 @@ export interface SessionListValue {
   readonly items: readonly SessionSummary[]
 }
 
-/** Session search request. */
-export interface SessionSearchRequest {
+/** Which archived Sessions a streamed search returns. */
+export type SessionSearchArchived = 'exclude' | 'include' | 'only'
+
+/** Streamed Session search request. */
+export interface SessionSearchStreamRequest {
+  /** Search text; surrounding whitespace is ignored. */
   readonly query: string
+  /** Whether archived Sessions are left out, included, or the only results. Defaults to `exclude`. */
+  readonly archived?: SessionSearchArchived
+  /** Request the larger bounded result window after the initial page. */
+  readonly expanded?: boolean
+  /** Skip previously delivered matches when fetching another bounded page. */
+  readonly seen?: readonly SessionId[]
+  /** Follow an existing query without starting a new discovery sweep. */
+  readonly continuation?: boolean
 }
 
-/** Session search response value. */
-export interface SessionSearchValue {
-  readonly items: readonly SessionSearchItem[]
-  readonly hasMore: boolean
-}
+/** One frame of a streamed Session search. */
+export type SessionSearchFrame =
+  | {
+    readonly type: 'matches'
+    /** Newly ranked hits, best first, continuing the order of earlier batches. */
+    readonly items: readonly SessionSearchItem[]
+  }
+  | {
+    readonly type: 'done'
+    /** Whether more Sessions matched than the result bound. */
+    readonly hasMore: boolean
+    /** Whether this deployment has a full-text index; `false` sends no matches and is not an error. */
+    readonly available: boolean
+    /**
+     * Whether the search covered every stored Session; `false` while some stored history is not indexed, such as
+     * during the build or while archived history awaits restoration.
+     */
+    readonly complete: boolean
+    /** Index coverage state while `complete` is `false`; store-wide counts stay on the Host. */
+    readonly progress?: Pick<NonNullable<Extract<SessionSearchStreamFrame, { type: 'done' }>['progress']>, 'state'>
+  }
 
 /** Session creation or explicit-id adoption request. */
 export interface SessionCreateRequest {
@@ -475,6 +517,7 @@ export interface SessionAttachmentRequest {
 
 /** Durable image read response value. */
 export interface SessionAttachmentValue {
+  /** Verified image reference with the supplied `name`, `originalDimensions`, and `coordinateSpace` unchanged. */
   readonly attachment: ImageAttachmentRef
   readonly data: string
 }
@@ -488,6 +531,16 @@ export interface SessionUpdateQueueRequest {
 
 /** Receipt after one pending queue mutation commits. */
 export interface SessionUpdateQueueValue {
+  readonly accepted: true
+}
+
+/** Idle-queue resume request: wakes the Agent to consume existing pending inbox work in order. */
+export interface SessionResumeQueueRequest {
+  readonly sessionId: SessionId
+}
+
+/** Receipt after resuming an idle Agent's pending queue. */
+export interface SessionResumeQueueValue {
   readonly accepted: true
 }
 
@@ -519,7 +572,7 @@ export interface SessionOpenWorkspacePathValue {
 /** Client-minted prompt identity used to reconcile optimistic and durable messages. */
 export type SessionRequestId = Branded<'session-request-id'>
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     /**
      * Browser prompt correlation, optional Host-validated time zone, and the
@@ -570,7 +623,7 @@ export interface SessionWireHeader {
   readonly parentSession?: SessionId
   /** Whether the Session contains a fork-inherited prefix. */
   readonly isSeeded: boolean
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
 }

@@ -17,7 +17,7 @@ import type { Context } from '@qilin-agent/kylin'
 declare module '@qilin-agent/kylin' {
   interface Context extends Pick<ClientTimerService, 'interval' | 'timeout' | 'throttle' | 'debounce' | 'setTimeout' | 'setInterval'> {
     /** Browser timer Service used by the mixed-in Context helpers. */
-    timer: ClientTimerService
+    'std:timer': ClientTimerService
   }
 }
 
@@ -30,8 +30,8 @@ type WithDispose<T> = T & { dispose: () => void }
 export class ClientTimerService extends Service {
   /** Register the Service and mix its lifecycle-safe helpers onto Context. */
   constructor(ctx: Context) {
-    super(ctx, 'timer')
-    ctx.mixin('timer', ['timeout', 'interval', 'throttle', 'debounce', 'setTimeout', 'setInterval'])
+    super(ctx, 'std:timer')
+    ctx.mixin('std:timer', ['timeout', 'interval', 'throttle', 'debounce', 'setTimeout', 'setInterval'])
   }
 
   /**

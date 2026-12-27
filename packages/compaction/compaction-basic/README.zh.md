@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-本包让长时 agent（智能体）会话在接近模型上下文上限时仍能正常工作。token 压力上升时，它会把最旧的历史压缩为摘要并保留近期消息；上下文溢出错误发生后，它会压缩并重试。你也可以通过 `/compact` 按需压缩，并选择先修剪超大工具输出。压缩使用一次额外的模型请求，并且只保留该请求返回的摘要文本。它无法缩减系统提示词、工具或会话前缀，也无法拆分单个不可分单元（例如一次超大工具调用）。
+本包让长时 agent（智能体）会话在接近模型上下文上限时仍能正常工作。token 压力上升时，它会把最旧的历史压缩为摘要并保留近期消息；上下文溢出错误发生后，它会压缩并重试。你也可以通过 `/compact` 按需压缩。溢出恢复与放不下的摘要请求会借助可选修剪器修剪超大工具输出。压缩使用一次额外的模型请求，并且只保留该请求返回的摘要文本。它无法缩减系统提示词、工具或会话前缀，也无法拆分单个不可分单元（例如一次超大工具调用）。
 
 ## 目录
 
@@ -29,7 +29,7 @@ kind: "package-reference"
 
 ### 你会得到什么
 
-默认设置下你会获得四种行为：会话向模型上下文上限增长时自动压缩；提供方确认上下文溢出错误后的恢复（先压缩再重试该请求）；通过 `/compact` 命令按需压缩；以及——挂载修剪器时——压缩前对超大工具输出的修剪。
+默认设置下你会获得四种行为：会话向模型上下文上限增长时自动压缩；提供方确认上下文溢出错误后的恢复（先压缩再重试该请求）；通过 `/compact` 命令按需压缩；以及——挂载修剪器时——溢出恢复与放不下的摘要请求中对超大工具输出的修剪。
 
 ### 最小可用组合
 
@@ -59,12 +59,12 @@ kind: "package-reference"
 
 ### 调整压缩开始的时机
 
-所有设置都可选。设上下文窗口为 `W`、请求有效输出上限为 `O`、预留余量为 `B`，默认触发点为 `floor(min(W × 0.8, W − O − B))`，其中 `B = 65,536` token。保留策略对 `W − O` 逐字保留最新的 16%。下表列出全部设置；生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agentcompaction-basic)同时给出它们的类型。
+所有设置都可选。设上下文窗口为 `W`、预留余量为 `B`、请求有效输出上限为 `O`，默认触发点为 `floor(min(W × 0.9, W − B))`，其中 `B = 32,768` token；`O` 不参与计算。保留策略对 `W − O` 逐字保留最新的 16%。下表列出全部设置；生成的[配置目录](../../../docs/config-catalog.zh.md#qilin-agentcompaction-basic)同时给出它们的类型。
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
-| `thresholdRatio` | `0.8` | `floor(min(W × thresholdRatio, W − O − headroomTokens))` 中使用的窗口比例。 |
-| `headroomTokens` | `65536` | 已路由输出预留之外的额外压力余量；非负整数。 |
+| `thresholdRatio` | `0.9` | `floor(min(W × thresholdRatio, W − headroomTokens))` 中使用的窗口比例。 |
+| `headroomTokens` | `32768` | 压缩触发点在上下文窗口中保留空闲的 token 数；非负整数。 |
 | `retainTail` | `false` | `true` 在检查点之后逐字保留最新消息；`false` 把最新消息与工具调用以引用文本形式记录进检查点。 |
 | `retainRatio` | `0.16` | 配合 `retainTail`：以 `W − O` 的一部分表示逐字保留的近期对话；与 `retainTokens` 互斥。 |
 | `retainTokens` | — | 配合 `retainTail`：逐字保留的近期对话绝对预算；与 `retainRatio` 互斥，并且必须低于已解析阈值。 |
@@ -72,18 +72,18 @@ kind: "package-reference"
 | `quoteTokens` | `32768` | 不带 `retainTail`：该引用对话的绝对上限；`0` 表示不引用。 |
 | `quoteBeforeSummary` | `false` | 不带 `retainTail`：把引用对话放在摘要之前而不是之后。 |
 | `includeFailedToolCalls` | `false` | 不带 `retainTail`：记录结果为错误的工具调用，该结果标记为 `[Tool error]`。 |
-| `minSummaryTokens` | `16384`，至多 `maxTokens` | 摘要请求发出的最小输出上限；输入留下的空间不足时先缩小输入。 |
+| `minSummaryTokens` | `16384`，至多 `maxTokens` | 摘要请求发出的最小输出上限；输入留下的空间不足时先缩小输入。未配置摘要模型时，触发点留不出该输出的路由在模型首次使用时被拒绝。 |
 | `maxSummaryOmissions` | `3` | 一次压缩中，放不下的摘要请求最多丢弃最旧消息的次数；`0` 表示从不丢弃。 |
 | `summaryToolResultLimits` | `2048`/`1536`/`448` | 截断引用与放不下的摘要请求中长工具参数与结果的 `thresholdChars`/`headChars`/`tailChars` 预算。 |
 | `maxPressureFailures` | `3` | 同一路由模型上连续失败的步边界压缩次数上限，超过后各步停止请求摘要；一次放不下的摘要请求立即停止。 |
 | `summarizationProvider` | `''` | 与 `summarizationModel` 一起设置；空对使用最新已路由请求目标，再回退到 `AgentOptions` 对。 |
 | `summarizationModel` | `''` | 与 `summarizationProvider` 一起设置；空对使用最新已路由请求目标，再回退到 `AgentOptions` 对。 |
-| `maxTokens` | `headroomTokens`（`65536`） | 摘要请求的正输出上限，可包含提供方计入的推理 token。显式的按模型上限优先于显式的全局上限；否则该上限跟随已解析的余量。 |
+| `maxTokens` | 已配置的 `headroomTokens`，否则 `65536` | 摘要请求的正输出上限，可包含提供方计入的推理 token。显式的按模型上限优先于显式的全局上限；否则该上限跟随已配置的余量。 |
 | `maxOverflowRetries` | `1` | 已确认上下文窗口溢出后的最大重试次数；`0` 只禁用恢复。 |
 | `modelPolicies` | `[]` | 针对个别模型路由的精确 `{ provider, model, ...partialPolicy }` 覆盖。 |
 | `auto` | `true` | 启用自动压缩与溢出恢复；设为 `false` 则仅手动执行。 |
 
-配置错误会快速失败：未知设置、重复的按模型覆盖、无效的 token 计数、两种保留形式同时出现，或保留比例不小于阈值比例，都会在加载时拒绝插件。模型首次使用时，`W − O − B` 必须为正，且已解析的保留预算必须低于触发点。零余量要求显式设置正的 `maxTokens`（全局或该模型策略内）。小窗口部署必须配置与容量匹配的余量；调低 `thresholdRatio` 可更早压缩。
+配置错误会快速失败：未知设置、重复的按模型覆盖、无效的 token 计数、两种保留形式同时出现，或保留比例不小于阈值比例，都会在加载时拒绝插件。模型首次使用时，`W − B` 必须为正，已解析的保留预算必须低于触发点，且在未配置摘要模型时触发点之上必须留得出至少 `minSummaryTokens` 的摘要输出。零余量要求显式设置正的 `maxTokens`（全局或该模型策略内）。小窗口部署必须配置与容量匹配的余量；调低 `thresholdRatio` 或提高 `headroomTokens` 可移动触发点。
 
 ### 压缩运行时会发生什么
 
@@ -95,7 +95,7 @@ kind: "package-reference"
 
 ### 修剪超大工具输出
 
-在本包之前挂载 `qilin-compaction-tool-result-pruner`，即可在压缩过程中修剪超大工具结果。修剪不发起模型调用，并可能完全省去摘要：当修剪后的对话在阈值之内时，压缩会跳过摘要。修剪只在压缩触发条件满足后运行——低于压力的对话绝不会被触碰。
+在本包之前挂载 `qilin-compaction-tool-result-pruner`，即可在溢出恢复时以及摘要请求放不下时修剪超大工具结果。修剪不发起模型调用。压力压缩按原文摘要工具结果——先修剪会改写历史前缀并使提供方的提示缓存失效——因此低于压力的对话绝不会被触碰。
 
 -----
 
@@ -113,14 +113,14 @@ kind: "package-reference"
 
 - **一个测量服务为每个决策定价。** 单例 `ctx.tokenMeter` 会在同一个已消费日志 revision 上测量最新规范已记录 envelope 与当前表层。路由适配器声明请求图片定价时，meter 会将其应用于图片历史。压力、近期尾部保留、范围选择与缩减验证使用同一套路由定价的节点数值；已记录的替换影子价仍使用与路由无关的启发式规则，使纯投影 fold 保持一致。
 - **日志记录的标记对就是事务。** 所有入口点共享一个先记录标记的区域事务：验证范围与活动锁，同步追加 `compaction/start`，准备并等待摘要，重新验证，再追加 `compaction/summary` 与替换，最后恰好进行一次闭合尝试。自动调用与显式范围调用要求数字标识的开放轮次归属与整个表层稳定；`compactNow()` 会预留空闲接纳，使用 `turn: null`，允许所选 span 之外追加仅追加上下文，flush 每次已闭合尝试，并在 `finally` 中释放接纳预留。
-- **摘要复用提供方的热前缀。** 逐字回放 surface 节点 0 处 `system/message` 所承载的系统提示词、上次已路由请求的工具与已遮蔽区域消息，使辅助调用成为会话的真正前缀，因此只有尾随指令与摘要输出未缓存。
+- **摘要复用提供方的热前缀。** 逐字回放 surface 节点 0 处 `system/message` 所承载的系统提示词、上次已路由请求的工具与已遮蔽区域消息，并在摘要目标与该请求路由相同时沿用其推理档位，使辅助调用成为会话的真正前缀，因此只有尾随指令与摘要输出未缓存。
 - **`summarize()` 是唯一的子类钩子。** 基于模板或远程摘要器的子类可以覆盖它，同时压力、保留、被引用的源事件、缩减验证与已遮蔽 token 计量仍由 token meter 负责。
 
 ### 自动触发与溢出恢复
 
-当 `auto: true` 时，串行 `agent/pre-step` listener 会在请求派生前检查压力：它通过 `ctx.tokenMeter` 为最新持久路由请求 envelope 定价，当压力越过路由模型的阈值时，先剪枝，再把已应答历史替换为一个检查点（按策略引用或保留最新消息）。每个选定范围都从第一个不是 `system/message` 的 surface 节点开始，因此位于 surface 节点 0 的系统提示词永不会被遮蔽；由历史内提示词更新追加的后续 `system/message` 是普通历史，范围可以遮蔽它，agent loop（智能体循环）的投影随后会在二者文本不同时用当前提示词替换节点 0（[决策规则](../../core/agent-loop/README.zh.md#understand-the-implementation)）。`agent/request-error` listener 响应提供方确认的 `CONTEXT_WINDOW_EXCEEDED`：它绕过常规阈值与保留策略，尝试一次最大平衡头部缩减，并且只在表层替换 generation 前进后才授权重试。`agent/request-succeeded` listener 响应在运行时为适配窗口而调低的输出上限处被截断的回复：它压缩一次并重发请求，即使压缩失败也照做，因为该回复会被重新生成。取消全程保持最终决定权。
+当 `auto: true` 时，串行 `agent/pre-step` listener 会在请求派生前检查压力：它通过 `ctx.tokenMeter` 为最新持久路由请求 envelope 定价，当压力越过路由模型的阈值时，直接把已应答历史替换为一个检查点（按策略引用或保留最新消息），不再先修剪工具结果。每个选定范围都从第一个不是 `system/message` 的 surface 节点开始，因此位于 surface 节点 0 的系统提示词永不会被遮蔽；由历史内提示词更新追加的后续 `system/message` 是普通历史，范围可以遮蔽它，agent loop（智能体循环）的投影随后会在二者文本不同时用当前提示词替换节点 0（[决策规则](../../core/agent-loop/README.zh.md#understand-the-implementation)）。`agent/request-error` listener 响应提供方确认的 `CONTEXT_WINDOW_EXCEEDED`：它绕过常规阈值与保留策略，尝试一次最大平衡头部缩减，并且只在表层替换 generation 前进后才授权重试。`agent/request-succeeded` listener 响应在运行时为适配窗口而调低的输出上限处被截断的回复：它压缩一次并重发请求，即使压缩失败也照做，因为该回复会被重新生成。取消全程保持最终决定权。
 
-压力策略从拥有持久路由的适配器解析容量。容量缺失、输出加余量耗尽窗口、或保留预算不小于阈值，都会让手动压力路径抛出目标特定配置错误。自动 listener 会对该精确目标警告一次，并在其配置修正前跳过主动压缩；提供方确认的溢出恢复仍然可用。
+压力策略从拥有持久路由的适配器解析容量。容量缺失、余量耗尽窗口、保留预算不小于阈值，或未配置摘要模型时触发点留不出至少 `minSummaryTokens` 的摘要输出，都会让手动压力路径抛出目标特定配置错误。自动 listener 会对该精确目标警告一次，并在其配置修正前跳过主动压缩；提供方确认的溢出恢复仍然可用。
 
 ### 摘要机制
 
@@ -159,7 +159,7 @@ kind: "package-reference"
 
 - [压缩 seam](../compaction/README.zh.md)——本后端实现的压缩约定。
 - [压缩子系统参考](../../../docs/subsystems/compaction.zh.md)——压缩词汇、结果与服务行为。
-- [工具结果修剪器](../compaction-tool-result-pruner/README.zh.md)——先修剪超大工具输出的可选配套工具。
+- [工具结果修剪器](../compaction-tool-result-pruner/README.zh.md)——在溢出恢复与摘要请求放不下时修剪超大工具输出的可选配套工具。
 - [人类 /compact 命令](../command-compact/README.zh.md)——无需等待压力的按需压缩。
 - [Token meter](../../llm/token-meter/README.zh.md)——决定何时压缩的测量服务。
 - [生成配置目录](../../../docs/config-catalog.zh.md#qilin-agentcompaction-basic)——每个受支持配置字段及其源声明。
@@ -173,7 +173,7 @@ kind: "package-reference"
 
 #### 模型看到的内容
 
-成功步骤越过阈值后，如果已加载可选修剪器，超大工具结果会先被改写。如果仍需摘要，下一个请求会收到下方检查点前导、一个空行、`<compacted-summary>`、根据数据生成的摘要以及 `</compacted-summary>`。溢出恢复会根据使表层前进的任何替换重建立即重试。检查点会替换已选较早范围，后面跟随已保留的近期单元。
+成功步骤越过阈值后，摘要器按原文读取工具结果。溢出恢复会先改写超大结果再摘要，放不下的摘要请求重发时会截断长结果。下一个请求会收到下方检查点前导、一个空行、`<compacted-summary>`、根据数据生成的摘要以及 `</compacted-summary>`。溢出恢复会根据使表层前进的任何替换重建立即重试。检查点会替换已选较早范围，后面跟随已保留的近期单元。
 
 ##### 会话检查点前导
 
@@ -183,7 +183,7 @@ This is an automatically generated checkpoint condensing an earlier span of the 
 
 #### Token 影响
 
-不依赖模型的剪枝可以完全避免辅助调用；否则它会在摘要替换较早范围之前缩减该调用的 transcript（文本记录）。替换会缩减未来输入历史，而非追加第二份副本。摘要会保留到后续压缩将其替换，但不可分的非工具单元仍可能超出预算。
+溢出恢复时的不依赖模型剪枝会在摘要替换较早范围之前缩减该调用的 transcript（文本记录）。替换会缩减未来输入历史，而非追加第二份副本。摘要会保留到后续压缩将其替换，但不可分的非工具单元仍可能超出预算。
 
 #### KV Cache 影响
 
@@ -240,7 +240,7 @@ Rules:
 
 #### KV Cache 影响
 
-已回放系统提示词、工具与已遮蔽区域消息与会话最后一个已路由请求逐字匹配，因此提供方的热前缀 cache 可复用至尾随指令之前；只有该指令与摘要输出未缓存。将摘要器路由到不同提供方／模型，或压缩非头部范围，都会放弃该复用。
+已回放系统提示词、工具与已遮蔽区域消息与会话最后一个已路由请求逐字匹配，摘要命中该请求路由时还沿用其推理档位，因此提供方的热前缀 cache 可复用至尾随指令之前；只有该指令与摘要输出未缓存。将摘要器路由到不同提供方／模型，或压缩非头部范围，都会放弃该复用。
 
 ## 已知限制与暂缓事项
 
@@ -264,7 +264,7 @@ Rules:
 
 本开发备注是维护者的工作上下文，明确不具权威性；已交付行为以上文、包代码与所链接的 Agent Note 为准。
 
-- **默认比例，尚未决定**——`thresholdRatio: 0.8` 与 `retainRatio: 0.16` 是固定默认值；存在通过 `modelPolicies` 进行的按模型调优，但没有基于语料的理想值指引记录。
+- **默认比例，尚未决定**——`thresholdRatio: 0.9` 与 `retainRatio: 0.16` 是固定默认值；存在通过 `modelPolicies` 进行的按模型调优，但没有基于语料的理想值指引记录。
 - **tokenizer 精确测量，暂缓**——token meter 每 token 四字符的启发式对 CJK 文本与 JSON Schema 定价偏低；精确 token 化仍是测量服务的开放方向。
 - **规范错误之外的溢出恢复，尚未决定**——恢复仅针对 `CONTEXT_WINDOW_EXCEEDED` 触发；其他提供方侧上下文失败不参与分类。
 

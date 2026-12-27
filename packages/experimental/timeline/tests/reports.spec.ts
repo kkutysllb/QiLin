@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { AuxiliaryModel } from '@qilin-agent/auxiliary-model'
+import * as ModelSlot from '@qilin-agent/auxiliary-model/slot'
+import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import { Context } from '@qilin-agent/kylin'
 import { SessionId, SessionLogOffset } from '@qilin-agent/session'
 import SessionStore from '@qilin-agent/session'
@@ -27,6 +30,7 @@ import * as Schemastery from '@qilin-agent/schemastery'
 import * as Zod from 'zod'
 
 const fixtures: Awaited<ReturnType<typeof setup>>[] = []
+const reportModel = { ...ModelSlot, name: 'auxiliary-model-timeline-report' }
 afterEach(async () => {
   for (const fixture of fixtures.splice(0)) await fixture.close()
   vi.useRealTimers()
@@ -639,15 +643,32 @@ describe('background summaries through a real agent loop', () => {
       ],
       defaultEffort: ReasoningEffortId('maximum'),
     }
-    const f = await running({ reportReasoningEffort: 'brief', reportMaxTokens: 512 }, adapter)
+    const f = await running({ reportMaxTokens: 512 }, adapter)
+    await f.ctx.plugin(AuxiliaryModel)
+    const reports = new Adapter()
+    reports.reasoning = adapter.reasoning
+    f.ctx.effect(() => f.ctx.llm.registerAdapter(['reports'], reports))
+    const model = { provider: 'reports', model: 'summary' }
+    await liveConfig(f.ctx, reportModel, { model, reasoningEffort: 'brief' })
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report')
-    expect(adapter.main.at(-1)?.reasoningEffort).toBe('maximum')
-    expect(adapter.checks[0]?.reasoningEffort).toBe('brief')
-    expect(adapter.checks[0]?.maxTokens).toBe(512)
+    expect(adapter.main.at(-1)).toMatchObject({ provider: 'fixture', model: 'timeline', reasoningEffort: 'maximum' })
+    expect(reports.checks[0]).toMatchObject({ ...model, reasoningEffort: 'brief', maxTokens: 512 })
   })
-  it('rejects an explicit unsupported report effort before recording or dispatching a request', async () => {
-    const f = await running({ reportReasoningEffort: 'unavailable' })
+  it('rejects the old report effort field', () => {
+    expect(Config['~standard'].validate({ reportReasoningEffort: 'off' })).toMatchObject({
+      issues: [{ path: ['reportReasoningEffort'],
+        message: 'Move reportReasoningEffort to config.reasoningEffort in the auxiliary-model-timeline-report entry.' }],
+    })
+  })
+  it.each([
+    [{ model: { provider: 'unavailable', model: 'summary' } }, 'unavailable'],
+    [{ model: 'primary', reasoningEffort: 'unsupported' }, 'unsupported'],
+    [{ model: 'auxiliary', reasoningEffort: 'unsupported' }, 'unsupported'],
+  ] as const)('rejects %o before recording or dispatching a request', async (preference, diagnostic) => {
+    const f = await running()
+    await f.ctx.plugin(AuxiliaryModel)
+    await liveConfig(f.ctx, reportModel, preference)
     await vi.advanceTimersByTimeAsync(60000)
     await vi.waitFor(() => {
       expect(f.records.some(record =>
@@ -656,7 +677,7 @@ describe('background summaries through a real agent loop', () => {
     })
     expect(f.adapter.checks).toHaveLength(0)
     await f.waitRecords('plugin:timeline/failure')
-    expect(f.ctx.timeline.stateOf(f.agent.session).view.error).toContain('unavailable')
+    expect(f.ctx.timeline.stateOf(f.agent.session).view.error).toContain(diagnostic)
     expect(f.records.some(record => record.type === 'plugin:timeline/request')).toBe(false)
     expect(f.agent.status).toBe('running')
   })

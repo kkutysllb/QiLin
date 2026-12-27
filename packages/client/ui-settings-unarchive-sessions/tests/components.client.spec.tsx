@@ -47,6 +47,7 @@ function workspace(title: string, sessionIds: readonly string[]): WorkspaceView 
     kind: 'directory',
     title,
     sessionIds: sessionIds.map(sid),
+    pinned: false,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   }
@@ -56,12 +57,12 @@ function props(options: {
   sessions: SessionListState
   workspaces: WorkspaceSnapshot
   unarchive?: (sessionId: SessionId) => Promise<void>
-  deleteArchivedSession?: (sessionId: SessionId) => Promise<ArchivedSessionDeleteResult>
+  deleteSession?: (sessionId: SessionId) => Promise<ArchivedSessionDeleteResult>
 }): ArchivedSessionsSectionProps {
   return {
     t,
     unarchive: options.unarchive ?? (async () => {}),
-    deleteArchivedSession: options.deleteArchivedSession ?? (async () => ({ ok: true })),
+    deleteSession: options.deleteSession ?? (async () => ({ ok: true })),
     useSessions: ((select: (state: SessionListState) => unknown) => select(options.sessions)),
     useWorkspaces: ((select: (state: WorkspaceSnapshot) => unknown) => select(options.workspaces)),
   } as ArchivedSessionsSectionProps
@@ -165,7 +166,7 @@ describe('ArchivedSessionsSection', () => {
 
   it('asks for an acknowledgement before deleting the chosen row', async () => {
     const remove = vi.fn(async (): Promise<ArchivedSessionDeleteResult> => ({ ok: true }))
-    render(<ArchivedSessionsSection {...twoRows()} deleteArchivedSession={remove} />)
+    render(<ArchivedSessionsSection {...twoRows()} deleteSession={remove} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Newer session' }))
     expect(screen.getByRole('dialog', { name: en.deleteTitle })).toBeTruthy()
@@ -181,14 +182,14 @@ describe('ArchivedSessionsSection', () => {
   })
 
   it('explains a refused delete and keeps the row on screen', async () => {
-    const remove = vi.fn(async (): Promise<ArchivedSessionDeleteResult> => ({ ok: false, reason: 'live' }))
-    render(<ArchivedSessionsSection {...twoRows()} deleteArchivedSession={remove} />)
+    const remove = vi.fn(async (): Promise<ArchivedSessionDeleteResult> => ({ ok: false, reason: 'busy' }))
+    render(<ArchivedSessionsSection {...twoRows()} deleteSession={remove} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Newer session' }))
     fireEvent.click(screen.getByRole('checkbox', { name: en.deleteAcknowledge }))
     fireEvent.click(screen.getByRole('button', { name: en.deleteConfirm }))
 
-    await waitFor(() => { expect(screen.getByText(en['deleteFailed.live'])).toBeTruthy() })
+    await waitFor(() => { expect(screen.getByText(en['deleteFailed.busy'])).toBeTruthy() })
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 })

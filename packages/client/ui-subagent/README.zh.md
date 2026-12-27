@@ -73,7 +73,7 @@ one-shot child 始终选用只读编辑器。可继续 child 仅在其确切 par
 以下页面覆盖对话界面、宿主 seam 与设计笔记。
 
 - [ui-conversation](../ui-conversation/README.zh.md)——承载谱系面包屑与编辑器链的聊天界面。
-- [ui-input-trigger](../ui-input-trigger/README.zh.md)——承载 `@` source 的建议机制。
+- [input-trigger](../input-trigger/README.zh.md)——承载 `@` source 的建议机制。
 - [subagent](../../subagent/subagent/README.zh.md)——可继续 child 背后的宿主能力 seam。
 - [Web subagent 对话](../../../.agents/notes/implemented/feature/2026-07-27-web-subagent-conversations.zh.md)——目录与编辑器规范。
 - [当前轮次中断](../../../.agents/notes/implemented/feature/2026-08-06-continuable-subagent-interrupt.zh.md)——独立 Stop 的语义。

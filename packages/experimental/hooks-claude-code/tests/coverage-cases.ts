@@ -18,7 +18,7 @@ import SubagentRuntime, { SubagentRunId } from '@qilin-agent/subagent'
 import * as HooksClaude from '@qilin-agent/experimental-hooks-claude-code'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'policy': { kind: 'policy' } & ContextFormed
   }

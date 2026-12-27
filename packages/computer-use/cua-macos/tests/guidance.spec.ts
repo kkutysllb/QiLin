@@ -23,16 +23,18 @@ it('keeps file-tool instructions in PTC and limits the program guidance to avail
 
 it('places observation chapters before simulated input with screenshots in their own chapter', () => {
   for (const catalog of [COMMON_GUIDANCE, GUIDANCE, PROGRAM_GUIDANCE]) {
-    expect(catalog.match(/^## .+$/gm)).toEqual(['## Accessibility tree', '## Screenshots', '## Simulated mouse', '## Simulated keyboard'])
+    expect(catalog.match(/^## .+$/gm)).toEqual(['## Accessibility tree', '## Screenshots', '## Simulated mouse', '## Simulated keyboard',
+      ...catalog === COMMON_GUIDANCE ? [] : ['## Platform rules']])
     const screenshots = catalog.slice(catalog.indexOf('## Screenshots'), catalog.indexOf('## Simulated mouse'))
     expect(screenshots).toContain('- getScreenshot() -> Image')
     expect(catalog.slice(catalog.indexOf('## Simulated mouse'))).not.toContain('- getScreenshot(')
   }
 })
 
-it('prefixes concise platform guidance before the shared catalog', () => {
-  expect(GUIDANCE.startsWith(`${PLATFORM_GUIDANCE}\n\nUse cua`)).toBe(true)
-  expect(PLATFORM_GUIDANCE).not.toContain('##')
+it('appends concise platform guidance after the shared catalog', () => {
+  expect(GUIDANCE.startsWith('Use cua')).toBe(true)
+  expect(GUIDANCE).toContain(`\n\n## Platform rules\n\n${PLATFORM_GUIDANCE}`)
+  expect(PLATFORM_GUIDANCE).not.toContain('## Platform rules')
 })
 
 it('clears the shared input-notes slot without leaving platform input limits', () => {

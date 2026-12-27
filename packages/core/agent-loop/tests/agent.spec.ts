@@ -12,7 +12,7 @@ import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime from '@qilin-agent/tools'
 import { MockAdapter, textResponse } from './mock-adapter.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'p': { kind: 'p' } & ContextFormed
     'test': { kind: 'test' } & ContextFormed

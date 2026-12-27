@@ -767,7 +767,12 @@ export class WorkspaceGit extends TypertRemoteService {
   ): Promise<CliRun> {
     signal.throwIfAborted()
     return new Promise((resolve, reject) => {
-      const child = spawn(bin, args, { cwd: workspaceFileScope.workspaceRoot, stdio: ['ignore', 'pipe', 'pipe'] })
+      const root = workspaceFileScope.roots.find(binding => binding.host.kind === 'local')?.rootDir ?? workspaceFileScope.roots[0]?.rootDir
+      if (root === undefined) {
+        reject(new RemoteError('workspace-file/host-not-authorized', 'A local workspace root is required for workspace git operations.', {}))
+        return
+      }
+      const child = spawn(bin, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
       const out: Buffer[] = []
       const err: Buffer[] = []
       let bytes = 0

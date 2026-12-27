@@ -11,7 +11,7 @@ import { emitAgentEvent, type Agent, type AgentPauseId } from '@qilin-agent/agen
 import { brandString } from '@qilin-agent/brand'
 import { createUserMessage, type ToolCallId } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'user-approval': { kind: 'user-approval' } & ContextFormed
   }

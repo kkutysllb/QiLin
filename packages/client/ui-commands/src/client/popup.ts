@@ -11,7 +11,7 @@
  */
 import { createSnapshotStore } from '@qilin-agent/client-store'
 import type { SnapshotStore } from '@qilin-agent/client-store'
-import type { TokenSpan } from '@qilin-agent/client-ui-input-trigger/client'
+import type { TokenSpan } from '@qilin-agent/client-input-trigger/client'
 import type { PopupSearchLabels, PopupSearchMode, PopupSelectSpec, SelectOption } from './contract.ts'
 import { rankByName } from '@qilin-agent/client-ui-primitives'
 import { groupOptions } from './option-groups.ts'

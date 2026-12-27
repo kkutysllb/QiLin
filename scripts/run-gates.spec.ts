@@ -261,9 +261,9 @@ describe('gate graph validation', () => {
       'rescope-vendor', 'publint', 'constraints', 'source-artifacts', 'default-product-isolation',
       'provider-data', 'package-dependencies', 'typert-face-dependencies', 'application-entrypoints',
       'qilin-package-licenses', 'node-next-types',
-      'optional-dependency-imports', 'client-packages', 'client-ui-i18n', 'css-tokens', 'client-route-resolution',
-      'no-bare-dispatcher', 'remote-method-names', 'remote-assembly', 'no-unknown-casts', 'cordis-config',
-      'service-keys', 'runtime-closure',
+      'optional-dependency-imports', 'client-packages', 'client-ui-i18n', 'css-tokens', 'css-selectors',
+      'client-route-resolution', 'no-bare-dispatcher', 'remote-method-names', 'remote-assembly',
+      'no-unknown-casts', 'cordis-config', 'service-keys', 'cordis-context-isolation', 'runtime-closure',
     ])
     expect(defaultConcurrency('hygiene', ids.length, 8)).toEqual({
       workers: 4,

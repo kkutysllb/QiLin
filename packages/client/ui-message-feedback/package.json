@@ -35,7 +35,7 @@
         "@qilin-agent/client-locale",
         "@qilin-agent/client-ui-conversation",
         "@qilin-agent/client-ui-renderer",
-        "@qilin-agent/client-ui-commands"
+        "@qilin-agent/client-commands"
       ],
       "platform": "web"
     }
@@ -69,7 +69,7 @@
     "react-dom": "^18.2.0",
     "@qilin-agent/client-ui-chat": "workspace:*",
     "@qilin-agent/client-ui-session": "workspace:*",
-    "@qilin-agent/client-ui-commands": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
     "@qilin-agent/command-feedback": "workspace:*",
     "@qilin-agent/client-store": "workspace:*"
   },

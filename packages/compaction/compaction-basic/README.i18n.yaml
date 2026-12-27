@@ -9,8 +9,8 @@
   en: 73ffe0cb0c961de0
   zh: b83a58bbccb39b0c
 /qilin-agent-compaction-basic/summary:
-  en: 31202d573182cc31
-  zh: e0a0c96f67a9c1ba
+  en: 922890531d46c912
+  zh: 12d159397d7afc7d
 /qilin-agent-compaction-basic/table-of-contents:
   en: d152484eb41ac6b4
   zh: bda879a892f240f0
@@ -18,14 +18,14 @@
   en: 5cb0572c014f1d52
   zh: 8f1056b988d3401e
 /qilin-agent-compaction-basic/use-this-package/what-you-get:
-  en: eb8e340061f72b98
-  zh: 327a51037b2d1adf
+  en: df33553ac13a45ef
+  zh: 6c3394ea1972e552
 /qilin-agent-compaction-basic/use-this-package/smallest-working-composition:
   en: 4cb73d7a57908948
   zh: 7ba2ddc4c76e4957
 /qilin-agent-compaction-basic/use-this-package/tuning-when-condensation-starts:
-  en: 2741854050573dea
-  zh: 4436499064d7d079
+  en: 207da66454ef7263
+  zh: 2ec917e4abba6a7a
 /qilin-agent-compaction-basic/use-this-package/what-happens-when-condensation-runs:
   en: 3296afe896c0055c
   zh: f84675952cc2940e
@@ -33,17 +33,17 @@
   en: 3036035900fd3db2
   zh: 933f4c9781cf41ed
 /qilin-agent-compaction-basic/use-this-package/trimming-oversized-tool-outputs:
-  en: 611f653bf71d3b71
-  zh: 46faefc8b0311e53
+  en: efeecf6c5a834040
+  zh: 9a215db4daacbdde
 /qilin-agent-compaction-basic/understand-the-implementation:
   en: deb655b3b1860576
   zh: 79f56e41a9dfe01f
 /qilin-agent-compaction-basic/understand-the-implementation/design-philosophy:
-  en: 54945a18965f12a8
-  zh: fecd5d4fc2f2e6d6
+  en: 3add0cbfd50f0227
+  zh: 6ba62ae179bbfcd4
 /qilin-agent-compaction-basic/understand-the-implementation/automatic-triggers-and-overflow-recovery:
-  en: aa17d8287b4a9f77
-  zh: b4e6005ca2193561
+  en: 9cd0f41a8d9bd9cc
+  zh: 6fd9654ba16ccf10
 /qilin-agent-compaction-basic/understand-the-implementation/summarization-mechanics:
   en: c23ed88516753cc8
   zh: 70318db55df993a7
@@ -51,14 +51,14 @@
   en: f4330f6bff22d400
   zh: 46e16c51bb66a0f7
 /qilin-agent-compaction-basic/understand-the-implementation/config-resolution:
-  en: 6146fbaeb21279a5
+  en: 10bd65c09ca85b64
   zh: 2badeee4532a168c
 /qilin-agent-compaction-basic/understand-the-implementation/source-map:
   en: 035b84e0b74919a5
   zh: 97f63887f587e409
 /qilin-agent-compaction-basic/further-exploration:
-  en: 1a4bdd6adad54b29
-  zh: 0b68978b4bbb27e6
+  en: 2bc739e0e8000f14
+  zh: c243db7b521f6fc3
 /qilin-agent-compaction-basic/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
@@ -66,14 +66,14 @@
   en: 2e1148dd0f39a281
   zh: cd68c9fff63534af
 /qilin-agent-compaction-basic/model-experience/conversation-history/what-the-model-sees:
-  en: 8d4325e6659bc314
-  zh: f80e69305b39f4a3
+  en: 5b2dd2753a0df7fd
+  zh: ecce4a572b06370d
 /qilin-agent-compaction-basic/model-experience/conversation-history/what-the-model-sees/conversation-checkpoint-preamble:
   en: 129d1eaba2519330
   zh: 3ec517bdc6cb5ae3
 /qilin-agent-compaction-basic/model-experience/conversation-history/token-effect:
-  en: 872515a75b5a9726
-  zh: c0045e1972bbac4e
+  en: af1750f2bc4ba463
+  zh: a2b45d85e282adf9
 /qilin-agent-compaction-basic/model-experience/conversation-history/kv-cache-effect:
   en: a22b43f321843aee
   zh: a5960da1bef34441
@@ -90,11 +90,11 @@
   en: 5e0679cb7cb4291a
   zh: c9df8ebc526b05d9
 /qilin-agent-compaction-basic/model-experience/auxiliary-summarizer-request/kv-cache-effect:
-  en: d31d3e3d46542c91
-  zh: 5a42f873993e0c79
+  en: 49219b96806c0e21
+  zh: bbfeaf8b4d13fbcf
 /qilin-agent-compaction-basic/known-limitations-and-deferred-work:
   en: fcc82d9ef7c350a4
   zh: 16afb2ddb3668e8b
 /qilin-agent-compaction-basic/known-limitations-and-deferred-work/dev-note:
-  en: 1fec7b90c3b68c49
-  zh: ad9ae54a598846d0
+  en: 3537a95901040f6c
+  zh: d244276808410e2e

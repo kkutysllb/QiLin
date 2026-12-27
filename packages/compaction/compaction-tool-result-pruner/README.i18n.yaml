@@ -9,8 +9,8 @@
   en: 6d4d9afc4bdb64f4
   zh: e09ea466c81b4912
 /qilin-agent-compaction-tool-result-pruner/summary:
-  en: 1cbaad81235c4a3e
-  zh: d2cb3bfb512bdd40
+  en: 632b9c0f77fb8de4
+  zh: f8a3852f121bfdfb
 /qilin-agent-compaction-tool-result-pruner/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -51,11 +51,11 @@
   en: 0b0dfb7ec1bf906f
   zh: 68f70bde796751cd
 /qilin-agent-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees:
-  en: 8514b5a6586bd65d
-  zh: 2a0648bea6cb81b6
+  en: 3e7b853efa9e1c1c
+  zh: 3755f01c5c898e37
 /qilin-agent-compaction-tool-result-pruner/model-experience/pruned-tool-result/token-effect:
-  en: 1b11d405468e8d5d
-  zh: 06dc9aef281c776d
+  en: dc822dc9fc885e5f
+  zh: 48590047ddb239cb
 /qilin-agent-compaction-tool-result-pruner/model-experience/pruned-tool-result/kv-cache-effect:
   en: aac7de507412ba39
   zh: bdd8f391ad9c9a81

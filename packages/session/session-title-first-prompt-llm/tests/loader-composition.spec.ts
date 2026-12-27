@@ -6,6 +6,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import AuxiliaryModel from '@qilin-agent/auxiliary-model'
+import * as AuxiliaryModelSlot from '@qilin-agent/auxiliary-model/slot'
 import LlmRuntime, { createUserMessage, LlmAdapter  } from '@qilin-agent/llm'
 import type { GenerateOptions, StreamChunk } from '@qilin-agent/llm'
 import SessionStore, { SessionId } from '@qilin-agent/session'
@@ -45,6 +47,13 @@ async function loadComposition(): Promise<Context> {
     '    fallbackMaxWords: 5',
     '    fallbackMaxBytes: 40',
     '    maxTitleBytes: 80',
+    "- name: '@qilin-agent/auxiliary-model'",
+    "- name: '@qilin-agent/auxiliary-model/slot'",
+    '  id: auxiliary-model-session-title',
+    '  config:',
+    '    model:',
+    "      provider: 'title-route'",
+    "      model: 'title-model'",
     "- name: '@qilin-agent/session-title-first-prompt-llm'",
     '  config:',
     '    targetWords: 5',
@@ -52,8 +61,6 @@ async function loadComposition(): Promise<Context> {
     '    maxInputBytes: 1000',
     '    maxOutputTokens: 32',
     '    timeoutMs: 1000',
-    "    provider: 'title-route'",
-    "    model: 'title-model'",
     '',
   ].join('\n'))
 
@@ -66,6 +73,8 @@ async function loadComposition(): Promise<Context> {
     ['@qilin-agent/session', SessionStore],
     ['@qilin-agent/session-projection', SessionProjectionRegistry],
     ['@qilin-agent/session-title', SessionTitleService],
+    ['@qilin-agent/auxiliary-model', AuxiliaryModel],
+    ['@qilin-agent/auxiliary-model/slot', AuxiliaryModelSlot],
     ['@qilin-agent/session-title-first-prompt-llm', providerPlugin],
   ])
   context.loader.internal = {

@@ -15,7 +15,7 @@ declare module '@qilin-agent/client-ui-slots' {
   }
 }
 
-const PREFIX = 'dsh-resource://cua-session-apps/'
+const PREFIX = 'qilin-resource://cua-session-apps/'
 
 /**
  * Address of one Session's live Computer Use applications.

@@ -3,6 +3,7 @@
     - button "Ask a research subagent to"
     - text: /
     - 'button "Switch subagent: event-sourcing researcher"': event-sourcing researcher
+  - text: Standard mode
   - text: Agent Teams
   - switch "Agent Teams"
   - button "Open right sidebar"

@@ -5,6 +5,22 @@
   height: 100%;
   min-width: 0;
   background: var(--qilin-alias-bg-base);
+
+  /* Works around a Chromium defect: an inherited custom property added to an
+     element can leave the old value of another one behind in Blink's copy of
+     the set, which then compares as changed below every reset. In some page
+     loads a changed content width or composer height restyled the whole
+     transcript although descendants reset the names. These are all the
+     inherited names the body sets and the scrollport writes from script, so
+     they only overwrite them; a name added there belongs here too.
+     Remove once the supported Chromium versions clear that value. */
+  --qilin-chat-content-width: initial;
+  --qilin-composer-card-max-width: initial;
+  --qilin-composer-side-clearance: initial;
+  --qilin-composer-dock-inset: initial;
+  --qilin-chat-bubble-max-width: initial;
+  --qilin-composer-height: initial;
+  --qilin-conversation-viewport-height: initial;
 }
 
 /* One 48px band with its rule: the border box is the whole header, and its
@@ -419,14 +435,29 @@
   --qilin-composer-card-max-width: calc(var(--qilin-chat-content-width) + 32px);
   --qilin-composer-side-clearance: 16px;
   --qilin-composer-dock-inset: 8px;
+
+  /* A user bubble is at most 70.2% of the content width. The message column
+     stops the content width from inheriting further, so the bubbles take that
+     share of the column. The column is narrower than the content width only
+     while that has its minimum, which the second term covers: 680px, or 640px
+     once the reader has set a width. */
+  --qilin-chat-content-width-min: clamp(640px, calc(680px - var(--qilin-chat-user-width, 0px)), 680px);
+  --qilin-chat-bubble-max-width: max(70.2%, calc(var(--qilin-chat-content-width-min) * 0.702));
 }
 
 .embeddedBody {
   overflow: hidden;
   --qilin-chat-content-width: min(calc(100% - 32px), 920px);
+  --qilin-chat-bubble-max-width: calc(min(calc(100% - 32px), 920px) * 0.702);
   --qilin-composer-card-max-width: min(calc(100% - 16px), 952px);
   --qilin-composer-side-clearance: 8px;
   --qilin-composer-dock-inset: 8px;
+}
+
+@property --qilin-chat-content-width-min {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
 .scrollBody {
@@ -444,6 +475,16 @@
      gutter moves the input card sideways by the bar's width whenever the two
      differ ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
   scrollbar-gutter: stable;
+}
+
+/* A View turns off the scrollport's overscroll or its scroll anchoring by
+   marking this element while it needs that. */
+.scrollBody[data-conversation-overscroll='none'] {
+  overscroll-behavior-y: none;
+}
+
+.scrollBody[data-conversation-scroll-anchor='none'] {
+  overflow-anchor: none;
 }
 
 /* The bar also stops 2px short of the scroller's ends, matching its 2px edge

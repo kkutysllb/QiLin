@@ -135,6 +135,8 @@ declare module '@qilin-agent/typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** No registration carries that Workspace identity. */
     'workspace/not-found': { readonly workspaceId: WorkspaceId }
+    /** Pinning would exceed the maximum number of pinned Workspaces. */
+    'workspace/pin-limit': { readonly limit: number }
   }
 }
 
@@ -201,6 +203,12 @@ export interface Workspace {
   /** ISO-8601 instant of the last durable mutation (create counts as one). */
   readonly updatedAt: string
 
+  /** Whether this Workspace is pinned ahead of ordinary Workspaces, with at most five pinned at once. */
+  readonly pinned: boolean
+
+  /** ISO-8601 instant of the latest pin; absent while this Workspace is unpinned. */
+  readonly pinnedAt: string | undefined
+
   /**
    * Accounted Sessions in manually owned order: a new Session is prepended at
    * attach, explicit reordering goes through `insertSessionBefore`, and
@@ -223,6 +231,16 @@ export interface Workspace {
    * @returns resolution after durability.
    */
   setTitle(title: string): Promise<void>
+
+  /**
+   * Pin or unpin this Workspace durably. Pinning stamps the pin order; at most
+   * five Workspaces may be pinned at once. Repeated pin/unpin calls are no-ops
+   * and never reorder or rewrite an already matching record.
+   * @param pinned - Whether this Workspace should be pinned.
+   * @returns resolution after durability.
+   * @throws `WorkspacePinLimitError` when pinning would exceed five pinned Workspaces.
+   */
+  setPinned(pinned: boolean): Promise<void>
 
   /**
    * Prepend a session to this workspace's account. An already accounted id

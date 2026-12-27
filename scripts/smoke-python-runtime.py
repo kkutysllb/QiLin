@@ -1468,7 +1468,10 @@ def smoke_sdk_restart_snapshot(base_url: str, executable: Path, update_snapshots
     """Snapshot two isolated sessions across complete SDK runtime restarts."""
     from deepseek_harness import DeepSeekHarness
 
-    with tempfile.TemporaryDirectory(prefix="qilin-sdk-restart-") as temporary:
+    # Hosted Windows runners provide a workspace drive in RUNNER_TEMP while Python
+    # uses a per-user temp directory that can sit on a different drive.
+    parent = os.environ.get("RUNNER_TEMP") if IS_WINDOWS else None
+    with tempfile.TemporaryDirectory(prefix="qilin-sdk-restart-", dir=parent) as temporary:
         root = Path(temporary).resolve()
         qilin_home = root / "home"
         sessions = qilin_home / "sessions"

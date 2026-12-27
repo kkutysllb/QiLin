@@ -56,8 +56,8 @@ import type {
   SessionRetryValue,
   SessionRenameRequest,
   SessionRenameValue,
-  SessionSearchRequest,
-  SessionSearchValue,
+  SessionSearchFrame,
+  SessionSearchStreamRequest,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionProjectionsRequest,
@@ -75,6 +75,8 @@ import type {
   SessionSidechatStartValue,
   SessionSidechatThreadsRequest,
   SessionSidechatThreadsValue,
+  SessionResumeQueueRequest,
+  SessionResumeQueueValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
 } from './types.ts'
@@ -101,6 +103,8 @@ export interface Config {
   readonly sidechatMaxPromptChars?: number
   /** Positive integral milliseconds of list work before yielding between complete rows. */
   readonly listWorkSliceMs?: number
+  /** Maximum hits requested per expanded continuation window in `session/searchStream`. Defaults to 100. */
+  readonly searchExpandedLimit?: number
 }
 
 /** Host integrations replaceable by direct unit tests. */
@@ -138,6 +142,7 @@ export class SessionController extends TypertRemoteService {
     sidechatMaxSnapshotEvents: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
     sidechatMaxPromptChars: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER),
     listWorkSliceMs: z.natural().min(1),
+    searchExpandedLimit: z.natural().min(1).max(1_000).default(100),
   })
 
   private readonly agents: ApiSessionAgentController
@@ -179,7 +184,7 @@ export class SessionController extends TypertRemoteService {
       await Promise.allSettled([...this.promotions])
     }, 'session-controller.promotions')
     this.history = new SessionHistoryController(ctx, (observation) => { this.promote(observation) })
-    this.listState = new ApiSessionList(ctx, config.listWorkSliceMs ?? 16)
+    this.listState = new ApiSessionList(ctx, config.listWorkSliceMs ?? 16, config.searchExpandedLimit ?? 100)
     this.fileApplications = internals.fileApplications ?? nativeFileApplications
     this.openFileApplication = internals.openFileApplication ?? openNativeFileApplication
     this.openPath = internals.openPath ?? openNativeAssociatedPath
@@ -289,9 +294,16 @@ export class SessionController extends TypertRemoteService {
    * @param signal - cancellation for list and search reads.
    * @returns authorized bounded Session search results.
    */
-  @Remote('search')
-  search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue> {
-    return this.listState.search(request.query, signal)
+  /**
+   * Stream ranked Session search hits as the index finds them, without resuming an Agent.
+   * Remote access is decided per call by the gateway's access policy, as for `session/list`.
+   * @param request - search text, archived-Session choice, and follow-up `expanded`, `seen`, and `continuation` options.
+   * @param signal - cancellation owned by the Remote stream carrier.
+   * @returns authorized `matches` batches followed by one `done` frame.
+   */
+  @Remote({ mode: 'stream' })
+  async *searchStream(request: SessionSearchStreamRequest, signal: AbortSignal): AsyncIterable<SessionSearchFrame> {
+    yield* this.listState.searchStream(request, signal)
   }
 
   /**
@@ -493,6 +505,18 @@ export class SessionController extends TypertRemoteService {
   @Remote('updateQueue')
   updateQueue(request: SessionUpdateQueueRequest): Promise<SessionUpdateQueueValue> {
     return this.commands.updateQueue(request)
+  }
+
+  /**
+   * Wake an idle Agent to consume its already-pending queue in original order,
+   * restoring a cold Agent first. Inserting no new message, idempotent while
+   * running or when the queue is empty.
+   * @param request - Session whose pending queue should resume.
+   * @returns acknowledgement that the resume was admitted.
+   */
+  @Remote('resumeQueue')
+  resumeQueue(request: SessionResumeQueueRequest): Promise<SessionResumeQueueValue> {
+    return this.commands.resumeQueue(request)
   }
 
   /**

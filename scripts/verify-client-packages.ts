@@ -43,6 +43,8 @@ export interface ClientPackage extends ClientDeclaration {
 export interface ClientPackageFacts {
   readonly packages: readonly ClientPackage[]
   readonly declarations: readonly ClientDeclaration[]
+  /** Bound Client sources for verifying provider inheritance. Without them no Service Definition import passes. */
+  readonly clientProject: TypeScriptProject | undefined
   readonly staticLinkedPackages: ReadonlySet<string>
   readonly platformModules: readonly string[]
   readonly preloadedExternals: readonly string[]
@@ -363,6 +365,55 @@ interface ModuleEdge {
   readonly specifier: string
 }
 
+/** Direct, named value import used as the base of an exported, non-ambient class. */
+function importedBase(checker: ts.TypeChecker, node: ts.ClassDeclaration, module: string) {
+  const flags = ts.getCombinedModifierFlags(node)
+  if (!(flags & ts.ModifierFlags.Export) || flags & ts.ModifierFlags.Ambient) return
+  const base = node.heritageClauses?.find(clause => clause.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+  if (!base || !ts.isIdentifier(base)) return
+  const symbol = checker.getSymbolAtLocation(base)
+  if (!symbol || !(symbol.flags & ts.SymbolFlags.Alias)) return
+  const binding = symbol.declarations?.[0]
+  if (!binding || !ts.isImportSpecifier(binding) || ts.isTypeOnlyImportOrExportDeclaration(binding)) return
+  const statement = binding.parent.parent.parent
+  if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)
+    || statement.moduleSpecifier.text !== module) return
+  const declaration = checker.getAliasedSymbol(symbol).valueDeclaration
+  if (declaration) return { base, binding, statement, declaration, name: (binding.propertyName ?? binding.name).text }
+}
+
+/** A provider may import only its Service Definition, and use it at runtime only as its superclass. */
+function importsServiceDefinition(project: TypeScriptProject | undefined, specifier: string, files: readonly string[]): boolean {
+  if (!project || files.length !== 1 || !files[0]) return false
+  const source = project.sourceFile(files[0])
+  const { checker } = project
+  for (const node of source.statements) {
+    if (!ts.isClassDeclaration(node) || ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Abstract) continue
+    const imported = importedBase(checker, node, specifier)
+    if (!imported) continue
+    const { base, binding, statement, declaration } = imported
+    if (statement.importClause?.name || binding.parent.elements.some(item => item !== binding && !item.isTypeOnly)) return false
+    if (!ts.isClassDeclaration(declaration) || !ts.isSourceFile(declaration.parent) || declaration.parent.isDeclarationFile
+      || declaration.parent !== checker.getSymbolAtLocation(statement.moduleSpecifier)?.valueDeclaration
+      || declaration.name?.text !== imported.name || !(ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Abstract)
+      || importedBase(checker, declaration, '@qilin-agent/kylin')?.name !== 'Service') return false
+
+    // The per-file specifier set collapses repeated requests, including dynamic imports and re-exports.
+    const rest = ts.factory.updateSourceFile(source, source.statements.filter(item => item !== statement))
+    if (collectSourceFileUses(rest, true, 'specifier').has(specifier)) return false
+    const otherUse = (child: ts.Node): boolean => {
+      if (ts.isPartOfTypeNode(child) || ts.isTypeOnlyImportOrExportDeclaration(child)) return false
+      if (ts.isIdentifier(child) && child.text === base.text && child !== base) {
+        if (ts.isExportSpecifier(child.parent) || ts.isShorthandPropertyAssignment(child.parent)) return true
+        return checker.getSymbolAtLocation(child)?.declarations?.includes(binding) === true
+      }
+      return ts.forEachChild(child, otherUse) ?? false
+    }
+    return !otherUse(rest)
+  }
+  return false
+}
+
 function collectModuleViolations(facts: ClientPackageFacts): string[] {
   const violations: string[] = []
   const baseline = new Set([...facts.platformModules, ...facts.preloadedExternals])
@@ -396,10 +447,15 @@ function collectModuleViolations(facts: ClientPackageFacts): string[] {
         violations.push(pkg.manifest + ': qilin.client.external names its own row ' + JSON.stringify(specifier))
       } else if (supplier !== undefined) {
         if (pkg.manifest.startsWith('packages/client/')) {
-          violations.push(
-            pkg.manifest + ': client feature package requests runtime external ' + JSON.stringify(specifier)
-            + '; import shared types only or call an injected Cordis service',
-          )
+          if (importsServiceDefinition(facts.clientProject, specifier, pkg.runtimeSourceSpecifiers[specifier] ?? [])) {
+            edges.push({ from: pkg.name, to: supplier, specifier })
+          } else {
+            violations.push(
+              pkg.manifest + ': client feature package requests runtime external ' + JSON.stringify(specifier)
+              + '; import shared types only, call an injected Cordis service, or inherit one abstract'
+              + ' Service Definition from /client as a provider',
+            )
+          }
           continue
         }
         if (pkg.runtimeSourceSpecifiers[specifier] === undefined) {
@@ -680,6 +736,7 @@ async function readFacts(root: string): Promise<ClientPackageFacts> {
   }
 
   return {
+    clientProject: project,
     packages,
     declarations,
     staticLinkedPackages,

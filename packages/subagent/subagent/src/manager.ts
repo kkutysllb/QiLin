@@ -17,7 +17,7 @@ import { deliverAtNextStep, installModelSelection } from '@qilin-agent/agent'
 import { brandString } from '@qilin-agent/brand'
 import { ReasoningEffortId, contentHasImage, createUserMessage, errorChain } from '@qilin-agent/llm'
 import type { ContentBlock, MessageId, MessageSource } from '@qilin-agent/llm'
-import { SessionLogOffset } from '@qilin-agent/session'
+import { buildForkSeed, SessionLogOffset, SessionSeq } from '@qilin-agent/session'
 import type { Session, SessionId, SessionEvent, UserMessage } from '@qilin-agent/session'
 import type { SessionPersistence } from '@qilin-agent/session-persistence'
 import type { SessionObservation, SessionQueryEngine } from '@qilin-agent/session-query'
@@ -877,6 +877,14 @@ export class SubagentManager {
     await this.disposeRoots(targets, 'selected activation(s)')
   }
 
+  /** Inherit the latest parent events except the active step and its entire tool batch. */
+  private forkPoint(session: Session): SessionSeq | null {
+    const { openTurnStartSeq, lastStepBoundary: step } = this.ctx.agents.turnBoundaryOf(session)
+    const inStep = openTurnStartSeq !== null && step?.kind === 'start' && step.seq > openTurnStartSeq
+    const end = inStep ? step.seq : session.seq
+    return end === 0 ? null : SessionSeq(end - 1)
+  }
+
   /**
    * Start one continuable background child and resolve at initial inbox acceptance.
    * Every earlier failure disposes any created handle and rolls back Activation
@@ -925,6 +933,7 @@ export class SubagentManager {
     // Capture before the first await: a later parent switch belongs to the
     // parent's future, not to this child.
     const delegatedPolicies = captureDelegatedPolicyOverrides(parent)
+    const forkAt = currentProvider().inheritsParentContext ? this.forkPoint(parent.session) : null
     // Admission precedes the acceptance fact: a refused delegation must not publish a
     // catalog row for a child that never materializes.
     let admission: { pool: ActivationPool; releaseSlot: () => void } | undefined
@@ -948,15 +957,15 @@ export class SubagentManager {
     const releaseHold = this.holdOwnership(parent, childId)
     try {
       const cwd = await this.resolveDirectory(request, spec.signal)
-      const forkAsOf = currentProvider().inheritsParentContext ? parent.session.seq : undefined
-      // oxlint-disable-next-line typescript/no-deprecated -- Fork creation reads the parent's completed-turn prefix.
-      const forkEvents = forkAsOf === undefined ? undefined : parent.session.snapshotEvents(SessionLogOffset(0), forkAsOf)
-      const forkAt = forkEvents?.findLast(event => event.type === 'turn/end')?.seq
-      const seed = forkAt === undefined || forkEvents === undefined ? undefined : forkEvents.slice(0, forkAt + 1)
+      const seed = forkAt === null
+        ? undefined
+        // oxlint-disable-next-line typescript/no-deprecated -- Fork creation reads the parent log prefix up to the cut.
+        : buildForkSeed(parent.session.snapshotEvents(SessionLogOffset(0), SessionLogOffset(forkAt + 1)), forkAt)
       spec.signal.throwIfAborted()
       this.assertAdmitting(parent)
+      currentProvider()
 
-      const inheritedEventCount = SessionLogOffset(seed?.length ?? 0)
+      const inheritedEventCount = SessionLogOffset(forkAt === null ? 0 : forkAt + 1)
       let established!: Activation
       const messageId = await this.locks.run(childId, async () => {
         spec.signal.throwIfAborted()
@@ -1534,6 +1543,8 @@ export class SubagentManager {
           const workingDirectory = childCtx.get('workingDirectory')
           if (workingDirectory === undefined) throw new Error('local subagents require the working-directory service')
           await workingDirectory.set(child, create.cwd, inputs.signal)
+          // Input the parent had queued at the fork cut stays with the parent.
+          if (create.seed !== undefined) child.inbox.clear()
         }
         applyChildComposition(childCtx, parent, inputs.composition)
         const modelSelection: ModelSelectionRef = {

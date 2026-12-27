@@ -47,6 +47,7 @@ export const CuaConfigFields = {
   ]).default(30_000),
   agentPreset: Schema.union([Schema.string().min(1), Schema.const(false)]).default('coding'),
   offerSkill: Schema.boolean().default(true),
+  progressiveDisclosure: Schema.boolean().default(true),
   standaloneRunCode: CuaStandaloneRunCodeConfig.default({}),
   screenshotTarget: Schema.union([CuaScreenshotTargetConfig, Schema.const(undefined)]),
   allowedApps: Schema.array(Schema.object({

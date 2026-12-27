@@ -181,12 +181,13 @@ export abstract class SessionQueryEngine extends Service {
   ): Promise<SessionEventSearchPage>
 
   /**
-   * List the complete logical corpus using live-preferred records.
-   * @param signal - optional cancellation for persistence listing.
+   * List the requested sessions, or the complete logical corpus, using live-preferred records.
+   * @param signal - optional cancellation for persistence reads.
+   * @param ids - exact session identities to inspect without listing unrelated sessions.
    * @returns deterministic newest-first cloned session records.
    */
-  listSessions(signal?: AbortSignal): Promise<SessionRecord[]> {
-    return this._corpus.listSessions(signal)
+  listSessions(signal?: AbortSignal, ids?: ReadonlySet<SessionId>): Promise<SessionRecord[]> {
+    return this._corpus.listSessions(signal, ids)
   }
 
   /**

@@ -1,6 +1,6 @@
 /** Session-targeted confirmation that outlives the composer control which opened it. */
 import { useCallback, useState } from 'react'
-import { Button, Modal } from '@qilin-agent/client-ui-primitives'
+import { Button, IconWarningOutlineRegular, Modal, Toast } from '@qilin-agent/client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { NS } from './locales.ts'
@@ -9,12 +9,15 @@ import css from './TeamDisableConfirmation.module.css'
 /** The originating Session remains the target while the dialog is open. */
 export interface TeamDisableRequest {
   sessionId: SessionId
+  /** Localized notice shown when the Session saved but the default for new Sessions did not. */
+  warning?: string
 }
 
 /** Confirmation request and Session-bound selection callbacks supplied by the plugin. */
 export interface TeamDisableConfirmationInjected {
   hooks: { disableRequest: HostObservable<TeamDisableRequest | null> }
-  cancelDisable: (sessionId: SessionId) => void
+  /** Close the dialog; a warning replaces it with the transient notice instead of ending the request. */
+  cancelDisable: (sessionId: SessionId, warning?: string) => void
   disableTeam: (sessionId: SessionId) => Promise<string | null>
 }
 
@@ -30,6 +33,10 @@ export type TeamDisableConfirmationProps = PropsRuntime<'conversation.input.over
 export function TeamDisableConfirmation(props: TeamDisableConfirmationProps) {
   const request = props.useDisableRequest(value => value)
   if (request === null) return null
+  if (request.warning !== undefined) {
+    return <Toast key={request.sessionId} text={request.warning} icon={<IconWarningOutlineRegular />}
+      onDone={() => { props.cancelDisable(request.sessionId) }} />
+  }
   return <DisableConfirmationForm key={request.sessionId} sessionId={request.sessionId}
     cancelDisable={props.cancelDisable} disableTeam={props.disableTeam} t={props.t} />
 }
@@ -49,9 +56,9 @@ function DisableConfirmationForm({ sessionId, cancelDisable, disableTeam, t }: {
   const confirm = useCallback((): void => {
     if (saving) return
     setState({ kind: 'saving' })
-    void disableTeam(sessionId).then((failure) => {
-      if (failure === null) cancelDisable(sessionId)
-      else setState({ kind: 'failed', message: failure })
+    void disableTeam(sessionId).then((warning) => {
+      if (warning === null) cancelDisable(sessionId)
+      else cancelDisable(sessionId, warning)
     }, (error: unknown) => {
       setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
     })

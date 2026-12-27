@@ -179,12 +179,22 @@ export interface NavigatorPaneState {
 }
 
 /** Every tab's tree and editor, and every pane's navigator, keyed by their owner. */
+/** The file-host choices of the page and the host the tree currently browses. */
+export interface FilesHostsState {
+  /** The local filesystem first, then each configured execution host. */
+  choices: readonly { readonly hostId?: string; readonly rootDir: string }[]
+  /** The execution host the tree's operations target; undefined keeps the local filesystem. */
+  selected?: string
+}
+
 export interface FilesState {
   byTab: Record<TabId, FilesTabState>
   /** The `file` editor's buckets; the `files` page never seeds one. */
   edits: Record<TabId, FileEditState>
   /** Preview navigators, keyed by pane id. */
   navigators: Record<PaneId, NavigatorPaneState>
+  /** The file-host choices and the current selection; page scope, shared by every tab. */
+  hosts: FilesHostsState
 }
 
 /**
@@ -278,6 +288,23 @@ type FilesActions = {
   ) => void
   searchFailed: (draft: FilesState, tabId: TabId, query: string, failure: RemoteFailure) => void
   searchCleared: (draft: FilesState, tabId: TabId) => void
+  /**
+   * Record the file-host choices the Host reported and the binding it holds.
+   * @param draft - the page's draft.
+   * @param choices - the local filesystem first, then each configured execution host.
+   * @param selected - the execution host the Session currently targets.
+   */
+  hostsLoaded: (
+    draft: FilesState,
+    choices: readonly { readonly hostId?: string; readonly rootDir: string }[],
+    selected: string | undefined,
+  ) => void
+  /**
+   * Record the host the tree now browses.
+   * @param draft - the page's draft.
+   * @param hostId - the execution host the operations target; undefined keeps the local filesystem.
+   */
+  hostSelected: (draft: FilesState, hostId: string | undefined) => void
   mutationStarted: (draft: FilesState, tabId: TabId) => void
   mutationFailed: (draft: FilesState, tabId: TabId, failure: RemoteFailure) => void
   mutationCleared: (draft: FilesState, tabId: TabId) => void
@@ -318,7 +345,7 @@ function isStale(failure: RemoteFailure): boolean {
  */
 export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> {
   return defineStore({
-    init: (): FilesState => ({ byTab: {}, edits: {}, navigators: {} }),
+    init: (): FilesState => ({ byTab: {}, edits: {}, navigators: {}, hosts: { choices: [] } }),
     actions: {
       /**
        * Seed one tab's tree at its workspace root, with the root expanded.
@@ -477,6 +504,21 @@ export function createFilesStore(): EngineStoreHandle<FilesState, FilesActions> 
        * @param d - draft state.
        * @param tabId - the tab being drawn.
        */
+      hostsLoaded: (d, choices, selected) => {
+        d.hosts = { choices, ...(selected === undefined ? {} : { selected }) }
+      },
+      hostSelected: (d, hostId) => {
+        d.hosts = { ...d.hosts, ...(hostId === undefined ? { choices: d.hosts.choices } : { choices: d.hosts.choices, selected: hostId }) }
+        // The tree's levels and expansion belong to the previous host's paths.
+        for (const tabId of Object.keys(d.byTab) as TabId[]) {
+          const tab = d.byTab[tabId]
+          if (tab !== undefined) {
+            tab.levels = {}
+            tab.expanded = tab.expanded.slice(0, 1)
+            tab.search = { kind: 'idle', query: '' }
+          }
+        }
+      },
       searchCleared: (d, tabId: TabId) => {
         bucket(d, tabId).search = { kind: 'idle', query: '' }
       },

@@ -172,6 +172,7 @@ root
 │     │  ├─ conversation.input.plan
 │     │  └─ conversation.input.model
 │     ├─ conversation.input.overlay
+│     ├─ conversation.input.reference.icon
 │     ├─ conversation.input.dock
 │     ├─ conversation.composer.dock
 │     ├─ conversation.input.left

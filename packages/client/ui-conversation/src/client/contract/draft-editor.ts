@@ -3,21 +3,9 @@ import type { LexicalEditor } from 'lexical'
 import type { InputState } from './input.ts'
 import type { InputSubmitMode } from './composer-submission.ts'
 
-/** Pick-time draft span guarded by the input revision. */
-export interface TokenSpan {
-  readonly start: number
-  readonly end: number
-  readonly draftRev: number
-}
+import type { ArbitrateKey, ArbitrateOutcome, ReferenceInsert } from '@qilin-agent/client-input-trigger/client'
 
-/** Structured reference inserted by an input-trigger source. */
-export interface ReferenceInsert {
-  readonly source: string
-  readonly ref: string
-  readonly label: string
-  readonly appearance?: 'session' | 'file' | 'folder'
-  readonly clipboardText: string
-}
+export type { ArbitrateKey, ArbitrateOutcome, ReferenceInsert, TokenSpan } from '@qilin-agent/client-input-trigger/client'
 
 /** Persisted reference data without the current editor's occurrence identity. */
 export type DraftReference = Omit<Occurrence, 'occurrenceId'>
@@ -45,12 +33,6 @@ export interface DraftSnapshot {
 
 /** Plain initial text or an existing document with explicit reference identities. */
 export type DraftInput = string | DraftSnapshot
-
-/** Keyboard keys intercepted by an open trigger menu. */
-export type ArbitrateKey = 'up' | 'down' | 'enter' | 'escape' | 'tab' | 'tabBack'
-
-/** Trigger-menu keyboard routing result. */
-export type ArbitrateOutcome = 'consumed' | 'pick-highlighted' | 'pass'
 
 /**
  * The InputBar-exclusive keyboard/DOM command face: synchronous

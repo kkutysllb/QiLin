@@ -91,3 +91,15 @@ export function formatDelta(delta: number, t: ContextTranslate): string {
     ? t('timeline.deltaPositive', { value: formatTokens(rounded, t) })
     : t('timeline.deltaNegative', { value: formatTokens(-rounded, t) })
 }
+
+/**
+ * Local wall-clock label for an event or request timestamp.
+ * @param time - Unix epoch milliseconds; non-finite values render a placeholder.
+ * @returns HH:MM:SS in the browser's local time zone.
+ */
+export function formatClock(time: number): string {
+  if (!Number.isFinite(time)) return '--:--:--'
+  const date = new Date(time)
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}

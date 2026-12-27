@@ -52,7 +52,7 @@ async function context() {
   return { ctx, home }
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'saved-notice': { kind: 'saved-notice' }
   }

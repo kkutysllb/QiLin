@@ -9,6 +9,7 @@ import { defineStore, type EngineStoreHandle } from '@qilin-agent/client-store'
 import type { SessionListState } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
 import { reconcileManualOrder } from './tree.ts'
+import type { ArchivedFilter } from './tree.ts'
 
 /** Browser-local order account for the hierarchy-free flat Session list. */
 export const FLAT_SESSION_ORDER_KEY = '__flat_session_order__'
@@ -31,6 +32,8 @@ type WorkspaceViewState = {
   workspaceOverflow?: boolean
   /** Saved manual order per Workspace group plus the browser-local flat-list account. */
   sessionOrderByAccount: Record<string, string[]>
+  /** Archived-visibility choice shared by the list and its search. */
+  archivedFilter: ArchivedFilter
 }
 
 /** What a pin order write reconciles a pinned Session's accounts against. */
@@ -71,6 +74,7 @@ type WorkspaceViewActions = {
     accountKeys: readonly string[],
     source: PinOrderSource,
   ) => void
+  setArchivedFilter: (draft: WorkspaceViewState, filter: ArchivedFilter) => void
 }
 
 /** The bound write set of one viewing-store instance (what the UiWorkspace service drives). */
@@ -94,6 +98,7 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
       orderBy: 'updated',
       groupExpansion: {},
       sessionOrderByAccount: {},
+      archivedFilter: 'default',
     }),
     persist: 'qilin.workspace.view.v5',
     actions: {
@@ -105,6 +110,7 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
       },
       setGroupExpanded: (d, key: string, expanded: boolean) => { d.groupExpansion[key] = expanded },
       setWorkspaceOverflow: (d, expanded: boolean) => { d.workspaceOverflow = expanded },
+      setArchivedFilter: (d, filter: ArchivedFilter) => { d.archivedFilter = filter },
       retainAccountKeys: (d, workspaceKeys: readonly string[]) => {
         const retained = new Set(workspaceKeys)
         d.groupExpansion = Object.fromEntries(

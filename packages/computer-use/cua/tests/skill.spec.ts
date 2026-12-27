@@ -8,10 +8,11 @@ import SkillRegistry from '@qilin-agent/skill'
 import Subprocess from '@qilin-agent/subprocess'
 import { expect, it, onTestFinished } from 'vitest'
 import * as Cua from '../src/index.ts'
+import { COMPUTER_USE_SKILL_DESCRIPTION } from '../src/skill.ts'
 
 const SUMMARY = {
   name: 'computer-use',
-  description: 'Rules for acting on or reading the user’s apps (mail, calendar, chat, browser, file manager, system settings) and accounts, by cua, shell, scripts or app APIs, and for deleting or replacing files the user already had: not disturbing the user, when to ask, what only the user may do, what needs confirmation, privacy, checking and reporting. Load before the first such step, even a read-only one; not needed for work on a code project. Load again after your context has been summarized.',
+  description: COMPUTER_USE_SKILL_DESCRIPTION,
   invocation: { modelInvocable: true, userInvocable: true },
   provider: 'dsh-cua',
   source: 'runtime',
@@ -45,10 +46,21 @@ async function host(): Promise<Context> {
   return ctx
 }
 
-it('registers no skill by default', async () => {
+it('registers the packaged rules by default', async () => {
   const ctx = await host()
   await ctx.plugin(SkillRegistry)
   const entry = await ctx.plugin(provider, {})
+
+  expect(entry.state).toBe(FiberState.ACTIVE)
+  expect(await ctx.skills.list()).toEqual([SUMMARY])
+  const packaged = await readFile(new URL('../assets/computer-use.md', import.meta.url), 'utf8')
+  expect(await ctx.skills.get('computer-use')).toEqual({ ...SUMMARY, content: packaged.trimEnd() })
+})
+
+it('registers no skill while offerSkill is off', async () => {
+  const ctx = await host()
+  await ctx.plugin(SkillRegistry)
+  const entry = await ctx.plugin(provider, { offerSkill: false })
 
   expect(entry.state).toBe(FiberState.ACTIVE)
   expect(await ctx.skills.list()).toEqual([])

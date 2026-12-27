@@ -77,7 +77,7 @@ interface TeamTaskSnapshot {
 
 ## Web 投影
 
-Lead Session 通过 `SessionProjectionMap.agentTeam` 发布持久 roster 行与未删除任务视图。`failure` 在最后有效状态旁报告被拒绝的持久记录。成员活动来自 Session 状态；模型标签来自各成员的 `modelSelection` 投影。
+Lead Session 通过 `SessionProjectionMap.agentTeam` 发布持久 roster 行与未删除任务视图。`failure` 在最后有效状态旁报告被拒绝的持久记录。成员活动来自 Session 状态；模型标签来自各成员的 `modelSelection` 投影。`team/mode` 事件既记录显式选择，也记录根会话按实时 `defaultEnabled` 值应用的初始开启（source `composition`）；浏览器协作开关会把同一选择写入设置字段 `agent-team.defaultEnabled`，已有任意模式记录的根会话不再重复应用默认值。
 
 ```ts type-equiv
 /** One durable roster row published through the `agentTeam` Session projection. */

@@ -112,6 +112,7 @@ class SessionFeed {
   constructor(
     remote: WorkspaceFilesRemote,
     sessionId: SessionId,
+    hostId: string | undefined,
     after: Promise<void> | undefined,
     private readonly onClose: (closed: Promise<void>) => void,
   ) {
@@ -121,7 +122,7 @@ class SessionFeed {
       // two Host streams open at once.
       open: (signal) => {
         this.started = false
-        return openAfter(after, () => remote.workspaceFiles.changes(sessionId, signal))
+        return openAfter(after, () => remote.workspaceFiles.changes(sessionId, hostId === undefined ? { path: '' } : { path: '', hostId }, signal))
       },
       // A normal end means the Host closed the session's feed: the session is
       // gone or the Host is shutting down, so there is nothing to reopen.
@@ -211,15 +212,24 @@ function assertNever(frame: never): never {
 }
 
 /**
+ * The map key of one session's feed on one host.
+ * @param sessionId - the session the feed follows.
+ * @param hostId - the execution host the feed filters by, if any.
+ */
+function feedKeyOf(sessionId: SessionId, hostId: string | undefined): string {
+  return hostId === undefined ? sessionId : `${sessionId}\u0000${hostId}`
+}
+
+/**
  * Per-session fan-out of the Host's workspace file change stream.
  *
  * Owned by the provider; one instance serves every session of the Client.
  */
 export class ChangeFeed {
   /** Live feeds only: a feed removes itself when its stream closes. */
-  private readonly sessions = new Map<SessionId, SessionFeed>()
-  /** Streams still closing, by session: the session's next feed opens after its predecessor has settled. */
-  private readonly closing = new Map<SessionId, Promise<void>>()
+  private readonly sessions = new Map<string, SessionFeed>()
+  /** Streams still closing, by session and host: the feed's next generation opens after its predecessor has settled. */
+  private readonly closing = new Map<string, Promise<void>>()
 
   /**
    * @param remote - the Remote face carrying `$stream` and `workspaceFiles.changes`.
@@ -242,8 +252,8 @@ export class ChangeFeed {
    * @param signal - ends the follow.
    * @returns a single-consumer subscription with Host-path binding and explicit disposal.
    */
-  follow(sessionId: SessionId, signal: AbortSignal): Follower {
-    const feed = signal.aborted ? undefined : this.feedOf(sessionId)
+  follow(sessionId: SessionId, hostId: string | undefined, signal: AbortSignal): Follower {
+    const feed = signal.aborted ? undefined : this.feedOf(sessionId, hostId)
     const leave = (): void => {
       signal.removeEventListener('abort', leave)
       follower.end()
@@ -268,18 +278,19 @@ export class ChangeFeed {
     await Promise.all(this.closing.values())
   }
 
-  private feedOf(sessionId: SessionId): SessionFeed {
-    const existing = this.sessions.get(sessionId)
+  private feedOf(sessionId: SessionId, hostId: string | undefined): SessionFeed {
+    const key = feedKeyOf(sessionId, hostId)
+    const existing = this.sessions.get(key)
     if (existing !== undefined) return existing
-    const feed = new SessionFeed(this.remote, sessionId, this.closing.get(sessionId), (closed) => {
-      this.sessions.delete(sessionId)
+    const feed = new SessionFeed(this.remote, sessionId, hostId, this.closing.get(key), (closed) => {
+      this.sessions.delete(key)
       // A dispose that rejects is still a settled close: nothing remains to wait for.
       const tracked: Promise<void> = closed.then(() => undefined, () => undefined).then(() => {
-        if (this.closing.get(sessionId) === tracked) this.closing.delete(sessionId)
+        if (this.closing.get(key) === tracked) this.closing.delete(key)
       })
-      this.closing.set(sessionId, tracked)
+      this.closing.set(key, tracked)
     })
-    this.sessions.set(sessionId, feed)
+    this.sessions.set(key, feed)
     return feed
   }
 }

@@ -626,6 +626,26 @@ describe('Trajectory conversation Definitions', () => {
     ])
   })
 
+  it('projects logged tool-result prune events into the snapshot', () => {
+    const current = snapshot(assembler([
+      at(1, 'compaction/prune', {
+        shadowedRange: { start: 1, end: 1 },
+        shadowedSeqs: [1],
+        shadowedTokenCount: 80,
+      }),
+      at(2, 'compaction/prune', {
+        shadowedRange: { start: 2, end: 2 },
+        shadowedSeqs: [2, 3],
+        shadowedTokenCount: 120,
+      }),
+    ]))
+
+    expect(current.pruneEvents).toEqual([
+      { seq: 1, time: 1_700_000_000_001, shadowedSeqs: [1], shadowedTokenCount: 80 },
+      { seq: 2, time: 1_700_000_000_002, shadowedSeqs: [2, 3], shadowedTokenCount: 120 },
+    ])
+  })
+
   it('classifies claimed inbox input as steering and consumes one inherited prompt change', () => {
     const value = assembler([
       at(1, 'turn/start', { turn: 1 }),

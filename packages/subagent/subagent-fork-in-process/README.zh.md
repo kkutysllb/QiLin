@@ -1,5 +1,5 @@
 ---
-description: "面向用户与维护者的进程内 fork subagent 后端说明，用于选择、配置或排查以父级已完成轮次作初始内容的子 agent（智能体）。"
+description: "面向用户与维护者的进程内 fork subagent 后端说明，用于选择、配置或排查继承父级对话（止于已完成步骤）的子 agent（智能体）。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-subagent-fork-in-process` 是一个进程内 subagent 后端：它以父级已完成的对话轮次作为每个子 agent 的初始内容——子 agent 能看到所有已完成轮次，但看不到进行中的轮次，因此后续工作可以在对话基础上继续，而无需重复提供对话内容。委派工具以 `fork` 提供方名称找到它，其行为与 spawn 后端一致，唯一差异是会话初始内容。当子任务延续当前对话时选择它；当子 agent 必须独立运行时选择 spawn。初始内容是 fork 时的一次性快照：此后父级记录的任何内容都不会到达子 agent。
+`dsh-subagent-fork-in-process` 是一个进程内 subagent 后端：它以父级对话历史（止于已完成的步骤）作为每个子 agent 的初始内容——子 agent 能看到委派步骤之前的全部事件，因此后续工作可以在对话基础上继续，而无需重复提供对话内容。委派工具以 `fork` 提供方名称找到它，其行为与 spawn 后端一致，唯一差异是会话初始内容。当子任务延续当前对话时选择它；当子 agent 必须独立运行时选择 spawn。初始内容是 fork 时的一次性快照：此后父级记录的任何内容都不会到达子 agent。
 
 ## 目录
 
@@ -29,11 +29,12 @@ kind: "package-reference"
 
 ### 何时选择
 
-当子 agent 需要对话的已完成轮次时——后续分析、审查、延续——选择 fork。当子 agent 应全新开始时选择 spawn；当子 agent 不能共享本进程时选择进程外后端。初始内容只传递对话历史：子 agent 仍获得全新的工具作用域，且不继承父级的任何权限。
+当子 agent 需要对话历史时——后续分析、审查、延续——选择 fork。当子 agent 应全新开始时选择 spawn；当子 agent 不能共享本进程时选择进程外后端。初始内容只传递对话历史：子 agent 仍获得全新的工具作用域，且不继承父级的任何权限。
 
+<a id="seed-boundary"></a>
 ### 初始内容边界
 
-初始内容止于父级最后一个已完成的轮次。subagent 启动时，父级当前的工具调用轮次仍在进行，因此该进行中的轮次绝不会被包含；在第一个已完成轮次之前，初始内容为空，子 agent 的行为与全新 spawn 相同。
+父级有进行中的步骤（`step/start`）时，初始内容止于该步骤开始之前——子 agent 看不到该步骤的新输入、回复与整批工具调用；否则初始内容取父级最新已记录事件。父级日志为空时子级没有历史，行为与全新 spawn 相同。切点处父级仍排队的输入留在父级。
 
 ### 最小配置
 
@@ -69,7 +70,7 @@ kind: "package-reference"
 
 ### 设计理念
 
-本后端声明 `continuable: true` 与 `inheritsParentContext: true`。subagent 管理器在 fork 创建时把父级日志中已配平的已完成轮次前缀捕获为子会话初始内容，并记录继承范围，因此结果只包含子级自己的输出。
+本后端声明 `continuable: true` 与 `inheritsParentContext: true`。subagent 管理器在 fork 创建时把父级日志中到切点为止的前缀捕获为子会话初始内容（见[初始内容边界](#seed-boundary)），并记录继承范围，因此结果只包含子级自己的输出。
 
 ### 源码地图
 
@@ -79,7 +80,7 @@ kind: "package-reference"
 
 ### 运行流程
 
-`startActivation()` 委派给管理器：管理器在创建时快照一次父级已完成轮次前缀，并以此创建子 agent，由 subagent 服务应用 persona、工具过滤与本次 activation 的结构化输出设置。提供方声明与 spawn 相同的 `agentOptions`、输出、深度、过滤及 persona 能力。
+`startActivation()` 委派给管理器：管理器在创建时快照一次父级日志到切点为止的前缀，并以此创建子 agent，由 subagent 服务应用 persona、工具过滤与本次 activation 的结构化输出设置。提供方声明与 spawn 相同的 `agentOptions`、输出、深度、过滤及 persona 能力。
 
 ### 生命周期绑定
 
@@ -109,7 +110,7 @@ kind: "package-reference"
 
 #### 模型看到什么
 
-子 agent 先接收由父级已配平的已完成轮次构成的前缀，再逐字接收新的任务内容。配置的 persona 会在子 agent 的全新作用域中遮蔽提示词文本；工具限制会过滤其全局协议 schema、可执行工具查找与 coding mode SDK 绑定，但不影响独立指导内容。父级的工具视图与权限不会被继承；可选的结构化输出请求会添加仅属于子 agent 的约定；父级当前进行中的轮次会被排除。
+子 agent 先接收父级到切点为止的历史，再逐字接收新的任务内容。配置的 persona 会在子 agent 的全新作用域中遮蔽提示词文本；工具限制会过滤其全局协议 schema、可执行工具查找与 coding mode SDK 绑定，但不影响独立指导内容。父级的工具视图与权限不会被继承；可选的结构化输出请求会添加仅属于子 agent 的约定；父级进行中的步骤（如有）会被排除。
 
 #### Token 影响
 
@@ -140,7 +141,7 @@ fork 会把保留的已完成历史复制到子 agent 的请求中，子 agent �
 
 这些限制说明何时选择该后端是错误的；它们是当前包约束。
 
-- **初始内容是一次性快照**——子 agent 只能看到 fork 时父级已完成的轮次，看不到父级此后记录的任何内容；不会实时共享上下文。
+- **初始内容是一次性快照**——子 agent 只能看到 fork 时父级的历史，看不到父级此后记录的任何内容；不会实时共享上下文。
 - **前缀复用取决于请求输入是否匹配**——父级与子级的消息定义都逐字节相同；显式 persona、工具过滤、生成 SDK 或路由变化仍可破坏相等性。理由见[保持 fork 缓存的 Agent Note](../../../.agents/notes/implemented/architecture/2026-08-10-fork-children-stay-one-shot.zh.md)。
 - **随附 fork 工具不公开子级 LLM（大语言模型）路由选择**——它们继承父级提供方与模型，使复制的历史仍有资格复用 KV Cache。在某项改动能保留复用或公开有界重算成本前，路由选择保持禁用。
 

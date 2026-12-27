@@ -21,14 +21,14 @@
   en: 5ad706685920c2f8
   zh: ee5f922ae0a95852
 /qilin-agent-session-persistence/use-this-package/what-the-service-provides:
-  en: 700a26ae5c5b9ad6
-  zh: 762cba2720f34d13
+  en: 52cdeba2d2621b54
+  zh: 1660b97048c97d6f
 /qilin-agent-session-persistence/use-this-package/ownership-and-visibility:
   en: 16d4abbb05a67360
   zh: fc91863169570795
 /qilin-agent-session-persistence/use-this-package/the-live-write-path-and-shutdown-drain:
-  en: 282c5bc8a391159f
-  zh: 96682e345ef301f6
+  en: 554c4f8f30bb1414
+  zh: 7b792bd1ef7f41fa
 /qilin-agent-session-persistence/use-this-package/resuming-and-crash-recovery:
   en: 08b09dce0bcf47c8
   zh: b6c5926d6e440a7b

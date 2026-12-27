@@ -12,7 +12,8 @@
     "src/directory-picker.ts",
     "src/feed.ts",
     "src/kinds.ts",
-    "src/default-workspace.ts"
+    "src/default-workspace.ts",
+    "src/file-hosts.ts"
   ],
   "references": [
     {
@@ -41,6 +42,15 @@
     },
     {
       "path": "../../fs/fs-local"
+    },
+    {
+      "path": "../../fs/fs-exec-host"
+    },
+    {
+      "path": "../workspace-files/tsconfig.host.json"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
     }
   ]
 }

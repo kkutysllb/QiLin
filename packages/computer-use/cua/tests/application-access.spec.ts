@@ -609,9 +609,9 @@ it('keeps a delegated agent without the root decision unable to ask', async () =
 it('does not share a root decision with a forked, side, or plain child session', async () => {
   const f = await setup()
   await f.access.select(f.agent, f.client, handle, identity, signal)
-  for (const [id, origin] of [['fork', 'rewind'], ['side', 'side'], ['plain', undefined]] as const) {
+  for (const [id] of [['fork'], ['side'], ['plain']] as const) {
     const child = await f.ctx.agents.create({ sessionId: brandString<SessionId>(`cua-nonsharing-${id}`),
-      meta: { parentSession: f.agent.id, ...(origin === undefined ? {} : { origin }) } as never })
+      meta: { parentSession: f.agent.id } })
     await f.access.select(child.agent, new NativeClient(f.ctx, nativeConfig, unusedConnector),
       `${id}-handle` as CuaAppHandle, identity, signal)
   }

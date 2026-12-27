@@ -8,7 +8,7 @@ import { createSnapshotStore, type ObservableSnapshot } from '@qilin-agent/clien
 import type { SessionId } from '@qilin-agent/session/types'
 import type {} from '@qilin-agent/client-ui-sidebar-right/client'
 import type {} from '@qilin-agent/client-ui-sidebar-browser/client'
-import type {} from '@qilin-agent/client-ui-input-trigger/client'
+import type {} from '@qilin-agent/client-input-trigger/client'
 // The `file` entry of `SidebarRightResourceParamsMap`, which types `{ params: { line } }` below.
 import type {} from '@qilin-agent/client-ui-sidebar-documentpreview/client'
 // The `trajectory` entry of `SidebarRightTabParamsMap`, which types the inspect open below.

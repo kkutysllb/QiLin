@@ -13,7 +13,7 @@ import { unsupportedInbox, mountAgentLoopTestDependencies } from '@qilin-agent/a
 import * as timeContext from '@qilin-agent/time-context'
 import type { Config } from '@qilin-agent/time-context'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'compaction-basic': { kind: 'compaction-basic' } & ContextFormed
     'time-context-test': { kind: 'time-context-test' } & ContextFormed
@@ -58,6 +58,7 @@ function sessionAgent(session: Session, id = 'agent'): Agent {
     retry: () => { throw new Error('retry is not supported by this Agent stand-in') },
     steer: () => {},
     inject: () => { throw new Error('time-context must append directly to the open step') },
+    wake() {},
     cancel() {},
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),

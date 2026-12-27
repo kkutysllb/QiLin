@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session-search/session-search-sqlite/README.md
+/:
+  en: ce45d352de754b7b
+  zh: 5fa2ce18356e7aa0
+/qilin-agent-session-search-sqlite:
+  en: 21c41b75f5aaf597
+  zh: dd7e313af2ef193b
+/qilin-agent-session-search-sqlite/summary:
+  en: aeada484ae2d655a
+  zh: 56a751fcaa932986
+/qilin-agent-session-search-sqlite/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: ee57fe62786d9e81
+/qilin-agent-session-search-sqlite/use-this-package:
+  en: add7e87256478e76
+  zh: 033339e54a92bc6c
+/qilin-agent-session-search-sqlite/use-this-package/minimal-configuration:
+  en: c160274fed8cd688
+  zh: e9a16f570cb9de0e
+/qilin-agent-session-search-sqlite/use-this-package/write-queries:
+  en: d5ff7e6fa78e6943
+  zh: c279acc69678b4ea
+/qilin-agent-session-search-sqlite/understand-the-implementation:
+  en: 02ae043cbbf66949
+  zh: 73275eb355648a95
+/qilin-agent-session-search-sqlite/further-exploration:
+  en: 6fb8f2f892f70a7c
+  zh: 870b32971b83a0db
+/qilin-agent-session-search-sqlite/model-experience:
+  en: e4216c643cfb2ad0
+  zh: 76546e2050900d6e
+/qilin-agent-session-search-sqlite/model-experience/kv-cache-effect:
+  en: ae8864ab29e778b1
+  zh: c7eedca159378f8c
+/qilin-agent-session-search-sqlite/known-limitations-and-deferred-work:
+  en: d0f4e68d2d484e29
+  zh: ae2855d75c5fafe4
+/qilin-agent-session-search-sqlite/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

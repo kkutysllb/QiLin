@@ -56,8 +56,8 @@ import type {
   SessionPromptValue,
   SessionRenameRequest,
   SessionRenameValue,
-  SessionSearchRequest,
-  SessionSearchValue,
+  SessionSearchFrame,
+  SessionSearchStreamRequest,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionProjectionsRequest,
@@ -73,6 +73,8 @@ import type {
   SessionSidechatStartValue,
   SessionSidechatThreadsRequest,
   SessionSidechatThreadsValue,
+  SessionResumeQueueRequest,
+  SessionResumeQueueValue,
   SessionUpdateQueueRequest,
   SessionUpdateQueueValue,
 } from '../src/types.ts'
@@ -84,7 +86,7 @@ export interface TestSessionRemote {
   ): Promise<RemoteResult<readonly SessionWorkspacePathApplication[]>>
   canOpenWorkspacePath(): Promise<RemoteResult<boolean>>
   list(request: SessionListRequest, signal?: AbortSignal): Promise<RemoteResult<SessionListValue>>
-  search(request: SessionSearchRequest, signal?: AbortSignal): Promise<RemoteResult<SessionSearchValue>>
+  searchStream(request: SessionSearchStreamRequest, signal?: AbortSignal): AsyncIterable<SessionSearchFrame>
   create(request: SessionCreateRequest): Promise<RemoteResult<SessionCreateValue>>
   selectModel(request: SessionSelectModelRequest): Promise<RemoteResult<SessionSelectModelValue>>
   modelCatalog(): Promise<RemoteResult<ModelCatalog>>
@@ -93,6 +95,7 @@ export interface TestSessionRemote {
   prompt(request: SessionPromptRequest, signal?: AbortSignal): Promise<RemoteResult<SessionPromptValue>>
   attachment(request: SessionAttachmentRequest): Promise<RemoteResult<SessionAttachmentValue>>
   updateQueue(request: SessionUpdateQueueRequest): Promise<RemoteResult<SessionUpdateQueueValue>>
+  resumeQueue(request: SessionResumeQueueRequest): Promise<RemoteResult<SessionResumeQueueValue>>
   cancel(request: SessionCancelRequest): Promise<RemoteResult<SessionCancelValue>>
   openWorkspacePath(
     request: SessionOpenWorkspacePathRequest,
@@ -116,6 +119,7 @@ export interface TestSessionRemoteDefaults {
   readonly cwd: string
   readonly nativeOpen?: boolean
   readonly listWorkSliceMs?: number
+  readonly searchExpandedLimit?: number
   readonly sidechatMaxSnapshotEvents?: number
   readonly sidechatMaxPromptChars?: number
   readonly saveDefaultModelSelection?: (selection: AgentModelSelection) => void | Promise<void>
@@ -314,6 +318,7 @@ function installControllers(
       {
         ...defaults.nativeOpen === undefined ? {} : { nativeOpen: defaults.nativeOpen },
         ...defaults.listWorkSliceMs === undefined ? {} : { listWorkSliceMs: defaults.listWorkSliceMs },
+        ...defaults.searchExpandedLimit === undefined ? {} : { searchExpandedLimit: defaults.searchExpandedLimit },
         ...defaults.sidechatMaxSnapshotEvents === undefined
           ? {}
           : { sidechatMaxSnapshotEvents: defaults.sidechatMaxSnapshotEvents },
@@ -379,10 +384,7 @@ export function createSessionTestRemote(
       () => direct.list(request, signal),
       signal,
     ),
-    search: (request, signal = new AbortController().signal) => remoteResult(
-      () => direct.search(request, signal),
-      signal,
-    ),
+    searchStream: (request, signal = new AbortController().signal) => direct.searchStream(request, signal),
     create: request => remoteResult(() => direct.create(request)),
     selectModel: request => remoteResult(() => direct.selectModel(request)),
     modelCatalog: () => remoteResult(() => direct.modelCatalog()),
@@ -394,6 +396,7 @@ export function createSessionTestRemote(
     ),
     attachment: request => remoteResult(() => direct.attachment(request)),
     updateQueue: request => remoteResult(() => direct.updateQueue(request)),
+    resumeQueue: request => remoteResult(() => direct.resumeQueue(request)),
     cancel: request => remoteResult(() => direct.cancel(request)),
     openWorkspacePath: (request, signal = new AbortController().signal) => remoteResult(
       () => direct.openWorkspacePath(request, signal),

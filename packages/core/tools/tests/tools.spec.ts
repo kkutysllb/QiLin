@@ -16,7 +16,7 @@ import ToolRuntime, {
 } from '@qilin-agent/tools'
 import type { JsonValue } from '@qilin-agent/util-values'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'blocker': { kind: 'blocker' } & ContextFormed
     'child': { kind: 'child' } & ContextFormed

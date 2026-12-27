@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/subagent/subagent-fork-in-process/README.md
 /:
-  en: a4a75d423f70c4de
-  zh: a60816274b877a80
+  en: 468f64c60f4b0980
+  zh: c04692bdca871a32
 /qilin-agent-subagent-fork-in-process:
   en: 7cf0e37620e22522
   zh: b443e50dc2b48be2
 /qilin-agent-subagent-fork-in-process/summary:
   en: 97309f84ffe50ba9
-  zh: ce4121b0823b7c7f
+  zh: 712bd1cfd4de351b
 /qilin-agent-subagent-fork-in-process/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -18,11 +18,11 @@
   en: 71affc798c840594
   zh: 258a2932c3c04841
 /qilin-agent-subagent-fork-in-process/use-this-package/when-to-choose-it:
-  en: 05090df7cc302c6a
-  zh: bd988019ba062e0a
+  en: b33431d77632b9f7
+  zh: a5fe4738872fe506
 /qilin-agent-subagent-fork-in-process/use-this-package/seed-boundary:
-  en: f4dfd1ce652f019b
-  zh: 9bb75239491f07cc
+  en: 2dd607aaaa05249a
+  zh: 199450eaf0230dfc
 /qilin-agent-subagent-fork-in-process/use-this-package/minimal-configuration:
   en: 2991e26cbb054981
   zh: 283ec9733299ce57
@@ -33,14 +33,14 @@
   en: 6a0fe4b9cc780aaa
   zh: 50cd69ceb8296827
 /qilin-agent-subagent-fork-in-process/understand-the-implementation/design-concept:
-  en: 7e6cb372d86397bc
-  zh: b369d2caa4880944
+  en: dcda06d12eb46d75
+  zh: dff1a9042917cab2
 /qilin-agent-subagent-fork-in-process/understand-the-implementation/source-map:
   en: fdbfa639cecc1f40
   zh: edc16e5c00b234ee
 /qilin-agent-subagent-fork-in-process/understand-the-implementation/run-flow:
-  en: eba776014150d91a
-  zh: dac8d4daa74193d9
+  en: b97e3b23c3b68461
+  zh: f0b5718060cad47d
 /qilin-agent-subagent-fork-in-process/understand-the-implementation/lifecycle-binding:
   en: 26e4c75cd230fcf4
   zh: 707e8af786e79187
@@ -54,8 +54,8 @@
   en: 91a5bd22001586e9
   zh: 456e5bf20881a70d
 /qilin-agent-subagent-fork-in-process/model-experience/child-agent-history-and-envelope/what-the-model-sees:
-  en: 6cb7ededc45eeafe
-  zh: 891262fa2cb78e94
+  en: de6fbb24ccdbf5b6
+  zh: a7b6aa598a56b33e
 /qilin-agent-subagent-fork-in-process/model-experience/child-agent-history-and-envelope/token-effect:
   en: db9ae2edb5ee28ce
   zh: 5a342ffa3e7a7b40
@@ -75,8 +75,8 @@
   en: f5d5f97a153f7c70
   zh: 3d6bc05b9eadfbc2
 /qilin-agent-subagent-fork-in-process/known-limitations-and-deferred-work:
-  en: 7bdc464ac3108d28
-  zh: 6d94cdd487ab24a5
+  en: 037a5a65d1397c61
+  zh: 30dc642bc92e1bb3
 /qilin-agent-subagent-fork-in-process/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

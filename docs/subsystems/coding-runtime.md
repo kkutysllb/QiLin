@@ -47,6 +47,13 @@ interface CodingRunRequest {
    * binding calls are the CALLER's to settle — the runtime only stops asking.
    */
   signal?: AbortSignal
+  /**
+   * Drop the program's completion value instead of returning it as
+   * {@link CodingRunResult.value}. The completion is neither decoded nor
+   * validated, so a completion that is not lossless JSON — a REPL's final
+   * expression evaluating to a function, for example — does not fail the run.
+   */
+  discardCompletion?: boolean
 }
 ```
 

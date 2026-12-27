@@ -1,23 +1,22 @@
 ---
-kind: upgrade-guide
-description: "QiLin 把每个辅助请求的模型配置在发起它的插件上：模型标题插件各自声明提供方和模型，时间线报告使用推理等级配置，翻译保留自己的 provider 字段。"
+description: "QiLin 将每个辅助请求的模型移到共享 auxiliary-model 服务与逐任务偏好行上。"
+kind: "upgrade-guide"
 ---
 
-# 配置辅助请求的模型
+# 配置辅助请求模型
 
 [English](guide.md) | 中文
 
 ## 变更
 
-会话标题、时间线报告和模型翻译都会在对话之外各发一次模型请求。QiLin 把这些模型分别留在发起请求的插件上，改其中一个不会影响其他。
+会话标题、时间线报告、翻译与自动审查会在会话之外发送模型请求。QiLin 现在通过共享的 `@qilin-agent/auxiliary-model` 服务解析这些路由：每个任务声明一个槽位，独立的 `auxiliary-model-<task>` 偏好行固定该任务的提供方、模型与推理力度。行内未指名路由时遵循任务声明的策略——会话标题、时间线报告与翻译以共享辅助模型支持的最低力度运行，自动审查跟随主模型。共享的 `auxiliary-model` 行选择共享模型（`Automatic` 依次尝试 DeepSeek API-key 候选 `deepseek-official` / `deepseek-flash`，再回退会话模型）、共享推理力度与候选顺序。凭据仍由 QiLin 现有的模型提供方设置与凭据存储管理。
 
-模型标题插件（`@qilin-agent/session-title-llm`、`@qilin-agent/session-title-first-prompt-llm`）在自己的配置上声明可选的 `provider` 和 `model` 一对字段；不写这一对时，标题请求使用会话的模型路由。时间线报告在 `@qilin-agent/experimental-timeline` 的配置上设置 `reportReasoningEffort`（以及 `reportMaxTokens`）。翻译留在 `@qilin-agent/experimental-translator`，其 `provider` 接受 `google`、`bing` 或 `deepseek-official`。
-
-标题、报告或翻译请求会把对话内容发给它指定的提供方，这个提供方可以不同于对话使用的提供方，并按该提供方计费。辅助模型与主模型来自不同提供商时，仍遵循现有的[会话日志上传设置](../../../../packages/session/session-log-deepseek/README.zh.md)。如需关闭额外的日志上传，请将 `session-log-deepseek` 条目的 `config.enabled` 设为 `false`；任务输入和模型选择保持不变。
+辅助请求可能把会话内容发给与会话不同的提供方，费用记在该提供方。要让任务留在当前会话的提供方，请在任务行选择 `primary`。既有的[会话日志上传设置](../../../../packages/session/session-log-deepseek/README.zh.md)仍然适用。
 
 ## 迁移
 
-1. 要把标题换到其他模型，在 `cordis.patch.yml` 的标题插件条目上成对设置 `provider` 和 `model`；这两个字段成对出现且可选。要继续跟随会话的模型，删除这两个字段。
-2. 要更换时间线报告的推理等级，在 `timeline-experimental` 条目上设置 `reportReasoningEffort`；省略时使用所选模型的默认值。模型不支持的显式等级会在发送前失败。
-3. 要更换翻译提供方，把 `translator` 条目的 `provider` 设为 `google`、`bing` 或 `deepseek-official`。`googleEndpoint` 和 `bingEndpoint` 字段用于自建翻译端点，其余情况保持不动。
-4. 每个补丁条目会替换目标行的整个配置。重启 profile，然后核对一次标题请求、一次时间线报告和一次翻译使用的提供方是否符合预期。
+1. 标题插件：移除 `session-title-first-prompt-llm`（及 all-prompts 变体）上的 `provider` 与 `model` 对；继续保留会以 `SESSION_TITLE_INVALID_CONFIG` 拒绝配置。改为在 `auxiliary-model-session-title` 行上设置 `model`。
+2. 时间线：从 `experimental-timeline` 配置中移除 `reportReasoningEffort`；配置会拒绝该字段并指向槽位行。在 `auxiliary-model-timeline-report` 行上设置 `model` 与 `reasoningEffort`。
+3. 自动审查：此前没有配置；任务现在默认跟随主模型，除非 `auxiliary-model-auto-review` 行另有指定。
+4. 翻译：把 `translator` 与 `cot-translation` 条目 `provider` 字段中的 `deepseek-official` 替换为 `llm`；`bing` 与 `google` 保持不变。把 `translator` 字段 `deepseekTimeoutMs` 与 `deepseekMaxOutputTokens` 更名为 `llmTimeoutMs` 与 `llmMaxOutputTokens`；非默认的已废弃上限会阻止翻译器激活。`auxiliary-model-translation` 行固定模型翻译路由；未设置时模型翻译以共享辅助模型支持的最低力度运行。复用已付费翻译要求相同的提供方、模型、输出上限与显式力度。
+5. 每个补丁条目会整体替换目标行配置。重启 profile 后，验证一次标题请求与一次时间线报告所用的提供方符合预期。

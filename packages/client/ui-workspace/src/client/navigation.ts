@@ -97,10 +97,11 @@ export interface UiWorkspace {
    */
   unarchiveSession(sessionId: SessionId): Promise<void>
   /**
-   * Delete one archived Session and its stored log, freeing its disk space.
-   * @param sessionId - Archived Session to delete.
+   * Permanently delete one Session together with its subagent and side
+   * descendants, freeing the disk space their stored history holds.
+   * @param sessionId - Session to delete.
    */
-  deleteArchivedSession(sessionId: SessionId): Promise<void>
+  deleteSession(sessionId: SessionId): Promise<void>
   /**
    * Pin a Session on the Host and front its saved position in every account that owns it.
    * @param sessionId - Session to pin.
@@ -111,6 +112,16 @@ export interface UiWorkspace {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
+  /**
+   * Pin a Workspace on the Host above ordinary Workspaces.
+   * @param workspaceId - Workspace to pin.
+   */
+  pinWorkspace(workspaceId: WorkspaceId): Promise<void>
+  /**
+   * Unpin a Workspace on the Host.
+   * @param workspaceId - Workspace to unpin.
+   */
+  unpinWorkspace(workspaceId: WorkspaceId): Promise<void>
   /**
    * Open the Host-native directory picker.
    * @returns the selected directory, or null when cancelled.
@@ -348,8 +359,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     await this.workspaces.unarchiveSession(sessionId)
   }
 
-  async deleteArchivedSession(sessionId: SessionId): Promise<void> {
-    await this.workspaces.deleteArchivedSession(sessionId)
+  async deleteSession(sessionId: SessionId): Promise<void> {
+    await this.workspaces.deleteSession(sessionId)
     // No live Session reports this removal: the Host removed a cold log, so
     // re-pull the authoritative list instead of waiting for a lifecycle frame.
     await this.sessions.refresh()
@@ -367,6 +378,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async unpinSession(sessionId: SessionId): Promise<void> {
     await this.workspaces.unpinSession(sessionId)
+  }
+
+  async pinWorkspace(workspaceId: WorkspaceId): Promise<void> {
+    await this.workspaces.setPinned(workspaceId, true)
+  }
+
+  async unpinWorkspace(workspaceId: WorkspaceId): Promise<void> {
+    await this.workspaces.setPinned(workspaceId, false)
   }
 
   async pickDirectory(): Promise<string | null> {

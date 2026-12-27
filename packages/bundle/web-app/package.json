@@ -68,6 +68,8 @@
     "@qilin-agent/client-ui-attachment": "workspace:*",
     "@qilin-agent/client-ui-code-viewer": "workspace:*",
     "@qilin-agent/client-ui-chat": "workspace:*",
+    "@qilin-agent/client-commands": "workspace:*",
+    "@qilin-agent/client-input-trigger": "workspace:*",
     "@qilin-agent/client-ui-commands": "workspace:*",
     "@qilin-agent/client-ui-context-menu": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",

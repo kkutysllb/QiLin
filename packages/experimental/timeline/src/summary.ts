@@ -1,4 +1,5 @@
 // Auxiliary-call mechanism adapted from kermanx/dsh-progress-check (MIT).
+import type { AuxiliarySlot } from '@qilin-agent/auxiliary-model'
 import type { Context } from '@qilin-agent/kylin'
 import { BlockAssembler } from '@qilin-agent/llm'
 import { ZodError } from 'zod'
@@ -18,7 +19,9 @@ interface SummaryInput {
   request: StoredRequest
   children: readonly IntervalReport[]
   previous: Summary | undefined
-  settings: Pick<Config, 'language' | 'uiLanguage' | 'levelPrompts' | 'summaryPrompt' | 'maxResponseBytes' | 'reportMaxTokens' | 'reportReasoningEffort'>
+  settings: Pick<Config, 'language' | 'uiLanguage' | 'levelPrompts' | 'summaryPrompt' | 'maxResponseBytes' | 'reportMaxTokens'>
+  /** The timeline-report slot that owns the auxiliary route and reasoning policy. */
+  slot: AuxiliarySlot
   record: (request: StoredRequest) => Promise<void>
 }
 
@@ -82,22 +85,15 @@ export async function summarizeReport(
   const query = async (request: StoredRequest): Promise<string> => {
     // The report envelope owns its controls; only its message prefix comes from the main task.
     signal.throwIfAborted()
-    // QiLin resolves model metadata separately from call preparation; validate
-    // the configured effort against the exact model and clamp its output cap
-    // before preparing the registration-bound dispatch.
-    const info = await llm.resolveModelInfo(route.provider, route.model, signal)
-    const requested = settings.reportReasoningEffort
-    const effort = requested === undefined
-      ? undefined
-      : info.reasoning?.efforts.find(item => item.id === requested)?.id
-    if (requested !== undefined && effort === undefined)
-      throw new Error(`Timeline report model ${route.model} does not support reasoning effort "${requested}".`)
+    const { route: model, configure } = await input.slot.resolve({ provider: snapshot.provider, model: snapshot.model }, signal)
+    // QiLin resolves model metadata separately from call preparation; the
+    // slot's configure policy reads that info before dispatch and clamps the
+    // output cap against the model default.
+    const info = await llm.resolveModelInfo(model.provider, model.model, signal)
     const prepared = await llm.prepareCall(
       {
-        provider: route.provider,
-        model: route.model,
-        ...(effort === undefined ? {} : { reasoningEffort: effort }),
-        maxTokens: Math.min(info.defaultMaxTokens ?? settings.reportMaxTokens, settings.reportMaxTokens),
+        ...model,
+        ...configure({ maxTokens: Math.min(info.defaultMaxTokens ?? settings.reportMaxTokens, settings.reportMaxTokens) }, info),
       },
       signal,
     )

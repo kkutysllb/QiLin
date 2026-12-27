@@ -3,7 +3,7 @@
 import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type { SessionId } from '@qilin-agent/session/types'
 import type {} from '@qilin-agent/client-locale/client'
-import type {} from '@qilin-agent/client-ui-commands/client'
+import type {} from '@qilin-agent/client-commands/client'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'

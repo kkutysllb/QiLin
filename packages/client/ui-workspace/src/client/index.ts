@@ -13,7 +13,7 @@ import z from '@qilin-agent/schemastery'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { IWorkspaces, WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type { IWorkspaces, WorkspaceCommandError, WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
 import type { RemoteEndpoint } from '@qilin-agent/api-remote-access/client'
 import {
   IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconEditOutlineRegular,
@@ -84,11 +84,17 @@ declare module '@qilin-agent/api-session-controller/client' {
 export interface Config {
   /** Count of recently viewed Sessions needing no attention kept besides the main-view Session. */
   recentViewLimit?: number
+  /** Synced initial pause in milliseconds before repeating an incomplete search. */
+  searchRetryMs?: number
+  /** Synced upper bound in milliseconds between repeated incomplete-search requests. */
+  searchRetryMaxMs?: number
 }
 
 /** Validated workspace plugin configuration. */
 export const Config: z<Config> = z.object({
   recentViewLimit: z.natural().default(10),
+  searchRetryMs: z.natural().min(100).max(60_000).default(2_000),
+  searchRetryMaxMs: z.natural().min(100).max(300_000).default(30_000),
 })
 
 /** Localized follow-up text for the archive notice. */
@@ -183,11 +189,16 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workspace: dictionaries')
   const shortcutControls = createWorkspaceShortcutControls()
 
-  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {
-    const result = await sessions.search(query, signal)
-    if (!result.ok) throw new Error(result.error.message)
-    return result.value
+  /** Fixed plugin-Config value as a never-changing observable source. */
+  function constantObservable<T>(value: T): HostObservable<T> {
+    return {
+      getSnapshot: () => value,
+      subscribe: () => () => {},
+    }
   }
+
+  const searchSessions: WorkspaceBrowserInjected['searchSessions'] = (request, signal) =>
+    sessions.searchStream(request, signal)
 
   // Stable per-surface occupancy sources (the renderer's hook cache keys by
   // source identity): true while the surface's directory-flow hole is filled.
@@ -220,6 +231,19 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   }
   const t = ctx.locale.bind(NS)
   const reportFailure = (key: WorkspaceKey): void => { ctx.contextMenus.notify(t(key), false) }
+  /** Pin or unpin a Workspace, reporting the five-pin limit and other refusals through the notice channel. */
+  const setWorkspacePinned = async (workspaceId: WorkspaceId, pinned: boolean): Promise<void> => {
+    try {
+      if (pinned) await uiWorkspace.pinWorkspace(workspaceId)
+      else await uiWorkspace.unpinWorkspace(workspaceId)
+    } catch (reason) {
+      const code = reason instanceof Error && reason.name === 'WorkspaceCommandError'
+        ? (reason as WorkspaceCommandError).rpcError.code
+        : undefined
+      reportFailure(code === 'workspace/pin-limit' ? 'notice.pinLimit' : pinned ? 'notice.pinFailed' : 'notice.unpinFailed')
+      throw reason
+    }
+  }
   const archiveAllSessions = (workspaceId: WorkspaceId): void => {
     const snapshot = workspaces.list.getSnapshot()
     const archived = new Set(snapshot.archivedSessionIds)
@@ -283,6 +307,8 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     // reports it, and nothing else on the surface moves.
     pinSession: sessionId => uiWorkspace.pinSession(sessionId),
     unpinSession: sessionId => uiWorkspace.unpinSession(sessionId),
+    pinWorkspace: workspaceId => setWorkspacePinned(workspaceId, true),
+    unpinWorkspace: workspaceId => setWorkspacePinned(workspaceId, false),
     createWorkspace: input => workspaces.create(input),
     requestSearch: shortcutControls.search,
     requestAddWorkspace: shortcutControls.add,
@@ -300,6 +326,10 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       headerActionCount,
       shortcuts: ctx.shortcuts.catalog,
       sessionRenameRequest, workspaceActionRequest,
+      // The plugin Config is fixed for one activation, so the synced retry
+      // pauses are constant observables; reactivation publishes new ones.
+      searchRetryMs: constantObservable(config.searchRetryMs),
+      searchRetryMaxMs: constantObservable(config.searchRetryMaxMs),
     },
   })
   installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, (sessionId) => {
@@ -317,6 +347,8 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   registerWorkspaceMenus(ctx, {
     pin: (sessionId) => { void uiWorkspace.pinSession(sessionId).catch(() => {}) },
     unpin: (sessionId) => { void uiWorkspace.unpinSession(sessionId).catch(() => {}) },
+    pinWorkspace: (workspaceId) => { void setWorkspacePinned(workspaceId, true).catch(() => {}) },
+    unpinWorkspace: (workspaceId) => { void setWorkspacePinned(workspaceId, false).catch(() => {}) },
     requestSessionRename: (sessionId, currentTitle) => {
       sessionRenameRequest.set({ sessionId, currentTitle })
     },

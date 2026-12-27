@@ -26,7 +26,7 @@ import SessionQueryEngine, {
 import { SessionTitleProviderId, SessionTitleService } from '@qilin-agent/session-title'
 import { TestSessionQueryEngine } from './test-service.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }
@@ -1175,6 +1175,39 @@ describe('session-query exact reads', () => {
     await expect(ctx.sessionQuery.listSessions()).resolves.toEqual([
       { header: shared, live: true, persisted: false },
     ])
+  })
+
+  it('point-queries listed sessions by ids without listing unrelated sessions', async () => {
+    const newest = header('point-live', 30)
+    const middle = header('point-persisted', 20)
+    const excluded = header('point-excluded', 10)
+    TestPersistence.reset([
+      { meta: newest, events: eventLog('live') },
+      { meta: middle, events: eventLog('persisted') },
+      { meta: excluded, events: eventLog('excluded') },
+    ])
+    const ctx = await liveContext()
+    const live = ctx.sessions.create(newest.id, { meta: { createdAt: 30 } })
+    live.append('turn/start', { turn: 1 })
+    await ctx.plugin(TestPersistence)
+
+    // Unknown ids are omitted; the complete id set decides membership; the
+    // deterministic newest-first order survives the narrower input.
+    const records = await ctx.sessionQuery.listSessions(
+      undefined,
+      new Set([SessionId('point-unknown'), newest.id, middle.id]),
+    )
+    expect(records.map(record => [record.header.id, record.live, record.persisted]))
+      .toEqual([[newest.id, true, true], [middle.id, false, true]])
+    // Point reads go through stat, never the full listing.
+    expect(TestPersistence.listCalls).toBe(0)
+
+    // An empty id set asks for nothing.
+    await expect(ctx.sessionQuery.listSessions(undefined, new Set())).resolves.toEqual([])
+    // Point queries keep live precedence over the persisted snapshot.
+    const liveOnly = await ctx.sessionQuery.listSessions(undefined, new Set([newest.id]))
+    expect(liveOnly.map(record => [record.header.id, record.live, record.persisted]))
+      .toEqual([[newest.id, true, true]])
   })
 
   it('keeps known live reads independent from persistence health', async () => {

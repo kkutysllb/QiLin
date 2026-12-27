@@ -34,7 +34,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@qilin-agent/session-query-sqlite": "workspace:*",
     "@qilin-agent/experimental-tool-session-query": "workspace:*"
   },
   "peerDependencies": {

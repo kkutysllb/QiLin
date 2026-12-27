@@ -15,6 +15,8 @@ import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/client-locale/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
+// Type-only: pulls the command service definition's Context merge (ctx.commandUi).
+import type {} from '@qilin-agent/client-commands/client'
 import { CommandUiRuntime } from './service.ts'
 import type { PopupSelectInjected } from './PopupSelectView.tsx'
 import { PopupSelectView } from './PopupSelectView.tsx'
@@ -29,14 +31,8 @@ export type { PopupSelectInjected, PopupSelectViewProps } from './PopupSelectVie
 export type {
   ActionSpec, CommandContribution, CommandDecoration, CommandUiContract, CommandUiSpec, PopupSearchLabels, PopupSelectSpec,
   SelectConfirmation, SelectOption, SelectOptionGroup, PopupSearchMode,
-} from './contract.ts'
+} from '@qilin-agent/client-commands/client'
 export type { CommandKey } from './locales.ts'
-
-declare module '@qilin-agent/kylin' {
-  interface Context {
-    commandUi: CommandUiRuntime
-  }
-}
 
 declare module '@qilin-agent/client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -57,9 +53,8 @@ export const inject = ['inputTriggers', 'sessions', 'remote', 'remote:commands',
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-commands: dictionaries')
-  ctx.plugin(CommandUiRuntime)
-  ctx.inject(['slots', 'commandUi', 'sessions'], (scope: ClientContext) => {
-    const command = scope.commandUi
+  const command = new CommandUiRuntime(ctx)
+  ctx.inject(['slots', 'sessions'], (scope: ClientContext) => {
     const sessions = scope.get('sessions') as ISessions
     scope.slots.inject('conversation.input.overlay', () => scope.slots.register({
       name: 'conversation.input.overlay',

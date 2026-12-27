@@ -127,17 +127,6 @@ interface WorkspaceNavigation {
   ): Promise<void>
 }
 
-/** Action registration used by the composer without importing its command-UI consumer. */
-interface FileCommandRegistry {
-  register(contribution: {
-    name: string
-    label(): string
-    icon: typeof IconPaperclipOutlineRegular
-    available(session: { sessionId: SessionId }): boolean
-    ui: { kind: 'action'; run(session: { sessionId: SessionId }): void }
-  }): () => void
-}
-
 /** Resolve the session-scoped Conversation action face, failing loud. */
 function scopedConversation(sessions: ISessions, id: SessionId): IConversation {
   const scoped = sessions.scope(id)
@@ -294,8 +283,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   }
 
   ctx.inject(['commandUi'], (scope) => {
-    const commands = scope.get('commandUi') as FileCommandRegistry
-    scope.effect(() => commands.register({
+    scope.effect(() => scope.commandUi.register({
       name: 'file',
       label: () => t('input.file'),
       icon: IconPaperclipOutlineRegular,
@@ -451,6 +439,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     children: {
       'conversation.input.attachments': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.overlay': { kind: 'list', scope: 'session' },
+      'conversation.input.reference.icon': { kind: 'keyed', scope: 'session', inline: true },
       'conversation.input.permission': { kind: 'single', scope: 'session' },
       'conversation.input.team': { kind: 'single', scope: 'session' },
       'conversation.input.left': { kind: 'list', scope: 'session' },
@@ -470,6 +459,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           retryFileUpload: undefined,
           toggleCommandMenu: undefined,
           stop: undefined,
+          resumeQueue: undefined,
           registerFileIntake: fileIntake,
           hooks: {
             stopShortcut,
@@ -551,6 +541,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
             // Stop failure is published through Session promptError.
           })
         },
+        resumeQueue: () => scopedConversation(sessions, sessionId).resumeQueue(),
         hooks: {
           stopShortcut,
           busyEnter: submissionPolicy.busyEnter,

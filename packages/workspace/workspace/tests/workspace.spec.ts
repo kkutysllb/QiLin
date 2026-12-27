@@ -15,13 +15,12 @@ import { SessionPersistenceRevision } from '@qilin-agent/session-persistence'
 import type { SessionPersistenceSnapshot } from '@qilin-agent/session-persistence'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import WorkspaceRegistry, {
-  WorkspaceLiveSessionDeleteError,
-  WorkspaceUnarchivedSessionDeleteError,
+  MAX_PINNED_WORKSPACES,
   WorkspaceId,
   type workspaceDomainState,
   WorkspaceMoveInvalidError,
   WorkspaceOrderInvalidError,
-  WorkspaceUnknownSessionError,
+  WorkspacePinLimitError,
   WorkspaceSessionOwnedError,
   workspaceDomainSpec,
 } from '../src/index.ts'
@@ -960,6 +959,69 @@ describe('workspace mutation and status', () => {
 
 })
 
+describe('Workspace pinning', () => {
+  it('pins and unpins durably, ordering pins by the most recent pin', async () => {
+    const first = await makeDir('pin-first')
+    const second = await makeDir('pin-second')
+    const result = await harness()
+    const one = await result.registry.create(first)
+    const two = await result.registry.create(second)
+    expect(one.pinned).toBe(false)
+    expect(one.pinnedAt).toBeUndefined()
+
+    await one.setPinned(true)
+    await two.setPinned(true)
+    expect(one.pinned).toBe(true)
+    expect(two.pinned).toBe(true)
+    expect(one.pinnedAt).toBeDefined()
+    expect(two.pinnedAt).toBeDefined()
+    const firstAt = one.pinnedAt
+    const firstUpdatedAt = one.updatedAt
+    await one.setPinned(true)
+    expect(one.pinnedAt).toBe(firstAt)
+    expect(one.updatedAt).toBe(firstUpdatedAt)
+
+    await result.fiber.dispose()
+    const next = await result.ctx.plugin(WorkspaceRegistry)
+    const restored = result.ctx.workspaceRegistry.get(one.id)!
+    expect(restored.pinned).toBe(true)
+    expect(restored.pinnedAt).toBe(firstAt)
+
+    await restored.setPinned(false)
+    expect(restored.pinned).toBe(false)
+    expect(restored.pinnedAt).toBeUndefined()
+    expect(storedRecord(result.pool, one.id)).not.toHaveProperty('pinnedAt')
+    expect(storedRecord(result.pool, one.id)).toMatchObject({ pinned: false })
+    const unpinnedUpdatedAt = restored.updatedAt
+    await restored.setPinned(false)
+    expect(restored.updatedAt).toBe(unpinnedUpdatedAt)
+    expect(storedRecord(result.pool, two.id)).toMatchObject({ pinned: true })
+    await next.dispose()
+  })
+
+  it('caps pinned Workspaces at five and allows a new pin after one is removed', async () => {
+    const result = await harness()
+    const workspaces: Workspace[] = []
+    for (let index = 0; index < MAX_PINNED_WORKSPACES + 1; index += 1) {
+      workspaces.push(await result.registry.create(await makeDir(`pin-limit-${index}`)))
+    }
+    for (const workspace of workspaces.slice(0, MAX_PINNED_WORKSPACES)) await workspace.setPinned(true)
+    const blocked = workspaces[MAX_PINNED_WORKSPACES]!
+    const failure = await blocked.setPinned(true).catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(WorkspacePinLimitError)
+    expect(failure).toMatchObject({ name: 'WorkspacePinLimitError', limit: MAX_PINNED_WORKSPACES })
+    expect(blocked.pinned).toBe(false)
+    expect(storedRecord(result.pool, blocked.id)).not.toHaveProperty('pinnedAt')
+    expect(result.registry.list().filter(workspace => workspace.pinned)).toHaveLength(MAX_PINNED_WORKSPACES)
+
+    await workspaces[0]!.setPinned(false)
+    await blocked.setPinned(true)
+    expect(blocked.pinned).toBe(true)
+    expect(result.registry.list().filter(workspace => workspace.pinned)).toHaveLength(MAX_PINNED_WORKSPACES)
+    expect(MAX_PINNED_WORKSPACES).toBe(5)
+  })
+})
+
 describe('workspace environments', () => {
   it('creates one environment per workspace whose only resource is the directory, and deletes it with the workspace', async () => {
     const dir = await makeDir('env-home')
@@ -1136,7 +1198,7 @@ describe('registry-global session archive', () => {
       order.push(`activity:${sessionId}`)
       return [{ kind: 'probe' }, ...(await next())]
     })
-    result.ctx.on('workspace/session-stop', ({ sessionId }) => { order.push(`stop:${sessionId}`) })
+    result.ctx.on('workspace/session-stop', ({ sessionIds }) => { order.push(`stop:${sessionIds.join(',')}`) })
     result.ctx.on('workspace/session-stop', () => { throw new Error('job kill exploded') })
     result.ctx.on('domain/changed', (change) => { if (change.table === '') order.push('write') })
     const warn = vi.spyOn(result.ctx.logger, 'warn').mockImplementation(() => {})
@@ -1164,7 +1226,7 @@ describe('registry-global session archive', () => {
     const dir = await makeDir('archive-release')
     const result = await harness({ sessions: [header('busy', dir, 100)] })
     const order: string[] = []
-    result.ctx.on('workspace/session-stop', ({ sessionId }) => { order.push(`stop:${sessionId}`) })
+    result.ctx.on('workspace/session-stop', ({ sessionIds }) => { order.push(`stop:${sessionIds.join(',')}`) })
     result.ctx.on('workspace/session-archived', ({ sessionId }) => { order.push(`released:${sessionId}`) })
     result.ctx.on('workspace/session-archived', () => { throw new Error('release exploded') })
     result.ctx.on('domain/changed', (change) => { if (change.table === '') order.push('write') })
@@ -1303,77 +1365,6 @@ describe('registry-global session unarchive', () => {
 
     const second = await harness({ pool, sessions })
     expect(second.registry.archivedSessionIds).toEqual(['kept'])
-  })
-})
-
-describe('archived session deletion', () => {
-  it('deletes the stored log of an archived session and drops its registry entries', async () => {
-    const dir = await makeDir('delete-home')
-    const result = await harness({ sessions: [header('gone', dir, 100), header('kept', dir, 200)] })
-    await result.registry.archiveSession(SessionId('gone'))
-    await result.registry.archiveSession(SessionId('kept'))
-
-    await result.registry.deleteArchivedSession(SessionId('gone'))
-
-    expect(result.remove).toHaveBeenCalledWith('gone')
-    // Deletion is not unarchival: the surviving entry keeps its archive slot.
-    expect(result.registry.archivedSessionIds).toEqual(['kept'])
-    expect(storedState(result.pool).archivedSessionIds).toEqual(['kept'])
-    expect(result.registry.pinnedSessionIds).toEqual([])
-  })
-
-  it('forgets the deleted session, so a later archive cannot resurrect it', async () => {
-    const dir = await makeDir('delete-forget')
-    const result = await harness({ sessions: [header('gone', dir, 100), header('kept', dir, 200)] })
-    await result.registry.archiveSession(SessionId('gone'))
-    await result.registry.deleteArchivedSession(SessionId('gone'))
-    // The stored list is the Host's durable truth and no longer holds it.
-    result.setSessions([header('kept', dir, 200)])
-
-    await expect(result.registry.archiveSession(SessionId('gone')))
-      .rejects.toBeInstanceOf(WorkspaceUnknownSessionError)
-    // A known surviving session still archives normally.
-    await expect(result.registry.archiveSession(SessionId('kept'))).resolves.toBeUndefined()
-  })
-
-  it('refuses a session that is not archived without touching storage', async () => {
-    const dir = await makeDir('delete-unarchived')
-    const result = await harness({ sessions: [header('visible', dir, 100)] })
-
-    await expect(result.registry.deleteArchivedSession(SessionId('visible')))
-      .rejects.toBeInstanceOf(WorkspaceUnarchivedSessionDeleteError)
-    expect(result.remove).not.toHaveBeenCalled()
-    expect(result.registry.archivedSessionIds).toEqual([])
-  })
-
-  it('refuses a live session and a provider-reported active session before deleting', async () => {
-    const dir = await makeDir('delete-active')
-    const result = await harness({
-      sessions: [header('busy', dir, 100), header('running', dir, 200)],
-      liveSessions: [header('busy', dir, 100)],
-    })
-    await result.registry.archiveSession(SessionId('busy'))
-    await result.registry.archiveSession(SessionId('running'))
-    result.ctx.on('workspace/session-activity', () => Promise.resolve([{ kind: 'schedule' as const }]))
-
-    await expect(result.registry.deleteArchivedSession(SessionId('busy')))
-      .rejects.toBeInstanceOf(WorkspaceLiveSessionDeleteError)
-    await expect(result.registry.deleteArchivedSession(SessionId('running')))
-      .rejects.toThrow(/cannot delete session 'running': the session is active \(schedule\)/)
-    expect(result.remove).not.toHaveBeenCalled()
-    // Both refusals leave the archive set untouched.
-    expect(result.registry.archivedSessionIds).toEqual(['busy', 'running'])
-  })
-
-  it('propagates a storage refusal and keeps the archive set', async () => {
-    const dir = await makeDir('delete-busy')
-    const result = await harness({ sessions: [header('held', dir, 100)] })
-    await result.registry.archiveSession(SessionId('held'))
-    const failure = new Error('session "held": cannot delete while a handle is open')
-    result.remove.mockRejectedValueOnce(failure)
-
-    await expect(result.registry.deleteArchivedSession(SessionId('held'))).rejects.toBe(failure)
-    expect(result.registry.archivedSessionIds).toEqual(['held'])
   })
 })
 

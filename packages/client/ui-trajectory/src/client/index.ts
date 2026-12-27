@@ -37,6 +37,7 @@ export type { TrajectoryKey } from './locales.ts'
 export type {
   TrajectoryContribution,
   TrajectoryConversationViewNode,
+  TrajectoryPruneEvent,
   TrajectoryRequestHeaderState,
   TrajectorySnapshot,
   UseTrajectory,

@@ -21,6 +21,12 @@ interface WebRoute {
   path: string
   /** Owns the full response lifecycle (may hold the response open, e.g. SSE). */
   handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
+  /**
+   * Admission gate run before the handler; omitted routes keep the
+   * historical unauthenticated dispatch. The `webserver/authorize`
+   * waterfall answers the gate; see its JSDoc for the unanswered default.
+   */
+  auth?: WebAuthenticationRule
 }
 ```
 
@@ -316,6 +322,28 @@ Source: [`packages/client/connection/src/index.ts`](../../packages/client/connec
 <a id="webserver-events"></a>
 
 ### `webserver/*` events
+
+<a id="webserverauthorize--waterfall"></a>
+
+#### `webserver/authorize` — waterfall
+
+Answer one authenticated route's admission. Every listener either returns an admission or calls `next()`; when none answers, an `anonymous` policy admits and every other policy denies with 503 — a deployment composing no authorizer cannot silently open routes.
+
+```ts cordis-catalog
+/**
+ * Answer one authenticated route's admission. Every listener either
+ * returns an admission or calls `next()`; when none answers, an
+ * `anonymous` policy admits and every other policy denies with 503 —
+ * a deployment composing no authorizer cannot silently open routes.
+ * @param request - request facts the policy and fence decisions read.
+ * @param policy - the route's resolved auth policy.
+ * @param next - delegate to later listeners; resolves to no admission.
+ * @mode waterfall
+ */
+'webserver/authorize'(request: WebAuthRequest, policy: WebAuthPolicy, next: () => Promise<WebAdmission | undefined>): Promise<WebAdmission | undefined>
+```
+
+Source: [`packages/host/webserver/src/index.ts`](../../packages/host/webserver/src/index.ts)
 
 <a id="webserverindex-inject--emit"></a>
 

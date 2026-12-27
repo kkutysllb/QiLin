@@ -15,7 +15,7 @@ import * as SubagentFork from '@qilin-agent/subagent-fork-in-process'
 import * as SubagentSpawn from '@qilin-agent/subagent-spawn-in-process'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
-import TeamService, { TeamError, TeamId, TeamMessageId, TeamTaskId } from '../src/index.ts'
+import TeamService, { TeamError, TeamId, TeamMessageId, TeamTaskId, type Config } from '../src/index.ts'
 import { TeamRuntimeLifecycle } from '../src/lifecycle.ts'
 import { teamProjectionDefinition } from '../src/projection.ts'
 import type { TeamMemberSnapshot, TeamMessageSnapshot, TeamTaskSnapshot } from '../src/index.ts'
@@ -63,7 +63,7 @@ async function storedEvents(ctx: Context, id: SessionId): Promise<readonly Sessi
 
 async function setup(
   script: ConstructorParameters<typeof MockAdapter>[0],
-  config: ConstructorParameters<typeof TeamService>[1] = {},
+  config: Config = {},
 ) {
   const ctx = new Context()
   contexts.push(ctx)
@@ -98,6 +98,7 @@ interface TeamServiceInternals {
   }
   readonly journal: {
     state(root: Agent): unknown
+    enableByDefault(root: Agent, signal?: AbortSignal): Promise<void>
   }
   disposeRuntime(): Promise<void>
   scheduleRecovery(agent: Agent): void
@@ -213,6 +214,23 @@ describe('Team identity and provisioning', () => {
     await Promise.resolve(undefined)
   })
 
+  it('applies a directly constructed boolean default to roots created afterwards', async () => {
+    const ctx = new Context()
+    contexts.push(ctx)
+    await mountAgentLoopTestDependencies(ctx)
+    await mountWorkingDirectoryFixture(ctx)
+    const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-team-direct-default-'))
+    roots.push(storageRoot)
+    await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
+    await ctx.plugin(AgentLoop, { agents: [] })
+    const service = new TeamService(ctx, { defaultEnabled: true })
+    const root = await ctx.agentLoop.create(SessionId('direct-default-root'), {})
+    expect(service.isEnabled(root)).toBe(true)
+    expect(root.session.snapshotEvents().filter(event => event.type === 'team/mode'))
+      .toEqual([expect.objectContaining({ data: { mode: 'on', source: 'composition' } })])
+    expect(durable(root).mode).toBe('on')
+  })
+
   it('creates fresh and fork teammates with immutable names and bounded roster size', async () => {
     const { ctx, lead } = await setup([
       textResponse('lead answer'),
@@ -252,6 +270,30 @@ describe('Team identity and provisioning', () => {
     expect(modeIndexes[0]).toBeLessThan(firstMember)
     expect(events[modeIndexes[0]!]!.data).toEqual({ mode: 'on', source: 'composition' })
     expect(durable(lead).mode).toBe('on')
+  })
+
+  it('applies the saved default to startup roots and keeps explicit switches isolated', async () => {
+    const { ctx, lead } = await setup([textResponse('unused')], { defaultEnabled: true })
+    expect(durable(lead).mode).toBe('on')
+    expect(lead.session.snapshotEvents().filter(event => event.type === 'team/mode'))
+      .toEqual([expect.objectContaining({ data: { mode: 'on', source: 'composition' } })])
+
+    await ctx.agentTeams.setEnabled(lead, false)
+    const next = await ctx.agentLoop.create(SessionId('default-next'), { provider: 'mock', model: 'mock' })
+    expect(durable(next).mode).toBe('on')
+    expect(durable(lead).mode).toBe('off')
+  })
+
+  it('skips the default for roots that already record a selection, including idempotent retries', async () => {
+    const { ctx, lead } = await setup([textResponse('unused')], { defaultEnabled: true })
+    const journal = teamInternals(ctx).journal
+    expect(lead.session.snapshotEvents().filter(event => event.type === 'team/mode')).toHaveLength(1)
+    await journal.enableByDefault(lead)
+    const aborted = new AbortController()
+    aborted.abort()
+    await journal.enableByDefault(lead, aborted.signal)
+    expect(lead.session.snapshotEvents().filter(event => event.type === 'team/mode')).toHaveLength(1)
+
   })
 
   it('flushes the accepted child prompt before committing the active roster edge', async () => {

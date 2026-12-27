@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/experimental-translator",
-  "description": "Machine translation with reusable Session results",
+  "description": "Translate text with anonymous services or a selected model and reuse saved Session results",
   "version": "3.1.15-rc.4",
   "publishConfig": {
     "access": "public"
@@ -35,25 +35,23 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/schemastery": "workspace:~"
   },
   "peerDependencies": {
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
-    "@qilin-agent/credentials": "workspace:*",
-    "@qilin-agent/launch-environment": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-persistence": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",
-    "@qilin-agent/util-values": "workspace:*",
-    "@qilin-agent/kylin-plugin-loader": "workspace:~"
+    "@qilin-agent/util-values": "workspace:*"
   },
   "devDependencies": {
-    "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/app-boot": "workspace:*",
+    "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/credentials": "workspace:*",
     "@qilin-agent/deepseek-llm-api-extensions": "workspace:*",
+    "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/kylin-plugin-loader": "workspace:~",
     "@qilin-agent/launch-environment": "workspace:*",
     "@qilin-agent/llm": "workspace:*",

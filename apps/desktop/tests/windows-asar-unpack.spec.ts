@@ -1,4 +1,5 @@
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -62,6 +63,20 @@ async function fixture(external: boolean) {
   const resources = join(root, 'output', 'resources')
   await mkdir(resources, { recursive: true })
   await mkdir(appDir, { recursive: true })
+  // The real builder hook verifies the target's shared-texture addons from the
+  // packaged app directory; fixtures provide minimal PE bytes with valid records.
+  const addon = Buffer.alloc(72)
+  addon.writeUInt16LE(0x5a4d, 0)
+  addon.writeUInt32LE(64, 0x3c)
+  addon.writeUInt32LE(0x4550, 64)
+  addon.writeUInt16LE(0x8664, 68)
+  const native = join(appDir, 'lib', 'native', 'win32-x64')
+  await mkdir(native, { recursive: true })
+  for (const name of ['shared-texture-hop', 'shared-texture-ingress', 'frame-forwarding']) {
+    await writeFile(join(native, `${name}.node`), addon)
+    await writeFile(join(native, `${name}.json`),
+      JSON.stringify({ platform: 'win32-x64', sha256: createHash('sha256').update(addon).digest('hex') }))
+  }
   const pe = Buffer.alloc(128)
   pe.writeUInt16LE(0x5a4d, 0)
   pe.writeUInt32LE(64, 0x3c)

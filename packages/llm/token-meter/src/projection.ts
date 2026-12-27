@@ -67,6 +67,26 @@ export interface ContextBreakdownProjection {
   messageTokens: number
 }
 
+/** One active time bucket of added prompt context for the fleet timeline. */
+export interface ContextActivityBucket {
+  /** Bucket start in Unix epoch milliseconds. */
+  readonly start: number
+  /** Prompt tokens added against the previous request in this bucket; decreases are ignored. */
+  readonly addedTokens: number
+}
+
+/**
+ * Per-minute prompt-context additions over the active buckets of one Session.
+ * Buckets are sparse active intervals in ascending start order; when a Session
+ * spans more than the bounded bucket count the interval doubles and adjacent
+ * buckets merge. The first request counts its full prompt; later requests
+ * count only positive growth over the previous prompt.
+ */
+export interface ContextActivityProjection {
+  readonly bucketMs: number
+  readonly buckets: readonly ContextActivityBucket[]
+}
+
 declare module '@qilin-agent/session-projection/types' {
   interface SessionProjectionMap {
     /** Provider-reported usage accumulated across the complete durable log. */
@@ -75,5 +95,7 @@ declare module '@qilin-agent/session-projection/types' {
     contextPressure: SessionProjectionSummaryExcluded<ContextPressureProjection>
     /** Heuristic system/tools/message composition of the next request. */
     contextBreakdown: SessionProjectionSummaryExcluded<ContextBreakdownProjection>
+    /** Bounded active-bucket prompt-context additions for fleet timelines. */
+    contextActivity: ContextActivityProjection
   }
 }

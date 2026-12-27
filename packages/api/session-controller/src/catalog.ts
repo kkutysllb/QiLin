@@ -1,5 +1,6 @@
 /** Shared projection of the live LLM registry into the browser model catalog. */
 
+import type {} from '@qilin-agent/auxiliary-model'
 import type { Context } from '@qilin-agent/kylin'
 import type {
   ModelCatalog,
@@ -60,11 +61,21 @@ export async function buildModelCatalog(
       }
     }
   }))
+  const groups = catalog.flatMap(item => item.kind === 'group' ? [item.group] : [])
+    .filter(group => group.models.length > 0)
+  const failures = catalog.flatMap(item => item.kind === 'failure' ? [item.failure] : [])
+  const auxiliary = ctx.get('auxiliaryModel')
   return {
     default: { ...defaultSelection },
     routableProviders: providers.map(provider => provider.id),
-    groups: catalog.flatMap(item => item.kind === 'group' ? [item.group] : [])
-      .filter(group => group.models.length > 0),
-    failures: catalog.flatMap(item => item.kind === 'failure' ? [item.failure] : []),
+    groups,
+    failures,
+    ...auxiliary === undefined ? {} : {
+      auxiliarySlots: auxiliary.list(),
+      auxiliaryAutomatic: auxiliary.previewAutomatic(new Map([
+        ...groups.map(group => [group.id, group.models] as const),
+        ...failures.map(failure => [failure.id, null] as const),
+      ])),
+    },
   }
 }

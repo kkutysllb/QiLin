@@ -15,7 +15,7 @@ import GoalService, {
 import type { GoalChangeMeta, GoalRef, GoalSnapshotChangeMeta } from '@qilin-agent/goal'
 import { createInboxStub } from '@qilin-agent/agent-loop-testkit'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
     'ordinary-user-message': { kind: 'ordinary-user-message' } & ContextFormed
@@ -54,6 +54,7 @@ function stubAgentForSession(session: Session, suppliedCtx?: Context): StubAgent
   }
   const inbox = createInboxStub()
   const agent: Agent = {
+    wake: () => {},
     id,
     options: {},
     session,

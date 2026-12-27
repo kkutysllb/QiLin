@@ -59,7 +59,7 @@ kind: "package-reference"
 <details>
 <summary>实现细节——点击展开</summary>
 
-视图是纯投影：Trajectory 自有的 Definition 从共享 Session 窗口组装业务记录——包括持久化的取消定稿前缀、只能从分片恢复的打断前缀与被打断的工具记录——因此 Trajectory 既不读取也不改变 Chat 会话快照。其 steering 分类器通过持久 splice state 只保留 next-step Inbox ID，并让后续 Context 共享当前 claimed batch。
+视图是纯投影：Trajectory 自有的 Definition 从共享 Session 窗口组装业务记录——包括持久化的取消定稿前缀、只能从分片恢复的打断前缀与被打断的工具记录——因此 Trajectory 既不读取也不改变 Chat 会话快照。其 steering 分类器通过持久 splice state 只保留 next-step Inbox ID，并让后续 Context 共享当前 claimed batch。快照还在 `pruneEvents` 中保留已落盘的工具结果剪枝条目及其被替换的序列号与被遮蔽的 Token 价格，供消费方在无需重新扫描会话日志的情况下展示剪枝。
 
 工具记录从持久 tool/call 事件开始，使用完整参数。Trajectory 保留每个原生与嵌套工具结果事件中的展示元数据，因此历史文件与命令位置来自执行本身。Chat 的瞬态 preparing 阶段不创建 Trajectory 工具行，也不改变历史工具计时。
 

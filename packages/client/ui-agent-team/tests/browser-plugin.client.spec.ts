@@ -15,6 +15,7 @@ import { TeamRowActions, type TeamRowActionsInjected, TeamTaskContent } from '..
 import { TeamBody } from '../src/client/TeamBody.tsx'
 import { TeamModeControl, type TeamModeControlInjected } from '../src/client/TeamModeControl.tsx'
 import { TeamDisableConfirmation, type TeamDisableConfirmationInjected } from '../src/client/TeamDisableConfirmation.tsx'
+import { stubConfigForm } from '@qilin-agent/client-test-runtime'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
@@ -92,6 +93,9 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   })
   ctx.provide('conversation', {})
   ctx.provide('locale', new LocaleRuntime(ctx))
+  const defaults = stubConfigForm<{ defaultEnabled: boolean }>()
+  const configFormsGet = vi.fn(() => defaults.scope)
+  ctx.provide('configForms', { get: configFormsGet } as never)
   const activityRemoved = vi.fn()
   const registerActivity = vi.fn<SessionPanelActivities['register']>(() => activityRemoved)
   ctx.provide('sessionPanelActivities', { register: registerActivity } as never)
@@ -132,6 +136,8 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
       setEnabled,
       collapseHeader,
       select: (sessionId: SessionId) => { mainSessionId = sessionId },
+      defaults,
+      configFormsGet,
     }
   }
   const fiber = ctx.plugin({ inject: [...inject], apply })
@@ -159,6 +165,8 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
     setEnabled,
     collapseHeader,
     select: (sessionId: SessionId) => { mainSessionId = sessionId },
+    defaults,
+    configFormsGet,
   }
 }
 
@@ -180,7 +188,7 @@ describe('ui-team browser plugin', () => {
     // activates (see default-product-isolation.e2e.ts).
     expect(inject).toEqual([
       'sessions', 'uiWorkspace', 'slots', 'locale', 'remote', 'uiConversation',
-      'uiSession:sessionStatus',
+      'uiSession:sessionStatus', 'configForms',
     ])
     expect(b.mounts).toHaveLength(1)
     const t = b.ctx.locale.bind('agent-team')
@@ -243,14 +251,22 @@ describe('ui-team browser plugin', () => {
     const controlFace = (fixture<(sessionId: SessionId) => TeamModeControlInjected>(controlEntry!.inject!))(SESSION)
     await controlFace.selectTeamMode(true)
     expect(b.setEnabled).toHaveBeenCalledWith(SESSION, true)
+    expect(b.configFormsGet).toHaveBeenCalledWith('agent-team')
+    expect(b.defaults.set).toHaveBeenCalledWith('defaultEnabled', true)
     await controlFace.selectTeamMode(false)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
+    b.defaults.set.mockResolvedValueOnce(false as unknown as true)
+    await expect(controlFace.selectTeamMode(false)).resolves.toBe(b.ctx.locale.bind('agent-team')('mode.defaultFailed'))
+    b.setEnabled.mockResolvedValueOnce({ ok: false, error: { message: 'connection failed', code: 'gateway/internal' } } as never)
+    await expect(controlFace.selectTeamMode(true)).rejects.toThrow('connection failed')
+    expect(b.defaults.set).toHaveBeenCalledTimes(3)
     const overlayEntry = b.ctx.slots.entries('conversation.input.overlay')
       .find(candidate => candidate.component === TeamDisableConfirmation)
     expect(overlayEntry).toBeDefined()
     const overlayFace = fixture<TeamDisableConfirmationInjected>(overlayEntry!.inject!())
     await overlayFace.disableTeam(SESSION)
     expect(b.setEnabled).toHaveBeenLastCalledWith(SESSION, false)
+    expect(b.defaults.set).toHaveBeenLastCalledWith('defaultEnabled', false)
     await b.fiber?.dispose()
     expect(b.ctx.slots.entries('conversation.input.team')).toHaveLength(0)
     expect(b.ctx.slots.entries('conversation.input.overlay')).toHaveLength(0)

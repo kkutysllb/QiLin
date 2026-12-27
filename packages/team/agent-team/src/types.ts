@@ -176,7 +176,7 @@ export interface TeamMessageSource {
   readonly senderName: string
 }
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'team-message': TeamMessageSource
   }
@@ -184,6 +184,11 @@ declare module '@qilin-agent/llm' {
 
 /** Team-service deployment limits. */
 export interface Config {
+  /**
+   * Enable new startup roots that carry no saved selection, before their first step; defaults to false.
+   * Resumes retain saved mode; Settings writes replace the value live.
+   */
+  readonly defaultEnabled?: boolean
   /** Maximum immutable teammate names retained by one Team. */
   readonly maxMembers?: number
   /** Maximum non-deleted tasks retained by one Team. */

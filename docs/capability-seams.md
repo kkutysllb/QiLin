@@ -7,6 +7,25 @@ A service can be a core spine service, a swappable capability seam, or a bundle/
 
 ```mermaid
 flowchart LR
+  pkg_auxiliary_model["auxiliary-model"]
+  svc_auxiliaryModel["ctx.auxiliaryModel<br/>Auxiliary model selection"]
+  pkg_fs_exec_host["fs-exec-host"]
+  svc_execHosts["ctx.execHosts<br/>Execution hosts"]
+  pkg_api_workspace_controller["api-workspace-controller"]
+  svc_fileHostsController["ctx.fileHostsController<br/>Workspace file-host selection"]
+  pkg_session_search["session-search"]
+  svc_sessionSearch["ctx.sessionSearch<br/>Standalone session full-text search"]
+  pkg_session_search_sqlite["session-search-sqlite"]
+  pkg_tool_session_query["tool-session-query"]
+  pkg_experimental_forge["experimental-forge"]
+  svc_forge_status["ctx.forge:status<br/>Change request status polling"]
+  pkg_experimental_forge_session["experimental-forge-session"]
+  pkg_experimental_client_ui_forge["experimental-client-ui-forge"]
+  svc_forge_actions["ctx.forge:actions<br/>Change request actions"]
+  svc_forge_code["ctx.forge:code<br/>Change request code reads"]
+  svc_forge_review["ctx.forge:review<br/>Change request reviews"]
+  svc_forge_discussion["ctx.forge:discussion<br/>Change request discussion"]
+  svc_forge_viewer["ctx.forge:viewer<br/>Signed-in user change request lists"]
   pkg_session_log_deepseek["session-log-deepseek"]
   svc_sessionLogDeepSeek["ctx.sessionLogDeepSeek<br/>DeepSeek canonical Session-log upload"]
   pkg_experimental_deepseek_chat_import["experimental-deepseek-chat-import"]
@@ -49,12 +68,9 @@ flowchart LR
   pkg_experimental_worktree["experimental-worktree"]
   svc_worktrees["ctx.worktrees<br/>Git worktree creation"]
   pkg_experimental_tool_worktree["experimental-tool-worktree"]
-  pkg_experimental_forge["experimental-forge"]
   svc_forge["ctx.forge<br/>Code-host change requests"]
   pkg_experimental_forge_github["experimental-forge-github"]
-  pkg_experimental_forge_session["experimental-forge-session"]
   svc_forgeSession["ctx.forgeSession<br/>Session change request bindings"]
-  pkg_experimental_client_ui_forge["experimental-client-ui-forge"]
   svc_forgePanel["ctx.forgePanel<br/>Session change request panel"]
   pkg_experimental_translator["experimental-translator"]
   svc_translator["ctx.translator<br/>Anonymous text translation"]
@@ -124,7 +140,6 @@ flowchart LR
   svc_sidebarOpens["ctx.sidebarOpens<br/>Host model-requested Sidebar opens"]
   pkg_api_terminal_controller["api-terminal-controller"]
   svc_terminalController["ctx.terminalController<br/>Session interactive terminal Remote controller"]
-  pkg_api_workspace_controller["api-workspace-controller"]
   svc_workspaceController["ctx.workspaceController<br/>Host Workspace Remote controller"]
   svc_directoryPickerController["ctx.directoryPickerController<br/>Host directory-picking Remote controller"]
   pkg_typert_registry["typert-registry"]
@@ -163,7 +178,6 @@ flowchart LR
   svc_workspaceRegistry["ctx.workspaceRegistry<br/>Workspace entity registry"]
   svc_sessionQuery["ctx.sessionQuery<br/>Session reads, traces, filters, and search"]
   pkg_session_reference["session-reference"]
-  pkg_tool_session_query["tool-session-query"]
   pkg_file_reference["file-reference"]
   svc_fileReferences["ctx.fileReferences<br/>File reference discovery"]
   pkg_file_reference_local["file-reference-local"]
@@ -347,6 +361,7 @@ flowchart LR
   pkg_api_settings_controller --> svc_settingsController
   pkg_api_terminal_controller --> svc_terminalController
   pkg_api_workspace_controller --> svc_directoryPickerController
+  pkg_api_workspace_controller --> svc_fileHostsController
   pkg_api_workspace_controller --> svc_workspaceController
   pkg_api_workspace_files --> svc_workspaceFiles
   pkg_api_workspace_git --> svc_workspaceGit
@@ -355,6 +370,7 @@ flowchart LR
   pkg_attachment --> svc_attachments
   pkg_attachment_local --> svc_attachments
   pkg_authorization --> svc_authorization
+  pkg_auxiliary_model --> svc_auxiliaryModel
   pkg_bash_local --> svc_shell
   pkg_bash_sandbox --> svc_shell
   pkg_browser_use --> svc_browserUse
@@ -399,6 +415,12 @@ flowchart LR
   pkg_experimental_computer_use_cua_driver_native --> svc_computerUse
   pkg_experimental_deepseek_chat_import --> svc_deepseekChatImport
   pkg_experimental_forge --> svc_forge
+  pkg_experimental_forge --> svc_forge_actions
+  pkg_experimental_forge --> svc_forge_code
+  pkg_experimental_forge --> svc_forge_discussion
+  pkg_experimental_forge --> svc_forge_review
+  pkg_experimental_forge --> svc_forge_status
+  pkg_experimental_forge --> svc_forge_viewer
   pkg_experimental_forge_github --> svc_forge
   pkg_experimental_forge_session --> svc_forgeSession
   pkg_experimental_read_aloud --> svc_readAloud
@@ -412,6 +434,7 @@ flowchart LR
   pkg_file_reference --> svc_fileReferences
   pkg_file_reference_local --> svc_fileReferences
   pkg_fs --> svc_fs
+  pkg_fs_exec_host --> svc_execHosts
   pkg_fs_local --> svc_fs
   pkg_fs_sandbox --> svc_fs
   pkg_fs_ssh --> svc_fs
@@ -460,6 +483,8 @@ flowchart LR
   pkg_session_query --> svc_sessionQuery
   pkg_session_query_sqlite --> svc_sessionQuery
   pkg_session_reference --> svc_sessionReferenceResolver
+  pkg_session_search --> svc_sessionSearch
+  pkg_session_search_sqlite --> svc_sessionSearch
   pkg_session_telemetry --> svc_sessionTelemetry
   pkg_session_telemetry_otel --> svc_sessionTelemetry
   pkg_session_title --> svc_sessionTitle
@@ -556,6 +581,13 @@ flowchart LR
   svc_fileReferences --> pkg_api_session_controller
   svc_fileUploads --> pkg_api_session_controller
   svc_forge --> pkg_experimental_forge_session
+  svc_forge_actions --> pkg_experimental_client_ui_forge
+  svc_forge_code --> pkg_experimental_client_ui_forge
+  svc_forge_discussion --> pkg_experimental_client_ui_forge
+  svc_forge_review --> pkg_experimental_client_ui_forge
+  svc_forge_status --> pkg_experimental_client_ui_forge
+  svc_forge_status --> pkg_experimental_forge_session
+  svc_forge_viewer --> pkg_experimental_client_ui_forge
   svc_fs --> pkg_tool_fs
   svc_hmr --> pkg_app_boot
   svc_jobs --> pkg_tool_bash
@@ -596,6 +628,7 @@ flowchart LR
   svc_sessionProjections --> pkg_tool_todo
   svc_sessionQuery --> pkg_session_reference
   svc_sessionQuery --> pkg_tool_session_query
+  svc_sessionSearch --> pkg_tool_session_query
   svc_sessions --> pkg_agent
   svc_sessions --> pkg_agent_loop
   svc_sessions --> pkg_message_feedback
@@ -673,6 +706,16 @@ flowchart LR
 
 | ctx key | Role | Owner | Implementations | Direct consumers | Companion plugins | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| `ctx.auxiliaryModel` | `core` | [`auxiliary-model`](../packages/llm/auxiliary-model) | - | - | - | Selects a model and reasoning effort for each active task from profile settings. |
+| `ctx.execHosts` | `core` | [`fs-exec-host`](../packages/fs/fs-exec-host) | - | - | - | Registry of configured execution hosts with per-Session bindings for workspace file access. |
+| `ctx.fileHostsController` | `core` | [`api-workspace-controller`](../packages/api/workspace-controller) | - | - | - | Lists local and configured execution hosts for a Session and binds the selected host to workspace file reads. |
+| `ctx.sessionSearch` | `seam` | [`session-search`](../packages/session-search/session-search) | [`session-search-sqlite`](../packages/session-search/session-search-sqlite) | `tool-session-query` | - | Declares streamed cross-session, workspace, and single-session full-text search with UTF-16 highlight spans. |
+| `ctx.forge:status` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-forge-session`](../packages/experimental/forge-session), [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Watches snapshots and briefs through the polling loop the forge registry shares among watchers. |
+| `ctx.forge:actions` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Delegates changes to a change request to its provider and polls the change request afterwards. |
+| `ctx.forge:code` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Reads diffs, commits, comparisons, merge bases, and file texts through the provider. |
+| `ctx.forge:review` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Reads and writes review threads, submits reviews, and keeps viewed marks through the provider. |
+| `ctx.forge:discussion` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Reads the description and activity of a change request and adds conversation comments. |
+| `ctx.forge:viewer` | `core` | [`experimental-forge`](../packages/experimental/forge) | - | [`experimental-client-ui-forge`](../packages/experimental/client-ui-forge) | - | Names the providers that list signed-in user change requests and reads and counts those lists. |
 | `ctx.sessionLogDeepSeek` | `core` | [`session-log-deepseek`](../packages/session/session-log-deepseek) | - | - | - | Records the lossless canonical Session-log suffix and lets owners exclude individual uploads from one request. |
 | `ctx.deepseekChatImport` | `core` | [`experimental-deepseek-chat-import`](../packages/experimental/deepseek-chat-import) | - | - | - | Owner-only ZIP upload writes exported DeepSeek conversations as stored Sessions in one Workspace without starting an Agent; the sidebar action refreshes the Session list afterwards. |
 | `ctx.sessionStatus` | `core` | [`client-ui-session-status`](../packages/client/ui-session-status) | - | - | - | Host-owned in-memory reading records behind the sessionStatus Remote namespace: running state, the effective pending interaction, and read or unread reminders shared by connected clients. |

@@ -18,10 +18,10 @@ import {
 } from 'lexical'
 import type { SessionSnapshot } from '@qilin-agent/api-session-controller/client'
 import { createSnapshotStore } from '@qilin-agent/client-store'
-import { InputTriggerService } from '@qilin-agent/client-ui-input-trigger/client'
+import { InputTriggerService } from '@qilin-agent/client-input-trigger/client'
 import type {
   ClientSessionContext, SubmitEnvelope,
-} from '@qilin-agent/client-ui-input-trigger/client'
+} from '@qilin-agent/client-input-trigger/client'
 import type {
   CommandClaim, PickOutcome, SubmitAttachment, SubmitOutcome,
 } from '../src/client/contract/input.ts'
@@ -203,6 +203,7 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
     useMenuLauncher: bindSnapshotSelector(controller.launcher),
     renderSlot: (() => null) as InputBarProps['renderSlot'],
     stop: vi.fn(),
+    resumeQueue: undefined,
     t: makeTranslate(zh, commonZh),
     variant: 'composer',
   }

@@ -3,19 +3,23 @@
 import type { Context } from '@qilin-agent/kylin'
 import { brandString } from '@qilin-agent/brand'
 import type { Workspace } from '@qilin-agent/workspace'
+import type { SessionId } from '@qilin-agent/session'
 import {
   EnvironmentResourcesInvalidError,
   EnvironmentUnknownError,
-  WorkspaceActiveSessionError,
   WorkspaceArchivedSessionPinError,
   WorkspaceId,
-  WorkspaceLiveSessionDeleteError,
   WorkspaceMoveInvalidError,
   WorkspaceOrderInvalidError,
-  WorkspaceUnarchivedSessionDeleteError,
+  WorkspacePinLimitError,
+  WorkspaceSessionDeleteFailedError,
+  WorkspaceSessionDeleteOriginError,
+  WorkspaceSessionDeleteUnsupportedError,
+  WorkspaceSessionReleaseTimeoutError,
   WorkspaceUnknownSessionError,
 } from '@qilin-agent/workspace'
 import {
+  SessionAlreadyOwnedError,
   SessionPersistenceBusyError,
   SessionPersistenceDeletionUnsupportedError,
 } from '@qilin-agent/session-persistence'
@@ -31,8 +35,9 @@ import type {
   WorkspaceArchiveValue,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
-  WorkspaceDeleteArchivedSessionRequest,
   WorkspaceDeleteRequest,
+  WorkspaceDeleteSessionRequest,
+  WorkspaceDeleteSessionValue,
   WorkspaceDeleteValue,
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
@@ -40,6 +45,7 @@ import type {
   WorkspacePinSessionRequest,
   WorkspacePinValue,
   WorkspaceRenameRequest,
+  WorkspaceSetPinnedRequest,
   WorkspaceUnarchiveSessionRequest,
   WorkspaceUnpinSessionRequest,
   WorkspaceView,
@@ -96,6 +102,27 @@ export class WorkspaceCommands {
     return this.enqueue(async () => {
       const workspace = this.requireWorkspace(request.workspaceId)
       if (title !== workspace.title) await workspace.setTitle(title)
+      return { workspace: await this.viewOf(workspace) }
+    })
+  }
+
+  /**
+   * Pin or unpin one Workspace. Pinning is idempotent; more than five pinned
+   * Workspaces is refused with `workspace/pin-limit` without changing state.
+   * @param request - Workspace identity and desired pin state.
+   * @returns the updated Workspace projection.
+   */
+  setPinned(request: WorkspaceSetPinnedRequest): Promise<WorkspaceValue> {
+    return this.enqueue(async () => {
+      const workspace = this.requireWorkspace(request.workspaceId)
+      try {
+        await workspace.setPinned(request.pinned)
+      } catch (error) {
+        if (error instanceof WorkspacePinLimitError) {
+          throw new RemoteError('workspace/pin-limit', error.message, { limit: error.limit }, { cause: error })
+        }
+        throw error
+      }
       return { workspace: await this.viewOf(workspace) }
     })
   }
@@ -244,42 +271,53 @@ export class WorkspaceCommands {
   }
 
   /**
-   * Delete one archived Session and its stored log.
+   * Permanently delete one Session together with its subagent and
+   * side-conversation descendants.
    *
-   * Every refusal names what still holds the Session: a grouping-surface
-   * Session is not archived, a live Session or an open storage handle outlives
-   * the removal, a provider's activity has to stop first, and a backend that
-   * cannot delete refuses instead of reporting a removal it did not perform.
-   * A refusal leaves the log intact and the archive set unchanged.
-   * @param request - Archived Session to delete.
-   * @returns the complete resulting archive set.
+   * Every refusal names what still holds the deletion set: an unknown Session,
+   * a subagent whose creator still exists, a write lock another holder keeps,
+   * a backend that cannot delete, a stop release that did not finish in time,
+   * and a removal that failed part-way. A refusal leaves the surviving
+   * Sessions' state unchanged.
+   * @param request - Session to delete.
+   * @returns the complete resulting archive set and the members confirmed gone.
    */
-  async deleteArchivedSession(request: WorkspaceDeleteArchivedSessionRequest): Promise<WorkspaceArchiveValue> {
+  async deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
     const { sessionId } = request
+    let deletedSessionIds: readonly SessionId[]
     try {
-      await this.ctx.workspaceRegistry.deleteArchivedSession(sessionId)
+      deletedSessionIds = await this.ctx.workspaceRegistry.deleteSession(sessionId)
     } catch (error) {
-      if (error instanceof WorkspaceUnarchivedSessionDeleteError) {
-        throw new RemoteError('session/not-archived', error.message, { sessionId }, { cause: error })
+      if (error instanceof WorkspaceUnknownSessionError && error.message.startsWith('cannot delete')) {
+        throw new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
       }
-      if (error instanceof WorkspaceLiveSessionDeleteError) {
-        throw new RemoteError('session/live', error.message, { sessionId }, { cause: error })
+      if (error instanceof WorkspaceSessionDeleteOriginError) {
+        throw new RemoteError('session/delete-origin', error.message, { sessionId }, { cause: error })
       }
-      if (error instanceof WorkspaceActiveSessionError) {
-        throw new RemoteError('session/active', error.message, {
-          sessionId,
-          activity: error.activity.map(entry => entry.kind),
-        }, { cause: error })
-      }
-      if (error instanceof SessionPersistenceBusyError) {
+      if (error instanceof SessionAlreadyOwnedError || error instanceof SessionPersistenceBusyError) {
         throw new RemoteError('session/delete-busy', error.message, { sessionId }, { cause: error })
       }
-      if (error instanceof SessionPersistenceDeletionUnsupportedError) {
+      if (error instanceof SessionPersistenceDeletionUnsupportedError || error instanceof WorkspaceSessionDeleteUnsupportedError) {
         throw new RemoteError('session/delete-unsupported', error.message, { sessionId }, { cause: error })
+      }
+      if (error instanceof WorkspaceSessionReleaseTimeoutError) {
+        throw new RemoteError('session/delete-timeout', error.message, {
+          sessionId,
+          sessionIds: error.sessionIds,
+        }, { cause: error })
+      }
+      if (error instanceof WorkspaceSessionDeleteFailedError) {
+        throw new RemoteError('session/delete-failed', error.message, {
+          sessionId,
+          remainingSessionIds: error.remainingSessionIds,
+        }, { cause: error })
       }
       throw error
     }
-    return { archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds] }
+    return {
+      archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
+      deletedSessionIds: [...deletedSessionIds],
+    }
   }
 
   /**

@@ -16,7 +16,8 @@ import type {
   WorkspaceBaseline,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
-  WorkspaceDeleteArchivedSessionRequest,
+  WorkspaceDeleteSessionRequest,
+  WorkspaceDeleteSessionValue,
   WorkspaceDeleteValue,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
@@ -169,6 +170,18 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
   }
 
   /**
+   * Pin or unpin a Workspace and merge the returned row immediately.
+   * @param workspaceId - target Workspace.
+   * @param pinned - desired pin state.
+   * @returns generated Remote result.
+   */
+  async setPinned(workspaceId: WorkspaceId, pinned: boolean): Promise<RemoteResult<WorkspaceValue>> {
+    const result = await this.remote.setPinned({ workspaceId, pinned })
+    if (result.ok) this.upsert(result.value.workspace)
+    return result
+  }
+
+  /**
    * Delete a Workspace and remove it from the local projection immediately.
    * @param workspaceId - target Workspace.
    * @returns generated Remote result.
@@ -297,19 +310,21 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
   }
 
   /**
-   * Delete one archived Session and install the returned complete archive set.
-   * A reply superseded by a later archive request installs nothing.
-   * @param sessionId - Archived Session to delete.
+   * Permanently delete one Session with its subagent and side descendants and
+   * install the returned complete archive set; the confirmed members leave the
+   * pin set. A reply superseded by a later archive request installs nothing.
+   * @param sessionId - Session to delete.
    * @returns generated Remote result.
    */
-  async deleteArchivedSession(
-    sessionId: WorkspaceDeleteArchivedSessionRequest['sessionId'],
-  ): Promise<RemoteResult<WorkspaceArchiveValue>> {
+  async deleteSession(
+    sessionId: WorkspaceDeleteSessionRequest['sessionId'],
+  ): Promise<RemoteResult<WorkspaceDeleteSessionValue>> {
     const requestSeq = ++this.archiveRequestSeq
-    const result = await this.remote.deleteArchivedSession({ sessionId })
+    const result = await this.remote.deleteSession({ sessionId })
     if (result.ok && requestSeq === this.archiveRequestSeq) {
+      const deleted = new Set(result.value.deletedSessionIds)
       this.installArchived(result.value.archivedSessionIds)
-      this.installPinned(this.pinnedSessionIds.filter(id => id !== sessionId))
+      this.installPinned(this.pinnedSessionIds.filter(id => !deleted.has(id)))
     }
     return result
   }

@@ -100,7 +100,7 @@ describe('product icon set', () => {
   })
 
   it('exports both weights for every reference kind', () => {
-    for (const kind of ['session', 'file', 'folder'] as const) {
+    for (const kind of ['session', 'file', 'folder', 'browser-tab'] as const) {
       const regular = render(<primitives.ReferenceIconRegular kind={kind} />)
       expect(regular.container.querySelector('svg')?.getAttribute('stroke-width')).toBe('1')
       regular.unmount()
@@ -108,6 +108,21 @@ describe('product icon set', () => {
       expect(medium.container.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.3')
       medium.unmount()
     }
+  })
+
+  it('draws a browser-tab reference as a distinct glyph in both weights', () => {
+    const regular = render(<primitives.ReferenceIconRegular kind="browser-tab" size={12} className="tab-ref" />)
+    const tab = regular.container.querySelector('svg')
+    expect(tab?.getAttribute('stroke-width')).toBe('1')
+    expect(tab?.getAttribute('width')).toBe('12')
+    expect(tab?.getAttribute('class')).toBe('tab-ref')
+    const file = render(<primitives.ReferenceIconRegular kind="file" size={12} />)
+    expect(tab?.innerHTML).not.toBe(file.container.querySelector('svg')?.innerHTML)
+    regular.unmount()
+    file.unmount()
+    const medium = render(<primitives.ReferenceIconMedium kind="browser-tab" />)
+    expect(medium.container.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.3')
+    medium.unmount()
   })
 
   it('each glyph defaults to its own drawn size, not one set-wide default', () => {

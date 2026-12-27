@@ -11,7 +11,7 @@ import type { Session, SessionEvent, SessionSeq, SurfaceIntent, SystemMessage, U
 import { isReplacementSurfaceEvent } from '@qilin-agent/session'
 import { deepEqualJson } from '@qilin-agent/util-values'
 import type { Context } from '@qilin-agent/kylin'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'runtime-context': { kind: 'runtime-context' } & ContextFormed
   }

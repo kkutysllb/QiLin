@@ -175,6 +175,7 @@ async function bench(script: Script, options: BenchOptions = {}): Promise<{
     let idleCalls = 0
     let announced = false
     const agent: Agent = {
+      wake: () => {},
       id: session.id,
       options: createOptions.agentOptions ?? {},
       session,

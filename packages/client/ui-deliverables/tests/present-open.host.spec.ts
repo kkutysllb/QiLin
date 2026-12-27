@@ -49,6 +49,9 @@ async function fixture() {
     if (request.seq !== 7) throw new SessionQueryError('missing', 'SESSION_QUERY_EVENT_NOT_FOUND')
     return { session, target: { type: 'deliverables/presented', data: { turn: 1, callId: 'present-call', files: [file] } } as SessionEvent }
   })
+  // scopeOf resolves the viewed Session's authorized root from its header (live or stored).
+  ctx.provide('sessionPersistence', { stat: async (id: SessionId) =>
+    id === 'owner' || id === 'fork' || id === 'child' ? { header: { id, ...(session.cwd === undefined ? {} : { cwd: session.cwd }) } } : undefined } as never)
   ctx.provide('sessionQuery', { readEvent } as never)
   const opener = vi.fn(async (_request: { path: string; action?: 'reveal' }, _signal: AbortSignal) => ({ opened: true as const }))
   ctx.provide('sessionController', { resolveAgent, openWorkspacePath: opener, workspaceDesktop: () => ({ name: 'desktop', available: true, fileManager: 'finder' }) } as never)

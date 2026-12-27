@@ -10,6 +10,7 @@ import {
   type SessionTitleUserMessage,
 } from '@qilin-agent/session-title'
 import {
+  bindSessionTitleModel,
   executeSessionTitleLlm,
   resolveSessionTitleLlmConfig,
   SessionTitleLlmConfigFields,
@@ -22,7 +23,7 @@ import {
 export const name = 'session-title-all-prompts-llm'
 export const inject = ['sessionTitle', 'llm', 'sessions']
 
-/* jscpd:ignore-start -- each provider owns its title-length targets and reasoning control. */
+/* jscpd:ignore-start -- each provider owns its title-length targets. */
 /** Required execution controls plus this provider's title-length targets; no defaults. */
 export interface Config extends SessionTitleLlmConfig {
   /** Target word count for non-CJK titles. */
@@ -38,8 +39,6 @@ export const Config: z<Config> = z.object({
   maxInputBytes: SessionTitleLlmConfigFields.maxInputBytes,
   maxOutputTokens: SessionTitleLlmConfigFields.maxOutputTokens,
   timeoutMs: SessionTitleLlmConfigFields.timeoutMs,
-  provider: SessionTitleLlmConfigFields.provider,
-  model: SessionTitleLlmConfigFields.model,
 })
 
 /** Validated immutable provider policy. */
@@ -72,11 +71,6 @@ function resolveConfig(config: Config): ResolvedConfig {
   }
 }
 
-/**
- * This provider keeps the route's normal default reasoning effort: the
- * prepared-request seam exposes no resolved model metadata to a provider.
- */
-const selectReasoningEffort = (): undefined => undefined
 /* jscpd:ignore-end */
 
 /* jscpd:ignore-start -- independent provider strategies share only the execution module, not prompt or parsing policy. */
@@ -156,6 +150,7 @@ function titleFromResponse(response: SessionTitleLlmResponse): string {
  */
 export function apply(ctx: Context, config: Config): void {
   const resolved = resolveConfig(config)
+  const slot = bindSessionTitleModel(ctx, 'bundle')
   const titleProvider = SessionTitleProviderId(name)
   ctx.sessionTitle.register({
     id: titleProvider,
@@ -164,10 +159,10 @@ export function apply(ctx: Context, config: Config): void {
       const messageSeqs = request.messages.map(message => message.seq)
       const anchor = request.currentTitle?.source.kind === 'provider' ? request.currentTitle.title : undefined
       const response = await executeSessionTitleLlm(ctx, resolved, request, titleProvider, {
+        slot,
         system: systemPrompt(resolved, anchor !== undefined),
         input: frameMessages(request.messages, anchor),
         messageSeqs,
-        selectReasoningEffort,
       })
       return {
         title: titleFromResponse(response),

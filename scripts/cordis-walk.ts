@@ -39,10 +39,10 @@ export function contextMergeFiles(
   return out
 }
 
-/** Every cordis module-merge body in `sf`: `declare module '@qilin-agent/kylin'` (harness
- * packages) or `declare module './context.ts'` (vendor core), in source order.
- * Module-local: consumers walk blocks through {@link contextMergeFiles}. */
-function cordisModuleBodies(sf: ts.SourceFile): ts.ModuleBlock[] {
+/** Read Cordis augmentations without a textual prefilter.
+ * @param sf - Parsed workspace or vendor source.
+ * @returns All Cordis and local `./context.ts` module blocks in source order. */
+export function cordisModuleBodies(sf: ts.SourceFile): ts.ModuleBlock[] {
   const bodies: ts.ModuleBlock[] = []
   for (const stmt of sf.statements) {
     if (!ts.isModuleDeclaration(stmt) || !ts.isStringLiteral(stmt.name)) continue
@@ -72,7 +72,10 @@ export function contextKeyMap(body: ts.ModuleBlock, sf: ts.SourceFile): Map<stri
     if (!ts.isInterfaceDeclaration(stmt) || stmt.name.text !== 'Context') continue
     for (const member of stmt.members) {
       if (!ts.isPropertySignature(member) || !member.type) continue
-      keyToType.set(member.name.getText(sf), member.type.getText(sf))
+      const key = ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name)
+        ? member.name.text
+        : member.name.getText(sf)
+      keyToType.set(key, member.type.getText(sf))
     }
   }
   return keyToType

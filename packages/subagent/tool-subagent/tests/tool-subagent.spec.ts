@@ -528,7 +528,7 @@ describe('dsh-tool-subagent', () => {
     expect(schema.description).not.toContain('does not see this conversation')
     expect(schema.description).not.toContain('can prevent provider-side reuse of the inherited conversation prefix')
     const props = (schema.parameters as { properties: Record<string, { description: string }> }).properties
-    expect(props['prompt']!.description).toContain('completed turns')
+    expect(props['prompt']!.description).toContain('current step')
   })
 
   it('skips provider startup for an already-aborted signal', async () => {

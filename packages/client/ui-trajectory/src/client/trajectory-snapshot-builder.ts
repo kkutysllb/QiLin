@@ -6,7 +6,7 @@ import type {
 import { COMPACTION_INTERRUPTED_ERROR } from './copy-codes.ts'
 import type {
   TrajectoryConversationViewNode, TrajectoryRequestHeaderState,
-  TrajectorySnapshot,
+  TrajectoryPruneEvent, TrajectorySnapshot,
 } from './trajectory-contract.ts'
 
 const EMPTY_LIST: readonly never[] = []
@@ -205,6 +205,7 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
     const finalized: ConversationNode[] = []
     const eventLocations = new Map<number, TrajectoryConversationViewNode['location']>()
     const requests: RequestView[] = []
+    const pruneEvents: TrajectoryPruneEvent[] = []
     const boundaries: { seq: number; time: number }[] = []
     const turnEndings: {
       turn: number
@@ -262,6 +263,10 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
         requests.push(data.request)
         continue
       }
+      if (data.kind === 'context-prune') {
+        pruneEvents.push(data.prune)
+        continue
+      }
       if (data.kind === 'session-end') {
         boundaries.push({ seq: data.seq, time: data.time })
         continue
@@ -275,6 +280,7 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
     }
 
     requests.sort((left, right) => left.startSeq - right.startSeq)
+    pruneEvents.sort((left, right) => left.seq - right.seq)
     interruptCompactions(requests, boundaries)
     applyTurnErrors(requests, turnEndings)
     finalized.sort((left, right) => left.seq - right.seq)
@@ -282,6 +288,7 @@ export class TrajectorySnapshotBuilder implements ConversationViewBuilder<
     return {
       eventNodes,
       ...systemPrompts.length > 0 ? { systemPrompts } : {},
+      ...pruneEvents.length > 0 ? { pruneEvents } : {},
       eventLocations,
       requests,
       callSchemas,

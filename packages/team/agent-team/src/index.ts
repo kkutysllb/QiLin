@@ -1,7 +1,7 @@
 /** Agent Teams service façade over roster, messaging, task, and runtime lifecycle owners. */
 
 import { randomUUID } from 'node:crypto'
-import { Context } from '@qilin-agent/kylin'
+import { Context, type Volatile } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import type { Agent } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
@@ -38,6 +38,9 @@ export type { TeamMembership } from './roster.ts'
 export { TeamId, TeamMessageId, TeamTaskId } from './types.ts'
 export { TeamError } from './error.ts'
 
+/** Plain options for direct construction or live settings supplied by Cordis. */
+export type TeamServiceConfig = Config | ReturnType<typeof TeamService.Config>
+
 declare module '@qilin-agent/kylin' {
   interface Context {
     agentTeams: TeamService
@@ -66,15 +69,19 @@ function positiveLimit(name: string, value: number): number {
 export class TeamService extends TypertRemoteService {
   static inject = ['agents', 'sessions', 'sessionPersistence', 'sessionProjections', 'subagents']
 
-  static Config: z<Config> = z.object({
+  static Config = z.object({
     maxMembers: z.number().step(1).min(1).default(DEFAULT_MAX_MEMBERS),
     maxTasks: z.number().step(1).min(1).default(DEFAULT_MAX_TASKS),
     maxMessageBytes: z.number().step(1).min(1).default(DEFAULT_MAX_MESSAGE_BYTES),
     disposalTimeoutMs: z.number().step(1).min(1).default(DEFAULT_DISPOSAL_TIMEOUT_MS),
+    defaultEnabled: z.boolean().default(false).volatile(),
   })
 
   /** Validated deployment limits used by every Team operation. */
-  private readonly config: Required<Config>
+  private readonly config: Required<Omit<Config, 'defaultEnabled'>>
+
+  /** Live default applied to startup roots without a saved selection; Settings writes update it in place. */
+  private readonly defaultEnabled: Volatile<boolean>
 
   private readonly activity: TeamActivity
   private readonly lifecycle: TeamRuntimeLifecycle
@@ -82,7 +89,7 @@ export class TeamService extends TypertRemoteService {
   private readonly roster: TeamRoster
   private readonly tasks: TeamTaskBoard
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: TeamServiceConfig = {}) {
     super(ctx, 'agentTeams')
     this.config = {
       maxMembers: positiveLimit('maxMembers', config.maxMembers ?? DEFAULT_MAX_MEMBERS),
@@ -94,6 +101,9 @@ export class TeamService extends TypertRemoteService {
       ),
     }
 
+    const { defaultEnabled = false } = config
+    this.defaultEnabled = typeof defaultEnabled === 'boolean' ? TeamService.Config({ defaultEnabled }).defaultEnabled : defaultEnabled
+
     this.activity = new TeamActivity()
     this.lifecycle = new TeamRuntimeLifecycle(this.config.disposalTimeoutMs)
     this.journal = new TeamJournal(ctx, (root) => { this.activity.notify(TeamId(root.id)) })
@@ -101,6 +111,11 @@ export class TeamService extends TypertRemoteService {
     this.tasks = new TeamTaskBoard(this.journal, this.config.maxTasks)
 
     ctx.on('agent/created', ({ agent }) => { this.scheduleRecovery(agent) })
+    ctx.on('agent/created', async ({ agent, source, signal }) => {
+      if (source !== 'startup' || agent.session.header.origin === 'subagent') return
+      if (!this.defaultEnabled.get()) return
+      await this.journal.enableByDefault(agent, signal)
+    })
     ctx.on('agent/status', ({ agent }) => {
       const membership = this.roster.tryMembership(agent)
       if (membership !== undefined) this.activity.notify(membership.id)

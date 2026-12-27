@@ -6,6 +6,7 @@ import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import AgentRegistry from '@qilin-agent/agent'
 import { SessionId } from '@qilin-agent/session'
+import type { SessionEvent } from '@qilin-agent/session'
 import AgentLoop from '@qilin-agent/agent-loop'
 import { mountAgentLoopTestDependencies } from '@qilin-agent/agent-loop-testkit'
 import SubagentRuntime from '@qilin-agent/subagent'
@@ -119,10 +120,10 @@ describe('dsh-subagent-fork-in-process', () => {
     await run.dispose()
   })
 
-  it('produces a balanced seed: forking mid-turn excludes the open turn', async () => {
+  it('closes the inherited open turn as forked when forking inside the open step', async () => {
     // Drive the parent so it has one completed turn, then start a SECOND turn that is still
-    // open (a hanging model call), and fork while it's in flight. The seed must stop after the
-    // balanced first turn.
+    // open (a hanging model call), and fork while it's in flight. The seed stops before the
+    // open step and closes the inherited tail turn with forked closers.
     const { ctx, parent } = await setup([textResponse('done'), 'hang', textResponse('child')])
     parent.followup(createUserMessage({ content: [{ type: 'text', text: 'q1' }], source: { kind: 'user' } }))
     await parent.whenIdle()
@@ -137,10 +138,14 @@ describe('dsh-subagent-fork-in-process', () => {
     expect(text(result.output)).toBe('child')
 
     const child = run.localAgent
-    // The child's seed has exactly the ONE completed parent turn (the open one excluded).
+    // The child's seed carries the completed parent turn, the open turn's start, and a
+    // synthetic forked close for the inherited tail.
     const seedTurnEnds = child.session.snapshotEvents().filter(e => e.type === 'turn/end')
-    // 1 from the seeded parent turn + 1 from the child's own completed turn.
-    expect(seedTurnEnds.length).toBe(2)
+    // 1 from the seeded parent turn + 1 synthetic forked close + 1 from the child's own turn.
+    expect(seedTurnEnds.length).toBe(3)
+    expect(child.session.snapshotEvents()
+      .filter((e): e is SessionEvent<'turn/end'> => e.type === 'turn/end')
+      .find(e => e.data.reason.kind === 'forked')).toBeDefined()
 
     parent.cancel({ kind: 'user' })
     await run.dispose()
@@ -224,13 +229,15 @@ describe('dsh-subagent-fork-in-process', () => {
 
     parent.followup(createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }))
     await parent.whenIdle()
-    const lastTurnEnd = parent.session.snapshotEvents().findLast(event => event.type === 'turn/end')!
     parent.session.append('permission/preset', { preset: 'auto' })
+    const parentPrefixLen = parent.session.snapshotEvents().length
     const seeded = await start(ctx, 'fork', { prompt: [{ type: 'text', text: 'child q' }], parent })
     try {
       await seeded.result
       expect(seeded.localAgent.session.header.isSeeded).toBe(true)
-      expect(seeded.localAgent.session.inheritedEventCount).toBe(lastTurnEnd.seq + 1)
+      // The idle parent's cut reaches its latest event, including the preset
+      // recorded between turns.
+      expect(seeded.localAgent.session.inheritedEventCount).toBe(parentPrefixLen)
     } finally {
       await seeded.dispose()
     }

@@ -53,6 +53,7 @@ async function fixture(fail = false) {
   const getForm = vi.fn(() => ({ ...preference, set: setBlocked }))
   ctx.provide('configForms', { get: getForm } as never)
   ctx.provide('shortcuts', { runtime: 'desktop' } as never)
+  ctx.provide('uiSession', { pendingInteractions: createSnapshotStore(new Map()) } as never)
   const status = vi.fn<() => Promise<RemoteResult<CuaApplicationState>>>().mockResolvedValue({ ok: true, value })
   const systemStatus = vi.fn<() => Promise<RemoteResult<CuaSystemPermissionState>>>().mockResolvedValue({ ok: true, value: value.system })
   const applicationIcons = vi.fn<() => Promise<RemoteResult<Record<string, string>>>>()

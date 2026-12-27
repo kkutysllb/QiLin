@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/fs/fs-exec-host/README.md
+/:
+  en: 6f36925b2c83d9ee
+  zh: 2847485c8f3c70d4
+/qilin-agent-fs-exec-host:
+  en: 708d4373316f359f
+  zh: 33590bb8c1a1eba6
+/qilin-agent-fs-exec-host/summary:
+  en: 2af2a4048ec8d548
+  zh: 558d73355e0b19b7
+/qilin-agent-fs-exec-host/table-of-contents:
+  en: 4e53164159b5ce41
+  zh: 89582dc0294d0776
+/qilin-agent-fs-exec-host/use-this-package:
+  en: 900ef3a3dc5b48e4
+  zh: e8eb69571cf0d404
+/qilin-agent-fs-exec-host/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-fs-exec-host/model-experience/host-authorization-and-availability-failures:
+  en: ba61577d99e94d58
+  zh: dd8b80f35062c56b
+/qilin-agent-fs-exec-host/model-experience/host-authorization-and-availability-failures/what-the-model-sees:
+  en: 529f78f3d15a8936
+  zh: 2a363ba38f2cd78b
+/qilin-agent-fs-exec-host/model-experience/host-authorization-and-availability-failures/token-effect:
+  en: 91f28860d62e6db2
+  zh: 284e44c8d62a1f29
+/qilin-agent-fs-exec-host/model-experience/host-authorization-and-availability-failures/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: 34337f993d801618
+/qilin-agent-fs-exec-host/known-limitations-and-deferred-work:
+  en: fd2e5359e04d8b0f
+  zh: 48481587738b4b66
+/qilin-agent-fs-exec-host/known-limitations-and-deferred-work/dev-note:
+  en: 52779419585b31c7
+  zh: c68ed96e59b41f6f

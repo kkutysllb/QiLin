@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.2/llm-type-map-declarations/guide.md
+/:
+  en: 9a84c6b27ede7bcf
+  zh: 994c77a4bcf0182c
+/declare-llm-map-entries-on-qilin-agent-llm-types:
+  en: 328af6dfcbf8ccd4
+  zh: 5755770d225bf83e
+/declare-llm-map-entries-on-qilin-agent-llm-types/change:
+  en: 9b5b3ee54556c9b4
+  zh: 70b8add1e4492a1e
+/declare-llm-map-entries-on-qilin-agent-llm-types/migration:
+  en: cadf3a4c38d7d618
+  zh: c0cdf163d1b660dd

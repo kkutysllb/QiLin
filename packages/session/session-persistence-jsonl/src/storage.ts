@@ -568,8 +568,11 @@ export class JsonlBackendTracker {
    * owns no separate storage connection, so closing handles is the complete
    * teardown. Registrations are effects of the current fiber.
    * @param ctx - the backend's context.
+   * @param afterClose - runs once every open handle settled, so final-write
+   *   flush notifications emitted by those closes are drained even when the
+   *   fiber disposes its effects concurrently rather than in order.
    */
-  install(ctx: Context): void {
+  install(ctx: Context, afterClose?: () => void): void {
     ctx.on('session/event', (session: Session, event) => {
       this.writers.get(session.id)?.enqueueLive(event, (error) => {
         ctx.logger.warn(`session-persistence: background write for session "${session.id}" failed (buffered events retained): ${String(error)}`)
@@ -599,7 +602,11 @@ export class JsonlBackendTracker {
           errors.push(error)
         }
       }
-      if (errors.length > 0) throw new AggregateError(errors, `${this.name} dispose failed`)
+      try {
+        afterClose?.()
+      } finally {
+        if (errors.length > 0) throw new AggregateError(errors, `${this.name} dispose failed`)
+      }
     }, `${this.name} open handles`)
   }
 }

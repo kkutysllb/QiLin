@@ -68,6 +68,10 @@
   name: '@qilin-agent/tool-skill'
   disabled: true
 
+- id: upstream-skills
+  name: '@qilin-agent/upstream-skills'
+  disabled: true
+
 - id: tool-fs-search
   name: '@qilin-agent/tool-fs-search'
   config:

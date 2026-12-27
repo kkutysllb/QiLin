@@ -52,6 +52,7 @@ function workspace(
     kind: 'directory',
     title: id,
     sessionIds,
+    pinned: false,
     createdAt,
     updatedAt: createdAt,
   }
@@ -155,7 +156,7 @@ class FakeSessions implements ISessions {
   declare readonly retainInfo: ISessions['retainInfo']
   declare readonly searchResultLimit: ISessions['searchResultLimit']
   readonly refresh = vi.fn<ISessions['refresh']>(() => Promise.resolve())
-  declare readonly search: ISessions['search']
+  declare readonly searchStream: ISessions['searchStream']
   declare readonly scope: ISessions['scope']
   declare readonly scopeOf: ISessions['scopeOf']
   declare readonly sessionOf: ISessions['sessionOf']
@@ -202,7 +203,7 @@ class FakeWorkspaces implements IWorkspaces {
   }
 
   /** Delete records the id and drops it from the archive set. */
-  onDelete: IWorkspaces['deleteArchivedSession'] = async (sessionId) => {
+  onDelete: IWorkspaces['deleteSession'] = async (sessionId) => {
     this.list.update(state => ({
       ...state,
       archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
@@ -216,6 +217,7 @@ class FakeWorkspaces implements IWorkspaces {
   declare readonly insertSessionBefore: IWorkspaces['insertSessionBefore']
   readonly pinCalls: SessionId[] = []
   readonly unpinCalls: SessionId[] = []
+  readonly setPinnedCalls: Array<{ workspaceId: WorkspaceId; pinned: boolean }> = []
   onPin: IWorkspaces['pinSession'] = async (sessionId) => {
     this.list.update(state => ({
       ...state,
@@ -244,7 +246,7 @@ class FakeWorkspaces implements IWorkspaces {
     return this.onUnarchive(sessionId)
   }
 
-  deleteArchivedSession(sessionId: SessionId): Promise<void> {
+  deleteSession(sessionId: SessionId): Promise<void> {
     this.deleteCalls.push(sessionId)
     return this.onDelete(sessionId)
   }
@@ -257,6 +259,18 @@ class FakeWorkspaces implements IWorkspaces {
   unpinSession(sessionId: SessionId): Promise<void> {
     this.unpinCalls.push(sessionId)
     return this.onUnpin(sessionId)
+  }
+
+  setPinned(workspaceId: WorkspaceId, pinned: boolean): Promise<WorkspaceView> {
+    this.setPinnedCalls.push({ workspaceId, pinned })
+    const current = this.list.getSnapshot().items.find(item => item.workspaceId === workspaceId)
+    if (current === undefined) return Promise.reject(new Error(`TestWorkspaces.setPinned: unknown workspace ${workspaceId}`))
+    const next: WorkspaceView = { ...current, pinned, pinnedAt: pinned ? '2026-01-02T00:00:00.000Z' : undefined }
+    this.list.update(state => ({
+      ...state,
+      items: state.items.map(item => item.workspaceId === workspaceId ? next : item),
+    }))
+    return Promise.resolve(next)
   }
 }
 
@@ -722,13 +736,13 @@ describe('UiWorkspaceService', () => {
     const archived = sid('archived')
     const b = bench()
 
-    await b.uiWorkspace.deleteArchivedSession(archived)
+    await b.uiWorkspace.deleteSession(archived)
     expect(b.workspaces.deleteCalls).toEqual([archived])
     // No live Session reports a cold-log deletion, so the client re-pulls.
     expect(b.sessions.refresh).toHaveBeenCalledOnce()
 
     b.workspaces.onDelete = () => Promise.reject(new Error('delete rejected'))
-    await expect(b.uiWorkspace.deleteArchivedSession(archived)).rejects.toThrow('delete rejected')
+    await expect(b.uiWorkspace.deleteSession(archived)).rejects.toThrow('delete rejected')
     expect(b.workspaces.deleteCalls).toEqual([archived, archived])
     // A refusal changes nothing on screen: no extra pull runs.
     expect(b.sessions.refresh).toHaveBeenCalledOnce()
@@ -763,6 +777,21 @@ describe('UiWorkspaceService', () => {
     await expect(b.uiWorkspace.createDirectory('/home/u', 'new')).rejects.toMatchObject({
       rpcError: { code: 'directory-picker/exists' },
     })
+  })
+
+  it('forwards Workspace pin and unpin commands and preserves failures', async () => {
+    const b = bench({ workspaces: workspaceState([workspace('first', [])]) })
+    await b.uiWorkspace.pinWorkspace(wid('first'))
+    expect(b.workspaces.setPinnedCalls).toEqual([{ workspaceId: wid('first'), pinned: true }])
+    expect(b.workspaces.list.getSnapshot().items[0]).toMatchObject({ pinned: true })
+    await b.uiWorkspace.unpinWorkspace(wid('first'))
+    expect(b.workspaces.setPinnedCalls).toEqual([
+      { workspaceId: wid('first'), pinned: true }, { workspaceId: wid('first'), pinned: false },
+    ])
+    vi.spyOn(b.workspaces, 'setPinned').mockRejectedValueOnce(new Error('pin workspace failed'))
+    await expect(b.uiWorkspace.pinWorkspace(wid('first'))).rejects.toThrow('pin workspace failed')
+    vi.spyOn(b.workspaces, 'setPinned').mockRejectedValueOnce(new Error('unpin workspace failed'))
+    await expect(b.uiWorkspace.unpinWorkspace(wid('first'))).rejects.toThrow('unpin workspace failed')
   })
 
   it('forwards pin commands, fronts the pinned Session in its accounts, and preserves failures', async () => {

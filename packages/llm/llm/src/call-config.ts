@@ -8,6 +8,7 @@
 
 import type { GenerateOptions } from './types.ts'
 import type { ReasoningEffortId } from './brand.ts'
+import type { LlmResolvedModelInfo } from './types.ts'
 
 /** Process-local identities of request objects assembled by qilin-agent-loop. */
 const AGENT_LOOP_REQUESTS = new WeakSet<GenerateOptions>()
@@ -37,6 +38,20 @@ export interface LlmCallConfigAdapterDefaults {
   reasoningEffort?: true
   maxTokens?: true
 }
+
+/**
+ * Pure control selection over one exact model's captured metadata, applied
+ * before defaults and validation during call preparation. The returned
+ * controls cannot change the captured route. Errors reject preparation before
+ * dispatch; only the resolved configuration is recordable.
+ * @param controls - detached, deeply frozen proposed controls, without defaults.
+ * @param model - detached, deeply frozen metadata from the captured adapter generation.
+ * @returns concrete controls; omitted fields receive the route's defaults.
+ */
+export type ConfigureCall = (
+  controls: Readonly<Omit<LlmCallConfig, 'provider' | 'model'>>,
+  model: Readonly<LlmResolvedModelInfo>,
+) => Omit<LlmCallConfig, 'provider' | 'model'>
 
 /**
  * Field-wise equality over {@link LlmCallConfig} — the comparison a caller

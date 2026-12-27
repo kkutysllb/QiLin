@@ -41,7 +41,7 @@ import {
   toWorkdirRelative,
 } from '@qilin-agent/tool-fs-search'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

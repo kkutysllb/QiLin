@@ -77,9 +77,12 @@ export type WorkspaceFilesTreeRemote = {
  */
 export function createList(
   remote: { readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'list'> },
+  currentHost: () => string | undefined = () => undefined,
 ): ListWorkspaceDirectory {
   return async (sessionId, path, signal) => {
-    const result = await remote.workspaceFiles.list(sessionId, path, signal)
+    const hostId = currentHost()
+    const location = hostId === undefined ? { path } : { path, hostId }
+    const result = await remote.workspaceFiles.list(sessionId, location, signal)
     if (!result.ok) return result
     return { ok: true, value: { entries: result.value.entries, truncated: result.value.truncated } }
   }
@@ -100,8 +103,31 @@ export const SEARCH_SETTLE_MS = 200
  */
 export function createSearch(
   remote: { readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'searchNames'> },
+  currentHost: () => string | undefined = () => undefined,
 ): SearchWorkspaceFileNames {
-  return (sessionId, request, signal) => remote.workspaceFiles.searchNames(sessionId, request, signal)
+  return (sessionId, request, signal) => {
+    const hostId = currentHost()
+    const location = hostId === undefined ? { path: '' } : { path: '', hostId }
+    return remote.workspaceFiles.searchNames(sessionId, location, request, signal)
+  }
+}
+
+/**
+ * The file-host chooser's injected face: discovery and binding over
+ * `ctx.remote.fileHosts`.
+ */
+export interface FilesHostsInjected {
+  /**
+   * Load the host choices and the Session's current binding into the store.
+   * @param signal - the tab record's lifetime.
+   */
+  readonly load: (signal: AbortSignal) => void
+  /**
+   * Bind the Session to one execution host, or unbind it back to the local
+   * filesystem, and clear the tree so it re-reads the chosen host's roots.
+   * @param hostId - the host to target; undefined keeps the local filesystem.
+   */
+  readonly select: (hostId: string | undefined) => void
 }
 
 /**

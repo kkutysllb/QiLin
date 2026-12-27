@@ -50,6 +50,10 @@ export interface WorkspaceView {
   readonly createdAt: string
   /** ISO-8601 instant of the last change to the Workspace record or to its default environment, whichever is later. */
   readonly updatedAt: string
+  /** Whether this Workspace is pinned ahead of ordinary Workspaces. */
+  readonly pinned: boolean
+  /** ISO-8601 instant of the latest pin; absent while this Workspace is unpinned. */
+  readonly pinnedAt?: string | undefined
 }
 
 declare module '@qilin-agent/typert-protocol' {
@@ -60,16 +64,18 @@ declare module '@qilin-agent/typert-protocol' {
     'workspace/environment-not-found': { readonly environmentId: EnvironmentId }
     /** The resource list is empty, repeats a directory, or names a new entry that is not an existing directory. */
     'workspace/environment-resources-invalid': { readonly resources: readonly EnvironmentResource[] }
-    /** Deletion applies only to archived Sessions; this one is on a grouping surface. */
-    'session/not-archived': { readonly sessionId: SessionId }
-    /** The Session is live in the Host process, so its log cannot be removed safely. */
-    'session/live': { readonly sessionId: SessionId }
-    /** A provider reports running work; it must stop before the log is removed. */
-    'session/active': { readonly sessionId: SessionId; readonly activity: readonly string[] }
-    /** This process still holds a storage handle for the Session. */
+    /** No live Session or stored log carries that identity. */
+    'session/not-found': { readonly sessionId: SessionId }
+    /** The Session is a subagent deleted only together with the Session that created it. */
+    'session/delete-origin': { readonly sessionId: SessionId }
+    /** This process or another holds a member's write lock. */
     'session/delete-busy': { readonly sessionId: SessionId }
     /** The composed storage backend cannot delete stored Sessions. */
     'session/delete-unsupported': { readonly sessionId: SessionId }
+    /** Releasing the deletion set's live holders did not finish in time; nothing was written. */
+    'session/delete-timeout': { readonly sessionId: SessionId; readonly sessionIds: readonly SessionId[] }
+    /** Removing stored history or registry references failed; surviving members keep their state. */
+    'session/delete-failed': { readonly sessionId: SessionId; readonly remainingSessionIds: readonly SessionId[] }
     /** The Session or its anchor is not in the Workspace's manual order. */
     'workspace/move-invalid': {
       readonly workspaceId: WorkspaceId
@@ -107,6 +113,12 @@ export interface WorkspaceRenameRequest {
 /** Workspace mutation returning the complete changed row. */
 export interface WorkspaceValue {
   readonly workspace: WorkspaceView
+}
+
+/** Pin or unpin one Workspace. */
+export interface WorkspaceSetPinnedRequest {
+  readonly workspaceId: WorkspaceId
+  readonly pinned: boolean
 }
 
 /** Replacement resource list of one saved environment. */
@@ -168,8 +180,8 @@ export interface WorkspaceArchiveSessionRequest {
   readonly sessionId: SessionId
 }
 
-/** Archived Session requested for permanent deletion to free its disk space. */
-export interface WorkspaceDeleteArchivedSessionRequest {
+/** Session requested for permanent deletion together with its subagent and side descendants. */
+export interface WorkspaceDeleteSessionRequest {
   readonly sessionId: SessionId
 }
 
@@ -181,6 +193,12 @@ export interface WorkspaceUnarchiveSessionRequest {
 /** Complete archived Session set after a mutation. */
 export interface WorkspaceArchiveValue {
   readonly archivedSessionIds: readonly SessionId[]
+}
+
+/** Result of one permanent deletion: the members confirmed gone, root first. */
+export interface WorkspaceDeleteSessionValue {
+  readonly archivedSessionIds: readonly SessionId[]
+  readonly deletedSessionIds: readonly SessionId[]
 }
 
 /** Session requested for pinning ahead of unpinned Sessions on grouping surfaces. */
@@ -222,3 +240,33 @@ export type WorkspaceFollowIncrement =
 export type WorkspaceFollowFrame =
   | { readonly type: 'baseline'; readonly value: WorkspaceBaseline }
   | WorkspaceFollowIncrement
+/** One file host a Session’s workspace file operations may target. */
+export interface FileHostChoice {
+  /**
+   * Execution host identity; absent names the local filesystem, which every
+   * Session keeps as its first choice.
+   */
+  readonly hostId?: string
+  /** Absolute directory root the host’s file view resolves against. */
+  readonly rootDir: string
+}
+
+/** The file hosts of one Session: the choices, and the host it currently targets. */
+export interface FileHostsValue {
+  /** The local filesystem first, then each configured execution host in declaration order. */
+  readonly hosts: readonly FileHostChoice[]
+  /** The execution host the Session currently targets; absent for the local filesystem. */
+  readonly boundHostId?: string
+}
+
+/** Bind or unbind one Session’s file host. */
+export interface FileHostBindRequest {
+  /** The Session whose file operations the binding routes. */
+  readonly sessionId: string
+  /**
+   * Execution host to target; absent unbinds, returning the Session to the
+   * local filesystem. An id no configured host declares is refused as
+   * `workspace-file/host-not-authorized`.
+   */
+  readonly hostId?: string
+}

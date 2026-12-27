@@ -7,7 +7,7 @@ import {
   renderBrowserTimeZoneContext,
 } from '../src/request-zone.ts'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'test': { kind: 'test' } & ContextFormed
   }

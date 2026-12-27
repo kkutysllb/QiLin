@@ -16,6 +16,7 @@
 
 .icon {
   flex: none;
+  display: inline-flex;
   align-self: center;
 }
 

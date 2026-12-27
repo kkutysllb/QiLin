@@ -26,7 +26,7 @@ import type {} from '@qilin-agent/session-projection'
 import type { ShellExecutor, ShellRunResult } from '@qilin-agent/shell'
 import { createUserMessage } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     /** Location attribution; readers preserve the content without this producer.
      * Its projection uses the kind to avoid repeated injection.

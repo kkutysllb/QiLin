@@ -16,7 +16,7 @@ import { fileAddressFor, pathPartsOf } from '@qilin-agent/util-workspace-path'
 import { FileSearchBox, FileSearchResults, FileSearchSettings } from './FileSearch.tsx'
 import { FileTree } from './FileTree.tsx'
 import { openFileRow } from './file-preview.ts'
-import type { FilesInjected, WorkspaceSearchFilters } from './face.ts'
+import type { FilesHostsInjected, FilesInjected, WorkspaceSearchFilters } from './face.ts'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@qilin-agent/client-ui-slots'
 import type {} from './locales.ts'
 import type { createFilesStore } from './store.ts'
@@ -30,6 +30,7 @@ export type FilesBodyProps =
   & FilesInjected
   & PropsLocale<'sidebarFiles'>
   & PropsRenderSlots<'sidebar.right.tab.files.actions'>
+  & { readonly hosts?: FilesHostsInjected }
 
 /* jscpd:ignore-start -- the header row is the document preview's (ui-sidebar-documentpreview
    TextPreview `usePathClipped`), copied because a plugin bundle shares runtime code
@@ -67,7 +68,7 @@ function usePathClipped(
 /** The file tree's body: the workspace root and whatever the reader has opened under it. */
 export function FilesBody({
   useTabInfo, sessionId, useSessions, useStore, actions, start, load, toggle, search, createEntry, renameEntry,
-  removeEntry, t, renderSlot,
+  removeEntry, hosts, t, renderSlot,
 }: FilesBodyProps): ReactNode {
   const { tab } = useTabInfo()
   const { signal, actions: tabActions } = tab
@@ -78,6 +79,9 @@ export function FilesBody({
   const [searchSettings, setSearchSettings] = useState(false)
   const cwd = useSessions(sessions => sessions.byId[sessionId]?.cwd)
   const state = useStore(store => store.byTab[tab.id])
+  const hostsState = useStore(store => store.hosts)
+  // Discover the Session's file hosts and its current binding once per mount.
+  useEffect(() => { hosts?.load(signal) }, [hosts, signal])
   const pathRef = useRef<HTMLDivElement>(null)
   const pathTextRef = useRef<HTMLSpanElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -180,10 +184,39 @@ export function FilesBody({
     else toggleHidden('nodeModules')
   }
   const openResult = (path: string): void => {
-    openFileRow(tabActions, fileAddressFor(sessionId, state.root, path), path)
+    openFileRow(tabActions, fileAddressFor(sessionId, state.root, path, hostsState.selected), path)
   }
+  const hostOptions = hostsState.choices.filter(choice => choice.hostId !== undefined)
+  const selectHost = (value: string): void => {
+    const hostId = value === '' ? undefined : value
+    hosts?.select(hostId)
+    actions.reset(tab.id)
+    start(tab.id, cwd, new AbortController().signal)
+  }
+  const hostChooser = hosts !== undefined && hostOptions.length > 0
+    ? (
+      <label>
+        <span>{t('host.label')}</span>
+        <select
+          aria-label={t('host.label')}
+          value={hostsState.selected ?? ''}
+          onChange={(event) => { selectHost(event.target.value) }}
+        >
+          <option value="">
+            {t('host.local')}
+          </option>
+          {hostOptions.map(choice => (
+            <option key={choice.hostId} value={choice.hostId}>
+              {choice.hostId}
+            </option>
+          ))}
+        </select>
+      </label>
+    )
+    : null
   return (
     <UploadOverlay sessionId={sessionId} root={state.root} onUploaded={uploaded} t={t}>
+      {hostChooser}
       <div className={css.root} data-files-state="tree" data-files-root={state.root}>
         {/* jscpd:ignore-start -- the text preview's header row; see `usePathClipped`. */}
         <div className={css.header}>
@@ -278,7 +311,9 @@ export function FilesBody({
                 // Every row is under the tree's root, so its address is
                 // session-relative; renderable documents open on the preview
                 // viewer, everything else takes the ranked claim.
-                onOpen={(path) => { openFileRow(tabActions, fileAddressFor(sessionId, state.root, path), path) }}
+                onOpen={(path) => {
+                  openFileRow(tabActions, fileAddressFor(sessionId, state.root, path, hostsState.selected), path)
+                }}
                 onCreate={(directory, name, kind) => { createEntry(tab.id, directory, name, kind, signal) }}
                 onRename={(path, name) => { renameEntry(tab.id, path, name, state.root, signal) }}
                 onDelete={(path, kind) => { removeEntry(tab.id, path, kind, state.root, signal) }}

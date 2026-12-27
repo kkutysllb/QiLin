@@ -463,7 +463,7 @@ tools.subagent: (args: {
 
 Available `run_code` tool `subagent_fork`:
 
-Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its id. The runtime notifies you when it finishes. Name the child with `name`; names stay unique among the children you create. The child reports results with `send_message`; use `send_message` to steer it while running or continue its conversation after it finishes.
+Delegate a task to a subagent that inherits this conversation through the last completed step, including earlier tool results in this turn. Use it for follow-up analysis, review, or other work that needs this context. This tool starts an independently managed subagent and immediately returns its id. The runtime notifies you when it finishes. Name the child with `name`; names stay unique among the children you create. The child reports results with `send_message`; use `send_message` to steer it while running or continue its conversation after it finishes.
 ```ts
 tools.subagent_fork: (args: {
   /** Initial child working directory. Relative paths use your current directory; omitted inherits it. Later directory changes in either agent are independent. */
@@ -472,7 +472,7 @@ tools.subagent_fork: (args: {
   description: string;
   /** Optional child name, unique among the children you create: 1-32 lower-case letters, digits, or hyphens starting with a letter, other than "lead". Omit to allocate the next free "agent-N". */
   name?: string;
-  /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+  /** The task for the subagent. Include any new instructions or context from the current step that it needs. */
   prompt: string;
 }) => Promise<{
   kind: "activation";

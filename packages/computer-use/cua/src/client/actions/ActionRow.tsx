@@ -33,13 +33,15 @@ type SettledBlock = Extract<CuaActionRowProps, { phase: 'result' }>['block']
 /** A durable image reference as the gallery accepts it. */
 type StoredImage = Extract<MessageImageSource, { attachment: unknown }>
 
-const CURSOR = <IconCursorOutlineRegular size={14} />
-const KEYBOARD = <IconKeyboardOutlineRegular size={14} />
-const SCREENSHOT = <IconScreenshotOutlineRegular size={14} />
-const WINDOW = <IconWindowOutlineRegular size={14} />
+/** A glyph identifies its primitive in the DOM, so diagnostics and tests can tell the icons apart. */
+const glyph = (name: string, icon: React.JSX.Element): React.JSX.Element => <span data-icon={name}>{icon}</span>
+const CURSOR = glyph('icon-cursor-outline-regular', <IconCursorOutlineRegular size={14} />)
+const KEYBOARD = glyph('icon-keyboard-outline-regular', <IconKeyboardOutlineRegular size={14} />)
+const SCREENSHOT = glyph('icon-screenshot-outline-regular', <IconScreenshotOutlineRegular size={14} />)
+const WINDOW = glyph('icon-window-outline-regular', <IconWindowOutlineRegular size={14} />)
 
 /** The generic Tool row's glyph, for a call whose method has no label. */
-const GENERIC_ICON = <IconSparkleRegular size={14} />
+const GENERIC_ICON = glyph('icon-sparkle-regular', <IconSparkleRegular size={14} />)
 
 /**
  * Glyph of each action: the cursor for acting on something already on screen,

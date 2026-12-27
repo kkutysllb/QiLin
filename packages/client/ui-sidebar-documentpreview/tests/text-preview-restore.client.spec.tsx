@@ -35,5 +35,5 @@ it('keeps the remembered offset and reads on when the pages cannot reach it', as
   expect(more).not.toBeNull()
   fireEvent.click(more!)
   await settle()
-  expect(h.read).toHaveBeenLastCalledWith(SESSION, PATH, 6, h.controller.signal)
+  expect(h.read).toHaveBeenLastCalledWith(SESSION, { path: PATH }, 6, h.controller.signal)
 })

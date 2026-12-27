@@ -10,7 +10,7 @@ import { GoalId } from '@qilin-agent/goal'
 import type { GoalRef, GoalView } from '@qilin-agent/goal'
 import { boundContextSummary, createUserMessage, HarnessError } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'tool-goal': { kind: 'tool-goal' } & ContextFormed
   }

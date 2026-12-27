@@ -19,6 +19,14 @@ export interface TrajectoryPartialAssistant extends PartialAssistant {
   readonly timing?: Pick<NonNullable<AssistantMessageNode['timing']>, 'stepStartTime' | 'firstTokenTime'>
 }
 
+/** One logged tool-result prune replacement, with the removed price it shadowed. */
+export interface TrajectoryPruneEvent {
+  readonly seq: number
+  readonly time: number
+  readonly shadowedSeqs: readonly number[]
+  readonly shadowedTokenCount: number
+}
+
 /** One independently assembled contribution to the legacy Trajectory ledger. */
 export type TrajectoryContribution =
   | { readonly kind: 'system-prompt'; readonly prompt: SystemPromptNode }
@@ -45,6 +53,10 @@ export type TrajectoryContribution =
     readonly request: Extract<RequestView, { purpose: 'compaction' }>
   }
   | {
+    readonly kind: 'context-prune'
+    readonly prune: TrajectoryPruneEvent
+  }
+  | {
     readonly kind: 'session-end'
     readonly seq: number
     readonly time: number
@@ -69,6 +81,8 @@ export interface TrajectoryConversationViewNode extends ConversationViewNode {
 export interface TrajectorySnapshot {
   /** Complete loaded prompt text whose request header is outside the window. */
   readonly systemPrompts?: readonly SystemPromptNode[]
+  /** Logged tool-result prune events whose replacement landed in the loaded window. */
+  readonly pruneEvents?: readonly TrajectoryPruneEvent[]
   readonly eventNodes: readonly ConversationNode[]
   readonly eventLocations: ReadonlyMap<number, ConversationLocation>
   readonly requests: readonly RequestView[]

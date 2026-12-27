@@ -513,7 +513,9 @@ export async function runProgram(
     const value = await fn(...namespaces, ...errorClassValues, consoleShim, inspectShim)
     done = {
       type: 'done',
-      ...prepareCompletion(value, logs.remainingOutputBytes(), data.maxOutputBytes),
+      ...(data.discardCompletion === true
+        ? {}
+        : prepareCompletion(value, logs.remainingOutputBytes(), data.maxOutputBytes)),
     }
   } catch (error: unknown) {
     done = {

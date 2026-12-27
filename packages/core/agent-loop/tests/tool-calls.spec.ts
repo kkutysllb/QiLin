@@ -18,7 +18,7 @@ import { MockAdapter, textResponse } from './mock-adapter.ts'
 import { CodingRuntime } from '@qilin-agent/coding-runtime'
 import type { CodingRunRequest, CodingRunResult } from '@qilin-agent/coding-runtime'
 
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'p': { kind: 'p' } & ContextFormed
   }

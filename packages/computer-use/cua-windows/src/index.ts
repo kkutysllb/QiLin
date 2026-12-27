@@ -1,11 +1,12 @@
 /** Windows C# provider for the shared Computer Use application and window API. */
+import { existsSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@qilin-agent/kylin'
 import Schema from '@qilin-agent/schemastery'
 import { CuaConfig, installCua, type CuaStartupCapabilities } from '@qilin-agent/cua'
 import { CuaConfigFields } from '@qilin-agent/cua/config'
-import { prepareNativeExecutable, nativeHostArchitecture } from './native-build.ts'
+import { prepareNativeExecutable, nativeHostArchitecture, appCastExecutablePath } from './native-build.ts'
 import { WindowsNativeRuntime } from './native-runtime.ts'
 import { windowsGuidance } from './guidance.ts'
 import { InputGapConfig } from './input-gap.ts'
@@ -52,6 +53,7 @@ export const Config = Schema.object({
   approvalTimeoutMs: CuaConfigFields.approvalTimeoutMs,
   agentPreset: CuaConfigFields.agentPreset,
   offerSkill: CuaConfigFields.offerSkill,
+  progressiveDisclosure: CuaConfigFields.progressiveDisclosure,
   standaloneRunCode: CuaConfigFields.standaloneRunCode,
   screenshotTarget: CuaConfigFields.screenshotTarget,
   allowedApps: CuaConfigFields.allowedApps,
@@ -83,6 +85,7 @@ export const Config = Schema.object({
 
 /**
  * Prepare the Windows payload and install the shared authorized operation pipeline.
+ * On native Windows, expose the bundled capture helper when present, independently of the CUA helper override.
  * @param ctx - Owning provider context.
  * @param config - Validated helper override, operation bounds, and application grants.
  * @returns Completion after preparation and reversible registrations.
@@ -112,6 +115,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }, 'cua-windows.native-preparation')
   const helperPath = await prepared
   controller.signal.throwIfAborted()
+  if (host === 'windows' && (process.arch === 'x64' || process.arch === 'arm64')) {
+    const candidate = appCastExecutablePath(resolve(fileURLToPath(new URL('..', import.meta.url))), process.arch)
+    if (existsSync(candidate)) ctx.provide('cuaAppCastHelperPath', candidate)
+  }
   const runtime = new WindowsNativeRuntime(ctx, config.pollIntervalMs, host === 'wsl' ? 'stdio' : 'pipe')
   installCua(ctx, config, {
     helperPath,

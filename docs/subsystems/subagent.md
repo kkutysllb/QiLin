@@ -12,7 +12,7 @@ The `subagentCatalog` projection exposes `SubagentCatalogEntry[]` in parent even
 
 ## Two kinds of capability, discovered two ways
 
-A provider advertises its **start-time** features on a static descriptor the service checks BEFORE a one-shot run exists; a request that needs one the provider lacks is rejected loud (`SubagentError('UNSUPPORTED_CAPABILITY')`), never accepted-then-ignored. Those flags describe both local continuation and one-shot [`start()`](#the-provider-contract-subagentprovider) requests. A provider declares `continuable: true` to run local Agents under the continuation manager, or implements `start()` to execute one external run; `inheritsParentContext` selects whether the manager forks the parent's completed turns for a continuable child.
+A provider advertises its **start-time** features on a static descriptor the service checks BEFORE a one-shot run exists; a request that needs one the provider lacks is rejected loud (`SubagentError('UNSUPPORTED_CAPABILITY')`), never accepted-then-ignored. Those flags describe both local continuation and one-shot [`start()`](#the-provider-contract-subagentprovider) requests. A provider declares `continuable: true` to run local Agents under the continuation manager, or implements `start()` to execute one external run; `inheritsParentContext` selects whether a continuable child inherits the parent's history except the step in progress.
 
 ```ts type-equiv
 /**
@@ -128,7 +128,7 @@ persisted Session
        -> zero or more owned child Activations
 ```
 
-`SubagentRuntime.startActivation()` reserves the stable child id, snapshots the versioned `subagent/descriptor` payload, selects parent history through the provider's `inheritsParentContext` declaration (fresh for spawn, a completed-turn prefix for fork), creates the child Agent through a private activation-owner scope, establishes any continuable-parent ownership, and submits the initial prompt as a parent-attributed `agent-message` with a leading `Agent <name> sent a message: ` block. It resolves with `{ childId, messageId }` when inbox acceptance yields the message id — without waiting for the turn to start or for the message to enter the Session log. Every failure before that acceptance rejects with neither id, disposing any created handle and rolling back the Activation and parent ownership.
+`SubagentRuntime.startActivation()` reserves the stable child id, snapshots the versioned `subagent/descriptor` payload, selects parent history through the provider's `inheritsParentContext` declaration (fresh for spawn, a delegation-time prefix for fork that ends before the parent's active step, if any), creates the child Agent through a private activation-owner scope, establishes any continuable-parent ownership, and submits the initial prompt as a parent-attributed `agent-message` with a leading `Agent <name> sent a message: ` block. It resolves with `{ childId, messageId }` when inbox acceptance yields the message id — without waiting for the turn to start or for the message to enter the Session log. Every failure before that acceptance rejects with neither id, disposing any created handle and rolling back the Activation and parent ownership.
 
 `SubagentRuntime.sendMessage()` is the sole model-authored message operation. It accepts the exact live sender plus a target id, permits only a direct parent or direct continuable child, derives sender attribution itself, and routes a direct-child target by Activation residency:
 
@@ -253,7 +253,7 @@ interface SettlementFlushReport {
 }
 ```
 
-The provider declares how the manager composes continuable children: `continuable: true` makes the provider a local backend, and `inheritsParentContext` decides whether the manager seeds the child with the parent's completed-turn prefix. Fresh children start without a seed; fork children receive one detached balanced prefix captured once at creation. Cold resume does not dispatch through a provider at all: the manager folds the generic descriptor, calls `ctx.agents.resume()` through the same activation-owner scope, and submits the waiting turn.
+The provider declares how the manager composes continuable children: `continuable: true` makes the provider a local backend, and `inheritsParentContext` decides whether the manager seeds the child with the parent's history. Fresh children start without a seed; fork children receive one detached prefix captured once at creation, ending before the parent's active step (`step/start`) when one is open, otherwise at the parent's latest event. Cold resume does not dispatch through a provider at all: the manager folds the generic descriptor, calls `ctx.agents.resume()` through the same activation-owner scope, and submits the waiting turn.
 
 The descriptor (`SubagentDescriptorData` in [descriptor.ts](../../packages/subagent/subagent/src/descriptor.ts)) is a mode-discriminated durable identity for every session-backed subagent. Both modes carry the provider name. A `one-shot` descriptor optionally carries a caller-owned display `label`; a `continuable` descriptor requires the delegation `description` as its durable creation label and additionally snapshots resolved child `agentOptions.provider`/`model`/`reasoningEffort` and optional `persona`/`toolFilter` for cold resume. It never snapshots the merge-extensible `AgentOptions` object, so an unrelated extension value cannot break continuation and a later composition input is a deliberate version change. It omits `subagentDepth` (cold resume trusts the persisted header's `delegationDepth` as the monotone floor) and `outputSchema` (one run or Activation's result contract, not durable identity).
 
@@ -385,7 +385,7 @@ A local one-shot run MUST publish an ordinary child agent/session before `start(
 
 ## The provider contract: `SubagentProvider`
 
-Each provider is a named child-agent transport, and multiple providers may coexist. The service validates requested start-time capabilities before start, and rejects a start on a provider with neither the `continuable` declaration nor `start()`. `continuable: true` makes the provider a local backend run by the manager; otherwise the provider executes one external run through `start()`. `inheritsParentContext` decides whether the manager forks the parent's completed-turn prefix for a continuable child (`fork`: true; `spawn` and `acp`: false), allowing consumers to generate accurate model-facing wording without implying inherited tools, services, or authority. A provider whose one-shot route has static provider-owned defaults publishes optional immutable `agentRouteDefaults`, allowing a Consumer to merge model/tool overrides against the correct baseline before preflight. The live Host model-selection setting authorizes explicit routes through `setChildRoutePolicyProvider`, rejecting routes outside the current setting with `MODEL_ROUTE_NOT_ALLOWED`.
+Each provider is a named child-agent transport, and multiple providers may coexist. The service validates requested start-time capabilities before start, and rejects a start on a provider with neither the `continuable` declaration nor `start()`. `continuable: true` makes the provider a local backend run by the manager; otherwise the provider executes one external run through `start()`. `inheritsParentContext` decides whether a continuable child inherits the parent's history except the step in progress (`fork`: true; `spawn` and `acp`: false), allowing consumers to generate accurate model-facing wording without implying inherited tools, services, or authority. A provider whose one-shot route has static provider-owned defaults publishes optional immutable `agentRouteDefaults`, allowing a Consumer to merge model/tool overrides against the correct baseline before preflight. The live Host model-selection setting authorizes explicit routes through `setChildRoutePolicyProvider`, rejecting routes outside the current setting with `MODEL_ROUTE_NOT_ALLOWED`.
 
 ```ts type-equiv
 /**
@@ -402,10 +402,10 @@ interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child starts with the parent's completed turns. The subagent manager forks a
-   * {@link SubagentProvider.continuable} provider's child there; a `start()` provider that sets
-   * it gives its child the same history. The model-facing tool derives its wording from it. It
-   * says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child inherits the parent's history. A {@link SubagentProvider.continuable}
+   * child inherits all events recorded at delegation except the step in progress, if any.
+   * A `start()` provider that sets this flag supplies the history itself.
+   * The flag informs the tool description and grants no tools, services, or authority.
    */
   readonly inheritsParentContext: boolean
   /**
@@ -448,7 +448,7 @@ The spawn and fork backends create an ordinary one-shot agent through `parent.ct
 - **Delegated permission** is captured before the first await. Auto and Full access parents append their captured `permission/preset` identity to the fresh child after fork seeding and sandbox/approval overrides. One-shot and continuable children share this path; cold resume reads only the child log. Read Only and Workspace Write retain the inherited sandbox override plus `approval: never`, so unmatched bundles remain `custom`. Each Auto child call is reviewed independently using existing `parentSession`, creation prompt, and authenticated human/direct-parent messages. The [Auto review decision](../../.agents/notes/implemented/feature/2026-08-28-auto-review.md) defines low/medium/high semantics; no delegation records, receipt, Header field, descriptor field, or Session format is added.
 
 - **Delegation depth** is durable `SessionHeader.delegationDepth` plus the merge-extensible runtime field `AgentOptions.subagentDepth`; absence means top-level depth zero, and the greater present value is authoritative. The seam owns both fields — the loop neither sets nor reads them — so an in-process child persists parent depth + 1, cold resume cannot lower it, and every start rejects a derived depth outside the safe-integer domain or above a defined absolute `request.maxDepth` cap.
-- **Fork seeding** uses [`CreateAgentOptions.seed`](core.md#creation-and-ownership) (a `SessionEvent[]` prefix threaded through `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })`, the same primitive `ctx.agents.resume()` uses). For a provider declaring `inheritsParentContext: true`, the subagent manager passes a *balanced completed-turn prefix* of the parent's log — the parent's events up to and including its last `turn/end` — so the seed is contiguous-from-0 (the in-flight, unbalanced turn is excluded).
+- **Fork seeding** uses [`CreateAgentOptions.seed`](core.md#creation-and-ownership) (a `SessionEvent[]` prefix threaded through `AgentLoop.createAgent` → `ctx.sessions.prepare({ seed })`, the same primitive `ctx.agents.resume()` uses). For a provider declaring `inheritsParentContext: true`, the subagent manager passes a prefix of the parent's log captured at delegation — every event before the parent's active step (`step/start`) when one is open, otherwise all recorded events — so the seed is contiguous-from-0; `buildForkSeed` closes an open tail turn with `forked`-cause closers outside the inherited count, and the manager clears the child's inherited inbox so queued input stays with the parent.
 
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 

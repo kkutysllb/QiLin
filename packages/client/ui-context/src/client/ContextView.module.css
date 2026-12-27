@@ -92,6 +92,7 @@
   padding: 2px 8px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-label-secondary);
   font-size: 11px;
@@ -228,12 +229,14 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-3);
 }
 
 .breakdownFill {
   height: 100%;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-state-business-primary);
 }
 
@@ -371,6 +374,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-3);
 }
 
@@ -564,7 +568,7 @@
 }
 
 .barButton:focus-visible {
-  outline: 2px solid var(--qilin-alias-brand-primary);
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -710,6 +714,7 @@
   padding: 1px 6px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-state-warn-primary);
   font-size: 10px;
@@ -857,6 +862,782 @@
   color: var(--qilin-alias-label-tertiary);
   font-size: 11px;
 }
+
+/* Full-width cards sit below the two summary columns. */
+.span {
+  grid-column: 1 / -1;
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.dnaToggle {
+  padding: 4px 8px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 6px;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.dnaToggle:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-primary);
+}
+
+.dnaToggle[aria-pressed='true'] {
+  border-color: var(--qilin-alias-brand-primary);
+  color: var(--qilin-alias-brand-primary);
+  font-weight: 600;
+}
+
+.panelToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.panelControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.input,
+.select {
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 6px;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-primary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.input {
+  width: 190px;
+}
+
+.input::placeholder {
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.meterTrack {
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--qilin-alias-bg-layer-3);
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--qilin-alias-state-business-primary);
+}
+
+.deltaPositive {
+  color: var(--qilin-alias-state-success-primary);
+}
+
+.deltaNegative {
+  color: var(--qilin-alias-state-error-primary);
+}
+
+.deltaNeutral {
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.filterCount {
+  margin-left: 4px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.groupDelta {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Token and timing activity strips. */
+.activityStrip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  height: 42px;
+  padding: 4px 0 0;
+  border-bottom: 1px solid var(--qilin-alias-border-l2);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.activityPoint {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.activityButton {
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: 1px;
+}
+
+.activityButton:hover {
+  outline-color: var(--qilin-alias-brand-primary);
+}
+
+.activityButton:focus-visible {
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
+  outline-offset: 1px;
+}
+
+.activityPointSelected {
+  outline: 2px solid var(--qilin-alias-label-primary);
+  outline-offset: 1px;
+}
+
+.activityBar {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  min-height: 2px;
+  overflow: hidden;
+  border-radius: 2px 2px 0 0;
+}
+
+.activitySegment {
+  display: block;
+  width: 100%;
+  min-height: 1px;
+  background: var(--ctx-tone);
+}
+
+/* Timeline fit, area layer, and event markers. */
+.chartScrollFit {
+  overflow-x: visible;
+}
+
+.chartCanvasFit {
+  width: 100%;
+}
+
+.barsRowFit {
+  width: 100%;
+  gap: 1px;
+}
+
+.barButtonFit {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 3px;
+}
+
+.turnsRowFit {
+  width: 100%;
+  gap: 1px;
+}
+
+.turnLabelFit {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.areaLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.areaPath {
+  fill: var(--ctx-tone);
+  opacity: 0.16;
+}
+
+.timelineMarker {
+  position: absolute;
+  top: -2px;
+  z-index: 2;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border: 1px solid var(--qilin-alias-bg-layer-2);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--ctx-tone);
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.markerLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markerLegendItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 10px;
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.markerDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--ctx-tone);
+}
+
+.markerLegendLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Event, file, and command rows. */
+.recordList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.recordRow,
+.fileItem,
+.commandItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--qilin-alias-label-secondary);
+}
+
+.recordRow:hover,
+.fileItem:hover,
+.commandItem:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+}
+
+.eventBadge {
+  flex: none;
+  min-width: 46px;
+  padding: 1px 6px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--ctx-tone);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.eventInjection { --ctx-tone: var(--qilin-static-violet-400); }
+.eventCompaction { --ctx-tone: var(--qilin-alias-state-warn-primary); }
+.eventPrune { --ctx-tone: var(--qilin-alias-state-success-primary); }
+.eventModelSwitch { --ctx-tone: var(--qilin-alias-state-business-primary); }
+
+.recordMain,
+.fileMain,
+.commandMain {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recordTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qilin-alias-label-primary);
+  font-weight: 500;
+}
+
+.recordDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qilin-alias-label-tertiary);
+}
+
+.recordMeta,
+.fileMeta,
+.commandMeta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 46%;
+  font-size: 10px;
+  color: var(--qilin-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.recordMeta {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  justify-items: end;
+  gap: 2px 8px;
+}
+
+.stepTag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--qilin-alias-bg-layer-3);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.recordDelta {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.recordTime {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.filePath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qilin-alias-label-primary);
+  font-family: var(--qilin-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.fileTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fileTag {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--qilin-alias-bg-layer-3);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.fileCount {
+  color: var(--qilin-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.fileLines {
+  color: var(--qilin-alias-label-tertiary);
+  white-space: nowrap;
+}
+
+.noteRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.noteChip {
+  padding: 2px 7px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noteChipWarn {
+  border-color: var(--qilin-alias-state-warn-primary);
+  color: var(--qilin-alias-state-warn-primary);
+}
+
+.programList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.programButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border: 1px solid var(--qilin-alias-border-l2);
+  border-radius: 6px;
+  background: var(--qilin-alias-bg-layer-1);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.programButton:hover {
+  background: var(--qilin-alias-interactive-bg-hover);
+  color: var(--qilin-alias-label-primary);
+}
+
+.commandStatus {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--qilin-alias-state-success-primary);
+}
+
+.commandStatusError {
+  background: var(--qilin-alias-state-error-primary);
+}
+
+.commandStatusBackground {
+  background: var(--qilin-alias-state-business-primary);
+}
+
+.commandHeadline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.commandDescription {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qilin-alias-label-primary);
+  font-weight: 500;
+  max-width: 100%;
+}
+
+.commandTag {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--qilin-alias-bg-layer-3);
+  color: var(--qilin-alias-label-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.commandTagWarn {
+  color: var(--qilin-alias-state-warn-primary);
+}
+
+.commandCode {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--qilin-alias-label-secondary);
+  font-family: var(--qilin-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.commandDuration {
+  color: var(--qilin-alias-label-secondary);
+  white-space: nowrap;
+}
+
+.commandOutput {
+  white-space: nowrap;
+}
+
+/* Larger record cards: file activity and command execution follow the reference layout. */
+.recordsCard {
+  gap: 14px;
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+}
+
+.recordsCard .cardHead {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.recordsCard .cardTitle {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.recordsCard .cardSub {
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+
+.recordsCard .pill {
+  padding: 4px 10px;
+  background: var(--qilin-alias-bg-layer-1);
+  font-size: 11.5px;
+}
+
+.recordsCard .panelToolbar {
+  align-items: center;
+  gap: 10px;
+}
+
+.recordsCard .toggleGroup {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--qilin-alias-bg-layer-1);
+}
+
+.recordsCard .toggle {
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+
+.recordsCard .toggle[aria-pressed='true'] {
+  background: var(--qilin-alias-bg-layer-2);
+  box-shadow: var(--qilin-elevation-stroke);
+}
+
+.recordsCard .filterCount {
+  margin-left: 5px;
+  font-size: 10.5px;
+}
+
+.recordsCard .input,
+.recordsCard .select {
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.recordsCard .input {
+  width: 220px;
+  padding: 6px 12px;
+}
+
+.recordsCard .select {
+  padding: 6px 12px;
+}
+
+.filesCard .recordList {
+  gap: 0;
+  max-height: 380px;
+}
+
+.filesCard .fileItem {
+  align-items: flex-start;
+  gap: 18px;
+  padding: 12px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.filesCard .fileMain {
+  gap: 5px;
+}
+
+.filesCard .filePath {
+  color: var(--qilin-alias-label-primary);
+  font-family: var(--qilin-font, inherit);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.filesCard .fileTags {
+  gap: 10px;
+}
+
+.filesCard .fileTag {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.filesCard .fileMeta {
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 18px;
+  max-width: 38%;
+  padding-top: 2px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.filesCard .fileCount,
+.filesCard .fileLines,
+.filesCard .recordTime {
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.commandsCard {
+  gap: 12px;
+}
+
+.commandsCard .noteRow {
+  gap: 8px;
+}
+
+.commandsCard .noteChip {
+  max-width: min(100%, 420px);
+  padding: 4px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.commandsCard .panelToolbar {
+  align-items: flex-start;
+}
+
+.commandsCard .programList {
+  gap: 6px;
+}
+
+.commandsCard .programButton {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.commandsCard .programButton[aria-pressed='true'] {
+  border-color: var(--qilin-alias-border-l3);
+  background: var(--qilin-alias-bg-layer-2);
+  color: var(--qilin-alias-label-primary);
+  font-weight: 600;
+}
+
+.commandsCard .recordList {
+  gap: 0;
+  max-height: 470px;
+}
+
+.commandsCard .commandItem {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 6px;
+  border-radius: 8px;
+}
+
+.commandsCard .commandStatus {
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+}
+
+.commandsCard .commandMain {
+  gap: 4px;
+}
+
+.commandsCard .commandHeadline {
+  align-items: baseline;
+  gap: 8px;
+}
+
+.commandsCard .commandDescription {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.commandsCard .commandTag {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.commandsCard .commandTagWarn {
+  color: var(--qilin-alias-state-warn-primary);
+  font-weight: 500;
+}
+
+.commandsCard .commandCode {
+  color: var(--qilin-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.commandsCard .commandMeta {
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 12px;
+  max-width: 34%;
+  padding-top: 2px;
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.commandsCard .recordTime,
+.commandsCard .commandDuration,
+.commandsCard .commandOutput {
+  color: var(--qilin-alias-label-tertiary);
+  font-size: 11px;
+}
+
 
 @media (max-width: 980px) {
   .grid {

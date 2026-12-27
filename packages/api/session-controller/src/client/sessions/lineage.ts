@@ -2,7 +2,7 @@
 // The input order is authoritative; lineage only makes each child adjacent to its parent.
 // Orphaned lineage degrades to root level; cycles fail soft and emit as roots.
 
-import type { SessionId } from '@qilin-agent/session/types'
+import type { SessionId, SessionOrigin } from '@qilin-agent/session/types'
 import type { SessionProjectionMap } from '@qilin-agent/session-projection/types'
 import type { SessionSummary } from '../../types.ts'
 
@@ -26,7 +26,7 @@ export interface SessionListEntry {
   blank: boolean
   parentSessionId?: SessionId
   /** Coarse durable origin for navigation filtering; not a continuation capability. */
-  origin?: 'subagent'
+  origin?: SessionOrigin
   cwd?: string
   /** Current host-computed projection values for list consumers. */
   projectionValues?: Readonly<Partial<SessionProjectionMap>>

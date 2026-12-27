@@ -11,7 +11,7 @@ import z from '@qilin-agent/schemastery'
 import type { Agent, PreStepDecision } from '@qilin-agent/agent'
 import { createUserMessage } from '@qilin-agent/llm'
 import type { ContextFormed } from '@qilin-agent/llm'
-declare module '@qilin-agent/llm' {
+declare module '@qilin-agent/llm/types' {
   interface MessageSourceMap {
     'repeat-tool-reminder': { kind: 'repeat-tool-reminder' } & ContextFormed
   }

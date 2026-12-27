@@ -131,8 +131,8 @@ it('does not dispatch after activation resolves at the same time as cancellation
 it.each([
   { accepted: 'bing' as const, requested: 'google' as const },
   { accepted: 'google' as const, requested: 'bing' as const },
-  { accepted: 'bing' as const, requested: 'deepseek-official' as const },
-  { accepted: 'deepseek-official' as const, requested: 'bing' as const },
+  { accepted: 'bing' as const, requested: 'llm' as const },
+  { accepted: 'llm' as const, requested: 'bing' as const },
 ])('rejects $requested when the accepted provider is $accepted before lookup or dispatch', async ({ accepted, requested }) => {
   const b = fixture({ provider: accepted })
   await expect(b.controller.translate({ text: 'private original', targetLanguage: 'ja', provider: requested }, new AbortController().signal))
@@ -181,7 +181,7 @@ it('reports accepted Host preferences and uses them when a request omits its pro
 })
 
 it('keeps an accepted paid route cache lookup available when new requests are ineligible', async () => {
-  const provider = 'deepseek-official' as const
+  const provider = 'llm' as const
   const b = fixture({ provider }), signal = new AbortController().signal
   expect(await b.controller.limits(signal)).toEqual({ maxTextChars: 32,
     preferences: { provider, targetLanguage: 'auto' }, availableProviders: ['bing', 'google'] })

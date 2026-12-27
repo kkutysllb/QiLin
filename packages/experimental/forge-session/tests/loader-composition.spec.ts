@@ -34,7 +34,7 @@ import type { ToolExecution, ToolExecutionResult, ToolExecutionToken } from '@qi
  * `api graphql` answers the head lookup and snapshot queries.
  */
 const FAKE_GH = String.raw`
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 const args = process.argv.slice(2)
 appendFileSync(new URL('./gh.log', import.meta.url), JSON.stringify(args) + '\n')
 const reply = (data) => { process.stdout.write(JSON.stringify({ data })); process.exit(0) }
@@ -63,7 +63,9 @@ if (args[0] !== 'api' || args[1] !== 'graphql') {
   process.stderr.write('unexpected gh invocation\n')
   process.exit(2)
 }
-const fields = Object.fromEntries(args.flatMap((arg, index) => args[index - 1] === '-f' ? [[arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)]] : []))
+const { query, variables } = JSON.parse(readFileSync(0, 'utf8'))
+const fields = { query, ...variables }
+appendFileSync(new URL('./gh.log', import.meta.url), JSON.stringify({ query, variables }) + '\n')
 if ('branch' in fields) {
   reply({ repository: { defaultBranchRef: { name: 'main' }, pullRequests: { nodes: fields.branch === 'feat' ? [{ number: 7, isCrossRepository: false }] : [] } } })
 }
@@ -374,9 +376,11 @@ suite('forge-session through a real cordis.yml Loader composition', () => {
       { url: 'https://github.com/octo/demo/pull/8', origin: 'created', ref: github(8), update: null },
       { url: 'https://github.com/octo/demo/pull/9', origin: 'referenced', ref: github(9), update: null },
     ])
-    const lookups = (await readFile(join(root, 'gh.log'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
-    expect(lookups.find(args => args.includes('branch=feat'))).toEqual(expect.arrayContaining(['--hostname', 'github.com', 'owner=octo', 'name=demo']))
-    expect(lookups).toContainEqual(['pr', 'view', '9', '--repo', 'octo/demo', '--json', 'url', '--jq', '.url'])
+    const lines = (await readFile(join(root, 'gh.log'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[] | { query: string; variables: Record<string, string> })
+    const lookup = lines.find(line => !Array.isArray(line) && 'variables' in line && line.variables.branch === 'feat') as { query: string; variables: Record<string, string> } | undefined
+    expect(lookup?.variables).toEqual(expect.objectContaining({ owner: 'octo', name: 'demo' }))
+    expect(lines.filter(Array.isArray)).toContainEqual(['api', 'graphql', '--hostname', 'github.com', '--input', '-'])
+    expect(lines.filter(Array.isArray)).toContainEqual(['pr', 'view', '9', '--repo', 'octo/demo', '--json', 'url', '--jq', '.url'])
 
     const listener = vi.fn<SessionChangeRequestsListener>()
     ctx.forgeSession.watch(agent.session, listener)

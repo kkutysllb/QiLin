@@ -8,7 +8,7 @@ import css from './TeamModeControl.module.css'
 
 /** Save the conversation-level Team mode through the mounted agentTeams bridge. */
 export interface TeamModeControlInjected {
-  /** Persist one selection; null means success, otherwise the failure message. */
+  /** Save one Session selection; null means success, otherwise a localized warning about the new-Session default. */
   selectTeamMode: (enabled: boolean) => Promise<string | null>
   /** Open the Session-targeted disable confirmation when the conversation has used a model. */
   requestDisableConfirmation: () => void
@@ -53,8 +53,8 @@ function RootTeamModeControl(props: TeamModeControlProps) {
     }
     setPending(true)
     setError(null)
-    void selectTeamMode(enabled).then((failure) => {
-      if (failure !== null) setError(t('mode.failed', { message: failure }))
+    void selectTeamMode(enabled).then((warning) => {
+      if (warning !== null) setError(warning)
     }, (reason: unknown) => {
       setError(t('mode.failed', { message: reason instanceof Error ? reason.message : String(reason) }))
     }).finally(() => { setPending(false) })

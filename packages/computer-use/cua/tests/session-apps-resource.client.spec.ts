@@ -27,7 +27,7 @@ function stream(
 }
 
 it('names one Session and streams its live application snapshots', async () => {
-  expect(sessionAppsAddress(SESSION)).toBe('dsh-resource://cua-session-apps/session%2Fone')
+  expect(sessionAppsAddress(SESSION)).toBe('qilin-resource://cua-session-apps/session%2Fone')
   const second = Promise.withResolvers<readonly CuaSessionApp[]>()
   const f = stream(async function* (_sessionId, signal) {
     yield []
@@ -139,10 +139,10 @@ it('opens nothing for a stream that is already released', async () => {
 })
 
 it.each([
-  'dsh-resource://cua-session-apps/',
-  'dsh-resource://cua-session-apps/session/extra',
+  'qilin-resource://cua-session-apps/',
+  'qilin-resource://cua-session-apps/session/extra',
   'dsh-resource://other/session',
-  'dsh-resource://cua-session-apps/%E0%A4%A',
+  'qilin-resource://cua-session-apps/%E0%A4%A',
 ])('refuses the malformed address %s', async (address) => {
   const f = stream(async function* () { yield [] }, address)
   expect(await f.frames.next()).toMatchObject({ value: { ok: false, error: { code: 'gateway/bad-request' } } })

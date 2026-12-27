@@ -283,15 +283,21 @@ describe('TeamBody formation', () => {
     expect(row.textContent).toContain('Write tests')
   })
 
-  it('rows the delegation and its step count in the collaboration timeline', async () => {
+  it('rows the delegation and its token count in the collaboration timeline', async () => {
     await bodyBench({
       parented: true,
-      memberValues: { [WORKER]: { turnStats: { turns: 1, steps: 7 } } },
+      memberValues: {
+        [WORKER]: {
+          turnStats: { turns: 1, steps: 7 },
+          tokenUsage: { uncachedInputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+      },
     })
     expect(screen.getByText('跨 Agent 协作')).toBeDefined()
     const lane = document.querySelector('[data-squad-lane="worker-id"]') as HTMLElement
     expect(lane).not.toBeNull()
-    expect(lane.textContent).toContain('7 步')
+    expect(lane.textContent).toContain('1.5k Token')
+    expect(lane.textContent).toContain('0 个任务 · 1 个事件')
     const point = document.querySelector('[data-squad-target="worker-id"][data-record="delegation"]') as HTMLElement
     expect(point).not.toBeNull()
     expect(point.getAttribute('aria-label')).toContain('lead 委派 worker-id')
@@ -301,6 +307,31 @@ describe('TeamBody formation', () => {
     const b = await bodyBench()
     fireEvent.click(document.querySelector('[data-squad-agent="lead"]') as HTMLElement)
     expect(b.opened).toEqual([SESSION])
+  })
+
+  it('renders the Fleet timeline from the family context-activity projections', async () => {
+    await bodyBench({
+      parented: true,
+      memberValues: {
+        [SESSION]: {
+          tokenUsage: { uncachedInputTokens: 500, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          turnStats: { turns: 1, steps: 3 },
+          contextActivity: { bucketMs: 60_000, buckets: [{ start: 0, addedTokens: 120 }] },
+        },
+        [WORKER]: {
+          tokenUsage: { uncachedInputTokens: 200, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0 },
+          turnStats: { turns: 1, steps: 2 },
+          contextActivity: { bucketMs: 60_000, buckets: [{ start: 0, addedTokens: 80 }] },
+        },
+      },
+    })
+    const card = document.querySelector('[data-fleet-timeline]') as HTMLElement
+    expect(card).not.toBeNull()
+    expect(card.textContent).toContain('Fleet 时间线')
+    expect(card.textContent).toContain('当前 Agent')
+    expect(card.textContent).toContain('850')
+    expect(card.textContent).toContain('+120')
+    expect(card.querySelectorAll('[data-fleet-ledger-row]').length).toBeGreaterThanOrEqual(2)
   })
 })
 
@@ -642,6 +673,30 @@ describe('TeamBody pulse interactions', () => {
     expect(screen.getAllByRole('button', { name: '清除 worker-id 筛选' }).length).toBeGreaterThanOrEqual(1)
     fireEvent.click(screen.getByRole('button', { name: '打开会话' }))
     expect(b.opened).toEqual([{ parentSessionId: SESSION, childSessionId: WORKER, mode: 'continuable' }])
+  })
+
+  it('jumps from a lane node to its row in the event inspector after clearing a hiding filter', async () => {
+    const scrollIntoView = vi.fn()
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView })
+    try {
+      await bodyBench({ parented: true })
+      const inspector = document.querySelector('[data-pulse-events]') as HTMLElement
+      fireEvent.click(within(inspector).getByRole('button', { name: '消息 0' }))
+      expect(document.querySelector('[data-pulse-event="delegation:worker-id"]')).toBeNull()
+      const point = document.querySelector('[data-squad-target="worker-id"][data-record="delegation"]') as HTMLElement
+      fireEvent.click(point)
+      const row = document.querySelector('[data-pulse-event="delegation:worker-id"]') as HTMLElement
+      expect(row).not.toBeNull()
+      expect(row.getAttribute('aria-pressed')).toBe('true')
+      expect(within(inspector).getByRole('button', { name: '全部 1' }).getAttribute('aria-pressed')).toBe('true')
+      expect(document.querySelector('[data-pulse-event-detail]')).not.toBeNull()
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' })
+      expect(scrollIntoView.mock.instances.at(-1)).toBe(row)
+    } finally {
+      if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+      else Object.defineProperty(Element.prototype, 'scrollIntoView', descriptor)
+    }
   })
 
   it('opens the lead conversation from a message detail and closes events', async () => {

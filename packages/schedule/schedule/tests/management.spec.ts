@@ -490,7 +490,7 @@ it('stops the Host tasks of an archived Session and tells the other live involve
   const kept = await test.service.remoteCreate({ title: 'Kept', prompt: 'Prompt', timing: { kind: 'rrule', rrule: daily }, target: { kind: 'new' } })
   const activity = () => test.ctx.waterfall('workspace/session-activity', { sessionId: archived.session.id }, () => Promise.resolve([]))
   expect(await activity()).toEqual([{ kind: 'schedule', items: [{ id: stopped.id, label: 'Stopped' }] }])
-  await test.ctx.parallel('workspace/session-stop', { sessionId: archived.session.id })
+  await test.ctx.parallel('workspace/session-stop', { sessionIds: [archived.session.id] })
   expect((await test.service.list({})).items.map(item => item.id)).toEqual([kept.id])
   expect(await activity()).toEqual([])
   // The archived Session caused the stop, so only the editor hears about the deletion.

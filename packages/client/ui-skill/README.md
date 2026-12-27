@@ -66,7 +66,7 @@ The `/client` exports are the plugin body (`apply`/`inject`) only; the source ob
 
 These pages cover the input machinery, the tool row host, and the host-side skill tool.
 
-- [ui-input-trigger](../ui-input-trigger/README.md) — the inline suggestion machinery the source registers into.
+- [input-trigger](../input-trigger/README.md) — the inline suggestion machinery the source registers into.
 - [ui-tool](../ui-tool/README.md) — the tool-call presentation layer hosting the `tool.call.toolview` slot.
 - [tool-skill](../../skill/tool-skill/README.md) — the host-side `skill` tool owning the pre-step gesture boundary.
 - [Web input machine and slash pipeline](../../../.agents/notes/archived/architecture/2026-07-25-web-input-machine-and-slash-pipeline.md) — how references and commands share the input machine.

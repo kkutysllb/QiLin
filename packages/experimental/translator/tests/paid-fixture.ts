@@ -1,6 +1,8 @@
 /** Real Loader/native adapters with fixture-owned credentials and a bounded loopback wire. */
 import type { ModuleLoaderV2 } from '@qilin-agent/kylin-plugin-loader'
 import { boot } from '@qilin-agent/app-boot'
+import AuxiliaryModel from '@qilin-agent/auxiliary-model'
+import * as ModelSlot from '@qilin-agent/auxiliary-model/slot'
 import LlmRuntime from '@qilin-agent/llm'
 import SessionStore, { SESSION_FORMAT_VERSION, SessionId, SessionSeq, type Session, type SessionEvent, type SessionHeader } from '@qilin-agent/session'
 import JsonlPersistence from '@qilin-agent/session-persistence-jsonl'
@@ -43,9 +45,13 @@ export function sse(events: Record<string, unknown>[]): string {
   return events.map(event => `event: ${String(event.type)}\ndata: ${JSON.stringify(event)}\n\n`).join('')
 }
 
+type Route = { provider: string; model: string }
+type Selection = 'automatic' | Route
+
 /** Parsed native model choices accepted by the fixture composition. */
 export interface FixtureOptions {
   translator?: Partial<Config>
+  selection?: Selection
   officialModels?: { id: string; name: string }[]
   officialName?: string
   withCredentials?: boolean
@@ -62,6 +68,7 @@ export interface FixtureOptions {
 export interface RestartOptions {
   withNativeOwners?: boolean
   translator?: Partial<Config>
+  selection?: Selection
 }
 
 /** Boot actual native provider rows; cleanup is registered as soon as resources exist. */
@@ -115,8 +122,11 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
   let configured = options.credentialConfigured ?? true
   const configPath = join(root, 'cordis.yml'), storedRoot = join(root, 'sessions')
   let translator = options.translator ?? {}, withNativeOwners = true
+  let selection: Selection = options.selection ?? { provider: 'deepseek-official', model: 'deepseek-flash' }
   const rows = () => [
     { id: 'llm', name: '@qilin-agent/llm' },
+    { id: 'auxiliary-model', name: '@qilin-agent/auxiliary-model', config: { model: selection } },
+    { id: 'auxiliary-model-translation', name: '@qilin-agent/auxiliary-model/slot', config: { model: 'auxiliary' } },
     { id: 'session', name: '@qilin-agent/session' },
     { id: 'storage', name: '@qilin-agent/session-persistence-jsonl', config: { root: storedRoot, compression: 'none' } },
     { id: 'official-custom-id', name: options.officialName ?? '@qilin-agent/llm-deepseek-api-key', disabled: !withNativeOwners, config: {
@@ -133,6 +143,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
   ]
   await writeFile(configPath, JSON.stringify(rows()))
   const modules = new Map<string, unknown>([
+    ['@qilin-agent/auxiliary-model', AuxiliaryModel], ['@qilin-agent/auxiliary-model/slot', ModelSlot],
     ['@qilin-agent/llm', LlmRuntime], ['@qilin-agent/session', SessionStore],
     ['@qilin-agent/session-persistence-jsonl', JsonlPersistence], ['@qilin-agent/session-query-sqlite', SqliteSessionQuery],
     [options.officialName ?? '@qilin-agent/llm-deepseek-api-key', Official],
@@ -172,10 +183,23 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
     await ctx.sessionPersistence.create(session.header)
     await ctx.sessions.flush(session)
   }
-  const translate = (provider: 'deepseek-official', text = 'Original paragraph', signal?: AbortSignal) =>
-    ctx.translator.translate(ctx.translator.resolve({ text, targetLanguage: 'zh', provider,
+  async function select(next: Selection) {
+    if (JSON.stringify(selection) === JSON.stringify(next)) return
+    selection = next
+    const entry = [...ctx.loader.entries()].find(value => value.options.id === 'auxiliary-model')!
+    await entry.update({ config: { model: selection } })
+  }
+  async function selectTranslation(model: 'primary' | 'auxiliary' | Route, reasoningEffort?: string) {
+    const entry = [...ctx.loader.entries()].find(value => value.options.id === 'auxiliary-model-translation')!
+    await entry.update({ config: { model, ...reasoningEffort === undefined ? {} : { reasoningEffort } } })
+  }
+  const translate = async (provider: 'llm' = 'llm', text = 'Original paragraph', signal?: AbortSignal) => {
+    await select({ provider: 'deepseek-official', model: 'deepseek-flash' })
+    return ctx.translator.translate(ctx.translator.resolve({ text, targetLanguage: 'zh', provider,
       ...session === undefined ? {} : { sessionId: session.id } }), signal)
-  return { get ctx() { return ctx }, get session() { return session }, root, requests, errors, translate, readEvents,
+  }
+  return { get ctx() { return ctx }, get session() { return session }, root, requests, errors, translate, readEvents, select,
+    selectTranslation,
     async activate(id: SessionId = auditId) {
       const writer = await ctx.sessionPersistence.open(id, 'write')
       const stored = await writer.read()
@@ -202,6 +226,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
       await ctx.fiber.dispose()
       session = undefined
       withNativeOwners = changes.withNativeOwners ?? withNativeOwners
+      selection = changes.selection ?? selection
       translator = changes.translator ?? translator
       await writeFile(configPath, JSON.stringify(rows()))
       ctx = await start()

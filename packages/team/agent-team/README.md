@@ -52,18 +52,19 @@ With the tools installed, the model does the rest on request — for example, "c
 | `maxTasks` | `256` | Maximum active tasks on the board |
 | `maxMessageBytes` | `65,536` | Maximum size of one sent message |
 | `disposalTimeoutMs` | `5,000` | Time allowed for shutdown cleanup |
+| `defaultEnabled` | `false` | Team mode applied to new startup roots that carry no saved selection; the conversation switch writes this field through Settings |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#qilin-agentagent-team) is the exhaustive source for every accepted field and its JSDoc.
 
 ### Team mode
 
-### Team mode
-
 The Lead Session records Team mode in the log. The first durable Team event writes `team/mode` with `{ mode: 'on', source: 'composition' }`; the person's conversation-level switch writes `{ mode: 'on' | 'off', source: 'user' }` through `setEnabled`, and only the Lead may call it. `isEnabled(agent)` reads the mode for the Agent's Team root Session. A restored Session recovers the marker with the rest of its log; an unreadable, repeated, or refused transition fails Team recovery instead of starting a Team without its mode. Team mode is log-only and never enters the model-visible surface, and the wire view of the `agentTeam` projection carries `mode` so the conversation-level switch can read it. Team tools and their guidance follow the mode: they are installed while it is `on` and removed while it is `off`.
+
+Each new startup root without a saved selection reads the live `defaultEnabled` value at creation; `true` records `team/mode` with `{ mode: 'on', source: 'composition' }` before the first step, and a save failure rejects Agent creation. Existing selections take precedence, and resuming a Session never applies the default. The conversation-level switch also saves the same choice as the `agent-team.defaultEnabled` Settings field, so new roots follow the last switch, including after a restart; a direct `setEnabled` call changes only the current tree.
 
 ### Teammates
 
-Ask the Lead to create a teammate: give it a unique lowercase name such as `reviewer` and describe its job. A teammate starts fresh with no memory of the Lead's conversation, or as a fork that inherits the Lead's completed turns; the creation request chooses which. Teammate names are permanent — even a teammate whose creation failed keeps its name, and no name is ever reused.
+Ask the Lead to create a teammate: give it a unique lowercase name such as `reviewer` and describe its job. A teammate starts fresh with no memory of the Lead's conversation, or as a fork that inherits the Lead's conversation; the creation request chooses which. Teammate names are permanent — even a teammate whose creation failed keeps its name, and no name is ever reused.
 
 The roster shows every member with its role (`lead` or `teammate`) and current status: `running`, `inactive` (no turn is executing, whether loaded or stored), `provisioning`, or `failed`. A member that is not loaded receives its messages when it wakes.
 
@@ -131,7 +132,7 @@ The [Agent Teams Agent Note](../../../.agents/notes/implemented/feature/2026-08-
 
 ### Team identity and roster
 
-Every ordinary runtime root is the implicit Lead of a Team whose `TeamId` equals its `SessionId`; there is no creation event, and durable Team state begins with the first member or task record. `spawnTeammate()` first appends and flushes a `provisioning` member record, then asks the configured provider to create the reserved child; a provider failure appends a durable `failed` member. A fresh child starts with no Lead history; a fork child captures the Lead's completed-turn prefix once. Recovery reconciles an unterminated provisioning record against the child's independently persisted Session: a matching direct-parent and continuable descriptor plus a recorded initial user message produces `active`, and anything else produces `failed`. If recovery wins a same-process race, the creator accepts the terminal state or reports `TEAM_PROVISIONING_CONFLICT` and drains the child. Names are reserved by the first provisioning record and never reused.
+Every ordinary runtime root is the implicit Lead of a Team whose `TeamId` equals its `SessionId`; there is no creation event, and durable Team state begins with the first member or task record. `spawnTeammate()` first appends and flushes a `provisioning` member record, then asks the configured provider to create the reserved child; a provider failure appends a durable `failed` member. A fresh child starts with no Lead history; a fork child captures the Lead's history once, ending before the Lead's active step, if any. Recovery reconciles an unterminated provisioning record against the child's independently persisted Session: a matching direct-parent and continuable descriptor plus a recorded initial user message produces `active`, and anything else produces `failed`. If recovery wins a same-process race, the creator accepts the terminal state or reports `TEAM_PROVISIONING_CONFLICT` and drains the child. Names are reserved by the first provisioning record and never reused.
 
 ### Direct messages and historical compatibility
 

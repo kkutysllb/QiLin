@@ -219,6 +219,21 @@ describe('web e2e: Agent Team Mission Pulse page', () => {
     await events.getByRole('button', { name: 'Close event details' }).click()
     expect(await pageRoot.locator('[data-pulse-event-detail]').count()).toBe(0)
 
+    // A lane node clears the hiding kind tab, scrolls to its event row, and opens the detail.
+    await events.getByRole('button', { name: 'Messages 1', exact: true }).click()
+    await page.waitForFunction(() => document.querySelectorAll('[data-pulse-event]').length === 1)
+    await pageRoot.locator('[data-squad-target="team-pulse-alpha"][data-record="delegation"]').click()
+    const jumped = pageRoot.locator('[data-pulse-event="delegation:team-pulse-alpha"]')
+    await jumped.waitFor({ timeout: 5_000 })
+    expect(await jumped.getAttribute('aria-pressed')).toBe('true')
+    await expect.poll(() => events.getByRole('button', { name: 'All 4' }).getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
+    await detail.waitFor({ timeout: 5_000 })
+    await expect.poll(async () => jumped.evaluate((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.top >= 0 && rect.bottom <= window.innerHeight
+    }), { timeout: 5_000 }).toBe(true)
+    await events.getByRole('button', { name: 'Close event details' }).click()
+
     // Teamwork Tasks status tab and lane-to-board agent filter.
     const tasks = pageRoot.locator('[data-collaboration-tasks]')
     await tasks.getByRole('button', { name: 'Done 1' }).click()

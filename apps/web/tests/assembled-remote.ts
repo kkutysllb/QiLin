@@ -17,7 +17,7 @@ interface SessionSummary {
   running: boolean
   blank: boolean
   readonly parentSessionId?: string
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'side' | 'rewind'
   readonly cwd?: string
   readonly projections?: {
     readonly asOfSeq: number

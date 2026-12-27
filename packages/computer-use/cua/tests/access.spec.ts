@@ -625,7 +625,7 @@ it.each(['function-body', 'repl', 'script', 'scoped-repl'] as const)('enables re
   const f = await setup()
   expect(f.ctx.cuaAccess.ptcConfiguration()).toEqual({ persistent: false, writable: false })
   await expect(f.ctx.cuaAccess.enablePersistentPtc()).rejects.toThrow('no editable profile entry')
-  const entry = { options: { id: 'ptc-runtime' } }
+  const entry = { options: { id: 'coding-runtime' } }
   const runtime = { programFormat, retainsState: false }
   const edit = vi.fn(async (received: object, change: (current: Record<string, unknown>) => Record<string, unknown>) => {
     expect(received).toBe(entry)
@@ -636,7 +636,7 @@ it.each(['function-body', 'repl', 'script', 'scoped-repl'] as const)('enables re
     })
     runtime.retainsState = true
   })
-  f.ctx.provide('ptcRuntime', runtime)
+  f.ctx.provide('codingRuntime', runtime)
   f.ctx.provide('configEditor', { entries: () => [entry], edit })
   expect(f.ctx.cuaAccess.ptcConfiguration()).toEqual({ persistent: false, writable: true })
   expect(edit).not.toHaveBeenCalled()
@@ -653,23 +653,23 @@ it('runs scoped REPL programs after enabling persistence for a per-call PTC runt
   await f.ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })
   let config: Record<string, unknown> = { executionMode: 'per-call' }
   let mounted = await f.ctx.plugin(NodeRuntime, config)
-  const entry = { options: { id: 'ptc-runtime' } }
+  const entry = { options: { id: 'coding-runtime' } }
   // The editor applies the profile change by replacing the runtime, as a Loader reload does.
   f.ctx.provide('configEditor', { entries: () => [entry], edit: async (_entry: object, change: (current: Record<string, unknown>) => Record<string, unknown>) => {
     config = change(config)
     await mounted.dispose()
     mounted = await f.ctx.plugin(NodeRuntime, config)
   } })
-  expect(f.ctx.get('ptcRuntime')?.programFormat).toBe('function-body')
+  expect(f.ctx.get('codingRuntime')?.programFormat).toBe('function-body')
   await f.ctx.cuaAccess.enablePersistentPtc()
   expect(config).toMatchObject({ executionMode: 'persistent-in-memory', replScoped: true })
-  const runtime = f.ctx.get('ptcRuntime')
+  const runtime = f.ctx.get('codingRuntime')
   if (runtime === undefined) throw new Error('missing persistent runtime')
   expect(runtime.programFormat).toBe('scoped-repl')
   const owner = {}
   const run = (program: string) => runtime.run(runtime.resolve({ program, bindings: [], stateOwner: owner, discardCompletion: true }))
   expect((await run('const value = 1\nglobalThis.readFirst = () => value')).error).toBeUndefined()
-  expect(await run('const value = 2\ninspect(value, readFirst())')).toMatchObject({ output: [{ type: 'text', text: '2 1\n' }] })
+  expect(await run('const value = 2\ninspect(value, readFirst())')).toMatchObject({ logs: ['2 1\n'] })
   await runtime.release(owner)
 })
 

@@ -126,7 +126,7 @@ describe('document extension seat', () => {
       const h = await boot()
       act(() => { h.rt.ctx.sidebarRight.openResource(sessionFileAddress('address-session', path)) })
       await waitFor(() => { expect(h.view.container.querySelectorAll('[data-textpreview-line]')).toHaveLength(2) })
-      expect(h.read).toHaveBeenCalledExactlyOnceWith('address-session', path, { offset: 1 }, expect.any(AbortSignal))
+      expect(h.read).toHaveBeenCalledExactlyOnceWith('address-session', { path }, { offset: 1 }, expect.any(AbortSignal))
       expect(h.bytes).not.toHaveBeenCalled()
     },
   )

@@ -108,6 +108,17 @@ export class HostConnectionService extends Service implements HostConnectionHand
       this.peers.clear()
       await Promise.all(peers.map(peer => peer.dispose()))
     }, 'client-connection: Peer scopes')
+    // Authenticated web routes ride the same Host/Origin fence the /api bridge
+    // enforces: an untrusted source is refused before any policy answer, an
+    // anonymous route stays open to the trusted source, and anything stricter
+    // reuses the bridge's authentication admission.
+    ctx.on('webserver/authorize', async (request, policy) => {
+      const facts: ConnectionTrustRequest = { ...request, url: request.url.href }
+      if (!this.isTrusted(facts)) return { kind: 'deny', status: 403 }
+      if (policy === 'anonymous') return { kind: 'allow' }
+      const admission = this.admit(facts)
+      return 'rejection' in admission ? { kind: 'deny', status: admission.rejection } : { kind: 'allow' }
+    })
   }
 
   /** Generic channel registry scoped to the Context reading this service. */

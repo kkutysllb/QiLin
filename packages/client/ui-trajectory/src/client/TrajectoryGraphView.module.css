@@ -148,8 +148,8 @@
   max-width: calc(100% - 32px);
   padding: 5px 12px;
   transform: translateX(-50%);
-  border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-1);
   box-shadow: var(--qilin-elevation-stroke);
   color: var(--qilin-alias-label-tertiary);
@@ -572,6 +572,7 @@
   padding: 0 5px;
   border: 1px solid var(--qilin-alias-border-l2);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--qilin-alias-bg-layer-2);
   color: var(--qilin-alias-label-secondary);
   font-size: 9.5px;

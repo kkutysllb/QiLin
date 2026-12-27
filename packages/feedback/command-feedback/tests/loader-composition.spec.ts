@@ -32,6 +32,7 @@ async function agent(ctx: Context): Promise<Agent> {
   const session = ctx.sessions.create(id)
   let status: AgentStatus = 'idle'
   const value: Agent = {
+    wake: () => {},
     id,
     options: {},
     session,

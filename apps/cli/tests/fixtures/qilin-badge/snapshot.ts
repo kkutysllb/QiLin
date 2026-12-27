@@ -21,6 +21,7 @@ try {
   const agentId = SessionId('qilin-badge-snapshot')
   const session = ctx.sessions.create(agentId, { meta: { cwd: process.cwd() } })
   const agent: Agent = {
+    wake: () => {},
     ctx,
     id: agentId,
     options: {},

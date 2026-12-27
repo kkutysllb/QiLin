@@ -41,16 +41,17 @@ const NS = 'settings.archivedSessions'
  * maps the code back to a reason the copy can explain.
  */
 const DELETE_FAILURE_CODES: readonly [string, ArchivedSessionDeleteFailure][] = [
-  ['session/not-archived', 'not-archived'],
-  ['session/live', 'live'],
-  ['session/active', 'active'],
+  ['session/not-found', 'not-found'],
+  ['session/delete-origin', 'origin'],
   ['session/delete-busy', 'busy'],
   ['session/delete-unsupported', 'unsupported'],
+  ['session/delete-timeout', 'timeout'],
+  ['session/delete-failed', 'failed'],
 ]
 
 /**
  * Which refusal one rejected deletion names.
- * @param error - the value `deleteArchivedSession` rejected with.
+ * @param error - the value `deleteSession` rejected with.
  * @returns the mapped reason, or `unknown` for a fault the page cannot explain.
  */
 function deleteFailureOf(error: unknown): ArchivedSessionDeleteFailure {
@@ -68,9 +69,9 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const injected = (): ArchivedSessionsSectionInjected => ({
     unarchive: sessionId => ctx.uiWorkspace.unarchiveSession(sessionId),
-    deleteArchivedSession: async (sessionId): Promise<ArchivedSessionDeleteResult> => {
+    deleteSession: async (sessionId): Promise<ArchivedSessionDeleteResult> => {
       try {
-        await ctx.uiWorkspace.deleteArchivedSession(sessionId)
+        await ctx.uiWorkspace.deleteSession(sessionId)
         return { ok: true }
       } catch (error: unknown) {
         const reason = deleteFailureOf(error)
