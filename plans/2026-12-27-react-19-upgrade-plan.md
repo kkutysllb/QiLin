@@ -1,7 +1,7 @@
 # React 19 升级实施计划
 
 - 日期：2026-12-27
-- 状态：已执行（依赖升级、代码迁移、测试适配与本地门禁完成；3.1.16-rc.1 发布见执行记录）
+- 状态：已执行并发布 3.1.16-rc.1（依赖升级、代码迁移、测试适配、本地门禁与发布见执行记录）
 - 基线：main（已包含本计划；分析基线为 3.1.15-rc.5 发布后）
 - 目标：React 19.3.x；以 React 19.3.1、react-dom 19.3.1、@types/react 19.3.4、@types/react-dom 19.3.0 作为实测基线
 - 相关官方文档：
@@ -199,7 +199,7 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
   - 录制快照/期望输出：如 React 19.2 useId 前缀或错误输出导致差异，逐条审查是否合理；仅刷新有意变更的期望。（未发现需要刷新的录制快照；未改动快照基线）
   - Web e2e：QILIN_SNAPSHOT=replay pnpm run test:web（至少覆盖 preview-boot、default-product-isolation、sidebar-right、agent-team-pulse 及 HMR 相关场景）。（目标场景结果与基线对照见 §8；agent-team-pulse、third-party-plugin、vite-entry 通过；sidebar-right 文件树修复后通过；其余失败在独立基线 worktree 同样复现）
 - [ ] 手工验证 HMR：pnpm run dev:web（必要时 dev:desktop），确认 Fast Refresh、错误 overlay、组件状态保留、React 19 版本下无 element.ref/inert 警告。（dev:web 由 hmr-live 场景启动并编译成功；该场景在基线的 watermark 定位处即失败，未完成编辑热更新验证，登记为基线限制）
-- [ ] 桌面端验证：pnpm --dir apps/desktop run package:mac:arm64 -- --skip-notarization；确认打包内 React 版本、启动无新 web boot 失败、CLI/Office/文档预览/CUA 冒烟通过。注意 .env.macos 的代理配置需按当前网络环境确认。（见 §8 发布记录）
+- [x] 桌面端验证：pnpm --dir apps/desktop run package:mac:arm64 -- --skip-notarization；确认打包内 React 版本、启动无新 web boot 失败、CLI/Office/文档预览/CUA 冒烟通过。注意 .env.macos 的代理配置需按当前网络环境确认。（退出 0；应用版本 3.1.16-rc.1；codesign 通过；CLI 离线插件、Office→PDF、skill CLI 冒烟通过，见 §8 发布记录）
 - [x] 运行发布前校验（仅在准备发布时）：pnpm run release:verify --family qilin；发布动作遵守仓库发布纪律与用户指令。（用户指令发布 3.1.16-rc.1，见 §8）
 - 验收清单：所有必需门禁通过；无未解释的 React 19 警告；差异只包含必要迁移；工作树干净。
 
@@ -253,4 +253,4 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
 - 用户反馈 bug 修复：
   - 文件标签页空白：rc.5 的 ui-sidebar-files 在 hosts.load 中访问 ctx.remote.fileHosts 但未注入 remote:fileHosts，slot 错误边界吞掉渲染异常。修复为在 inject 中加入 remote:fileHosts、package.json 增加 api-workspace-controller 的 qilin.client.inject/devDependency，并更新 apply 测试提供与断言；真实浏览器调试确认错误消失，sidebar-right 文件树用例由失败转为通过。
   - 发送截图后消息不显示图片：ui-attachment 只注册了 conversation.message.images，未给用户消息的 conversation.chat.user.images 槽位注册 MessageImages。补注册并更新 plugin 测试；临时真实浏览器场景（保存真实 PNG 附件并以用户消息追加）验证 [data-align="end"] img 以 blob URL 显示。
-- 发布：待版本 bump、tag、GitHub 预发布、npm workflow 与 verify-published 完成后补充记录。
+- 发布（用户指令 3.1.16-rc.1）：feat 分支 ff 合入 main 并推送；版本提交「release(qilin): 3.1.16-rc.1」（419 个 manifest 统一版本，release:verify 417 个发布成员通过）；推送注释 tag `v3.1.16-rc.1`；GitHub 预发布 <https://github.com/kkutysllb/QiLin/releases/tag/v3.1.16-rc.1> 附发布说明 `/Users/libing/kk_Projects/.artifacts/QiLin/RELEASE_NOTES-3.1.16-rc.1.md` 与桌面端附件（dmg 366,778,891 字节 / zip 459,747,542 字节）。触发 `Release publish (qilin)` run 52104779874：Pack npm tarballs 成功；Publish tarballs 成功；首次 Verify published resolution 因 `@qilin-agent/wecom` 注册表传播延迟报缺失，重跑失败作业后 Verify published resolution 成功，workflow 结论 success；npm `@qilin-agent/cli` 的 `next` 指向 `3.1.16-rc.1`。桌面端：`pnpm --dir apps/desktop run package:mac:arm64 -- --skip-notarization` 退出 0（打包记录 2026-12-27T11-56-14.679Z-GOz5MD，干净提交「release(qilin): 3.1.16-rc.1」），Info.plist 版本 3.1.16-rc.1，`codesign --verify --deep --strict` 通过，打包内 runtime 冒烟通过。
