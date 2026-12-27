@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-translator",
   "description": "Translate text with anonymous services or a selected model and reuse saved Session results",
-  "version": "3.1.15-rc.5",
+  "version": "3.1.16-rc.1",
   "publishConfig": {
     "access": "public"
   },

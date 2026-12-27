@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/util-text-secrets",
   "description": "Recognizes credentials in text by their published formats",
-  "version": "3.1.15-rc.5",
+  "version": "3.1.16-rc.1",
   "publishConfig": {
     "access": "public"
   },
