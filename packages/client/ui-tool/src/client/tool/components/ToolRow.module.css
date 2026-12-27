@@ -53,6 +53,8 @@
   white-space: nowrap;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
+  color: var(--qilin-alias-link);
+  font-weight: 500;
 }
 
 /* Diff-row +/- totals: the code font, matching the diff body the numbers
@@ -65,34 +67,25 @@
   margin-left: 10px;
   font-family: var(--ds-font-family-code);
   font-size: calc(var(--qilin-content-font-size-secondary, 13px) - 2px);
+  font-weight: 500;
   transform: translateY(0.5px);
 }
 
-.row[aria-expanded='true'] .diffAdded {
+/* File-operation badges stay highlighted at rest rather than only on hover
+   or expansion: diff totals carry their semantic colour and weight always. */
+.diffAdded {
   color: var(--qilin-alias-state-success-primary);
 }
 
-@media (hover: hover) {
-  .row:hover .diffAdded {
-    color: var(--qilin-alias-state-success-primary);
-  }
-}
-
-.row[aria-expanded='true'] .diffRemoved {
+.diffRemoved {
   color: var(--qilin-alias-state-error-primary);
 }
 
-@media (hover: hover) {
-  .row:hover .diffRemoved {
-    color: var(--qilin-alias-state-error-primary);
-  }
-}
-
-/* File-tool path: same type as .summary, with a persistent link affordance.
-   Dotted dimmed underline: visible enough to say "clickable", light enough
-   that a long path doesn't read as one heavy rule under the row. Shrink-to-fit
-   (flex 0): the click target ends where the path text ends — the row's empty
-   remainder stays the expand/collapse toggle. */
+/* File-tool path and result URLs: the secondary summary type at the link
+   highlight colour and medium weight, so file operations stand out at rest.
+   The dotted underline stays light enough not to read as one heavy rule under
+   the row. Shrink-to-fit (flex 0): the click target ends where the path text
+   ends — the row's empty remainder stays the expand/collapse toggle. */
 .fileLink {
   flex: 0 1 auto;
   min-width: 0;
@@ -107,7 +100,8 @@
   text-align: left;
   font-size: var(--qilin-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
-  color: inherit;
+  color: var(--qilin-alias-link);
+  font-weight: 500;
 }
 
 /* Multi-file patch summary: one ellipsized line of plain separators and per-file
@@ -123,8 +117,8 @@
   line-height: calc(24px + var(--qilin-content-font-delta, 0px));
 }
 
-/* One file inside .fileLinks: .fileLink's affordance without its own box, so the
-   line keeps flowing and the parent's ellipsis applies. */
+/* One file inside .fileLinks: .fileLink's highlight type and affordance without
+   its own box, so the line keeps flowing and the parent's ellipsis applies. */
 .fileTargetLink {
   display: inline;
   margin: 0;
@@ -132,7 +126,8 @@
   border: none;
   background: none;
   font: inherit;
-  color: inherit;
+  color: var(--qilin-alias-link);
+  font-weight: 500;
 }
 
 /* Path link affordance shared by the whole-summary and per-file links. */
@@ -146,19 +141,16 @@
 }
 
 /* Pointing at one file of a multi-file patch brightens that file alone: the
-   row keeps its idle color and diff totals instead of the whole-row hover. */
+   row's other text dims, while the hovered link and diff totals stay
+   highlighted instead of inheriting the dimmed row colour. */
 @media (hover: hover) {
   .row:has(.fileTargetLink:hover) {
     color: var(--qilin-alias-label-tertiary);
   }
 
-  .row:not([aria-expanded='true']):has(.fileTargetLink:hover) .diffAdded,
-  .row:not([aria-expanded='true']):has(.fileTargetLink:hover) .diffRemoved {
-    color: inherit;
-  }
-
   .fileTargetLink:hover {
-    color: var(--qilin-alias-label-secondary);
+    color: var(--qilin-alias-link);
+    text-decoration-thickness: 2px;
   }
 }
 

@@ -54,4 +54,22 @@ describe('ToolRow.module.css summary line', () => {
       ]))
     }
   })
+
+  it('highlights file links and file-operation badges at rest', () => {
+    // File paths, their per-file links, and trailing badges read as highlighted
+    // typography even before hover or expansion.
+    for (const selector of ['.fileLink', '.fileTargetLink', '.summarySuffix']) {
+      expect(declarations(selector)).toEqual(expect.arrayContaining([
+        'color: var(--qilin-alias-link)',
+        'font-weight: 500',
+      ]))
+    }
+    expect(declarations('.diffStat')).toEqual(expect.arrayContaining(['font-weight: 500']))
+    expect(declarations('.diffAdded')).toEqual(expect.arrayContaining([
+      'color: var(--qilin-alias-state-success-primary)',
+    ]))
+    expect(declarations('.diffRemoved')).toEqual(expect.arrayContaining([
+      'color: var(--qilin-alias-state-error-primary)',
+    ]))
+  })
 })
