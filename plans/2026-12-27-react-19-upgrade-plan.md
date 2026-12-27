@@ -2,7 +2,7 @@
 
 - 日期：2026-12-27
 - 状态：待执行（前置分析已完成，主工作树未改动）
-- 基线：main fdfc4c7a98（3.1.15-rc.5 发布后）
+- 基线：main 8317a7dc2b（已包含本计划；分析基线 fdfc4c7a98 为 3.1.15-rc.5 发布后）
 - 目标：React 19.3.x；以 React 19.3.1、react-dom 19.3.1、@types/react 19.3.4、@types/react-dom 19.3.0 作为实测基线
 - 相关官方文档：
   - React 19 升级指南：https://react.dev/blog/2024/04/25/react-19-upgrade-guide
@@ -229,5 +229,5 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
 ## 7. 新会话建议起点
 
 1. 阅读本计划，确认 §3 默认决策（尤其是 zustand 方案与 Vite/plugin-react 保持策略）。
-2. 从 fdfc4c7a98 创建 feat/react-19-upgrade 分支或独立 worktree，从 P1 开始；先只改依赖并跑 tsc，得到实际错误清单。
+2. 从包含本计划的 main 8317a7dc2b 创建 feat/react-19-upgrade 分支或独立 worktree，从 P1 开始；先只改依赖并跑 tsc，得到实际错误清单。
 3. 优先处理 P2 的 inert、Tooltip element.ref、JSX 命名空间，再机械修复 ref 类型；随后执行 P3/P4 全部门禁。
