@@ -12,6 +12,7 @@ import type { Context as ClientContext } from '@qilin-agent/kylin'
 import type {
   BundleInfo,
   ChangeResult,
+  IncompatiblePlugin,
   ManagementError,
   PluginEntryId,
   PluginInfo,
@@ -31,7 +32,6 @@ import type {
   Registry,
   RestartReason,
 } from '@qilin-agent/api-remotes/client'
-
 import { normalizeRegistry, NPMMIRROR_REGISTRY, OFFICIAL_NPM_REGISTRY, REGISTRY_URL } from '@qilin-agent/plugin-manager/registry'
 import { createSnapshotStore, type SnapshotStore } from '@qilin-agent/client-store'
 import type { HostObservable } from '@qilin-agent/client-ui-slots'
@@ -44,18 +44,6 @@ import { shortName } from './presentation.ts'
 import { BundleDetailController, type BundleDetailsState } from './detail-store.ts'
 import type { LocaleSnapshot } from '@qilin-agent/client-locale/client'
 
-
-/**
- * Read whether a bundle has a pending management action.
- * @param state Current manager snapshot.
- * @param packageName Bundle whose controls and observers must wait.
- * @returns Whether the bundle's management operation is still pending.
- */
-export function bundleBusy(state: PluginManagerState, packageName: string): boolean {
-  return state.busy.includes(packageName) || state.update?.packageName === packageName
-    || (state.install.subject?.name === packageName && (isInstallPending(state.install.phase) || state.install.phase === 'checking'))
-}
-
 /** The action a failed notice names. */
 export type FailedAction = 'enable' | 'disable' | 'uninstall' | 'rowEnable' | 'rowDisable'
 
@@ -63,6 +51,16 @@ export type FailedAction = 'enable' | 'disable' | 'uninstall' | 'rowEnable' | 'r
 export type ManagerNotice =
   | { readonly kind: 'restart'; readonly packageName: string; readonly reason: RestartReason | undefined; readonly seq: number }
   | { readonly kind: 'overridden'; readonly packageName: string; readonly seq: number }
+  | {
+    readonly kind: 'superseded'
+    /** The bundle whose selection retired the others. */
+    readonly packageName: string
+    /** That bundle's display label, resolved when the notice was made. */
+    readonly label: string
+    /** Present when the change also waits for a restart; the sentence carries both facts. */
+    readonly restartReason?: RestartReason
+    readonly seq: number
+  }
   | { readonly kind: 'cancelled'; readonly seq: number }
   | { readonly kind: 'refresh-failed'; readonly seq: number }
   | { readonly kind: 'install'; readonly outcome: 'done' | 'failed' | 'unconfirmed' | 'applying' | 'unknown'; readonly seq: number }
@@ -71,9 +69,11 @@ export type ManagerNotice =
     /** What was being done when it failed. */
     readonly action: FailedAction
     /** The Host's refusal, when the Host refused; absent when the transport failed. */
-    readonly error?: ManagementError
+    readonly code?: ManagementError['code']
     /** The Host's diagnostic or the transport's words, shown verbatim; empty when the code says it all. */
     readonly reason: string
+    /** The packages an `incompatible-version` refusal names. */
+    readonly incompatible?: readonly IncompatiblePlugin[]
     readonly packageName?: string
     readonly seq: number
   }
@@ -92,8 +92,6 @@ export interface PackageRow {
   readonly enabled: boolean
   /** The entry's fiber phase, null without a live fiber. */
   readonly phase: PluginInfo['fiberPhase']
-  /** Current startup failure projected by the Host inventory. */
-  readonly diagnostic?: string
   /** Why the Host refuses to switch the row, when it does. */
   readonly readOnlyReason?: ReadOnlyReason
 }
@@ -113,21 +111,19 @@ export interface PackageView {
   readonly meta?: PluginLocalizedMeta
   /** Whether the profile declares this dependency; availability separately describes its readable files. */
   readonly installed: boolean
-  /** Default GUI visibility after package and Host checks; selected or profile-installed bundles remain manageable. */
-  readonly listedByDefault?: boolean
   /** Present for a profile dependency the installation does not also supply: the spec `pnpm add` accepts. */
   readonly source?: string
   /** Whether the installation ships the bundle for the person to switch on: official, off until selected, never removable. */
   readonly optional: boolean
   /** Whether the Host removes the bundle: a profile dependency, or a selection that neither the profile nor the installation holds. */
   readonly removable: boolean
-  /** How the Host updates the bundle: `registry` lists and installs newer registry versions; QiLin's Host defers Git-spec updates. */
-  readonly update?: 'registry'
+  /** Whether the Host lists and installs newer registry versions of the bundle. */
+  readonly updatable: boolean
   /** Whether the bundle is in the profile's layer list. */
   readonly enabled: boolean
   /** Why the Host refuses to switch the bundle off or remove it, when it does. */
   readonly readOnlyReason?: ReadOnlyReason
-  /** Why the Host cannot read or enable the bundle. */
+  /** Why the Host cannot read the bundle, when it cannot. */
   readonly error?: ManagementError
   readonly rows: readonly PackageRow[]
 }
@@ -135,9 +131,7 @@ export interface PackageView {
 /** The typed spec as the Host read it, on the installing, installed, and failed screens. */
 export type InstallSubject = Extract<PluginSpecInspection, { status: 'accepted' }> & {
   readonly spec: string
-  /** The installation already provides this bundle; only explicit enablement remains. */
-  readonly bundled?: true
-  /** Explicit selection for a catalog toggle or update; typed installation offers enablement afterward. */
+  /** Present for a catalog install or update: desired selection after installation. */
   readonly selection?: boolean
   /** Save an exact dependency version through the generic installer. */
   readonly saveExact?: boolean
@@ -252,21 +246,24 @@ export interface InstallState {
   /** Whether the run's command and output are unfolded, including after reopening. */
   readonly detailsOpen: boolean
   /**
-   * The complete Host log file of the run that settled the dialog, which the details point
-   * to for diagnostics the captured terminal output does not carry; null until a run settles.
+   * The complete Host log file of the run that settled the dialog, which the
+   * details point to for diagnostics the captured terminal output does not
+   * carry; null until a run settles.
    */
   readonly logPath: string | null
-  /** The bundle ready for enablement, from an install run or the installation; catalog operations carry their selection. */
+  /** The bundle the finished run added or replaced; ordinary installs await enablement, catalog operations carry their selection. */
   readonly installed: string | null
-  /** The available bundle's manifest version; null when undeclared. */
+  /** The version the finished run installed, when its manifest declares one; null otherwise. */
   readonly installedVersion: string | null
+  /** Whether the profile already saved the version the run resolved, so nothing was installed, reloaded, or restarted. */
+  readonly upToDate?: boolean
   /** Whether the finished run's bundle waits for the next start to load. */
   readonly restartRequired: boolean
   /** Why it waits, when the Host says. */
   readonly restartReason?: RestartReason
   /**
-   * The run's failure, once one settled the dialog: the Host's refusal as
-   * `error` with its diagnostic as `reason`, or the transport's words alone;
+   * The run's failure, once one settled the dialog: the Host's refusal
+   * `code` with its diagnostic as `reason`, or the transport's words alone;
    * `kind` classifies a pnpm failure, and `pendingBuilds` names the packages
    * whose install scripts pnpm left undecided, offered for approval.
    * `uncertainty` distinguishes a lost installation reply, an unconfirmed
@@ -274,8 +271,9 @@ export interface InstallState {
    */
   readonly failure: {
     readonly reason: string
-    /** The Host's refusal, when the Host refused. */
-    readonly error?: ManagementError
+    readonly code?: ManagementError['code']
+    /** The packages an `incompatible-version` refusal names. */
+    readonly incompatible?: readonly IncompatiblePlugin[]
     readonly kind?: PluginInstallFailureKind
     /** The step the failed change reached; `enable` means the installation finished and applying the bundle failed. */
     readonly stage?: ChangeResult['stage']
@@ -339,7 +337,7 @@ export type VersionCheck =
   | { readonly phase: 'done'; readonly list: PluginVersionList; readonly checkedAt: number }
 
 /**
- * The version an update offers first: the newest one that declares a bundle, accepts the running QiLin version, and is
+ * The version an update offers first: the newest one that declares a bundle, accepts the running DSH version, and is
  * neither deprecated nor a prerelease.
  * @param list - the Host's version list.
  * @returns the version, or undefined when none qualifies or the list was refused.
@@ -352,24 +350,19 @@ export function updateCandidate(list: PluginVersionList): PluginVersion | undefi
 /**
  * Whether the Host can install a listed version in place of the installed one.
  * @param version - one listed version.
- * @returns true when it declares a bundle and accepts the running QiLin version.
+ * @returns true when it declares a bundle and accepts the running DSH version.
  */
 export function installable(version: PluginVersion): boolean {
   return version.bundle && version.incompatible === undefined
 }
-
-/**
- * Where an update's target comes from: the registry that listed it, which the Host checks and installs it from.
- * QiLin's Host has no Git-spec update channel yet, so the client store derives the source itself.
- */
-export type UpdateSource = { readonly kind: 'registry'; readonly registry: Registry }
 
 /** One update from its confirmation to its outcome. */
 export interface UpdateState {
   readonly packageName: string
   readonly from: string
   readonly to: string
-  readonly source: UpdateSource
+  /** The registry that listed the target; the Host checks and installs it there. */
+  readonly registry: Registry
   readonly phase: 'confirm' | 'running' | 'done'
   /** The steps the Host announced, in order; the last one runs while the update does. */
   readonly steps: readonly PluginUpdateStep[]
@@ -383,8 +376,8 @@ export interface UpdateState {
 }
 
 /**
- * The build scripts a finished update can be retried with: the pending names of a failed target installation, while the
- * installed version stayed or was installed again. A package the update left uninstalled is not updated again.
+ * The build scripts a finished update can be retried with: the pending names of a failed target installation, while
+ * the installed version stayed or was installed again. A package the update left uninstalled is not updated again.
  * @param update - the update.
  * @returns The pending names, empty when no retry is offered.
  */
@@ -396,8 +389,8 @@ export function pendingUpdateBuilds(update: UpdateState): readonly string[] {
 
 /**
  * Whether a change result left its operation undone.
- * @param change - a step's result.
- * @returns Whether the step failed or was cancelled.
+ * @param change - application result returned by the Host change operation.
+ * @returns whether the operation failed or was cancelled.
  */
 export function failedChange(change: PluginUpdateResult['result']): boolean {
   return change.application === 'failed' || change.application === 'cancelled'
@@ -407,11 +400,15 @@ export function failedChange(change: PluginUpdateResult['result']): boolean {
 export interface PluginManagerState {
   /** `unavailable` when the Host runs without a managed profile; `error` keeps the last packages. */
   readonly status: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable'
-  /** Manual refresh stays busy for at least 400 ms. Retrying an existing read error preserves its sidebar action on failure. */
-  readonly refreshStatus: 'idle' | 'refreshing' | 'retrying'
   /**
-   * What a manual refresh is waiting for: its reads, then the version check of the `current`th of `total` registry
-   * packages; `null` outside a manual refresh and once its reads and checks settled.
+   * Manual refresh feedback: `refreshing` until reads settle and the 400 ms minimum elapses;
+   * `failed` after a failed refresh without cached inventory; otherwise `idle`, including
+   * cached refresh failures reported by toast. Background reads do not start the spinner.
+   */
+  readonly refreshStatus: 'idle' | 'refreshing' | 'failed'
+  /**
+   * What a manual refresh is waiting for: its reads, then the version check of the `current`th of `total` updatable
+   * packages; null outside a manual refresh and once its reads and checks settled.
    */
   readonly refreshProgress:
     | { readonly phase: 'loading' }
@@ -458,7 +455,7 @@ export interface PluginManagerFace {
   detailImage: BundleDetailController['image']
   /** Read the Host once the tab first renders. */
   ensure: () => void
-  /** Read the Host again, then check every registry package for newer versions. */
+  /** Read the Host again, then check every updatable package for newer versions. */
   refresh: () => void
   openInstall: () => void
   /**
@@ -503,17 +500,12 @@ export interface PluginManagerFace {
   /** Switch one of a bundle's rows on or off in the profile's user layer. */
   setRowEnabled: (entryId: PluginEntryId, enabled: boolean) => void
   dismissNotice: () => void
-  /** Ask the Host for a registry package's newer versions, again when asked again. */
+  /** Ask the Host for an updatable package's newer versions, again when asked again. */
   checkVersions: (packageName: string) => void
   /** Check a package's versions once: a package already checked or being checked is left as it is. */
   ensureVersions: (packageName: string) => void
   /** Ask before replacing a package's installed version with a listed newer one. */
   openUpdate: (packageName: string, version: string) => void
-  /**
-   * Ask before replacing a Git copy with a newer Git version another tab names, such as a Discover entry, from the
-   * version the list holds; ignored unless the list holds the package as a Git copy, and while an update runs.
-   * @param target - the package, the target version, and its Git spec.
-   */
   /** Start the confirmed update. */
   runUpdate: () => void
   /** Allow the build scripts the failed update's target installation left pending and run the same update again. */
@@ -529,9 +521,11 @@ type Answer<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: { readonly code: string; readonly message: string; readonly details?: unknown } }
 
-/** A refused answer or a change the Host could not apply, carrying what it said and, for a refusal, the Host's error. */
+/** A refused answer or a change the Host could not apply, carrying what it said and, for a refusal, its code. */
 class RemoteAnswerError extends Error {
-  constructor(readonly reason: string, readonly error?: ManagementError) {
+  constructor(
+    readonly reason: string, readonly code?: ManagementError['code'], readonly incompatible?: readonly IncompatiblePlugin[],
+  ) {
     super(reason)
     this.name = 'RemoteAnswerError'
   }
@@ -544,7 +538,8 @@ function failureOf(
 ): NonNullable<InstallState['failure']> {
   return {
     reason: error?.diagnostic ?? '',
-    ...error === undefined ? {} : { error },
+    ...error === undefined ? {} : { code: error.code },
+    ...error?.incompatible === undefined ? {} : { incompatible: error.incompatible },
     ...kind === undefined ? {} : { kind },
     stage,
     ...enabled === undefined ? {} : { enabled },
@@ -553,10 +548,14 @@ function failureOf(
   }
 }
 
-/** The notice a thrown failure becomes: a refusal keeps the Host's error, anything else its words. */
+/** The notice a thrown failure becomes: a refusal keeps its code, anything else its words. */
 function failedNotice(error: unknown, subject: { action: FailedAction; packageName?: string }, seq: number): ManagerNotice {
-  const refusal = error instanceof RemoteAnswerError ? error.error : undefined
-  return { kind: 'failed', reason: reasonOf(error), ...refusal === undefined ? {} : { error: refusal }, ...subject, seq }
+  const code = error instanceof RemoteAnswerError ? error.code : undefined
+  const incompatible = error instanceof RemoteAnswerError ? error.incompatible : undefined
+  return {
+    kind: 'failed', reason: reasonOf(error), ...code === undefined ? {} : { code },
+    ...incompatible === undefined ? {} : { incompatible }, ...subject, seq,
+  }
 }
 
 /** The runs with every one still open settled at `exitCode`. */
@@ -598,11 +597,9 @@ export function packageView(bundle: BundleInfo, plugins: readonly PluginInfo[]):
     availability: bundle.availability,
     ...bundle.installTarget === undefined ? {} : { installTarget: bundle.installTarget },
     installed: bundle.installed,
-    // The Host may report default visibility; the catalog rule drops an installation it marks this way.
-    ...(bundle.listedByDefault === undefined ? {} : { listedByDefault: bundle.listedByDefault }),
     optional: bundle.optional,
     removable: bundle.removable,
-    ...(bundle.updatable ? { update: 'registry' as const } : {}),
+    updatable: bundle.updatable,
     enabled: bundle.enabled,
     rows,
     ...bundle.version === undefined ? {} : { version: bundle.version },
@@ -626,8 +623,8 @@ export function sortPackages(packages: readonly PackageView[]): PackageView[] {
 
 const IDLE_INSTALL: InstallState = {
   open: false, spec: '', registries: null, registry: OFFICIAL_REGISTRY, registryOpen: false, registryError: false, attempts: null,
-  phase: 'idle', inputError: null, subject: null, runs: [], detailsOpen: false, logPath: null,
-  installed: null, installedVersion: null, restartRequired: false, failure: null, approvedBuilds: [], enabling: false,
+  phase: 'idle', inputError: null, subject: null, runs: [], detailsOpen: false,
+  installed: null, installedVersion: null, restartRequired: false, failure: null, approvedBuilds: [], enabling: false, logPath: null,
 }
 
 /** The dialog back at its spec: the run and its outcome forgotten, the spec and the registries kept. */
@@ -711,7 +708,7 @@ export class PluginManagerController {
   })
 
   /**
-   * @param ctx - the tab plugin's context, whose `remote:pluginManager` and `remote:pluginInventory` namespaces answer.
+   * @param ctx - the tab plugin's context, whose `remote.pluginManager` and `remote.pluginInventory` namespaces answer.
    */
   constructor(
     private readonly ctx: ClientContext,
@@ -729,22 +726,6 @@ export class PluginManagerController {
    */
   getSnapshot(): PluginManagerState {
     return this.store.getSnapshot()
-  }
-
-  /**
-   * Observe existing bundle and row operations independently of the page's lifetime.
-   * @param packageName Bundle whose management activity is observed.
-   * @returns A read-only source; unsubscribe releases the caller's observation.
-   */
-  observeChanges(packageName: string): HostObservable<boolean> {
-    return {
-      getSnapshot: () => {
-        const state = this.getSnapshot()
-        return bundleBusy(state, packageName) || (state.packages.find(pkg => pkg.name === packageName)?.rows.some(row =>
-          row.entryId !== undefined && state.busy.includes(rowKey(row.entryId))) ?? false)
-      },
-      subscribe: listener => this.store.subscribe(listener),
-    }
   }
 
   /** Stop publishing and drop every late settlement. */
@@ -796,7 +777,7 @@ export class PluginManagerController {
           void this.cancelInstall()
           return
         }
-        if (this.getSnapshot().install.phase === 'checking' || this.getSnapshot().install.subject?.bundled) this.finishAnalytics('cancelled')
+        if (this.getSnapshot().install.phase === 'checking') this.finishAnalytics('cancelled')
         this.abortInspect()
         this.registryRead = undefined
         this.patch({ install: IDLE_INSTALL })
@@ -842,12 +823,29 @@ export class PluginManagerController {
       setEnabled: (packageName, enabled) => {
         const pkg = this.getSnapshot().packages.find(pkg => pkg.name === packageName)
         if (enabled && pkg?.availability === 'missing' && pkg.installTarget !== undefined) {
-          this.prepareCatalogInstall(pkg, pkg.installTarget, true, resolveText)
+          this.openCatalogInstall(pkg, pkg.installTarget, true)
           return
         }
         void this.run(packageName, { packageName, action: enabled ? 'enable' : 'disable' }, async () => {
           const result = await this.ctx.remote.pluginManager.setBundleEnabled(packageName, enabled)
           this.applied(result, packageName)
+          // A selection that retired another bundle says so once; a restart it also needs is part of the same sentence.
+          const superseded = result.ok && (result.value.application === 'applied' || result.value.application === 'restart-required')
+            ? result.value.supersededBundles ?? []
+            : []
+          if (result.ok && superseded.length > 0) {
+            const labelOf = (name: string): string => {
+              const found = this.getSnapshot().packages.find(item => item.name === name)
+              return found?.meta?.title === undefined ? name : resolveText(found.meta.title)
+            }
+            this.patch({
+              notice: {
+                kind: 'superseded', packageName, label: labelOf(packageName),
+                ...result.value.application === 'restart-required' ? { restartReason: result.value.restartReason } : {},
+                seq: ++this.noticeSeq,
+              },
+            })
+          }
           if (result.ok && (result.value.application === 'applied' || result.value.application === 'restart-required')) this.trackToggle(packageName, enabled)
         })
       },
@@ -855,7 +853,22 @@ export class PluginManagerController {
         const pkg = this.getSnapshot().packages.find(pkg => pkg.name === packageName)
         const target = pkg?.installTarget
         if (pkg === undefined || target === undefined || pkg.availability === 'installation') return
-        this.prepareCatalogInstall(pkg, target, pkg.enabled, resolveText)
+        if (!pkg.installed) {
+          this.openCatalogInstall(pkg, target, pkg.enabled)
+          return
+        }
+        // An installed package is removed before another version is installed. Without HMR a running bundle stays
+        // installed, and the installation over it waits for the restart.
+        void this.run(packageName, { packageName, action: 'uninstall' }, async () => {
+          const removed = await this.ctx.remote.pluginManager.removeBundle(packageName)
+          if (removed.ok && removed.value.error?.code === 'stop-profile') {
+            this.openCatalogInstall(pkg, target, pkg.enabled)
+            return
+          }
+          // A failed removal throws; without HMR a removal waits for the restart, and the installation follows it.
+          this.applied(removed, packageName)
+          this.openCatalogInstall(pkg, target, pkg.enabled)
+        })
       },
       uninstall: (packageName) => {
         this.pendingConfirm = () => this.run(packageName, { packageName, action: 'uninstall' }, async () => {
@@ -879,17 +892,17 @@ export class PluginManagerController {
         if (this.getSnapshot().versions[packageName] === undefined) void this.checkVersions(packageName)
       },
       openUpdate: (packageName, version) => {
-        const state = this.getSnapshot()
-        const check = state.versions[packageName]
-        if (state.update?.phase === 'running'
-          || check?.phase !== 'done' || check.list.status !== 'listed') return
-        this.openUpdateDialog(packageName, check.list.installed, version, { kind: 'registry', registry: check.list.registry })
+        const check = this.getSnapshot().versions[packageName]
+        if (this.getSnapshot().update?.phase === 'running' || check?.phase !== 'done' || check.list.status !== 'listed') return
+        this.patch({ update: {
+          packageName, from: check.list.installed, to: version, registry: check.list.registry, phase: 'confirm', steps: [], result: null, outputOpen: false,
+        } })
       },
       runUpdate: () => { void this.runUpdate() },
       approveUpdateBuildsAndRetry: () => {
         const update = this.getSnapshot().update
         const pending = update === null ? [] : pendingUpdateBuilds(update)
-        if (pending.length > 0) void this.runUpdate(pending, 'done')
+        if (pending.length > 0) void this.runUpdate(pending)
       },
       closeUpdate: () => { if (this.getSnapshot().update?.phase !== 'running') this.patch({ update: null }) },
       toggleUpdateOutput: () => {
@@ -917,11 +930,6 @@ export class PluginManagerController {
     }
     void this.reconcileInstall()
     return started
-  }
-
-  /** Show an update's confirmation. */
-  private openUpdateDialog(packageName: string, from: string, to: string, source: UpdateSource): void {
-    this.patch({ update: { packageName, from, to, source, phase: 'confirm', steps: [], result: null, outputOpen: false } })
   }
 
   /**
@@ -956,54 +964,48 @@ export class PluginManagerController {
   }
 
   /**
-   * Check the registry packages one after another, so one click starts at most one package's registry lookups.
+   * Check the updatable packages one after another, so one click starts at most one package's registry lookups.
    * @param report - called with the 1-based position and the count before each package's check.
    */
   private async checkAllVersions(report: (current: number, total: number) => void): Promise<void> {
-    const registry = this.getSnapshot().packages.filter(item => item.update === 'registry')
-    for (const [index, pkg] of registry.entries()) {
-      report(index + 1, registry.length)
+    const packages = this.getSnapshot().packages.filter(item => item.updatable)
+    for (const [index, pkg] of packages.entries()) {
+      report(index + 1, packages.length)
       await this.checkVersions(pkg.name)
     }
   }
 
   /**
    * Hand the confirmed update, or a failed one retried with build approval, to the Host, keep its outcome, then read the
-   * package and a registry package's versions again.
-   * @param approvedBuilds - the pending build scripts allowed on retry.
-   * @param expectedPhase - phase required before starting (default `'confirm'`).
+   * package and its versions again.
+   * @param approvedBuilds - the pending build scripts the person allowed on the failed outcome.
    */
-  private async runUpdate(approvedBuilds?: readonly string[], expectedPhase: 'confirm' | 'done' = 'confirm'): Promise<void> {
+  private async runUpdate(approvedBuilds?: readonly string[]): Promise<void> {
     const update = this.getSnapshot().update
-    if (this.disposed || update === null || update.phase !== expectedPhase) return
+    if (this.disposed || update === null || update.phase !== (approvedBuilds === undefined ? 'confirm' : 'done')) return
     const requestId = randomUUID() as PluginInstallRequestId
     const running: UpdateState = { ...update, phase: 'running', steps: [], requestId, result: null, outputOpen: false }
     this.patch({ update: running })
-    const { source } = update
     const approval = approvedBuilds === undefined ? {} : { approvedBuilds: [...approvedBuilds] }
-    const answer = await this.ctx.remote.pluginManager.updateBundle(update.packageName, update.to,
-      { registry: source.registry, requestId, ...approval })
-    // Refresh inventory while the update is still running so removal tracking never mistakes a mid-update snapshot for uninstall.
-    await this.load()
+    const answer = await this.ctx.remote.pluginManager.updateBundle(
+      update.packageName, update.to, { registry: update.registry, requestId, ...approval },
+    )
     // Nothing closes or replaces a running update before its answer; after disposal `patch` publishes nothing.
     const current = this.getSnapshot().update as UpdateState
-    const succeeded = answer.ok && answer.value.step === 'install' && !failedChange(answer.value.result)
-    this.patch({
-      update: { ...current, phase: 'done', ...answer.ok ? { result: answer.value } : { lost: answer.error.message } },
-      ...succeeded ? { highlight: update.packageName } : {},
-    })
+    this.patch({ update: { ...current, phase: 'done', ...answer.ok ? { result: answer.value } : { lost: answer.error.message } } })
+    await this.load()
     await this.checkVersions(update.packageName)
   }
 
   /**
-   * Forget the checks that no longer describe a listed package: one that left the list or stopped being a registry
-   * package, and one answered for another installed version, after a reinstallation or a change from another surface.
+   * Forget the checks that no longer describe a listed package: one that left the list or stopped being updatable, and
+   * one answered for another installed version, after a reinstallation or a change from another surface.
    */
   private dropStaleVersions(): void {
     const { packages, versions } = this.getSnapshot()
     const current = Object.fromEntries(Object.entries(versions).filter(([name, check]) => {
       const pkg = packages.find(item => item.name === name)
-      return pkg?.update === 'registry' && (check.phase === 'checking' || check.list.status !== 'listed' || check.list.installed === pkg.version)
+      return pkg?.updatable === true && (check.phase === 'checking' || check.list.status !== 'listed' || check.list.installed === pkg.version)
     }))
     if (Object.keys(current).length !== Object.keys(versions).length) this.patch({ versions: current })
   }
@@ -1041,34 +1043,28 @@ export class PluginManagerController {
     return !this.disposed && this.registryRead === read
   }
 
-  /** Whether the install dialog has not yet dispatched a Host install request and may still adopt a Host registry choice. */
-  private canSelectRegistry(phase: InstallState['phase']): boolean {
-    return phase === 'idle' || phase === 'checking' || (phase === 'starting' && this.request === undefined)
-  }
-
   /** Read the registries the Host offers, for the dialog just opened; a refused read leaves pnpm's own and a typed one. */
   private async readRegistries(read: RegistryRead): Promise<void> {
     const answer = await this.ctx.remote.pluginManager.registries()
     const install = this.getSnapshot().install
     if (!this.currentRegistryRead(read) || !install.open || !answer.ok) return
     const remembered = this.registryMemory.getSnapshot()
-    const untouched = install.registry === read.choice && this.canSelectRegistry(install.phase)
+    const untouched = install.registry === read.choice && (install.phase === 'idle' || install.phase === 'checking')
     if (untouched) read.choice = reconciled(remembered, answer.value)
     this.patchInstall({ registries: answer.value, ...untouched ? { registry: read.choice } : {} })
     const mirror = eligibleMirror(answer.value)
     if (!untouched || remembered !== null || mirror === undefined) return
     const fastest = await this.ctx.remote.pluginRegistryProbe.fastest()
     const current = this.getSnapshot().install
-    if (!this.currentRegistryRead(read) || !current.open || !this.canSelectRegistry(current.phase)
+    if (!this.currentRegistryRead(read) || !current.open || (current.phase !== 'idle' && current.phase !== 'checking')
       || current.registry !== read.choice || !fastest.ok || fastest.value !== mirror) return
     read.choice = { kind: 'offered', registry: mirror }
     this.patchInstall({ registry: read.choice })
   }
 
   /**
-   * Fold a chunk belonging to this installation into its run. The install answer and the log travel over
-   * separate transports, so the run that ended the installation can arrive after its answer: a settled
-   * dialog keeps that run too, with the outcome's exit code when the chunk carries none of its own.
+   * Fold a chunk belonging to this installation into its pnpm command.
+   * A final chunk may arrive after the install answer and still updates an existing run.
    * @param chunk - the chunk the Host forwarded.
    */
   appendLog(chunk: PluginInstallLogChunk): void {
@@ -1079,14 +1075,10 @@ export class PluginManagerController {
       this.installProgress({ requestId: install.requestId, phase: 'installing' })
     }
     const index = install.runs.findIndex(run => run.jobId === chunk.jobId)
+    if (index === -1 && !isInstallPending(install.phase)) return
     const settled = chunk.exitCode === undefined ? {} : { exitCode: chunk.exitCode }
-    const settledRun = install.phase === 'failed' || install.phase === 'done'
-    if (index === -1 && !isInstallPending(install.phase) && !settledRun) return
     const runs = index === -1
-      ? [...install.runs, {
-        jobId: chunk.jobId, command: chunk.argv.join(' '), cwd: chunk.cwd, output: chunk.text,
-        ...settledRun && chunk.exitCode === undefined ? { exitCode: null } : settled,
-      }]
+      ? [...install.runs, { jobId: chunk.jobId, command: chunk.argv.join(' '), cwd: chunk.cwd, output: chunk.text, ...settled }]
       : install.runs.map((run, at) => at === index ? { ...run, output: run.output + chunk.text, ...settled } : run)
     this.patchInstall({ runs })
   }
@@ -1109,21 +1101,22 @@ export class PluginManagerController {
   }
 
   /**
-   * Keep manual refresh feedback until its coalesced reads and the version checks of the registry packages settle,
+   * Keep manual refresh feedback until its coalesced reads and the version checks of the updatable packages settle,
    * without clearing cached cards; a failed read checks nothing.
    */
   private async refresh(): Promise<void> {
-    const { status, refreshStatus } = this.getSnapshot()
-    if (this.disposed || refreshStatus !== 'idle') return
+    if (this.disposed || this.getSnapshot().refreshStatus === 'refreshing') return
     const startedAt = Date.now()
     this.patch({
-      refreshStatus: status === 'error' ? 'retrying' : 'refreshing',
+      refreshStatus: 'refreshing',
       refreshProgress: { phase: 'loading' },
       ...this.getSnapshot().notice?.kind === 'refresh-failed' ? { notice: null } : {},
     })
     try {
       await this.load()
-      if (this.getSnapshot().status !== 'error') await this.checkAllVersions((current, total) => { this.patch({ refreshProgress: { phase: 'checking', current, total } }) })
+      if (this.getSnapshot().status !== 'error') {
+        await this.checkAllVersions((current, total) => { this.patch({ refreshProgress: { phase: 'checking', current, total } }) })
+      }
     } catch (_error) {
       // A rejected transport request leaves the cached cards available for retry.
       this.patch({ status: 'error' })
@@ -1139,16 +1132,10 @@ export class PluginManagerController {
   /** Publish refresh feedback only before disposal. */
   private settleRefresh(): void {
     if (this.disposed) return
-    const { status, refreshStatus } = this.getSnapshot()
-    if (status === 'error') {
-      this.patch({
-        status: this.hasCachedInventory && refreshStatus !== 'retrying' ? 'ready' : 'error',
-        refreshStatus: 'idle',
-        notice: { kind: 'refresh-failed', seq: ++this.noticeSeq },
-      })
-    } else {
-      this.patch({ refreshStatus: 'idle' })
-    }
+    const failed = this.getSnapshot().status === 'error'
+    this.patch(failed && this.hasCachedInventory
+      ? { status: 'ready', refreshStatus: 'idle', notice: { kind: 'refresh-failed', seq: ++this.noticeSeq } }
+      : { refreshStatus: failed ? 'failed' : 'idle' })
   }
 
   private async read(): Promise<void> {
@@ -1157,27 +1144,32 @@ export class PluginManagerController {
         this.rerun = false
         const generation = ++this.generation
         if (this.getSnapshot().status === 'idle') this.patch({ status: 'loading' })
+        // The manager Remote is mounted whether or not the Host manages a
+        // profile; the inventory says whether it does.
+        const inventory = await this.ctx.remote.pluginInventory.list()
+        if (generation !== this.generation) return
+        if (!inventory.ok) {
+          this.patch({ status: 'error' })
+          continue
+        }
+        if (inventory.value.managementAvailable !== true) {
+          this.hasCachedInventory = false
+          this.patch({ status: 'unavailable', packages: [] })
+          continue
+        }
         const [bundles, plugins] = await Promise.all([
           this.ctx.remote.pluginManager.listBundles({}),
           this.ctx.remote.pluginManager.listPlugins(),
         ])
         if (generation !== this.generation) return
         if (!bundles.ok || !plugins.ok) {
-          // A refused manager read does not say whether the Host runs the plugin manager; the inventory does. It is read
-          // only here because every inventory call reads each plugin's display metadata from disk.
-          const inventory = await this.ctx.remote.pluginInventory.list()
-          if (generation !== this.generation) return
-          if (inventory.ok && inventory.value.managementAvailable !== true) {
-            this.hasCachedInventory = false
-            this.patch({ status: 'unavailable', packages: [] })
-          } else {
-            this.patch({ status: 'error' })
-          }
+          this.patch({ status: 'error' })
           continue
         }
         this.hasCachedInventory = true
         this.patch({
           status: 'ready',
+          refreshStatus: this.getSnapshot().refreshStatus === 'refreshing' ? 'refreshing' : 'idle',
           packages: sortPackages(bundles.value.map(bundle => packageView(bundle, plugins.value))),
         })
         this.dropStaleVersions()
@@ -1209,29 +1201,8 @@ export class PluginManagerController {
     return this.disposed || signal.aborted
   }
 
-  /** Remove an existing dependency before installation; a startup-only running copy is replaced over its files. */
-  private prepareCatalogInstall(
-    pkg: PackageView, target: NonNullable<BundleInfo['installTarget']>, enabled: boolean, resolveText: PluginManagerFace['resolveText'],
-  ): void {
-    if (!pkg.installed) {
-      this.openCatalogInstall(pkg, target, enabled, resolveText)
-      return
-    }
-    void this.run(pkg.name, { packageName: pkg.name, action: 'uninstall' }, async () => {
-      const removed = await this.ctx.remote.pluginManager.removeBundle(pkg.name)
-      if (removed.ok && removed.value.error?.code === 'stop-profile') {
-        this.openCatalogInstall(pkg, target, enabled, resolveText)
-        return
-      }
-      this.applied(removed, pkg.name)
-      this.openCatalogInstall(pkg, target, enabled, resolveText)
-    })
-  }
-
   /** Reuse the install dialog with an exact catalog target and an explicit selection outcome. */
-  private openCatalogInstall(
-    pkg: PackageView, target: NonNullable<BundleInfo['installTarget']>, enabled: boolean, resolveText: PluginManagerFace['resolveText'],
-  ): void {
+  private openCatalogInstall(pkg: PackageView, target: NonNullable<BundleInfo['installTarget']>, enabled: boolean): void {
     if (this.disposed) return
     const { phase } = this.getSnapshot().install
     if (phase === 'checking' || isInstallPending(phase)) {
@@ -1241,14 +1212,12 @@ export class PluginManagerController {
     this.abortInspect()
     const registry = this.registryMemory.getSnapshot() ?? OFFICIAL_REGISTRY
     const local = target.spec.startsWith('link:')
-    const title = (pkg.meta?.title === undefined ? '' : resolveText(pkg.meta.title).trim()) || pkg.name
-    const confirmed = { title, version: target.version }
     const subject: InstallSubject = {
       status: 'accepted', kind: local ? 'path' : 'registry', name: pkg.name, version: target.version, bundle: true,
       spec: target.spec, registry: registry.kind === 'custom' ? registry.url : registry.registry,
       selection: enabled, ...local ? {} : { saveExact: true },
     }
-    this.patch({ install: { ...IDLE_INSTALL, open: true, spec: subject.spec, confirmed, registry, subject } })
+    this.patch({ install: { ...IDLE_INSTALL, open: true, spec: subject.spec, registry, subject } })
     const read: RegistryRead = { choice: registry }
     this.registryRead = read
     read.done = this.readRegistries(read).finally(() => { delete read.done })
@@ -1256,45 +1225,26 @@ export class PluginManagerController {
   }
 
   /**
-   * Offer a default-hidden shipped bundle for explicit enablement, or check
-   * and install the typed spec. A refused spec returns to the field with its
-   * reason; an accepted one becomes the subject shown while pnpm runs.
+   * Check the typed spec, then install it. The Host reads what the spec
+   * names first; a refused spec returns to the field with the reason, an
+   * accepted one becomes the subject the next screens show while pnpm runs.
    */
   private async runInstall(): Promise<void> {
     const state = this.getSnapshot()
     const install = state.install
     const spec = install.spec.trim()
     if (install.phase === 'checking' || isInstallPending(install.phase) || spec === '') return
-    const listed = state.packages.find(pkg => pkg.name === spec)
-    let catalogSubject = install.subject?.selection === undefined || install.subject.spec !== spec ? undefined : install.subject
-    if (listed?.availability === 'missing' && listed.installTarget !== undefined
-      && listed.error === undefined && catalogSubject === undefined) {
-      const target = listed.installTarget
-      const local = target.spec.startsWith('link:')
-      catalogSubject = {
-        status: 'accepted', kind: local ? 'path' : 'registry', name: listed.name, version: target.version, bundle: true,
-        spec: target.spec, registry: null, ...local ? {} : { saveExact: true },
-      }
-    }
     if (this.ctx.get('productAnalytics')?.enabled) {
       this.analyticsAttempt = { input: sanitizeInstallInput(spec), started: Date.now() }
       this.ctx.get('productAnalytics')?.track('plugin_install_click', { input_value: sanitizeInstallInput(spec) })
     }
-    if (listed?.availability === 'installation' && listed.optional && listed.listedByDefault === false
-      && !listed.enabled && listed.error === undefined && listed.readOnlyReason === undefined) {
-      this.abortInspect()
-      this.patch({ install: {
-        ...IDLE_INSTALL, open: true, spec, registries: install.registries, registry: install.registry,
-        phase: 'done', installed: listed.name, installedVersion: listed.version ?? null,
-        subject: { status: 'accepted', kind: 'registry', bundle: true, name: listed.name, spec, registry: null, bundled: true,
-          ...listed.version === undefined ? {} : { version: listed.version },
-          ...listed.description === undefined ? {} : { description: listed.description } },
-      } })
-      return
-    }
-    if (listed !== undefined && listed.availability !== 'missing' && catalogSubject === undefined) {
+    // A name the QiLin installation supplies is refused at once, before the Host is asked. An installed dependency is
+    // installed again over itself: the Host updates it, or answers that the version is already current.
+    const listed = state.packages.find(pkg => pkg.name === spec)
+    const catalogSubject = install.subject?.selection === undefined || install.subject.spec !== spec ? undefined : install.subject
+    if (listed?.availability === 'installation' && catalogSubject === undefined) {
       this.finishAnalytics('failed', 'already-installed')
-      this.patchInstall({ phase: 'idle', inputError: { problem: listed.availability === 'installation' ? 'shipped' : 'already-installed', reason: spec } })
+      this.patchInstall({ phase: 'idle', inputError: { problem: 'shipped', reason: spec } })
       return
     }
     const choice = install.registry
@@ -1308,8 +1258,7 @@ export class PluginManagerController {
     const controller = new AbortController()
     this.inspectAbort = controller
     this.patchInstall({
-      phase: catalogSubject === undefined ? 'checking' : 'starting',
-      inputError: null, subject: catalogSubject ?? null, runs: [], detailsOpen: false, attempts: null, registryOpen: false,
+      phase: 'checking', inputError: null, subject: catalogSubject ?? null, runs: [], detailsOpen: false, attempts: null, registryOpen: false,
       installed: null, installedVersion: null, restartRequired: false, failure: null, approvedBuilds: [], logPath: null,
     })
     const read = this.registryRead
@@ -1354,8 +1303,8 @@ export class PluginManagerController {
     const request: InstallRequest = { requestId, acknowledged: false, replyLost: false, recovering: false }
     this.request = request
     this.patchInstall({
-      phase: 'starting', requestId, subject, runs: [], attempts: null, failure: null, installed: null, installedVersion: null,
-      approvedBuilds: [], logPath: null,
+      phase: 'starting', requestId, subject, runs: [], attempts: null, failure: null, logPath: null,
+      installed: null, installedVersion: null, upToDate: false, approvedBuilds: [],
     })
     // The Host announces `plugin-manager/changed` while the run is still on
     // the wire, and every such event reads again; those reads must not cancel
@@ -1372,7 +1321,7 @@ export class PluginManagerController {
       void this.reconcileInstall()
       return
     }
-    await this.settleInstall(result.value, request)
+    this.settleInstall(result.value)
   }
 
   /** A recovery call shares the Host's active result; absent results are explicitly unknown. */
@@ -1388,8 +1337,7 @@ export class PluginManagerController {
       return
     }
     if (result.value !== null) {
-      request.replyLost = false
-      await this.settleInstall(result.value, request)
+      this.settleInstall(result.value)
       return
     }
     this.request = undefined
@@ -1399,56 +1347,50 @@ export class PluginManagerController {
     void this.load()
   }
 
-  private async settleInstall(result: ChangeResult, request: InstallRequest): Promise<void> {
-    if (result.application === 'cancelled') {
-      this.finishAnalytics('cancelled', undefined, result.bundle)
-      this.offerSpecAgain({ kind: 'cancelled', seq: ++this.noticeSeq })
-      void this.load()
-      return
-    }
-    if (result.application !== 'failed') {
-      // Refresh inventory before transitioning to `done` so removal tracking and post-install UI observe the installed bundle.
-      request.cancellation = undefined
-      this.patchInstall({ phase: 'applying' })
-      await this.load()
-      if (this.disposed) return
-    }
-    this.finishAnalytics(result.application === 'failed' ? 'failed' : 'success', result.application === 'failed' ? result.error?.code : undefined, result.bundle)
+  private settleInstall(result: ChangeResult): void {
+    this.finishAnalytics(result.application === 'failed' ? 'failed' : result.application === 'cancelled' ? 'cancelled' : 'success', result.application === 'failed' ? result.error?.code : undefined, result.bundle)
     const { runs, attempts } = this.getSnapshot().install
     this.request = undefined
     // The Host's answer names every registry it asked, whether or not each attempt's announcement arrived.
     const asked = result.registries === undefined
       ? {}
       : { attempts: { registries: result.registries, total: Math.max(attempts?.total ?? 0, result.registries.length) } }
-    if (result.application === 'failed') {
-      const packages = result.packageResult
+    // The run's own record, whatever the outcome: its complete log path and,
+    // for a failure, the exit status and classified kind.
+    const packages = result.packageResult
+    if (result.application === 'cancelled') {
+      this.offerSpecAgain({ kind: 'cancelled', seq: ++this.noticeSeq })
+    } else if (result.application === 'failed') {
       this.patchInstall({
         phase: 'failed', runs: settledRuns(runs, packages?.exitCode ?? null),
         failure: failureOf(result.error, packages?.kind, result.pendingBuilds, result.failedAt, result.stage, result.enabled),
-        logPath: result.packageResult?.logPath ?? null,
+        // The complete log the Host kept for the run, for diagnostics the
+        // captured terminal output dropped.
+        logPath: packages?.logPath ?? null,
         ...asked,
       })
-      this.notifyHiddenInstall('failed')
-      void this.load()
-      return
+    } else {
+      this.patchInstall({
+        phase: 'done', runs: settledRuns(runs, 0), failure: null,
+        logPath: packages?.logPath ?? null,
+        installed: result.bundle ?? null,
+        installedVersion: result.version ?? null,
+        upToDate: result.upToDate === true,
+        restartRequired: result.application === 'restart-required',
+        ...result.restartReason === undefined ? {} : { restartReason: result.restartReason },
+        approvedBuilds: result.approvedBuilds ?? [],
+        ...asked,
+      })
     }
-    this.patchInstall({
-      phase: 'done', runs: settledRuns(runs, 0), failure: null,
-      installed: result.bundle ?? null,
-      installedVersion: result.version ?? null,
-      restartRequired: result.application === 'restart-required',
-      ...result.restartReason === undefined ? {} : { restartReason: result.restartReason },
-      logPath: result.packageResult?.logPath ?? null,
-      approvedBuilds: result.approvedBuilds ?? [],
-      ...asked,
-    })
     const completed = this.getSnapshot().install
-    if (completed.subject?.selection !== undefined && result.bundle !== undefined) {
+    if (completed.phase === 'done' && completed.subject?.selection !== undefined && result.bundle !== undefined) {
       this.applied({ ok: true, value: result }, result.bundle)
       this.patch({ highlight: result.bundle })
       if (completed.subject.selection) this.trackToggle(result.bundle, true)
     }
-    this.notifyHiddenInstall('done')
+    const phase = this.getSnapshot().install.phase
+    if (phase === 'done' || phase === 'failed') this.notifyHiddenInstall(phase)
+    void this.load()
   }
 
   private installUncertain(uncertainty: NonNullable<InstallState['failure']>['uncertainty'] & string, reason: string): void {
@@ -1478,14 +1420,13 @@ export class PluginManagerController {
    */
   private async cancelInstall(): Promise<void> {
     const install = this.getSnapshot().install
-    const request = this.request
-    if (install.phase === 'checking' || install.phase === 'failed' || install.phase === 'unknown'
-      || (install.phase === 'starting' && request === undefined)) {
-      if (install.phase === 'checking' || install.phase === 'starting') this.finishAnalytics('cancelled')
+    if (install.phase === 'checking' || install.phase === 'failed' || install.phase === 'unknown') {
+      if (install.phase === 'checking') this.finishAnalytics('cancelled')
       this.abortInspect()
       this.offerSpecAgain()
       return
     }
+    const request = this.request
     if ((install.phase !== 'starting' && install.phase !== 'running' && install.phase !== 'unconfirmed') || request === undefined) return
     if (request.cancellation !== undefined && !request.cancellation.waitingForStart) return
     const cancellation = { waitingForStart: false }
@@ -1547,8 +1488,9 @@ export class PluginManagerController {
   }
 
   /**
-   * Enable the bundle ready from an install or the installation, then close the dialog and
-   * mark it in the list. A refusal toasts and still closes.
+   * Enable the bundle the finished install added, then close the dialog and
+   * mark it in the list. A refusal toasts and still closes: the list shows
+   * what did not switch on.
    */
   private async enableInstalled(): Promise<void> {
     const install = this.getSnapshot().install
@@ -1558,8 +1500,6 @@ export class PluginManagerController {
     if (name !== null) {
       const result = await this.ctx.remote.pluginManager.setBundleEnabled(name, true)
       if (this.disposed) return
-      this.finishAnalytics(result.ok && result.value.application !== 'failed' ? 'success' : 'failed',
-        result.ok ? result.value.error?.code : result.error.code, name)
       try {
         this.applied(result, name)
         if (result.ok && (result.value.application === 'applied' || result.value.application === 'restart-required')) this.trackToggle(name, true)
@@ -1573,8 +1513,7 @@ export class PluginManagerController {
 
   /**
    * Run one action under a busy key, turn its failure into the notice, and
-   * re-read the Host afterwards whatever happened. The key stays busy until
-   * that read publishes, so a control never shows the pre-action state as settled.
+   * re-read the Host afterwards whatever happened.
    */
   private async run(
     key: string,
@@ -1588,12 +1527,10 @@ export class PluginManagerController {
     } catch (error) {
       // `patch` drops the notice after disposal.
       this.patch({ notice: failedNotice(error, subject, ++this.noticeSeq) })
-    }
-    try {
-      await this.load()
     } finally {
       this.patch({ busy: this.getSnapshot().busy.filter(entry => entry !== key) })
     }
+    await this.load()
   }
 
   /**
@@ -1607,7 +1544,7 @@ export class PluginManagerController {
     const result = answer.value
     switch (result.application) {
       case 'failed':
-        throw new RemoteAnswerError(result.error?.diagnostic ?? '', result.error)
+        throw new RemoteAnswerError(result.error?.diagnostic ?? '', result.error?.code, result.error?.incompatible)
       case 'cancelled':
         this.patch({ notice: { kind: 'cancelled', seq: ++this.noticeSeq } })
         return

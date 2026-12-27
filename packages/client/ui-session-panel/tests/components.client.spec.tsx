@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, type ReactNode } from 'react'
 import { Tooltip, useModalLayer } from '@qilin-agent/client-ui-primitives'
-import { SlotTestRuntime, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks } from '@qilin-agent/client-test-runtime'
+import { SlotTestRuntime, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@qilin-agent/client-test-runtime'
 import type { FactoryComponentPropsOf } from '@qilin-agent/client-ui-slots'
 import type { WorkspaceId } from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -41,6 +41,24 @@ const DOCKED: SessionPanelVisibility = { pinned: true, overlay: null }
 
 function selectorOf<T>(value: T) {
   return <S,>(select: (current: T) => S): S => select(value)
+}
+
+/** Fail-loud stand-ins for the session-seat hooks these isolated renders do not read. */
+const unusedStandardHook = (): never => { throw new Error('This isolated component does not consume session seat hooks') }
+const standardSeat = {
+  ...themeHooks(),
+  SessionProvider: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  useSession: unusedStandardHook, useProjection: unusedStandardHook, useConversation: unusedStandardHook,
+  useInput: unusedStandardHook, useChat: unusedStandardHook, useSessions: unusedStandardHook,
+  useSessionRetainInfo: unusedStandardHook, useSessionAccess: unusedStandardHook, useWorkspaces: unusedStandardHook,
+  useAccess: unusedStandardHook, usePanelInfo: unusedStandardHook, useRemoteAccess: unusedStandardHook,
+  useSessionStatus: unusedStandardHook, useResource: unusedStandardHook, useWorkspaceAccess: unusedStandardHook,
+  useTrajectory: unusedStandardHook, useContextMenu: contextMenuHook(),
+  inputActions: {
+    captureInsertion: unusedStandardHook, insertText: unusedStandardHook, setDraft: unusedStandardHook,
+    persistDraft: () => {}, addAttachments: unusedStandardHook, removeAttachment: unusedStandardHook,
+    pruneAttachments: unusedStandardHook, submit: unusedStandardHook,
+  },
 }
 
 beforeEach(() => {
@@ -84,6 +102,7 @@ describe('SessionPanelToggle', () => {
       <svg data-glyph={opts?.entryKey} />
     ))
     const props = {
+      ...standardSeat,
       ...responsiveHooks({ matches: () => false }),
       sessionId: SID, renderSlot, useDockable: selectorOf(entries), useVisibility: selectorOf(visibility),
       useIsland: selectorOf(island), watchIsland, toggle, t,
@@ -314,6 +333,7 @@ describe('SessionPanel', () => {
       return attached
     })
     const props = {
+      ...standardSeat,
       ...responsiveHooks({
         matches: query => (reducedMotion && query === '(prefers-reduced-motion: reduce)') || query === '(hover: hover)',
       }),

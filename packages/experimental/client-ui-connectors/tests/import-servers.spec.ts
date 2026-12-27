@@ -469,6 +469,20 @@ it('reads the variables from the process environment in a composition without a 
   ])
 })
 
+it('writes a picked Antigravity remote server and command without the headers, sign-in settings, or environment of the entries', async () => {
+  const b = await bench()
+  await b.antigravity({ mcpServers: {
+    search: { serverUrl: DOCS_URL, headers: { Authorization: 'Bearer a-live-secret' }, authProviderType: 'google_credentials' },
+    sheets: { command: 'uvx', args: ['sheets-mcp'], cwd: b.root, env: { TOKEN: 'g-live-secret' }, disabled: true },
+  } })
+  expect(await b.import('search', 'sheets')).toEqual([
+    { id: toolId('antigravity', 'search'), status: 'imported' }, { id: toolId('antigravity', 'sheets'), status: 'imported' },
+  ])
+  expect(b.config('search')).toEqual({ serverName: 'search', transport: 'streamable-http', url: DOCS_URL, headers: {} })
+  expect(b.config('sheets')).toEqual({ serverName: 'sheets', transport: 'stdio', command: 'uvx', args: ['sheets-mcp'], env: {}, cwd: b.root })
+  expect(b.calls).toEqual(['insert mcp-server-search', 'insert mcp-server-sheets'])
+})
+
 it('writes a picked remote server as a server row with its URL, and without its headers, token, or OAuth settings', async () => {
   const b = await bench()
   await b.codex([
@@ -512,20 +526,6 @@ it('writes a picked Kimi Code command and a picked ZCode remote server as the ro
   expect(b.config('notes')).toEqual({ serverName: 'notes', transport: 'stdio', command: 'node', args: ['notes.js'], env: {}, cwd: b.root })
   expect(b.config('maps')).toEqual({ serverName: 'maps', transport: 'streamable-http', url: WIKI_URL, headers: {} })
   expect(b.calls).toEqual(['insert mcp-server-notes', 'insert mcp-server-maps'])
-})
-
-it('writes a picked Antigravity remote server and command without the headers, sign-in settings, or environment of the entries', async () => {
-  const b = await bench()
-  await b.antigravity({ mcpServers: {
-    search: { serverUrl: DOCS_URL, headers: { Authorization: 'Bearer a-live-secret' }, authProviderType: 'google_credentials' },
-    sheets: { command: 'uvx', args: ['sheets-mcp'], cwd: b.root, env: { TOKEN: 'g-live-secret' }, disabled: true },
-  } })
-  expect(await b.import('search', 'sheets')).toEqual([
-    { id: toolId('antigravity', 'search'), status: 'imported' }, { id: toolId('antigravity', 'sheets'), status: 'imported' },
-  ])
-  expect(b.config('search')).toEqual({ serverName: 'search', transport: 'streamable-http', url: DOCS_URL, headers: {} })
-  expect(b.config('sheets')).toEqual({ serverName: 'sheets', transport: 'stdio', command: 'uvx', args: ['sheets-mcp'], env: {}, cwd: b.root })
-  expect(b.calls).toEqual(['insert mcp-server-search', 'insert mcp-server-sheets'])
 })
 
 it('skips a pick whose item is gone, cannot be imported, or changed after its preview', async () => {

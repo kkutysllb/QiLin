@@ -89,7 +89,6 @@ export class ImportServersController {
         if (state.phase === 'preview' && state.importing) return
         this.scans += 1
         this.store.set({ phase: 'closed' })
-        if (state.phase === 'done') this.selectImported(state.sources, state.results)
       },
     }
   }
@@ -117,17 +116,8 @@ export class ImportServersController {
       await this.scan(true)
       return
     }
-    const complete = answer.value.every(result => result.status === 'imported')
-    this.store.set(complete
+    this.store.set(answer.value.every(result => result.status === 'imported')
       ? { phase: 'closed' }
       : { phase: 'done', sources: preview.sources, results: answer.value })
-    if (complete) this.selectImported(preview.sources, answer.value)
-  }
-
-  /** Select the first successful server after the import dialog closes. */
-  private selectImported(sources: readonly ImportSource[], results: readonly ImportResult[]): void {
-    const imported = results.find(result => result.status === 'imported')
-    const item = sources.flatMap(source => source.state === 'read' ? source.servers : []).find(server => server.id === imported?.id)
-    if (item !== undefined) this.ctx.pluginNavigation.openSection('connectors', `server:mcp-server-${item.name}`)
   }
 }

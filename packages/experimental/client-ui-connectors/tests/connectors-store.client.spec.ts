@@ -13,8 +13,8 @@ const TENCENT_DOCS = '@qilin-agent/tencent-docs'
 
 function bundle(name: string, installed: boolean, enabled: boolean): BundleInfo {
   return {
-    name, official: false, updatable: false, availability: installed ? 'profile' : 'missing', enabled, installed,
-    optional: false, removable: true, rows: [], overrides: [],
+    name, official: false, availability: installed ? 'profile' : 'missing', enabled, installed,
+    optional: false, removable: true, updatable: false, rows: [], overrides: [],
   }
 }
 

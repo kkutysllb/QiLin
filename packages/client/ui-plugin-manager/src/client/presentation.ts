@@ -1,7 +1,7 @@
 /** Display labels and toast sentences for global plugin management. */
 
-import { EXPERIMENTAL_BUNDLES } from '@qilin-agent/official-bundles'
-import type { ManagementError, Registry, RestartReason } from '@qilin-agent/api-remotes/client'
+import { isExperimentalBundle } from '@qilin-agent/official-bundles'
+import type { IncompatiblePlugin, ManagementError, Registry, RestartReason } from '@qilin-agent/api-remotes/client'
 import type { PropsLocale } from '@qilin-agent/client-ui-slots'
 import type { PluginManagerLocaleKey } from './locales.ts'
 import type { FailedAction, ManagerNotice, PackageRow, PackageView, PluginManagerFace } from './manager-store.ts'
@@ -45,7 +45,6 @@ function registryHost(registry: string): string {
   }
 }
 
-/** Display names for the Node platform ids and `wsl` that bundle metadata declares; other ids render verbatim. */
 /** The sentence each of the Host's refusal codes reads as. */
 const CODE_KEYS = {
   'management-required': 'reasonManagementRequired',
@@ -63,7 +62,7 @@ const CODE_KEYS = {
   'operation-error': 'reasonOperationError',
 } satisfies Record<ManagementError['code'], PluginManagerLocaleKey>
 
-/** Short failure messages for plugin actions. */
+/** The sentence a failed action opens with, by what was being done. */
 const FAILED_KEYS = {
   enable: 'failedEnable',
   disable: 'failedDisable',
@@ -74,17 +73,18 @@ const FAILED_KEYS = {
 
 /**
  * What a management error reads as: the code's sentence; for an incompatibility, one sentence per
- * package it names, then an installation remedy or removal advice when removal is available; for a platform refusal, the supported
- * platforms it names; or, for an operation error, the Host's diagnostic as it is.
- * @param error - the Host's error.
+ * package it names, then the remedy for an install or for an installed plugin; or, for an operation error, the Host's diagnostic as it is.
+ * @param error - the Host's code, its diagnostic, and the packages an incompatibility names.
  * @param t - the manager's translate seat.
- * @param canUninstall - whether removal advice is applicable to an installed package.
  * @returns the sentence.
  */
-export function managementText(error: ManagementError & {
+export function managementText(error: {
+  readonly code: ManagementError['code']
+  readonly diagnostic?: string
+  readonly incompatible?: readonly IncompatiblePlugin[]
   /** Set when the refused package is being installed rather than already installed; selects the incompatibility remedy. */
   readonly installing?: true
-}, t: Translate, canUninstall = true): string {
+}, t: Translate): string {
   if (error.code === 'incompatible-version') {
     const named = error.incompatible ?? []
     const sentences = named.length === 0
@@ -93,9 +93,7 @@ export function managementText(error: ManagementError & {
         plugin: `${plugin.name}@${plugin.version}`, runtime: plugin.runtimeVersion,
         requirements: Object.entries(plugin.requirements).map(([name, range]) => `${name} ${range}`).join(', '),
       }))
-    if (error.installing) sentences.push(t('reasonIncompatibleInstall'))
-    else if (canUninstall) sentences.push(t('reasonIncompatibleInstalled'))
-    return sentences.join(t('sentenceSeparator'))
+    return [...sentences, t(error.installing ? 'reasonIncompatibleInstall' : 'reasonIncompatibleInstalled')].join(t('sentenceSeparator'))
   }
   if (error.code !== 'operation-error') return t(CODE_KEYS[error.code])
   return error.diagnostic === undefined || error.diagnostic === '' ? t('reasonOperationError') : error.diagnostic
@@ -108,7 +106,7 @@ export function managementText(error: ManagementError & {
  */
 export function shortName(name: string): string {
   const unscoped = name.startsWith('@') ? name.slice(name.indexOf('/') + 1) : name
-  return unscoped.replace(/^dsh-(?:host-|client-)?/, '')
+  return unscoped.replace(/^qilin-(?:host-|client-)?/, '')
 }
 
 /**
@@ -123,7 +121,7 @@ export function packageText(
   return {
     title: pkg.meta?.title === undefined ? pkg.name : resolveText(pkg.meta.title),
     description: pkg.meta?.description === undefined ? undefined : resolveText(pkg.meta.description) || undefined,
-    beta: EXPERIMENTAL_BUNDLES.has(pkg.name),
+    beta: isExperimentalBundle(pkg.name),
   }
 }
 
@@ -173,6 +171,10 @@ export function noticeText(notice: ManagerNotice, t: Translate): string {
   switch (notice.kind) {
     case 'restart': return restartText('restartNotice', notice.reason, t)
     case 'overridden': return t('overriddenNotice', { name: notice.packageName })
+    case 'superseded': return [
+      t('supersededNotice', { name: notice.label }),
+      ...notice.restartReason === undefined ? [] : [restartText('restartNotice', notice.restartReason, t)],
+    ].join(' ')
     case 'cancelled': return t('installCancelled')
     case 'refresh-failed': return t('refreshError')
     case 'install': return t(({
@@ -180,10 +182,10 @@ export function noticeText(notice: ManagerNotice, t: Translate): string {
       unconfirmed: 'installBackgroundUnconfirmed', applying: 'installBackgroundApplying', unknown: 'installBackgroundUnknown',
     } as const)[notice.outcome])
     case 'failed': {
-      const action = t(FAILED_KEYS[notice.action])
-      return notice.error === undefined || notice.error.code === 'operation-error'
-        ? action
-        : t('failedWithReason', { action, reason: managementText(notice.error, t) })
+      const reason = notice.code === undefined ? notice.reason : managementText({
+        code: notice.code, diagnostic: notice.reason, ...notice.incompatible === undefined ? {} : { incompatible: notice.incompatible },
+      }, t)
+      return t(FAILED_KEYS[notice.action], { reason: reason === '' ? t('reasonOperationError') : reason })
     }
   }
 }

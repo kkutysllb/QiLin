@@ -60,24 +60,6 @@
     },
     {
       "path": "../../util/crypto"
-    },
-    {
-      "path": "../../util/text-search"
-    },
-    {
-      "path": "../ui-responsive"
-    },
-    {
-      "path": "../ui-theme"
-    },
-    {
-      "path": "../ui-input-trigger"
-    },
-    {
-      "path": "../ui-conversation"
-    },
-    {
-      "path": "../modules"
     }
   ]
 }

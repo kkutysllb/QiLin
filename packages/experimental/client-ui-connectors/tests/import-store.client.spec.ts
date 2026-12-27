@@ -17,7 +17,7 @@ type Outcomes = Answer<readonly ImportResult[]>
 const ok = <T>(value: T): Answer<T> => ({ ok: true, value })
 const refused = (message: string): Answer<never> => ({ ok: false, error: { code: 'connectors/refused', message } })
 
-const IDLE: CustomServersState = { status: 'idle', revision: '', servers: [], saving: false, failure: undefined, probes: {}, pendingEnable: null }
+const IDLE: CustomServersState = { status: 'idle', revision: '', servers: [], saving: false, failure: undefined, probes: {} }
 const FIRST: readonly ImportSource[] = [
   { kind: 'codex', path: '/home/u/.codex/config.toml', state: 'read', servers: [], held: 0 },
   { kind: 'claude-code', path: '/home/u/.claude.json', state: 'missing' },
@@ -38,8 +38,6 @@ function settled(): Promise<void> {
 
 function bench() {
   const ctx = new Context()
-  const openSection = vi.fn()
-  ctx.provide('pluginNavigation', { openBundle: vi.fn(), openList: vi.fn(), openSection })
   const scanImports = vi.fn(async (): Promise<Scan> => ok(FIRST))
   const importServers = vi.fn(async (_picks: readonly ImportPick[]): Promise<Outcomes> => ok(MIXED))
   new TestRemote(ctx, { connectors: { scanImports, importServers } })
@@ -52,7 +50,7 @@ function bench() {
   const face = controller.face(customServers)
   const state = () => face.hooks.imports.getSnapshot()
   return {
-    controller, face, state, customServers, scanImports, importServers, openSection,
+    controller, face, state, customServers, scanImports, importServers,
     /** Open the dialog and wait for the list of its scan. */
     async preview(): Promise<void> {
       face.openImport()
@@ -60,23 +58,6 @@ function bench() {
     },
   }
 }
-
-it.each([true, false])('selects the first imported server after its dialog closes (all imported: %s)', async (complete) => {
-  const b = bench()
-  b.scanImports.mockResolvedValueOnce(ok([{ kind: 'codex', path: '/home/u/.codex/config.toml', state: 'read', servers: [
-    { id: 'docs', digest: 'd1', name: 'docs', disabled: false },
-    { id: 'files', digest: 'd2', name: 'files', disabled: false },
-  ], held: 0 }]))
-  b.importServers.mockResolvedValueOnce(ok(complete ? IMPORTED : MIXED))
-  await b.preview()
-  b.face.importPicked(PICKS)
-  await vi.waitFor(() => { expect(b.state().phase).toBe(complete ? 'closed' : 'done') })
-  if (!complete) {
-    expect(b.openSection).not.toHaveBeenCalled()
-    b.face.closeImport()
-  }
-  expect(b.openSection).toHaveBeenCalledExactlyOnceWith('connectors', 'server:mcp-server-docs')
-})
 
 it('scans once the dialog opens and offers the sources the Host read', async () => {
   const b = bench()

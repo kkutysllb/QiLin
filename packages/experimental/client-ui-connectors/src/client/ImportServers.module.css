@@ -1,8 +1,8 @@
 .dialog {
   width: min(480px, 100%);
   max-height: min(800px, 100%);
-  --dsh-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
+  --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
+  --qilin-scrollbar-thumb-hover: var(--qilin-alias-scrollbar-hover-l2);
 }
 
 /* The whole content scrolls only in a viewport too short for the card; the footer stays put. The scroller reaches 4px
@@ -71,12 +71,12 @@
   position: absolute;
   top: 4px;
   left: 0;
-  width: var(--dsh-thumb-width, 0);
+  width: var(--qilin-thumb-width, 0);
   height: 28px;
   border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-1);
   box-shadow: var(--qilin-elevation-soft);
-  transform: translateX(var(--dsh-thumb-left, 0));
+  transform: translateX(var(--qilin-thumb-left, 0));
   pointer-events: none;
 }
 

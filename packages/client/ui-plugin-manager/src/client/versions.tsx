@@ -1,11 +1,10 @@
 /**
- * A registry bundle's Versions section and the update dialog. The section summarizes the Host's version check in one
- * row and unfolds into the newer versions; the dialog confirms one update of a registry or Git copy, follows the
- * Host's steps, and reports how the update ended, including the reinstallation of the removed version after a failed
- * installation.
+ * A registry bundle's Versions section and its update dialog. The section summarizes the Host's version check in one
+ * row and unfolds into the newer versions; the dialog confirms one update, follows the Host's steps, and reports how
+ * the update ended, including the reinstallation of the removed version after a failed installation.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type {
   IncompatiblePlugin, PluginUpdateResult, PluginUpdateStep, PluginVersion, PluginVersionList, Registry, RegistryAttempt,
 } from '@qilin-agent/api-remotes/client'
@@ -13,7 +12,7 @@ import {
   Button, Checkbox, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular,
   IconDownloadOutlineRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, Tag, Tooltip,
 } from '@qilin-agent/client-ui-primitives'
-import { failedChange, installable, pendingUpdateBuilds, updateCandidate, type PackageView, type UpdateSource, type UpdateState, type VersionCheck } from './manager-store.ts'
+import { failedChange, installable, pendingUpdateBuilds, updateCandidate, type PackageView, type UpdateState, type VersionCheck } from './manager-store.ts'
 import { managementText, registryText, restartText, type Translate } from './presentation.ts'
 import { BuildApproval } from './BuildApproval.tsx'
 import css from './PluginManagerPage.module.css'
@@ -44,12 +43,7 @@ function registryName(registry: Registry, t: Translate): string {
   return registryText(registry, t, null).name
 }
 
-/** Where an update installs from: the registry that listed the target version, by its display name. */
-function sourceName(source: UpdateSource, t: Translate): string {
-  return registryName(source.registry, t)
-}
-
-/** The QiLin requirements an incompatible version states, as one phrase: `engines.dsh` or QiLin peer ranges. */
+/** The DSH requirements an incompatible version states, as one phrase: `engines.dsh` or DSH peer ranges. */
 function peersText(incompatible: IncompatiblePlugin): string {
   return Object.entries(incompatible.requirements).map(([name, range]) => `${name} ${range}`).join(', ')
 }
@@ -108,12 +102,6 @@ function summaryOf(check: VersionCheck | undefined, t: Translate): Summary {
     }
 }
 
-/** How emphatically one version's update action is drawn: a plain release is the ordinary action, a superseded one is quieter. */
-function updateVariant(version: PluginVersion): 'outline' | 'ghost' {
-  if (version.deprecated === undefined && !version.prerelease) return 'outline'
-  return 'ghost'
-}
-
 /** One version row: its number and tags, why it cannot or should not be installed, its date, and its update action. */
 function VersionRow({ version, installed, t, busy, onUpdate }: {
   readonly version: PluginVersion | { readonly version: string; readonly installedRow: true }
@@ -122,7 +110,6 @@ function VersionRow({ version, installed, t, busy, onUpdate }: {
   readonly busy: boolean
   readonly onUpdate: (version: string) => void
 }): ReactNode {
-  const update = useCallback((): void => { onUpdate(version.version) }, [onUpdate, version.version])
   if ('installedRow' in version) {
     return (
       <li className={css.versionRow} data-plugin-version={version.version}>
@@ -154,11 +141,11 @@ function VersionRow({ version, installed, t, busy, onUpdate }: {
       <span className={css.versionAction}>
         {usable && version.version !== installed ? (
           <Button
-            variant={updateVariant(version)}
+            variant={version.deprecated === undefined && !version.prerelease ? 'outline' : 'ghost'}
             size="sm"
             disabled={busy}
             aria-label={t('versionsUpdateLabel', { version: version.version })}
-            onClick={update}
+            onClick={() => { onUpdate(version.version) }}
           >
             {t('update')}
           </Button>
@@ -235,8 +222,8 @@ function VersionList({ list, checkedAt, t, busy, onUpdate }: {
 }
 
 /**
- * Version information heading and optional registry update panel. Registry bundles check once when the page opens
- * and fold newer versions behind a summary row.
+ * The Versions section of an updatable bundle's page. It checks once when the page opens and folds the newer versions
+ * behind a summary row.
  */
 export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdate }: {
   readonly pkg: PackageView
@@ -249,9 +236,9 @@ export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdat
   readonly onUpdate: (version: string) => void
 }): ReactNode {
   const [open, setOpen] = useState(false)
-  const { name } = pkg
-  const listsVersions = pkg.update === 'registry'
-  useEffect(() => { if (listsVersions) onEnsure(name) }, [name, listsVersions, onEnsure])
+  const { name, updatable } = pkg
+  useEffect(() => { if (updatable) onEnsure(name) }, [name, updatable, onEnsure])
+  if (!updatable) return null
   const done = check?.phase === 'done' ? check : undefined
   const summary = summaryOf(check, t)
   const refused = done?.list.status === 'refused' ? done.list : undefined
@@ -265,54 +252,51 @@ export function VersionSection({ pkg, check, t, busy, onEnsure, onCheck, onUpdat
     </span>
   )
   return (
-    <div className={css.versionOverview}>
+    <section className={css.detailSection} data-plugin-versions>
       <div className={css.sectionHead}>
         <h4 className={css.sectionTitle}>{t('versionsTitle')}</h4>
         <span className={css.versionSpacer} />
-        {listsVersions && refused === undefined ? (
+        {refused === undefined ? (
           <Button variant="ghost" size="sm" icon={<IconRefreshOutlineRegular size={13} />} disabled={check?.phase !== 'done'} onClick={onCheck}>
             {t('versionsRecheck')}
           </Button>
         ) : null}
       </div>
-      {listsVersions && (
-        <div className={css.versionPanel}>
-          {listed !== undefined && summary.newer > 0 ? (
-            <button type="button" className={css.versionSummary} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>
-              <Glyph tone={summary.tone}>{summary.glyph}</Glyph>
-              {text}
+      <div className={css.versionPanel}>
+        {listed !== undefined && summary.newer > 0 ? (
+          <button type="button" className={css.versionSummary} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>
+            <Glyph tone={summary.tone}>{summary.glyph}</Glyph>
+            {text}
+            <span className={css.versionSummaryEnd}>
+              {expanded ? t('versionsCollapse') : t('versionsNewerCount', { count: String(summary.newer) })}
+              <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden="true" />
+            </span>
+          </button>
+        ) : (
+          <div className={css.versionSummary} role="status">
+            <Glyph tone={summary.tone}>{summary.glyph}</Glyph>
+            {text}
+            {refused === undefined ? null : (
               <span className={css.versionSummaryEnd}>
-                {expanded && t('versionsCollapse')}
-                {!expanded && t('versionsNewerCount', { count: String(summary.newer) })}
-                <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden="true" />
+                {unfolds ? (
+                  <button type="button" className={css.detailsToggle} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>
+                    {t('versionsDetails')}
+                    <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden="true" />
+                  </button>
+                ) : null}
+                <Button variant="outline" size="sm" onClick={onCheck}>{t('retry')}</Button>
               </span>
-            </button>
-          ) : (
-            <div className={css.versionSummary} role="status">
-              <Glyph tone={summary.tone}>{summary.glyph}</Glyph>
-              {text}
-              {refused !== undefined && (
-                <span className={css.versionSummaryEnd}>
-                  {unfolds && (
-                    <button type="button" className={css.detailsToggle} aria-expanded={expanded} onClick={() => { setOpen(!open) }}>
-                      {t('versionsDetails')}
-                      <IconChevronDownOutlineRegular className={css.detailsChevron} aria-hidden="true" />
-                    </button>
-                  )}
-                  <Button variant="outline" size="sm" onClick={onCheck}>{t('retry')}</Button>
-                </span>
-              )}
-            </div>
-          )}
-          {expanded && listed !== undefined && done !== undefined && (
-            <VersionList list={listed} checkedAt={done.checkedAt} t={t} busy={busy} onUpdate={onUpdate} />
-          )}
-          {expanded && refused !== undefined && (
-            <div className={css.versionBody}><AttemptRows attempts={refused.attempts} t={t} /></div>
-          )}
-        </div>
-      )}
-    </div>
+            )}
+          </div>
+        )}
+        {expanded && listed !== undefined && done !== undefined
+          ? <VersionList list={listed} checkedAt={done.checkedAt} t={t} busy={busy} onUpdate={onUpdate} />
+          : null}
+        {expanded && refused !== undefined
+          ? <div className={css.versionBody}><AttemptRows attempts={refused.attempts} t={t} /></div>
+          : null}
+      </div>
+    </section>
   )
 }
 
@@ -321,7 +305,7 @@ function stepLabel(step: PluginUpdateStep, update: UpdateState, t: Translate): s
   switch (step) {
     case 'checking': return t('updateStepChecking', { version: update.to })
     case 'removing': return t('updateStepRemoving', { version: update.from })
-    case 'installing': return t('updateStepInstalling', { version: update.to, source: sourceName(update.source, t) })
+    case 'installing': return t('updateStepInstalling', { version: update.to, registry: registryName(update.registry, t) })
     case 'restoring': return t('updateStepRestoring', { version: update.from })
   }
 }
@@ -379,14 +363,7 @@ function outcomeOf(update: UpdateState, title: string, t: Translate): Omit<Summa
   }
   return failedChange(result.restore)
     ? { ...error, title: t('updateBroken'), detail: t('updateBrokenDetail', { from: update.from, to: update.to, name: title }) }
-    : {
-      ...error, title: t('updateRestored', { version: update.from }),
-      // A typed refusal says why the target failed; pnpm's own words stay behind the output toggle.
-      detail: [
-        t('updateRestoredDetail', { from: update.from, to: update.to }),
-        ...result.result.error === undefined || result.result.error.code === 'operation-error' ? [] : [reason(result.result)],
-      ].join(t('sentenceSeparator')),
-    }
+    : { ...error, title: t('updateRestored', { version: update.from }), detail: t('updateRestoredDetail', { from: update.from, to: update.to }) }
 }
 
 /** The update dialog: confirmation, then the Host's steps, then the outcome. */
@@ -411,11 +388,10 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput,
   const pendingBuilds = pendingUpdateBuilds(update)
   const target = update.phase === 'done' && update.result?.step === 'install' ? update.result.result : undefined
   const approvedBuilds = target !== undefined && !failedChange(target) ? target.approvedBuilds ?? [] : []
-  const closeDialog = useCallback((): void => { if (!running) onClose() }, [onClose, running])
   return (
     <Modal
       open
-      onClose={closeDialog}
+      onClose={() => { if (!running) onClose() }}
       title={t('updateTitle', { name: title })}
       closeLabel={t('close')}
       className={css.updateDialog as string}
@@ -440,7 +416,7 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput,
             </div>
             <dl className={css.versionFact}>
               <dt>{t('updateSource')}</dt>
-              <dd>{sourceName(update.source, t)}</dd>
+              <dd>{registryName(update.registry, t)}</dd>
             </dl>
             <p className={css.updateText}>{t('updateDescription', { from: update.from, to: update.to })}</p>
           </>
