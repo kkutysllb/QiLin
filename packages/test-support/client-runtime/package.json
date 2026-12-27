@@ -57,8 +57,8 @@
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/subagent": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@qilin-agent/api-gateway": "workspace:*",
@@ -143,10 +143,10 @@
     "@qilin-agent/typert-registry": "workspace:*",
     "@qilin-agent/web-app": "workspace:*",
     "@types/js-yaml": "^4.0.9",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "files": [
     "lib/index.js",

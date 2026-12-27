@@ -39,7 +39,7 @@ export interface SelectionPopupControls {
   /** The button to render, or null while none is shown. */
   readonly popup: SelectionPopup | null
   /** Attach to the portaled button so its own press is not an outside click. */
-  readonly buttonRef: RefObject<HTMLButtonElement>
+  readonly buttonRef: RefObject<HTMLButtonElement | null>
   /**
    * Anchor the button over a selection.
    * @param insert - the draft text this button would commit.

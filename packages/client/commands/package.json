@@ -46,9 +46,9 @@
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/commands": "workspace:*",
     "@qilin-agent/session": "workspace:*",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.4",
     "@qilin-agent/kylin": "workspace:~",
-    "react": "^18.2.0"
+    "react": "^19.3.1"
   },
   "files": [
     "lib/index.js",

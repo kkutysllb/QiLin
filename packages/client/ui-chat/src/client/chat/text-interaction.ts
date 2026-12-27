@@ -112,7 +112,7 @@ export function useTextInteraction(
   registeredIds: readonly string[],
   /** Mounted Markdown provider's selection reader; absent readers keep the plain projection. */
   selectionRef: RefObject<
-    NonNullable<NonNullable<MarkdownDelegateProviderProps['selectionRef']>['current']>
+    NonNullable<NonNullable<MarkdownDelegateProviderProps['selectionRef']>['current']> | null
   >,
 ): TextInteractionBinding {
   const target = useRef<Target | null>(null)

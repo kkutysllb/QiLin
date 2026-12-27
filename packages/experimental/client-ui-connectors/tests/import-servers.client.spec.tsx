@@ -220,6 +220,8 @@ describe('ImportServersDialog', () => {
     expect(first).toBe(panel())
     expect([second?.getAttribute('aria-hidden'), second?.hasAttribute('inert')]).toEqual(['true', true])
     expect([first?.getAttribute('aria-hidden'), first?.hasAttribute('inert')]).toEqual([null, false])
+    expect(second?.getAttribute('inert')).toBe('')
+    expect(first?.getAttribute('inert')).toBeNull()
 
     fireEvent.click(toolButton(CLAUDE))
     expect(shown()).toBe(CLAUDE)

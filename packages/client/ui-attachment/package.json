@@ -47,8 +47,8 @@
   "license": "MIT",
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0",
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0",
     "@qilin-agent/client-ui-chat": "workspace:*",
     "@qilin-agent/client-ui-conversation": "workspace:*",
     "@qilin-agent/client-ui-trajectory": "workspace:*",
@@ -56,8 +56,8 @@
     "@qilin-agent/client-ui-primitives": "workspace:*",
     "@qilin-agent/client-ui-context-menu": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/client-ui-tool": "workspace:*",
     "clsx": "^2.0.0"

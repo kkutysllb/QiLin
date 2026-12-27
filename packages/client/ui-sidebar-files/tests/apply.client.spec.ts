@@ -59,13 +59,15 @@ async function boot() {
     }),
   }
   const workspaceFiles = { list: vi.fn(), read: vi.fn(), write: vi.fn() }
+  const fileHosts = { list: vi.fn(), bind: vi.fn() }
   const sidebarRight = { openResource: vi.fn() }
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('sidebarRight', sidebarRight as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
-  ctx.provide('remote', { workspaceFiles } as never)
+  ctx.provide('remote', { workspaceFiles, fileHosts } as never)
   ctx.provide('remote:workspaceFiles', workspaceFiles as never)
+  ctx.provide('remote:fileHosts', fileHosts as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   return { tabs, registered, factories, dictionaries, fiber }
@@ -74,6 +76,10 @@ async function boot() {
 describe('ui-sidebar-files apply', () => {
   it('keeps the host Loader entry inert', () => {
     expect(hostApply).not.toThrow()
+  })
+
+  it('injects the fileHosts Remote namespace its host chooser reads', () => {
+    expect(inject).toContain('remote:fileHosts')
   })
 
   it('registers the type, its dictionaries, and the body and title seats under the type\'s id', async () => {

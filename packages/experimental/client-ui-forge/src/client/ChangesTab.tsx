@@ -495,7 +495,7 @@ function badgeOf(file: ForgeDiffFile, data: ChangesData, t: Translate): FileBadg
  * Fold a header row for as long as it shows: its names shorten first, then its controls take their compact forms.
  * @returns the ref of the row.
  */
-function useHeaderFold(): RefObject<HTMLDivElement> {
+function useHeaderFold(): RefObject<HTMLDivElement | null> {
   const row = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     /* v8 ignore next -- a header renders its row whenever it renders */

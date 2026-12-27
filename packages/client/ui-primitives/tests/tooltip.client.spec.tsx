@@ -829,6 +829,25 @@ describe('Tooltip', () => {
     expect(callbackRef).toHaveBeenCalledWith(screen.getByText('anchor'))
   })
 
+  it('forwards the child ref without reading the removed element.ref property', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const objectRef = { current: null as HTMLButtonElement | null }
+      render(
+        <Tooltip label="Add">
+          <button type="button" ref={objectRef}>anchor</button>
+        </Tooltip>,
+      )
+      expect(objectRef.current).toBe(screen.getByText('anchor'))
+      const logged = [...error.mock.calls, ...warn.mock.calls].flat().join(' ')
+      expect(logged).not.toContain('element.ref')
+    } finally {
+      error.mockRestore()
+      warn.mockRestore()
+    }
+  })
+
   it('drops an already-visible bubble when disabled flips mid-hover', () => {
     const { rerender } = render(
       <Tooltip label="Rail">

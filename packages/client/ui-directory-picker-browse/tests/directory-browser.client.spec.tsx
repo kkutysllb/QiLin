@@ -557,7 +557,9 @@ describe('DirectoryBrowser', () => {
     // re-parks on the crumb edit zone.
     await screen.findByRole('alert')
     expect(screen.queryByText('.config')).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'browser.editPath' }))
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'browser.editPath' }))
+    })
   })
 
   it('leaves focus on a surviving row when its pick fails', async () => {
@@ -636,7 +638,9 @@ describe('DirectoryBrowser', () => {
     expect(within(columns()[1]!).getByText('harness')).toBeTruthy()
     // The submitted navigation unmounted the focused input; focus parks on
     // the crumb edit zone that replaced it.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'browser.editPath' }))
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'browser.editPath' }))
+    })
     fireEvent.click(screen.getByRole('button', { name: 'browser.editPath' }))
     const again = screen.getByLabelText<HTMLInputElement>('browser.editPath')
     fireEvent.change(again, { target: { value: '   ' } })

@@ -60,10 +60,10 @@
     "@qilin-agent/client-ui-renderer": "workspace:*",
     "@qilin-agent/client-ui-slots": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.4",
     "clsx": "^2.1.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "@testing-library/react": "^16.3.3"
   },
   "files": [

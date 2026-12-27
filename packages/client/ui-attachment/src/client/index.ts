@@ -22,6 +22,12 @@ export function apply(ctx: ClientContext): void {
     name: 'conversation.message.images',
     locale: 'conversation',
   }, MessageImages))
+  // User messages render their own image gallery slot (ordered with pending
+  // and local-echo previews), separate from output message images.
+  ctx.slots.inject('conversation.chat.user.images', () => ctx.slots.register({
+    name: 'conversation.chat.user.images',
+    locale: 'conversation',
+  }, MessageImages))
   ctx.slots.inject('conversation.trajectory.images', () => ctx.slots.register({
     name: 'conversation.trajectory.images',
     locale: 'conversation',

@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
-    "zustand": "~4.4.7",
+    "zustand": "~5.1.1",
     "immer": "^10.1.1"
   },
   "files": [

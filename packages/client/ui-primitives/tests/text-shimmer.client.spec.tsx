@@ -31,6 +31,7 @@ describe('TextShimmer', () => {
     const button = view.getByRole('button', { name: 'file.ts' })
     const decoration = view.container.querySelector('[inert]')!
     expect(decoration.getAttribute('aria-hidden')).toBe('true')
+    expect(decoration.getAttribute('inert')).toBe('')
     expect(view.container.querySelectorAll('[inert]')).toHaveLength(1)
     expect([...decoration.querySelectorAll('[data-shimmer-text]')].map(node => node.getAttribute('data-shimmer-text')))
       .toEqual(['Read', 'file.ts'])

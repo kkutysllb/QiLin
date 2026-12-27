@@ -215,7 +215,7 @@ function AskSection({ awaiting, previousRun, selectionLimit, pending, send, t }:
 function ProgressSection({ progress, heading, headingRef, pending, send, openSession, t }: {
   readonly progress: readonly SessionAutoResumeItem[]
   readonly heading: string
-  readonly headingRef: RefObject<HTMLHeadingElement>
+  readonly headingRef: RefObject<HTMLHeadingElement | null>
   readonly pending: boolean
   readonly send: Send
   readonly openSession: (sessionId: SessionId) => void

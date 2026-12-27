@@ -134,7 +134,7 @@ describe('code preview switching on the new-preview switch', () => {
     const content = view.container.querySelector('[data-code-block-content]')
     expect(stub.scrollportRef).toHaveBeenCalledWith(content)
     view.unmount()
-    expect(stub.scrollportRef).toHaveBeenLastCalledWith(null)
+    expect(stub.scrollportRef.mock.calls.at(-1)?.[0]).toBeNull()
   })
 
   it('renders the code viewer occurrence while the switch is on and hands it the scrollport ref', async () => {

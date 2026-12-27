@@ -57,6 +57,8 @@ The plugin activates after `slots`, `sessions`, and `layout`; it installs `creat
 
 React, React DOM, Kylin, ui-slots, and ui-primitives retain one browser identity through the web shell's static module table; this package arrives as a dynamic client bundle.
 
+React 19.3 is the platform runtime: the shell seeds one React and React DOM instance for every dynamic client bundle, and third-party client plugins must resolve through that shared instance and avoid APIs removed in React 19 (`ReactDOM.render`, `findDOMNode`, string refs, legacy context, and `propTypes`/`defaultProps`).
+
 </details>
 
 -----

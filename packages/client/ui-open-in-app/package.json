@@ -77,8 +77,8 @@
     "@qilin-agent/util-workspace-path": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/session": "workspace:*",
-    "@types/react": "~18.3.1",
-    "react": "^18.2.0",
+    "@types/react": "~19.3.4",
+    "react": "^19.3.1",
     "@qilin-agent/client-ui-sidebar-files": "workspace:*",
     "@qilin-agent/client-ui-workspace": "workspace:*"
   }

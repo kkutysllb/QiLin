@@ -69,9 +69,9 @@
     "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/user-questions": "workspace:*",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.4",
     "clsx": "^2.0.0",
-    "react": "^18.2.0",
+    "react": "^19.3.1",
     "@qilin-agent/client-ui-tool": "workspace:*",
     "@qilin-agent/brand": "workspace:*"
   },

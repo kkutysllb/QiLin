@@ -57,6 +57,8 @@ kind: "package-reference"
 
 React、React DOM、Kylin、ui-slots 与 ui-primitives 通过 Web 外壳的静态模块表保持同一浏览器身份；本包则以动态客户端 bundle 的形式加载。
 
+React 19.3 是平台运行时：外壳为每个动态客户端 bundle 注入同一份 React 与 React DOM 实例，第三方客户端插件必须通过该共享实例解析依赖，并避免使用 React 19 已移除的 API（`ReactDOM.render`、`findDOMNode`、字符串 ref、Legacy Context、`propTypes`/`defaultProps`）。
+
 </details>
 
 -----

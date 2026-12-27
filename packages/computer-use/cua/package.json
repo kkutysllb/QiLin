@@ -188,8 +188,8 @@
     "@qilin-agent/client-ui-layout": "workspace:*",
     "@qilin-agent/client-ui-settings": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "@testing-library/react": "^16.3.2",
     "@qilin-agent/loader-smoke": "workspace:*",
     "@qilin-agent/util-values": "workspace:*",
@@ -204,7 +204,7 @@
     "@qilin-agent/client-ui-session-panel": "workspace:*",
     "@qilin-agent/client-resources": "workspace:*",
     "@qilin-agent/client-shortcuts": "workspace:*",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0"
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "~19.3.0"
   }
 }

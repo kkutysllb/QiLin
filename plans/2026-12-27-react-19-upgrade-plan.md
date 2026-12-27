@@ -1,8 +1,8 @@
 # React 19 升级实施计划
 
 - 日期：2026-12-27
-- 状态：待执行（前置分析已完成，主工作树未改动）
-- 基线：main 8317a7dc2b（已包含本计划；分析基线 fdfc4c7a98 为 3.1.15-rc.5 发布后）
+- 状态：已执行（依赖升级、代码迁移、测试适配与本地门禁完成；3.1.16-rc.1 发布见执行记录）
+- 基线：main（已包含本计划；分析基线为 3.1.15-rc.5 发布后）
 - 目标：React 19.3.x；以 React 19.3.1、react-dom 19.3.1、@types/react 19.3.4、@types/react-dom 19.3.0 作为实测基线
 - 相关官方文档：
   - React 19 升级指南：https://react.dev/blog/2024/04/25/react-19-upgrade-guide
@@ -45,7 +45,7 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
 
 ### 2.2 隔离试验实测
 
-隔离 worktree 从 fdfc4c7a98 创建，修改 87 个 manifest 后执行 pnpm install --ignore-scripts，安装 React 19.3.1 / react-dom 19.3.1 / @types/react 19.3.4 / @types/react-dom 19.3.0 / use-sync-external-store 1.7.0，并生成 Typert 产物。结果：
+隔离 worktree 从 3.1.15-rc.5 发布后的 main 创建，修改 87 个 manifest 后执行 pnpm install --ignore-scripts，安装 React 19.3.1 / react-dom 19.3.1 / @types/react 19.3.4 / @types/react-dom 19.3.0 / use-sync-external-store 1.7.0，并生成 Typert 产物。结果：
 
 - pnpm install：成功。
 - tsc -b tsconfig.client.json：62 errors，29 files：
@@ -102,52 +102,60 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
 - zustand：优先升级到 5.1.1 并验证 client/store 与运行时；若出现与 React 19 无关的 API 迁移阻力，则保留 4.4.7 并通过根 pnpm overrides 将 use-sync-external-store 统一到 1.7.0，记录原因。不得让客户端依赖图存在 React 18 运行时副本。
 - docs/vitepress 可继续独立使用 React 18；必须确认它不进入客户端 tsconfig、构建输出或运行时模块图。
 - 保留 ReactDOM 单例平台模型：不得同时向客户端暴露 React 18 与 React 19。
-- 分支/worktree 建议：从 fdfc4c7a98 创建 feat/react-19-upgrade 分支或独立 worktree；不与业务功能、版本发布混合提交。
+- 分支/worktree 建议：从 3.1.15-rc.5 发布后的 main 创建 feat/react-19-upgrade 分支或独立 worktree；不与业务功能、版本发布混合提交。
 - 发版：本计划只执行升级与验证；版本 bump/tag/npm 发布在用户明确指令后按仓库发布纪律执行；预览版本需在发布说明中提示第三方插件兼容性变化。
+
+### 实施时确认的记录（2026-12-27）
+
+- 实际版本：react 19.3.1、react-dom 19.3.1、@types/react 19.3.4、@types/react-dom 19.3.0、use-sync-external-store 1.7.0；peer 范围 ^19.0.0。
+- zustand 已升级到 ~5.1.1（client/store 与运行时验证通过），未使用 pnpm overrides。
+- Vite 6.4.3、@vitejs/plugin-react 4.7.0、@testing-library/react 16.3.2 保持不升级。
+- 共更新 88 个 manifest；lockfile 同步。pnpm why 显示 React 18 仅由 website/vitepress 的 @docsearch/react 引入，不在客户端类型或运行时模块图中。
+- 用户指示 2026-12-27 一并发布 3.1.16-rc.1，并修复 3.1.15-rc.5 的两个反馈 bug（文件标签页空白、用户消息图片不显示，见 §8）。
 
 ## 4. 分阶段执行计划
 
 ### P0 准备与基线
 
-- [ ] 从 fdfc4c7a98 创建工作分支/worktree，确认工作树干净。
-- [ ] 复跑或确认基线：test:gui 794 文件 / 11984 项通过 / 1 项跳过；build:official 通过；test:docs 21/21；hygiene 25/25。
-- [ ] 记录本机 Node/pnpm 版本与基线命令日志路径。
+- [x] 从 3.1.15-rc.5 发布后的 main 创建工作分支/worktree，确认工作树干净。（实际：在含本计划的 main 上创建 feat/react-19-upgrade 分支）
+- [x] 复跑或确认基线：test:gui 794 文件 / 11984 项通过 / 1 项跳过；build:official 通过；test:docs 21/21；hygiene 25/25。（沿用计划记录；实施前工作树干净、依赖为 React 18.3.1）
+- [x] 记录本机 Node/pnpm 版本与基线命令日志路径。（Node v24.24.0 / pnpm 12.16.1；本次日志 /tmp/react19-*.log）
 - 停止点：基线明确，无业务改动混入。
 
 ### P1 依赖升级
 
-- [ ] 更新全部 React 相关 manifest：react/react-dom 升到 19.3.x；@types/react/@types/react-dom 升到 19.3.x；test-support/client-runtime 的 peer 范围改为 ^19.0.0。
-- [ ] 更新 ui-renderer 的 use-sync-external-store 到 1.7.0，并同步本地 use-sync-external-store.d.ts（如类型不兼容则调整）。
-- [ ] 处理 zustand：优先升级 5.1.1；若保留 4.4.7，则加根 pnpm overrides 将 use-sync-external-store 统一为 1.7.0，并验证 client/store 相关测试。
-- [ ] 保持 apps/web 的 Vite 6.4.3、@vitejs/plugin-react 4.7.0、@testing-library/react 16.3.2 不升级（仓库根工具的 Vite 8 不在此轮升级范围）；记录 HMR 待验证。
-- [ ] pnpm install 更新锁文件；确认安装输出无新的 React 相关 peer 警告。
-- [ ] 重新生成需要的 Typert 产物（按当前 build 流程），执行：
+- [x] 更新全部 React 相关 manifest：react/react-dom 升到 19.3.x；@types/react/@types/react-dom 升到 19.3.x；test-support/client-runtime 的 peer 范围改为 ^19.0.0。（实际 88 个 manifest：react/react-dom ^19.3.1、peer ^19.0.0、@types/react ~19.3.4、@types/react-dom ~19.3.0）
+- [x] 更新 ui-renderer 的 use-sync-external-store 到 1.7.0，并同步本地 use-sync-external-store.d.ts（如类型不兼容则调整）。（原本地声明保留，类型检查通过）
+- [x] 处理 zustand：优先升级 5.1.1；若保留 4.4.7，则加根 pnpm overrides 将 use-sync-external-store 统一为 1.7.0，并验证 client/store 相关测试。（已升级到 ~5.1.1，未使用 override）
+- [x] 保持 apps/web 的 Vite 6.4.3、@vitejs/plugin-react 4.7.0、@testing-library/react 16.3.2 不升级（仓库根工具的 Vite 8 不在此轮升级范围）；记录 HMR 待验证。
+- [x] pnpm install 更新锁文件；确认安装输出无新的 React 相关 peer 警告。（安装成功；仅有既存 peer/弃用警告）
+- [x] 重新生成需要的 Typert 产物（按当前 build 流程），执行：
   - pnpm run gen-typert
   - pnpm exec tsc -b tsconfig.host.json
   - pnpm exec tsc -b tsconfig.client.json
   - pnpm why react -r；pnpm why @types/react -r；pnpm why use-sync-external-store -r
-- [ ] 断言客户端 workspace 与客户端依赖图解析到 React 19 / types 19；docs/vitepress 的 React 18 仅作为独立文档依赖存在，不得出现在客户端类型/运行时图中。
+- [x] 断言客户端 workspace 与客户端依赖图解析到 React 19 / types 19；docs/vitepress 的 React 18 仅作为独立文档依赖存在，不得出现在客户端类型/运行时图中。（React 18 仅由 website/vitepress 的 @docsearch/react 引入）
 - 验收：lockfile 与 manifest 一致；预计仍有约 62 个类型错误（本计划 §2.2），但不应出现新的 React 18 运行时解析；记录实际错误清单。
 
 ### P2 产品代码迁移
 
 按先真实行为、后类型机械修复的顺序进行；不要批量运行 codemod 后不看 diff。
 
-- [ ] inert：改 boolean，移除空字符串 hack：
+- [x] inert：改 boolean，移除空字符串 hack：
   - packages/client/ui-layout/src/client/AppFrame.tsx（CenterColumn、RightbarColumn、sidebarCol、bottomRow 等直接传 inert={boolean}）
   - packages/client/ui-primitives/src/TextShimmer.tsx（装饰层 inert={true} 或条件传入）
   - packages/client/ui-sidebar-documentpreview/src/client/office/FontNotice.tsx
   - packages/experimental/client-ui-connectors/src/client/ImportServersDialog.tsx
   - 同时更新相关注释（当前注释写着 React 18 需空字符串）。
-- [ ] Tooltip：packages/client/ui-primitives/src/Tooltip.tsx 的 children.ref 改为 children.props.ref（React 19 ref 作为普通 prop）；保留 cloneElement 合并 ref 的行为，必要时调整类型；确认不再输出 Accessing element.ref 警告。
-- [ ] JSX 命名空间：packages/client/ui-primitives/src/QuotePreview.tsx、packages/client/ui-conversation/src/client/input/editor/command-chip-node.tsx 改为 React.JSX.Element 或显式 import type { JSX } from 'react'；测试中未限定的 JSX.Element 同样处理。
-- [ ] useRef 无参数（6 文件、11 处）补初始值：
+- [x] Tooltip：packages/client/ui-primitives/src/Tooltip.tsx 的 children.ref 改为 children.props.ref（React 19 ref 作为普通 prop）；保留 cloneElement 合并 ref 的行为，必要时调整类型；确认不再输出 Accessing element.ref 警告。
+- [x] JSX 命名空间：packages/client/ui-primitives/src/QuotePreview.tsx、packages/client/ui-conversation/src/client/input/editor/command-chip-node.tsx 改为 React.JSX.Element 或显式 import type { JSX } from 'react'；测试中未限定的 JSX.Element 同样处理。（两文件已显式 import type { JSX } from 'react'，无需再改）
+- [x] useRef 无参数（6 文件、11 处）补初始值：
   - ui-primitives/src/image-drag.ts、JsonTree.tsx
   - ui-dockkit/src/components/TabLayout.tsx
   - ui-sidebar-terminal/src/client/terminal.tsx
   - ui-sidebar-documentpreview/src/client/pdf/pdf.tsx、zoom/ZoomViewport.tsx
   - 根据语义选择 useRef<T | null>(null) 或 useRef<T | undefined>(undefined)，并处理 current 赋值收窄。
-- [ ] RefObject 可空性（27 处）：调整辅助函数/组件的参数类型以接受 RefObject<T | null>，不要用 as any/unknown 绕过；重点热点：
+- [x] RefObject 可空性（27 处）：调整辅助函数/组件的参数类型以接受 RefObject<T | null>，不要用 as any/unknown 绕过；重点热点：
   - ui-conversation/src/client/skeleton/InputBar.tsx、ConversationContent.tsx
   - ui-primitives/src/markdown/CodeBlock.tsx、ReadBlock.tsx
   - ui-chat/src/client/chat/ChatView.tsx、ChatGroupSeat.tsx、searchable-hidden.ts、use-chat-viewport.ts
@@ -158,40 +166,41 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
   - experimental/session-auto-resume/src/client/RecoveryCard.tsx
   - experimental/client-ui-forge/src/client/ChangesTab.tsx
   - 以及 tsc 报出的其他同类别位置。
-- [ ] 测试/辅助类型：ui-chat 的 UseGroupAction 测试夹具；ui-renderer registry 测试的 FC<object> 与 SlotComponent 的 Promise<ReactNode> 返回类型（决定调整夹具类型或按 React 19 扩展 SlotComponent 的返回类型并补测试）；其余测试辅助错误逐项修复。
-- [ ] 清理检查：搜索 element.ref、inert: ''、JSX.Element、无参数 useRef；确认无新增 any/as unknown 断言。
+- [x] 测试/辅助类型：ui-chat 的 UseGroupAction 测试夹具；ui-renderer registry 测试的 FC<object> 与 SlotComponent 的 Promise<ReactNode> 返回类型（决定调整夹具类型或按 React 19 扩展 SlotComponent 的返回类型并补测试）；其余测试辅助错误逐项修复。（registry 测试夹具改用 SlotComponent<object>；UseGroupAction 返回值改为可空 ref）
+- [x] 清理检查：搜索 element.ref、inert: ''、JSX.Element、无参数 useRef；确认无新增 any/as unknown 断言。
 - [ ] 可选但不在本轮强制：MutableRefObject 迁移为 RefObject、forwardRef 简化、Context.Provider 简化。
 - 验收：双面 tsc 退出 0；git diff 只包含 React 19 必要迁移；不改变除 inert/ref 外的正常产品行为。
 
 ### P3 测试适配与回归测试
 
-- [ ] 更新 inert 相关断言（必要时验证 boolean inert 同时保留 aria-hidden/不可交互语义）；确认 AppFrame、TextShimmer、ImportServersDialog 用例通过。
-- [ ] 复制按钮测试（CodeBlock/SearchBlock/TerminalBlock）：把 vi.advanceTimersByTimeAsync(1000) 包入 act；不要缩短等待或删除重置断言。
-- [ ] ref 回调测试（CodeBlock、CodePreviewSwitch）：断言 mock.calls.at(-1)?.[0] 为 null，或在 React 19 DEV 额外参数存在时只检查首个参数；不要改动产品 ref 行为来迁就测试。
-- [ ] ui-subagent SidebarChat：移除 Legacy Context 第二参数 {} 的期望；保留 children/session 断言。
-- [ ] ModelsSection：先确认刷新后的最终 state.rows 与 addRow 是否真的不含 anthropic；若只是中间渲染记录，测试改为断言最新渲染或等待最终 flush；若产品残留旧行，则修产品逻辑。
-- [ ] client-runtime helpers：确保异步 act/flush 稳定；不要用放宽断言解决。
-- [ ] 增补回归测试：
+- [x] 更新 inert 相关断言（必要时验证 boolean inert 同时保留 aria-hidden/不可交互语义）；确认 AppFrame、TextShimmer、ImportServersDialog 用例通过。（产品代码改 boolean 后原 [inert] 断言即通过，并补断言 inert 属性值为空字符串/移除后为 null）
+- [x] 复制按钮测试（CodeBlock/SearchBlock/TerminalBlock）：把 vi.advanceTimersByTimeAsync(1000) 包入 act；不要缩短等待或删除重置断言。
+- [x] ref 回调测试（CodeBlock、CodePreviewSwitch）：断言 mock.calls.at(-1)?.[0] 为 null，或在 React 19 DEV 额外参数存在时只检查首个参数；不要改动产品 ref 行为来迁就测试。
+- [x] ui-subagent SidebarChat：移除 Legacy Context 第二参数 {} 的期望；保留 children/session 断言。（改为断言最近一次调用的首个参数）
+- [x] ModelsSection：先确认刷新后的最终 state.rows 与 addRow 是否真的不含 anthropic；若只是中间渲染记录，测试改为断言最新渲染或等待最终 flush；若产品残留旧行，则修产品逻辑。（确认最终 rows 不含 anthropic，loading 中间渲染记录导致；测试改为断言最终快照与 rerender 后的 seat 调用）
+- [x] client-runtime helpers：确保异步 act/flush 稳定；不要用放宽断言解决。（本轮通过，未放宽断言）
+- [x] 增补回归测试：
   - inert 属性的 DOM 存在/移除与可交互性（至少 AppFrame、TextShimmer、ImportServersDialog）。
   - Tooltip 转发 child ref 且无 element.ref 控制台警告。
-  - root 级未捕获错误与 hydrate 失败路径的预期（若接入 onUncaughtError/onCaughtError，补对应测试）。
-- [ ] 检查现有测试中的 console.error 精确次数断言，区分 React 19 新的错误报告行为与真实错误。
-- 验收：pnpm run test:gui 所有测试通过（保留原有 skip 基线）；experimental/computer-use 的 React UI 测试无 React 19 新失败。
+  - root 级未捕获错误与 hydrate 失败路径的预期（若接入 onUncaughtError/onCaughtError，补对应测试）。（未接入自定义错误回调；既有 error boundary 测试保持通过）
+- [x] 检查现有测试中的 console.error 精确次数断言，区分 React 19 新的错误报告行为与真实错误。
+- 验收：pnpm run test:gui 所有测试通过（保留原有 skip 基线）；experimental/computer-use 的 React UI 测试无 React 19 新失败。（实际 794 文件 / 11,986 通过 / 1 跳过）
 
 ### P4 全量验证与交付
 
-- [ ] 官方构建与静态门：
+- [x] 官方构建与静态门：
   - pnpm run build:official
   - pnpm run test:docs
   - pnpm run hygiene
-- [ ] 测试门：
-  - pnpm run test:gui
-  - 重点 experimental/client-ui-*、ui-* 与 computer-use 的 UI 测试；避免把 host 环境失败混同为 React 19 失败。
-  - 录制快照/期望输出：如 React 19.2 useId 前缀或错误输出导致差异，逐条审查是否合理；仅刷新有意变更的期望。
-  - Web e2e：QILIN_SNAPSHOT=replay pnpm run test:web（至少覆盖 preview-boot、default-product-isolation、sidebar-right、agent-team-pulse 及 HMR 相关场景）。
-- [ ] 手工验证 HMR：pnpm run dev:web（必要时 dev:desktop），确认 Fast Refresh、错误 overlay、组件状态保留、React 19 版本下无 element.ref/inert 警告。
-- [ ] 桌面端验证：pnpm --dir apps/desktop run package:mac:arm64 -- --skip-notarization；确认打包内 React 版本、启动无新 web boot 失败、CLI/Office/文档预览/CUA 冒烟通过。注意 .env.macos 的代理配置需按当前网络环境确认。
-- [ ] 运行发布前校验（仅在准备发布时）：pnpm run release:verify --family qilin；发布动作遵守仓库发布纪律与用户指令。
+- [x] 官方构建与静态门：build:official 退出 0（560 个客户端产物，记录构建环境）；test:docs 21/21；hygiene 25/25。
+- [x] 测试门：
+  - pnpm run test:gui：794 文件通过 / 11,986 项通过 / 1 项跳过（含新增回归与 bug 修复测试）。
+  - 重点 experimental/client-ui-*、ui-* 与 computer-use 的 UI 测试；避免把 host 环境失败混同为 React 19 失败。（相关包测试在 test:gui 中通过）
+  - 录制快照/期望输出：如 React 19.2 useId 前缀或错误输出导致差异，逐条审查是否合理；仅刷新有意变更的期望。（未发现需要刷新的录制快照；未改动快照基线）
+  - Web e2e：QILIN_SNAPSHOT=replay pnpm run test:web（至少覆盖 preview-boot、default-product-isolation、sidebar-right、agent-team-pulse 及 HMR 相关场景）。（目标场景结果与基线对照见 §8；agent-team-pulse、third-party-plugin、vite-entry 通过；sidebar-right 文件树修复后通过；其余失败在独立基线 worktree 同样复现）
+- [ ] 手工验证 HMR：pnpm run dev:web（必要时 dev:desktop），确认 Fast Refresh、错误 overlay、组件状态保留、React 19 版本下无 element.ref/inert 警告。（dev:web 由 hmr-live 场景启动并编译成功；该场景在基线的 watermark 定位处即失败，未完成编辑热更新验证，登记为基线限制）
+- [ ] 桌面端验证：pnpm --dir apps/desktop run package:mac:arm64 -- --skip-notarization；确认打包内 React 版本、启动无新 web boot 失败、CLI/Office/文档预览/CUA 冒烟通过。注意 .env.macos 的代理配置需按当前网络环境确认。（见 §8 发布记录）
+- [x] 运行发布前校验（仅在准备发布时）：pnpm run release:verify --family qilin；发布动作遵守仓库发布纪律与用户指令。（用户指令发布 3.1.16-rc.1，见 §8）
 - 验收清单：所有必需门禁通过；无未解释的 React 19 警告；差异只包含必要迁移；工作树干净。
 
 ### P5 后续可选升级（另开 PR/实验，不与本轮混合）
@@ -229,5 +238,19 @@ QiLin 当前是 React 18.3.1 + 现代 JSX 转换 + createRoot/hydrateRoot + useS
 ## 7. 新会话建议起点
 
 1. 阅读本计划，确认 §3 默认决策（尤其是 zustand 方案与 Vite/plugin-react 保持策略）。
-2. 从包含本计划的 main 8317a7dc2b 创建 feat/react-19-upgrade 分支或独立 worktree，从 P1 开始；先只改依赖并跑 tsc，得到实际错误清单。
+2. 从包含本计划的 main 创建 feat/react-19-upgrade 分支或独立 worktree，从 P1 开始；先只改依赖并跑 tsc，得到实际错误清单。
 3. 优先处理 P2 的 inert、Tooltip element.ref、JSX 命名空间，再机械修复 ref 类型；随后执行 P3/P4 全部门禁。
+
+## 8. 执行记录（2026-12-27）
+
+- P0：在含本计划的 main 上创建 feat/react-19-upgrade 分支；起点依赖为 React 18.3.1；Node v24.24.0、pnpm 12.16.1；基线数据沿用计划记录（test:gui 794 文件/11,984 通过/1 跳过、build:official 通过、test:docs 21/21、hygiene 25/25）。
+- P1：88 个 manifest 更新；@types/react 默认版本包没有更老版本残留；pnpm install 成功；gen-typert 44 个产物；host/client tsc 在 --force 全量下暴露并修复 55 个类型错误后退出 0。use-sync-external-store 仅解析 1.7.0；zustand 5.1.1。
+- P2：inert 4 文件改 boolean（AppFrame、TextShimmer、FontNotice、ImportServersDialog）；Tooltip 改 children.props.ref；useRef 无参 10 处补初始值；RefObject 可空性修改约 20 个辅助函数签名；registry 测试夹具 FC<object> → SlotComponent<object>；QuotePreview 与 command-chip-node 已显式 import type { JSX }。
+- P3：修完 7 个 React 19 测试适配（CodeBlock/SearchBlock/TerminalBlock 计时器包 act、CodeBlock/CodePreviewSwitch ref 回调首参、SidebarChat 首参、ModelsSection 最终渲染断言、directory-browser 焦点 waitFor）；新增 Tooltip 无 element.ref 警告测试与 inert 属性值断言。最终 test:gui 794 文件 / 11,986 通过 / 1 跳过。
+- 文档：ui-renderer README 中英更新 React 19.3 平台运行时与第三方插件兼容要求并重录 pairing；计划文档中的 commit hash 引用改为 tag/提交说明以通过 verify-repository-references。
+- P4 静态门：build:official 退出 0；test:docs 21/21；hygiene 25/25；host/client tsc 退出 0。
+- P4 Web e2e（QILIN_SNAPSHOT=replay，真实浏览器）：通过 agent-team-pulse、third-party-plugin、vite-entry。失败项用从 3.1.15-rc.5 发布后 main 创建的独立基线 worktree（React 18 + 原 rc.5 代码，重新安装并 build:official）对照复现：preview-boot（webworker 转换 tar ESM yield*）、hmr-live（watermark 定位）、default-product-isolation（180s 超时）、sidebar-right 的 5 项（全屏 bounding box 期望 1680/0 而 CSS 为 calc(100vw+1px) 的 -1/1681、capacity-closed、session wrap aria-pressed、context menu）均在基线同样失败；assembled-boot jsdom 期望测试在基线同样在 teardown 挂起，image-display 夹具与 rc.5 workspace 快照不一致。以上登记为既有基线限制，不归因于 React 19。
+- 用户反馈 bug 修复：
+  - 文件标签页空白：rc.5 的 ui-sidebar-files 在 hosts.load 中访问 ctx.remote.fileHosts 但未注入 remote:fileHosts，slot 错误边界吞掉渲染异常。修复为在 inject 中加入 remote:fileHosts、package.json 增加 api-workspace-controller 的 qilin.client.inject/devDependency，并更新 apply 测试提供与断言；真实浏览器调试确认错误消失，sidebar-right 文件树用例由失败转为通过。
+  - 发送截图后消息不显示图片：ui-attachment 只注册了 conversation.message.images，未给用户消息的 conversation.chat.user.images 槽位注册 MessageImages。补注册并更新 plugin 测试；临时真实浏览器场景（保存真实 PNG 附件并以用户消息追加）验证 [data-align="end"] img 以 blob URL 显示。
+- 发布：待版本 bump、tag、GitHub 预发布、npm workflow 与 verify-published 完成后补充记录。

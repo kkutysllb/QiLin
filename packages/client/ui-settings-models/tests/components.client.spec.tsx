@@ -283,7 +283,7 @@ async function mountFace(scripted: ReturnType<typeof scriptedFace>) {
     renderSlot,
   }
   const view = render(<ModelsSection {...injected} />)
-  return { view, ctx, face, update, mutate, set, unset, controller, mirror, renderSlot }
+  return { view, ctx, face, update, mutate, set, unset, controller, mirror, renderSlot, injected }
 }
 
 async function mountSection(overrides: Parameters<typeof scriptedFace>[0] = {}) {
@@ -546,7 +546,7 @@ describe('ModelsSection', () => {
   })
 
   it('skips the draft seat when a refresh drops the dormant row', async () => {
-    const { renderSlot, face, controller } = await mountSection()
+    const { renderSlot, face, controller, view, injected } = await mountSection()
     fireEvent.click(screen.getByRole('button', { name: en.add }))
     const directory = [
       { provider: 'deepseek-official', displayName: 'DeepSeek', settingsNs: 'llm-deepseek', settingsPath: [], active: true },
@@ -557,6 +557,10 @@ describe('ModelsSection', () => {
     await act(async () => { await controller.load() })
     // The draft card is still open while its row is gone from the directory.
     expect(screen.getByLabelText(en.keyInput)).toBeTruthy()
+    expect(controller.store.getSnapshot().rows.some(row => row.entry.provider === 'anthropic')).toBe(false)
+    // The loading snapshot can still render the draft row; the settled render dispatches no seat for it.
+    renderSlot.mockClear()
+    act(() => { view.rerender(<ModelsSection {...injected} />) })
     expect(cardSeatCalls(renderSlot).some(([provider]) => provider === 'anthropic')).toBe(false)
   })
   it('renders the unkeyed whole-section provider as an open setup card in the first-run posture', async () => {

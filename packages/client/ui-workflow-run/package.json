@@ -70,8 +70,8 @@
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/tool-workflow": "workspace:*",
     "@qilin-agent/workflow": "workspace:*",
-    "@types/react": "~18.3.1",
+    "@types/react": "~19.3.4",
     "@qilin-agent/kylin": "workspace:~",
-    "react": "^18.2.0"
+    "react": "^19.3.1"
   }
 }

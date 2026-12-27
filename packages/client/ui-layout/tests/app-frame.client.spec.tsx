@@ -256,6 +256,7 @@ describe('AppFrame', () => {
     const column = getByTestId('sidebar-content').parentElement!
     expect(column.getAttribute('style')).toContain('width: 280px')
     expect(column.hasAttribute('inert')).toBe(true)
+    expect(column.getAttribute('inert')).toBe('')
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
 
     act(() => { instance.actions.toggleSidebar() })
