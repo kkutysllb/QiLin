@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-text-to-speech",
   "description": "Experimental speech synthesis with independently registered providers",
-  "version": "3.1.15-rc.4",
+  "version": "3.1.15-rc.5",
   "publishConfig": {
     "access": "public"
   },
