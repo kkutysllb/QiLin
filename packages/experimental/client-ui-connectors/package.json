@@ -35,8 +35,7 @@
       "default": "./lib/typert.host.js"
     },
     "./types": {
-      "types": "./lib/types/types.d.ts",
-      "default": "./lib/types/types.js"
+      "types": "./lib/types/types.d.ts"
     },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
@@ -126,7 +125,6 @@
     "lib/client.js",
     "lib/assets",
     "cordis.patch.yml",
-    "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
     "lib/typert.host.js",
     "lib/typert.host.d.ts",
