@@ -402,7 +402,9 @@ describe('web e2e: clickable links gallery', () => {
     const sourceLink = page.locator(`a[href="${SOURCE_URL}"]`)
     await expect.poll(() => sourceLink.count(), { timeout: 10_000 }).toBe(1)
     expect(await page.locator('a[href^="ftp:"]').count()).toBe(0)
-    expect(await page.locator(`a[href="${FETCH_URL}"]`).count()).toBe(1)
+    // The fetch row's summary links the URL itself; its expanded body lists
+    // the same address once more as the recorded source.
+    expect(await page.locator(`a[href="${FETCH_URL}"]`).count()).toBe(2)
     expect(await page.locator(`a[href="${GUIDE_URL}"]`).count()).toBe(2)
 
     const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
@@ -445,8 +447,14 @@ describe('web e2e: clickable links gallery', () => {
     expect(await styleOf(guideLink, 'text-underline-offset')).toBe('3px')
     await mentions.first().hover()
     expect(await styleOf(mentions.first(), 'text-decoration-style')).toBe('dotted')
-    // The excluded grey affordance: tool-row file links keep their own color.
-    expect(await styleOf(page.locator('button[class*="fileLink"]').first(), 'color')).not.toBe(LINK_BLUE)
+    // Tool-row file links speak the same language — link-blue 500-weight text
+    // over a dotted underline — and lead with the operated file's type badge
+    // instead of a host mark.
+    const rowLink = page.locator('button[class*="fileLink"]').first()
+    expect(await styleOf(rowLink, 'color')).toBe(LINK_BLUE)
+    expect(await styleOf(rowLink, 'font-weight')).toBe('500')
+    expect(await styleOf(rowLink, 'text-decoration-style')).toBe('dotted')
+    expect(await rowLink.locator('[data-file-badge] svg').count()).toBe(1)
 
     // Ordinary message HTTP(S) links delegate to the right Sidebar Browser.
     await guideLink.click()

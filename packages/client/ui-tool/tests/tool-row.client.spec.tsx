@@ -317,6 +317,26 @@ describe('ToolRow', () => {
     expect(view.container.querySelector('[aria-expanded]')?.getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('leads every file a multi-file patch names with its type badge', () => {
+    const view = render(
+      <ToolRow
+        {...rowProps} variant="edit" title="Apply patch" summary="unused"
+        fileTargets={[
+          { id: 1, label: 'src/a.ts', filePath: '/w/src/a.ts' },
+          { id: 2, from: 'src/old.md', label: 'docs/new.md', filePath: '/w/docs/new.md' },
+          { id: 3, label: 'gone.py', filePath: undefined },
+        ]}
+        onOpenFile={vi.fn()}
+      />,
+    )
+    const badges = Array.from(view.container.querySelectorAll('[data-file-badge]'))
+    // Openable, moved source, moved destination, and deleted files alike.
+    expect(badges.map(badge => badge.nextSibling?.textContent)).toEqual([
+      'src/a.ts', 'src/old.md → ', 'docs/new.md', 'gone.py',
+    ])
+    for (const badge of badges) expect(badge.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('keeps the preparing state non-expandable', () => {
     const view = render(<ToolRow {...rowProps} state="preparing" />)
     expect(view.container.querySelector('[aria-expanded]')).toBeNull()
@@ -508,6 +528,7 @@ describe('ToolRow', () => {
     expect(open).not.toHaveBeenCalled()
     // The failure line renders as plain text, not the underlined link button.
     expect(view.container.querySelector('[class*="fileLink"]')).toBeNull()
+    expect(view.container.querySelector('[data-file-badge]')).toBeNull()
   })
 
   it('the expanded body carries a hover Inspect pill that fires the callback', () => {
@@ -595,6 +616,9 @@ describe('GenericToolCard', () => {
     expect(view.getByText('src/x.ts')).toBeTruthy()
     expect(view.container.querySelector('[data-variant="write"]')).not.toBeNull()
     expect(view.container.querySelector('svg')).not.toBeNull()
+    // The badge sits inside the path link, ahead of the path text.
+    const link = view.getByText('src/x.ts').closest('button')
+    expect(link?.firstChild).toBe(view.container.querySelector('[data-file-badge]'))
   })
 
   it('leaves a row without a file path free of the file badge', () => {

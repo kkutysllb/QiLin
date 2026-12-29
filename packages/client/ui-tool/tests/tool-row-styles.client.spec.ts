@@ -72,4 +72,26 @@ describe('ToolRow.module.css summary line', () => {
       'color: var(--qilin-alias-state-error-primary)',
     ]))
   })
+
+  it('gives each operated-on file an inline badge that keeps its box', () => {
+    // The per-file links are inline text, so the badge flows inside them and
+    // must center on the text instead of stretching the 24px row.
+    expect(declarations('.fileBadge')).toEqual(expect.arrayContaining([
+      'display: inline-flex',
+      'width: 18px',
+      'height: 18px',
+      'vertical-align: middle',
+    ]))
+  })
+
+  it('keeps every file-link highlight typographic: blue text, never a bubble', () => {
+    // Activity is the row's own sweep; a filled or padded box behind the path
+    // would read as a selection and shift the line as the call settles.
+    const fileLinkRules = declarationText.match(/[^{}]*\.file(?:Target)?Link(?![\w-])[^{}]*\{[^{}]*\}/g) ?? []
+    expect(fileLinkRules.length).toBeGreaterThan(0)
+    for (const rule of fileLinkRules) {
+      expect(rule).not.toMatch(/background(?!:\s*none)/)
+      expect(rule).not.toMatch(/padding(?!:\s*0)/)
+    }
+  })
 })

@@ -140,6 +140,25 @@
   cursor: pointer;
 }
 
+/* The operated-on file's type badge: one small tile before its path, the same
+   identity the turn-tail file rows carry, so a row names the file's kind at a
+   glance. Inline-level, because the per-file links are inline text; it keeps
+   its box and centers on the text while the path around it ellipsizes. */
+.fileBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  overflow: hidden;
+  border: 1px solid var(--qilin-alias-border-l1);
+  border-radius: 5px;
+  color: var(--qilin-alias-link);
+}
+
 /* Pointing at one file of a multi-file patch brightens that file alone: the
    row's other text dims, while the hovered link and diff totals stay
    highlighted instead of inheriting the dimmed row colour. */
@@ -338,10 +357,9 @@
   white-space: nowrap;
 }
 
-/* QiLin-specific row treatments the shared sheet does not carry:
-   the Cordis lifecycle tools keep their product accent on the leading glyph
-   and separator, and an operating file's path link stays highlighted while
-   the call runs. */
+/* QiLin-specific row treatment the shared sheet does not carry: the Cordis
+    lifecycle tools keep their product accent on the leading glyph and
+    separator. */
 .root[data-tool^='cordis_'] .leading,
 .root[data-tool^='cordis_'] .sep {
   color: var(--qilin-alias-state-business-primary);
@@ -349,13 +367,4 @@
 
 .root[data-tool^='cordis_'] .sep {
   background: var(--qilin-alias-state-business-primary);
-}
-
-.root[data-state='preparing'] .fileLink,
-.root[data-state='running'] .fileLink {
-  color: var(--qilin-alias-link);
-  background: var(--qilin-specific-bubble-highlight);
-  border-radius: 4px;
-  padding: 0 4px;
-  text-decoration: none;
 }

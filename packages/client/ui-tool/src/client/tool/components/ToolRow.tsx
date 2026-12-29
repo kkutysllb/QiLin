@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  CodeBlock, DiffBlock, DisclosureRow, InspectButton, ReadBlock, SearchBlock,
+  CodeBlock, DiffBlock, DisclosureRow, FileTypeIcon, InspectButton, ReadBlock, SearchBlock,
   TerminalBlock, TextShimmer, WebBlock,
   diffTotals,
 } from '@qilin-agent/client-ui-primitives'
@@ -117,6 +117,15 @@ function stopLinkClick(event: MouseEvent<HTMLAnchorElement>): void {
   event.stopPropagation()
 }
 
+/** The operated-on file's type badge: a decorative tile before its path, classified from that path. */
+function FileBadge({ path }: { path: string }) {
+  return (
+    <span className={css.fileBadge} data-file-badge aria-hidden>
+      <FileTypeIcon path={path} size={12} />
+    </span>
+  )
+}
+
 interface FileTargetLinkProps {
   label: string
   path: string
@@ -141,6 +150,7 @@ function FileTargetLink({ label, path, onOpenFile, contextMenuProps, onLinkKeyDo
         contextMenuProps?.onKeyDown?.(event)
       }}
     >
+      <FileBadge path={path} />
       {label}
     </button>
   )
@@ -237,11 +247,14 @@ export const ToolRow = memo(function ToolRow({
   const settledWithCue = state === 'error' || state === 'stopped'
   const suffix = settledWithCue ? null : summarySuffix ?? null
   const totals = settledWithCue ? null : diffStat
-  const openFile = useMemo(() => filePath !== undefined && onOpenFile !== undefined && !settledWithCue
-    ? (event: MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation()
-      if (filePathLine === undefined) onOpenFile(filePath)
-      else onOpenFile(filePath, { line: filePathLine })
+  const openFileLink = useMemo(() => filePath !== undefined && onOpenFile !== undefined && !settledWithCue
+    ? {
+      path: filePath,
+      open: (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation()
+        if (filePathLine === undefined) onOpenFile(filePath)
+        else onOpenFile(filePath, { line: filePathLine })
+      },
     }
     : undefined, [filePath, filePathLine, onOpenFile, settledWithCue])
   const linkHref = settledWithCue ? undefined : href
@@ -270,8 +283,15 @@ export const ToolRow = memo(function ToolRow({
           {fileTargets.map((target, index) => (
             <Fragment key={target.id}>
               {index > 0 && FILE_TARGET_SEPARATOR}
-              {target.from !== undefined && `${target.from}${FILE_TARGET_MOVE}`}
-              {target.filePath === undefined ? target.label : (
+              {target.from !== undefined && (
+                <>
+                  <FileBadge path={target.from} />
+                  {`${target.from}${FILE_TARGET_MOVE}`}
+                </>
+              )}
+              {target.filePath === undefined ? (
+                <><FileBadge path={target.label} />{target.label}</>
+              ) : (
                 <FileTargetLink
                   label={target.label}
                   path={target.filePath}
@@ -283,17 +303,18 @@ export const ToolRow = memo(function ToolRow({
             </Fragment>
           ))}
         </span>
-      ) : exitLabel === null && openFile !== undefined ? (
+      ) : exitLabel === null && openFileLink !== undefined ? (
         <button
           type="button"
           className={css.fileLink}
           {...fileContextMenuProps}
-          onClick={openFile}
+          onClick={openFileLink.open}
           onKeyDown={(event) => {
             summaryLinkKeyDown(event)
             fileContextMenuProps?.onKeyDown?.(event)
           }}
         >
+          <FileBadge path={openFileLink.path} />
           <TextShimmer>{summaryText}</TextShimmer>
         </button>
       ) : exitLabel === null && linkHref !== undefined ? (
@@ -332,7 +353,7 @@ export const ToolRow = memo(function ToolRow({
         </TextShimmer>
       )}
     </>
-  ), [summaryLinkKeyDown, fileContextMenuProps, urlContextMenuProps, linkHref, openFile, fileTargets, openTarget,
+  ), [summaryLinkKeyDown, fileContextMenuProps, urlContextMenuProps, linkHref, openFileLink, fileTargets, openTarget,
     fileTargetContextMenuProps, state, suffix, totals, summaryText, exitLabel])
   const expandedContent = useMemo(() => open ? (
     <div className={clsx(css.bodyWrap, detailsBody !== null && css.detailsBodyWrap)}>

@@ -35,7 +35,7 @@ A collapsed `web_fetch` row links its http(s) URL, which opens in a new browser 
 
 `subagent` and `subagent_fork` creation rows stream the first line of `description`, falling back to the first nonempty `prompt` line after preparation. Creation receipts read `kind: activation` and `name` from result metadata; historical metadata with `subagentId` shows the agent Session id, and only results without metadata use text parsing.
 
-Before dispatch, a named model call appears as one non-expandable row with its tool-owned icon and title. A generic row shows `Tool call · <tool name>`. Read/write/edit show an openable path once `file_path` closes and decodes without errors; write/edit show `NKB` after that path once content arrives. Error and stopped rows omit the size and diff totals. `tool/call` enables the existing call presentation; completing an argument block alone does not start execution.
+Before dispatch, a named model call appears as one non-expandable row with its tool-owned icon and title. A generic row shows `Tool call · <tool name>`. Read/write/edit show an openable path once `file_path` closes and decodes without errors; write/edit show `NKB` after that path once content arrives. That path, and each file a multi-file patch names, leads with a file-type badge and keeps the blue link text in every row state; the row's own shimmer signals activity. Error and stopped rows omit the size and diff totals. `tool/call` enables the existing call presentation; completing an argument block alone does not start execution.
 
 ### Registering a business tool view
 
