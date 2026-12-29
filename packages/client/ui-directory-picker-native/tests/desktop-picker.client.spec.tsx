@@ -30,4 +30,7 @@ test('the composed native flow cancels through Desktop without invoking the Host
   await waitFor(() => { expect(onCancel).toHaveBeenCalledOnce() })
   expect(pick).toHaveBeenCalledOnce()
   expect(remote.directoryPicker.pick).not.toHaveBeenCalled()
+  // The Edit workspace dialog's hole is occupied too, so the native desktop
+  // composition shows its Add folder entry.
+  expect(client.ctx.slots.entries('workspace.dialogs.directoryFlow')).toHaveLength(1)
 }, 60_000)
