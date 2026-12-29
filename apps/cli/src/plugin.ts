@@ -39,6 +39,7 @@ import {
   resolveBundleDir,
   resolveProfileDir,
   setProfileVersionExemption,
+  type ProfilePnpmInvocation,
 } from '@qilin-agent/app-boot'
 import { parseInstallSpec } from '@qilin-agent/plugin-manager'
 import { withFileLock } from '@qilin-agent/atomic-write'
@@ -233,9 +234,12 @@ function refusedPathSpecs(forwarded: readonly string[], dir: string): string[] {
  * exact-version exemption, or forward to pnpm and reconcile.
  * @param profile - the profile name.
  * @param args - the subcommand and its arguments, or pnpm arguments with relative path specs anchored to the invoking directory.
+ * @param packageManager - application-owned package manager; absent means pnpm on PATH.
  * @returns the process exit code, or 1 when a report, an exemption, or the reconcile refused the profile.
  */
-export async function runPlugin(profile: string, args: readonly string[]): Promise<number> {
+export async function runPlugin(
+  profile: string, args: readonly string[], packageManager?: ProfilePnpmInvocation,
+): Promise<number> {
   const dir = resolveProfileDir(profile)
   // The launcher's own verbs read the profile and never initialize it or run pnpm.
   if (args[0] === 'list') return listPlugins(profile, dir)
@@ -265,12 +269,14 @@ export async function runPlugin(profile: string, args: readonly string[]): Promi
     process.stderr.write(`\n${NAME}: installation rejected: ${refused.join('\n')}\n${NAME}: nothing was installed.\n`)
     return 1
   }
-  // Windows resolves pnpm through its .cmd shim, which spawn() refuses
-  // without a shell since the CVE-2024-27980 hardening.
-  const result = spawnSync('pnpm', forwarded, {
+  // A configured package manager (bundled Node plus the pnpm entry) runs
+  // directly; a PATH pnpm on Windows needs the shell because spawn() refuses
+  // its .cmd shim since the CVE-2024-27980 hardening.
+  const result = spawnSync(packageManager?.command ?? 'pnpm', [...packageManager?.args ?? [], ...forwarded], {
     cwd: dir,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
+    ...packageManager === undefined ? {} : { env: { ...process.env, ...packageManager.env } },
+    shell: packageManager === undefined && process.platform === 'win32',
   })
   if (result.error !== undefined) {
     const code = (result.error as NodeJS.ErrnoException).code

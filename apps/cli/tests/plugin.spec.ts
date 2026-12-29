@@ -265,6 +265,26 @@ describe('qilin plugin forwarding', () => {
     expect(code).toBe(0)
     expect(vi.mocked(spawnSync)).toHaveBeenCalledWith('pnpm', ['add', pluginDir], expect.objectContaining({ cwd: dir }))
   })
+
+  it('runs the configured bundled package manager directly with its environment', async () => {
+    const dir = stageProfile('tui', { qilin: { profile: { bundles: [] } } })
+    const pluginDir = tmp()
+    file(join(pluginDir, 'package.json'), JSON.stringify({ name: 'clean-plugin', version: '1.0.0' }))
+    const { code } = await capture(() => runPlugin('tui', ['add', pluginDir], {
+      command: '/runtime/node',
+      args: ['--expose-internals', '/runtime/pnpm.mjs'],
+      env: { PATH: '/runtime/bin', ELECTRON_RUN_AS_NODE: '1' },
+    }))
+    expect(code).toBe(0)
+    const call = vi.mocked(spawnSync).mock.lastCall
+    expect(call?.[0]).toBe('/runtime/node')
+    expect(call?.[1]).toEqual(['--expose-internals', '/runtime/pnpm.mjs', 'add', pluginDir])
+    expect(call?.[2]).toMatchObject({ cwd: dir, shell: false })
+    expect((call?.[2] as { env?: Record<string, string> } | undefined)?.env).toMatchObject({
+      PATH: '/runtime/bin',
+      ELECTRON_RUN_AS_NODE: '1',
+    })
+  })
 })
 
 describe('installation plugin dependencies', () => {
