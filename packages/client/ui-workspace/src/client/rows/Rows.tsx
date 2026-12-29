@@ -245,6 +245,8 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
   t: RowTranslate
 }) {
   const row = group
+  // A pinned Workspace turns its marker into the unpin button; other rows keep the marker inert.
+  const unpin = actions?.unpin
   // The ungrouped bucket has no workspace title: its label is dictionary copy.
   const label = row.workspaceId === undefined ? t('group.ungrouped') : row.label
   const active = containsCurrentDescendant || (group.expanded && group.containsCurrent)
@@ -313,7 +315,7 @@ export function ProjectRowItem({ group, containsCurrentDescendant = false, onTog
       <span className={css.projectText}>
         <span className={css.projectTitleLine}>
           <span className={css.title}>{label}</span>
-          {row.pinned && <PinnedIndicator t={t} />}
+          {row.pinned && <PinnedIndicator t={t} onUnpin={unpin} />}
         </span>
       </span>
       <span className={css.rowActions}>
@@ -447,13 +449,30 @@ function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ..
   )
 }
 
-/** Non-interactive pinned-row marker; the enclosing row remains the only action. */
-function PinnedIndicator({ t }: { t: RowTranslate }) {
-  const label = t('row.pinned')
+/**
+ * Pinned-row marker. With `onUnpin` it is the row's unpin button (a Workspace pin);
+ * without it the marker is inert and the enclosing row or hover strip acts.
+ */
+function PinnedIndicator({ t, onUnpin }: { t: RowTranslate; onUnpin?: (() => void) | undefined }) {
+  const label = t(onUnpin === undefined ? 'row.pinned' : 'menu.unpinWorkspace')
+  if (onUnpin === undefined) {
+    return (
+      <span className={css.pinIndicator} role="img" aria-label={label} title={label}>
+        <IconPinFillRegular size={14} />
+      </span>
+    )
+  }
   return (
-    <span className={css.pinIndicator} role="img" aria-label={label} title={label}>
-      <IconPinFillRegular size={14} />
-    </span>
+    <Tooltip label={label} side='bottom' delayMs={500} portal>
+      <button
+        type="button"
+        className={clsx(css.pinIndicator, css.pinButton)}
+        aria-label={label}
+        onClick={(event) => { event.stopPropagation(); onUnpin() }}
+      >
+        <IconPinFillRegular size={14} />
+      </button>
+    </Tooltip>
   )
 }
 

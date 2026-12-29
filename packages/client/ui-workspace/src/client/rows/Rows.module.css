@@ -314,6 +314,24 @@
   color: var(--qilin-alias-label-caption);
 }
 
+/* The Workspace pin doubles as its unpin button: the marker cell with the
+   button chrome removed, so its glyph sits exactly where the marker did. */
+.pinButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pinButton:hover {
+  color: var(--qilin-alias-label-primary);
+}
+
+.pinButton:focus-visible {
+  outline-offset: -2px;
+}
+
 .sessionRow.menuOpen .pinIndicator {
   display: none;
 }

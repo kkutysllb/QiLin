@@ -505,21 +505,27 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('marks a pinned workspace and offers unpin in its menu', () => {
+  it('unpins a pinned workspace from its pin button or its menu', () => {
     const onUnpin = vi.fn()
+    const onToggle = vi.fn()
     const group: GroupNode = {
       key: 'project', workspaceId: wid('project'), section: 'directory', cwd: '/projects/project', createdAt: 0, pinned: true, label: 'Project',
       sessionCount: 0, expanded: false, containsCurrent: false, sessions: [],
     }
     render(<ProjectRowItem
-      group={group} onToggle={vi.fn()} onCreate={vi.fn()}
+      group={group} onToggle={onToggle} onCreate={vi.fn()}
       actions={{ edit: vi.fn(), pinned: true, pin: vi.fn(), unpin: onUnpin, delete: vi.fn() }} t={t}
     />)
-    // The pin marker stays on the title's line instead of wrapping beneath it.
-    expect(screen.getByRole('img', { name: '已置顶' }).parentElement).toBe(screen.getByText('Project').parentElement)
+    // The unpin button stays on the title's line instead of wrapping beneath it.
+    const pin = screen.getByRole('button', { name: '取消置顶工作区' })
+    expect(pin.parentElement).toBe(screen.getByText('Project').parentElement)
+    fireEvent.click(pin)
+    expect(onUnpin).toHaveBeenCalledOnce()
+    // Activating the pin must not toggle the workspace group.
+    expect(onToggle).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '工作区“Project”的操作' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '取消置顶工作区' }))
-    expect(onUnpin).toHaveBeenCalledOnce()
+    expect(onUnpin).toHaveBeenCalledTimes(2)
   })
 
   it('workspace hover card shows its details and copies the full directory path', async () => {

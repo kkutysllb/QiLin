@@ -2071,10 +2071,12 @@ describe('WorkspaceBrowser', () => {
       rerender(browser, {
         useWorkspaces: hook(workspaceState([{ ...workspace('alpha', [], 'Alpha'), pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z' }])),
       })
-      expect(screen.getByRole('img', { name: '已置顶' })).toBeTruthy()
+      const pin = screen.getByRole('button', { name: '取消置顶工作区' })
+      fireEvent.click(pin)
+      expect(unpinWorkspace).toHaveBeenCalledWith(wid('alpha'))
       fireEvent.click(screen.getByRole('button', { name: '工作区“Alpha”的操作' }))
       fireEvent.click(screen.getByRole('menuitem', { name: '取消置顶工作区' }))
-      expect(unpinWorkspace).toHaveBeenCalledWith(wid('alpha'))
+      expect(unpinWorkspace).toHaveBeenCalledTimes(2)
       unpinWorkspace.mockRejectedValueOnce(new Error('unpin denied'))
       fireEvent.click(screen.getByRole('button', { name: '工作区“Alpha”的操作' }))
       fireEvent.click(screen.getByRole('menuitem', { name: '取消置顶工作区' }))
