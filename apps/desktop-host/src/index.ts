@@ -3,6 +3,7 @@
 import { delimiter, isAbsolute, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { inspect } from 'node:util'
+import { packageManagerNode } from './package-node.ts'
 import { loadLayeredEnv, loadProfileDirectory, reportSkippedBundles } from '@qilin-agent/app-boot'
 import { resolveQilinDesktopHome, resolveQilinHome } from '@qilin-agent/home-paths'
 import { runProfile } from '@qilin-agent/cli/profile-boot'
@@ -19,6 +20,7 @@ async function main(): Promise<void> {
   const runtimeDir = process.argv[2] as string
   installOfficeEngineResolution(runtimeDir)
   const projectDir = process.argv[3] as string
+  const primaryRuntime = process.argv[4] ?? join(runtimeDir, '..', 'runtime', 'primary-runtime')
   const { values } = parseArgs({
     args: process.argv.slice(5),
     allowPositionals: true,
@@ -43,7 +45,7 @@ async function main(): Promise<void> {
     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
     ...(process.argv[5] === undefined ? {} : {
       packageManager: {
-        command: process.execPath,
+        command: packageManagerNode(primaryRuntime, process.execPath),
         args: ['--expose-internals', process.argv[5]],
         env: {
           ELECTRON_RUN_AS_NODE: '1',
@@ -107,7 +109,7 @@ async function main(): Promise<void> {
   control.quitInspection = installDesktopQuitInspection(ctx)
   await ctx.plugin(desktopOffice, {
     runtimeDir,
-    source: process.argv[4] ?? join(runtimeDir, '..', 'runtime', 'primary-runtime'),
+    source: primaryRuntime,
     root: join(resolveQilinHome(), 'qilin-runtimes', 'qilin-primary-runtime'),
   })
   if (receiverPath !== undefined) ctx.provide('desktopFrameReceiver', { path: receiverPath })

@@ -3,6 +3,7 @@
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { runCli, type RunCliOptions } from '@qilin-agent/cli/bin'
 import { installOfficeEngineResolution, runtimeArchivePath } from './office-engine.ts'
+import { packageManagerNode } from './package-node.ts'
 
 /**
  * Options the Desktop installation hands the ordinary CLI.
@@ -14,7 +15,7 @@ export function desktopCliOptions(supportDir: string): RunCliOptions {
   return {
     manageDesktopProfile: true,
     packageManager: {
-      command: process.execPath,
+      command: packageManagerNode(join(supportDir, 'primary-runtime'), process.execPath),
       args: ['--expose-internals', join(supportDir, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs')],
       env: {
         ELECTRON_RUN_AS_NODE: '1',
