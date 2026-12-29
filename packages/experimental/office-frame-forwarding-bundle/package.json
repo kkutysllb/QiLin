@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/experimental-office-frame-forwarding-bundle",
   "description": "Experimental native read-only Office preview; disabled by default, renders only in Desktop",
-  "version": "3.1.16-rc.1",
+  "version": "3.1.16-rc.2",
   "publishConfig": {
     "access": "public"
   },

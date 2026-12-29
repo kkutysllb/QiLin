@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/session-search-sqlite",
   "description": "SQLite FTS5 trigram session search over Sessions read through ctx.sessionPersistence, with folded substring matching and highlighted excerpts",
-  "version": "3.1.16-rc.1",
+  "version": "3.1.16-rc.2",
   "publishConfig": {
     "access": "public"
   },
