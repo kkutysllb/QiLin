@@ -12,9 +12,14 @@ import {
 import {
   CREATE_SUSPENDED,
   CREATE_UNICODE_ENVIRONMENT,
+  JOB_OBJECT_LIMIT_BREAKAWAY_OK,
+  JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
   JOBOBJECT_BASIC_ACCOUNTING_ACTIVE_PROCESSES_OFFSET,
   JOBOBJECT_BASIC_ACCOUNTING_SIZE,
+  JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET,
+  JOBOBJECT_EXTENDED_LIMIT_SIZE,
   JobObjectBasicAccountingInformation,
+  JobObjectExtendedLimitInformation,
   WAIT_TIMEOUT,
 } from '../src/abi.ts'
 import { processInformationType, startupInfoType } from '../src/ffi.ts'
@@ -265,6 +270,25 @@ describe('ordinary Job process operations', () => {
     const bindings = api({ closeHandle })
     expect(() => { probeCurrentTokenJobSupport(bindings) }).not.toThrow()
     expect(closeHandle).toHaveBeenCalledExactlyOnceWith(50n)
+  })
+
+  it('sets kill-on-close and breakaway-ok on the Job so a member can detach a service', () => {
+    // The Computer Use connector starts its shared desktop service with
+    // CREATE_BREAKAWAY_FROM_JOB; a Job without the breakaway limit denies that
+    // CreateProcessW with ERROR_ACCESS_DENIED and the service never starts.
+    const setInformationJobObject = vi.fn((
+      _job: NativePtr, _class: number, _information: Buffer, _length: number,
+    ) => 1)
+    probeCurrentTokenJobSupport(api({ setInformationJobObject }))
+    expect(setInformationJobObject).toHaveBeenCalledExactlyOnceWith(
+      50n,
+      JobObjectExtendedLimitInformation,
+      expect.objectContaining({ length: JOBOBJECT_EXTENDED_LIMIT_SIZE }),
+      JOBOBJECT_EXTENDED_LIMIT_SIZE,
+    )
+    const information = setInformationJobObject.mock.calls[0]?.[2]
+    expect(information?.readUInt32LE(JOBOBJECT_EXTENDED_LIMIT_FLAGS_OFFSET))
+      .toBe(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK)
   })
 
   it('rejects invalid carrier handles before target creation', () => {
