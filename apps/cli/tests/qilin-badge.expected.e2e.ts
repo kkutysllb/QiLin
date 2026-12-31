@@ -48,10 +48,11 @@ describe('qilin badge assembled snapshot', () => {
           : entry),
       }
     }
-    const disabledSnapshot: unknown = JSON.parse<unknown>(disabled.stdout)
+    const disabledSnapshot: unknown = JSON.parse(disabled.stdout)
     // Replace the assets path on parsed strings: raw JSON escapes Windows backslashes.
-    const enabledSnapshot = stripPlatformSkill(JSON.parse<unknown>(enabled.stdout, (_key, value: unknown) =>
-      typeof value === 'string' ? value.replaceAll(badgeAssetsPath, '{{badgeAssetsPath}}') : value))
+    const parsedEnabled: unknown = JSON.parse(enabled.stdout, (_key, value: unknown) =>
+      typeof value === 'string' ? value.replaceAll(badgeAssetsPath, '{{badgeAssetsPath}}') : value)
+    const enabledSnapshot = stripPlatformSkill(parsedEnabled)
 
     expect(disabled.stderr).toBe('')
     expect(enabled.stderr).toBe('')
