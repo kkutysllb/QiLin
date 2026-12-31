@@ -79,12 +79,12 @@ async function service(
   // units register in the constructor).
   if (withAgents) {
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
   } else {
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
   }
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime, options)
+  await ctx.use(SubagentRuntime, options)
   const subagents = ctx.subagents
   contexts.set(subagents, ctx)
   onTestFinished(() => ctx.fiber.dispose())
@@ -117,9 +117,9 @@ describe('SubagentRuntime', () => {
 
   it('releases its catalog projection binding with the service fiber', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    const fiber = await ctx.plugin(SubagentRuntime)
+    const fiber = await ctx.use(SubagentRuntime)
     const parent = Session.create(SessionId('catalog-parent'))
     parent.append('subagent/catalog', {
       version: 0,

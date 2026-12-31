@@ -47,14 +47,14 @@ export const CORDIS_CORE_API_PAGES: CordisCoreApiPage[] = [
   {
     out: 'docs/kylin-api/fiber.md',
     title: 'Fiber',
-    intro: 'A fiber is one loaded plugin instance: its lifecycle state, validated config, and registered effects. `ctx.fiber` is the current fiber, and `ctx.effect()` delegates to it.',
+    intro: 'A fiber is one loaded plugin instance: its lifecycle state, validated config, and registered effects. `ctx.fiber` is the current fiber, and `ctx.effect()` delegates to it. Lifecycle violations throw `FiberError`; `CordisError` stays as a deprecated value alias of it for one compatibility window.',
     sections: [
       { kind: 'context-merge', file: 'vendor/cordis/src/fiber.ts' },
       { kind: 'class', file: 'vendor/cordis/src/fiber.ts', symbol: 'Fiber', heading: 'The Fiber class' },
       { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'Effect' },
       { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'Disposable' },
       { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'EffectMeta' },
-      { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'CordisError' },
+      { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'FiberError' },
       { kind: 'decl', file: 'vendor/cordis/src/fiber.ts', symbol: 'ValidationError' },
     ],
   },

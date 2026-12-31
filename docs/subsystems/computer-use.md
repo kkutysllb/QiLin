@@ -254,6 +254,23 @@ Types: [Agent](core.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestT
 
 Source: [`packages/computer-use/cua/src/tool-registration.ts`](../../packages/computer-use/cua/src/tool-registration.ts)
 
+<a id="ctxcuatools--cuatools"></a>
+
+### `ctx.cuaTools` — `CuaTools`
+
+Native tool contributions for Agent presets.
+
+```ts cordis-catalog
+/**
+ * Install the tool, instructions and optional skill for the lifetime of the mounting scope.
+ * @param scope - Preset scope that injected this service and owns the registrations.
+ * @param exposedTool - Requested tool name. A provider configured with `agentPreset: false` always supplies `cua`.
+ */
+mount(scope: Context, exposedTool: 'cua' | 'cua_run_code'): void
+```
+
+Source: [`packages/computer-use/cua/src/tool-registration.ts`](../../packages/computer-use/cua/src/tool-registration.ts)
+
 <a id="cua-events"></a>
 
 ### `cua/*` events

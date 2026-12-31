@@ -208,9 +208,9 @@ export async function setupHarness(maxNoteBytes = 64): Promise<TestHarness> {
   const ctx = new Context()
   let disposeFeedback: (() => Promise<void>) | undefined
   try {
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(TestPersistence)
-    const feedbackFiber = await ctx.plugin(MessageFeedbackService, { maxNoteBytes })
+    await ctx.use(SessionStore)
+    await ctx.use(TestPersistence)
+    const feedbackFiber = await ctx.use(MessageFeedbackService, { maxNoteBytes })
     disposeFeedback = feedbackFiber.dispose
   } catch (error) {
     await ctx.fiber.dispose()

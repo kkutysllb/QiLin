@@ -87,7 +87,7 @@ interface PersistenceMount {
 const backends: PersistenceMount[] = [
   {
     name: 'JSONL',
-    mount: async (ctx, root) => await ctx.plugin(JsonlSessionPersistence, {
+    mount: async (ctx, root) => await ctx.use(JsonlSessionPersistence, {
       root: join(root, 'jsonl'),
       compression: 'none',
     }),
@@ -104,11 +104,11 @@ async function stack(
   await mountAgentLoopTestDependencies(ctx)
   await mountWorkingDirectoryFixture(ctx)
   await backend.mount(ctx, root)
-  await ctx.plugin(TestSessionQuery)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(SubagentService)
-  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-  await ctx.plugin(TeamService)
+  await ctx.use(TestSessionQuery)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(SubagentService)
+  await ctx.use(SubagentSpawn, { providerName: 'spawn' })
+  await ctx.use(TeamService)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   return {

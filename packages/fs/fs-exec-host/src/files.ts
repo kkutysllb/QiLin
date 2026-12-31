@@ -75,6 +75,15 @@ export class ExecHostFileView implements HostFileView {
   readonly chunkBytes: number
 
   /**
+   * The byte length of one remote read window: the smaller of 64 KiB and twice
+   * the connection's chunk budget. Consumers that page a host file themselves
+   * read this instead of importing the chunk constant.
+   */
+  get remoteReadWindow(): number {
+    return Math.min(STREAM_CHUNK_BYTES, 2 * this.chunkBytes)
+  }
+
+  /**
    * @param access - The resolved host access this view reads through.
    * @param chunkBytes - The per-window byte budget of the host connection; defaults to 32 KiB.
    */
@@ -113,7 +122,7 @@ export class ExecHostFileView implements HostFileView {
   }
 
   streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
-    return Promise.resolve(streamTextByRanges(this.access.fs, target, this.chunkBytes, signal))
+    return Promise.resolve(streamTextByRanges(this, target, signal))
   }
 }
 
@@ -124,9 +133,8 @@ export class ExecHostFileView implements HostFileView {
  * non-UTF-8 file refuses as `FS_NOT_TEXT` before a page is cut.
  */
 async function* streamTextByRanges(
-  fs: Pick<ExecHostFileView, 'readByteRange'>,
+  fs: Pick<ExecHostFileView, 'readByteRange' | 'remoteReadWindow'>,
   target: FsTarget,
-  chunkBytes: number,
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
   const decoder = new TextDecoder('utf8', { fatal: true })
@@ -134,7 +142,7 @@ async function* streamTextByRanges(
   let sampled = false
   while (true) {
     signal?.throwIfAborted()
-    const window = Math.min(STREAM_CHUNK_BYTES, 2 * chunkBytes)
+    const window = fs.remoteReadWindow
     const bytes = await fs.readByteRange(target, { offset, length: window }, signal)
     if (bytes.length === 0) return
     if (!sampled) {
@@ -153,7 +161,11 @@ async function* streamTextByRanges(
   }
 }
 
-/** Build a target the way the local provider spells resolved paths, for tests and local exec hosts. */
+/**
+ * Build a target the way the local provider spells resolved paths, for tests and local exec hosts.
+ * @param processPath - path string in the host filesystem's path syntax.
+ * @returns target carrying that path as both its key and display path.
+ */
 export function targetOf(processPath: string): FsTarget {
   return { targetKey: FsTargetKey(processPath), displayPath: processPath }
 }

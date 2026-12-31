@@ -29,7 +29,7 @@ afterEach(async () => {
 
 async function agent(ctx: Context, cwd: string): Promise<Agent> {
   const id = SessionId(`str-replace-editor-owner-${callNumber}`)
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const session = Session.create(id, [], {
     version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false,
   })
@@ -76,20 +76,20 @@ async function setup(
   roots.push(root)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
   if (options.sandboxMode === undefined) {
-    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await ctx.use(LocalFileSystem, { cwd: root })
   } else {
     // SandboxPolicy declares the registry as a required injection; mount it
     // before the policy activates.
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SandboxPolicy, { mode: options.sandboxMode, workspaceRoot: root })
-    await ctx.plugin(SandboxedFileSystem, { cwd: root })
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SandboxPolicy, { mode: options.sandboxMode, workspaceRoot: root })
+    await ctx.use(SandboxedFileSystem, { cwd: root })
   }
-  if (options.fsPolicy === true) await ctx.plugin(FsPolicy)
-  const fiber = await ctx.plugin(ToolStrReplaceEditor, config)
+  if (options.fsPolicy === true) await ctx.use(FsPolicy)
+  const fiber = await ctx.use(ToolStrReplaceEditor, config)
   return { ctx, root, fiber, owner: await agent(ctx, root) }
 }
 
@@ -599,13 +599,13 @@ describe('tool-str-replace-editor', () => {
     roots.push(root)
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalFileSystem, { cwd: root })
     Object.defineProperty(ctx.fs, 'sandboxMode', { value: 'read-only' })
 
-    await expect(ctx.plugin(ToolStrReplaceEditor))
+    await expect(ctx.use(ToolStrReplaceEditor))
       .rejects.toThrow('the mounted filesystem confines but ctx.sandboxPolicy is missing')
   })
 

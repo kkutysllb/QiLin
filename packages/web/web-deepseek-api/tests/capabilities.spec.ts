@@ -15,8 +15,8 @@ const BASE = 'https://api.deepseek.test/v1/tools'
 /** Mount the web seam and the plugin with a fixed launch environment, so no ambient key leaks in. */
 async function mount(ctx: Context, config: Record<string, unknown>, environment: Record<string, string> = {}): Promise<void> {
   ctx.provide(QILIN_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: environment }]))
-  await ctx.plugin(WebRuntime, {})
-  await ctx.plugin(webApiPlugin, { baseURL: BASE, ...config })
+  await ctx.use(WebRuntime, {})
+  await ctx.use(webApiPlugin, { baseURL: BASE, ...config })
 }
 
 /** A one-shot Search API JSON response. */
@@ -69,7 +69,7 @@ describe('split capability configuration', () => {
     const dir = await mkdtemp(join(tmpdir(), 'qilin-web-deepseek-api-split-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+      await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
       await mount(ctx, { [field]: 'OWN_API_KEY' })
       const run = (): Promise<unknown> => capability === 'search'
         ? ctx.web.search({ query: 'q' })
@@ -116,7 +116,7 @@ describe('readiness', () => {
     const dir = await mkdtemp(join(tmpdir(), 'qilin-web-deepseek-api-ready-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+      await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
       await mount(ctx, { searchApiKeyEnv: 'SEARCH_KEY', fetchApiKeyEnv: 'FETCH_KEY' })
       await expect(ctx.web.searchReady()).resolves.toBe(false)
       await ctx.credentials.set(credentialRef('SEARCH_KEY'), 'search-key')

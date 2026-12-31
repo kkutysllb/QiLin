@@ -26,7 +26,7 @@ async function harness(adapter?: MockAdapter): Promise<{ ctx: Context; loopCtx: 
   const ctx = new Context()
   cleanups.push(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
-  const loopFiber = await ctx.plugin(AgentLoop, { agents: [] })
+  const loopFiber = await ctx.use(AgentLoop, { agents: [] })
   if (adapter) ctx.effect(() => ctx.llm.registerAdapter(['mock'], adapter))
   return { ctx, loopCtx: loopFiber.ctx }
 }

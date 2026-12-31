@@ -24,8 +24,8 @@ async function fixture(request: JsonRpcTransportPeer['request'], hostQuestions =
     }
   })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(UserQuestions)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(UserQuestions)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('ready')]))
   const transport = { request: vi.fn(request), notify: vi.fn() }
   const server = state.server = new HarnessSdkJsonRpcServer(ctx, transport)

@@ -108,8 +108,8 @@ async function fixture(reload: 'live' | 'startup' = 'live', overlay = false, pre
   onTestFinished(() => { registry.mockRestore(); connection.mockRestore() })
   let stopHmr = async () => {}
   if (reload === 'live') {
-    await ctx.plugin(Timer)
-    const owner = await ctx.plugin(Hmr, { root: [], ignored: [], debounce: 0 })
+    await ctx.use(Timer)
+    const owner = await ctx.use(Hmr, { root: [], ignored: [], debounce: 0 })
     stopHmr = () => owner.dispose()
     await ctx.hmr.runExclusive(async () => {})
   }
@@ -561,7 +561,7 @@ it.each(['native', 'runtime'] as const)('reads a disabled bundle and its indepen
     expectUnlinked()
     expect(readChildren()).toEqual([undefined, undefined])
   }
-  await ctx.plugin(PluginPackages, mode === 'runtime' ? { generation: resolution } : {})
+  await ctx.use(PluginPackages, mode === 'runtime' ? { generation: resolution } : {})
   const result = (await manager.listBundles()).find(row => row.name === 'localized')
   expect(result).toMatchObject({ enabled: false, meta: { title: { en: 'Local bundle', zh: '本地组合包' } }, rows: [
     { rowId: 'first', moduleName: 'local-child/first', meta: { title: { en: 'First plugin' } } },

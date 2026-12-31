@@ -81,7 +81,7 @@ async function bench(
     cwd?: string
     projectionValues?: { title?: string | null; workingDirectory?: string | null }
   }> = {},
-): Promise<{ ctx: Context; fiber: ReturnType<Context['plugin']>; source: InputTriggerSource }> {
+): Promise<{ ctx: Context; fiber: ReturnType<Context['use']>; source: InputTriggerSource }> {
   const ctx = new Context()
   ctx.provide('sidebarRight', { openResource: vi.fn() })
   let source: InputTriggerSource | undefined
@@ -106,7 +106,7 @@ async function bench(
     list: { getSnapshot: () => ({ byId: listed, projectionsBySession: {} }) },
     binding: () => undefined,
   })
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   if (source === undefined) throw new Error('reference source was not registered')
   return { ctx, fiber, source }
@@ -140,7 +140,7 @@ describe('apply', () => {
     ctx.provide('remote:sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
     ctx.provide('locale', new LocaleRuntime(ctx))
     ctx.provide('sessions', { list: { getSnapshot: () => ({ byId: {} }) } })
-    const ownFiber = ctx.plugin({ inject: [...inject], apply })
+    const ownFiber = ctx.use({ inject: [...inject], apply })
     await ownFiber.await()
     expect(registered).toMatchObject({ trigger: '@', name: 'reference', showGroupTitle: false })
     await ownFiber.dispose()

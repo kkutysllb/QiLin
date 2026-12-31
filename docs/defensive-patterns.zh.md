@@ -33,3 +33,7 @@
 ## 用 unlink 删除链接形态的路径
 
 可能是符号链接或 Windows junction 的路径，应先用 `lstatSync().isSymbolicLink()` 判断，再用 `unlinkSync` 删除：unlink 只删除链接本身并拒绝真实目录，因此绝不会跟随链接进入其目标。Windows 上对 junction 调用 `rmSync(link)` 会抛 `ERR_FS_EISDIR`；递归删除可能穿过 junction 进入其目标。真实目录才使用带 `recursive` 的 `rmSync`。
+
+## 通过 getter 读取 fiber 活动状态，而不是 state 枚举
+
+Cordis 可能新增生命周期状态，因此按 `fiber.state` 或 `FiberState` 分支会漏掉新状态。请使用 `fiber.isLive`、`fiber.isReady` 与 `fiber.isDisposed` 判断；原始状态读取仅限 `scripts/fiber-state.baseline.json` 白名单中的展示与诊断文件，`verify-fiber-state` 会拒绝任何新增读取。

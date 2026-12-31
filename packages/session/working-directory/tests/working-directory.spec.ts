@@ -17,8 +17,8 @@ async function fixture(config?: (root: string) => WorkingDirectoryConfig) {
   const ctx = new Context()
   try {
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(LocalFileSystem, { cwd: root })
-    const directoryFiber = ctx.plugin(WorkingDirectory, config?.(root) ?? {})
+    await ctx.use(LocalFileSystem, { cwd: root })
+    const directoryFiber = ctx.use(WorkingDirectory, config?.(root) ?? {})
     await directoryFiber
     const harness = await mountAgentLoopTestHarness(ctx)
     const agent = await harness.create(SessionId('directory-owner'), {}, { cwd: root })
@@ -267,7 +267,7 @@ describe('Session working directories', () => {
 
   it('reinserts the current-directory context when a later assembler drops it', async () => {
     await using f = await fixture()
-    const drop = await f.ctx.plugin((inner: Context) => {
+    const drop = await f.ctx.use((inner: Context) => {
       inner.on('system-prompt/assemble', async (_assembly, _context, next) => {
         const result = await next()
         result.contexts = result.contexts.filter(entry => entry.name !== 'working-directory:current')
@@ -285,7 +285,7 @@ describe('Session working directories', () => {
   it('exposes reading and changing through the same model tool and unregisters it on disposal', async () => {
     await using f = await fixture()
     await mkdir(join(f.root, 'child'))
-    const fiber = f.ctx.plugin(WorkingDirectoryTool)
+    const fiber = f.ctx.use(WorkingDirectoryTool)
     await fiber
     const execute = (arguments_: { cd?: string }, withAgent = true) => f.ctx.tools.execute({
       name: 'working_directory', callId: ToolCallId('directory-call'), arguments: arguments_,

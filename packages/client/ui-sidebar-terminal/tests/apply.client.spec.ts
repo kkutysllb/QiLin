@@ -122,7 +122,7 @@ async function mountPlugin(stored: TerminalSettings | null = { fontFamily: 'User
       }),
   }
   ctx.provide('configForms', configForms as never)
-  const fiber = await ctx.plugin({ inject, apply })
+  const fiber = await ctx.use({ inject, apply })
   return {
     tabs, entries, dictionaries, terminals, model, occurrence, openTabIn, openTab, tabsIn, openTabs, theme,
     settings, setField, themeDoc, setThemeField,

@@ -1,6 +1,6 @@
 /** Binds change requests to the Session that created, pushed, or tracked them, and watches the bound ones. */
 
-import { Context, FiberState, Service } from '@qilin-agent/kylin'
+import { Context, Service } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import { changeRequestKey } from '@qilin-agent/experimental-forge'
 import type {
@@ -267,8 +267,8 @@ export class ForgeSessionService extends Service {
         this.projection = await this.home.sessionProjections.register(forgeChangeRequestsProjection(compiled))
         this.compiled = compiled
       } catch (error: unknown) {
-        // A registration during service disposal fails because the fiber is no longer active.
-        if (this.home.fiber.state === FiberState.ACTIVE) await this.restore(error)
+        // A registration during service disposal fails because the fiber is no longer live.
+        if (this.home.fiber.isLive) await this.restore(error)
         return
       }
       this.refresh((watch) => {

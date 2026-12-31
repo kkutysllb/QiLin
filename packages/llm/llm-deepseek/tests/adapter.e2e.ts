@@ -37,8 +37,8 @@ async function boot(models?: Messages.Options['models']) {
   vi.stubEnv('QILIN_HOME', home)
   const ctx = new Context()
   cleanups.push(() => ctx.fiber.dispose())
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(Messages, {
+  await ctx.use(LlmRuntime)
+  await ctx.use(Messages, {
     baseURL: Protocol.PUBLIC_BASE_URL,
     maxTokens: 4096,
     ...models === undefined ? {} : { models },
@@ -71,7 +71,7 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('DeepSeek Messages real API', () 
 
   it('uploads, lists, retrieves, reuses, and replaces a deleted Files image across Messages requests', async () => {
     const ctx = await boot()
-    await ctx.plugin(LocalAttachments)
+    await ctx.use(LocalAttachments)
     const fetchImpl = globalThis.fetch
     const uploads: string[] = []
     const bodies: string[] = []
@@ -140,11 +140,11 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('DeepSeek Messages real API', () 
 
   it.each([false, true])('submits Loader package inventory and records HTTP acceptance with session-log enabled=%s', async (enabled) => {
     const ctx = await boot()
-    await ctx.plugin(Loader)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-    await ctx.plugin(SessionLogDeepSeek, enabled ? {} : { enabled: false })
+    await ctx.use(Loader)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
+    await ctx.use(SessionLogDeepSeek, enabled ? {} : { enabled: false })
     ctx.baseUrl = import.meta.url
     // Select the source module while Loader owns its active package entry.
     ctx.loader.internal = sourceModuleLoader(async (specifier) => {

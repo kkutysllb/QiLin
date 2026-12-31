@@ -26,6 +26,7 @@
   background: var(--qilin-menu-surface-fill);
   backdrop-filter: var(--qilin-menu-backdrop-filter);
   pointer-events: none;
+  corner-shape: inherit;
 }
 
 .backing {

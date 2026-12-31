@@ -2,6 +2,7 @@
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -12,6 +13,8 @@ const state = vi.hoisted(() => ({
   pnpm: '11.7.0' as string | undefined,
   failure: undefined as 'electron' | 'primary' | 'cli' | undefined,
   preparePrimary: vi.fn(),
+  patchElectron: vi.fn(),
+  execFile: vi.fn((file: string) => file === '/usr/libexec/PlistBuddy' ? '12.0\n' : '24.18.1\n'),
   commandLink: vi.fn(),
 }))
 vi.mock('../scripts/desktop-build-paths.mjs', async importOriginal => ({
@@ -27,7 +30,7 @@ vi.mock('extract-zip', () => ({ default: async () => {
 } }))
 vi.mock('node:child_process', async importOriginal => ({
   ...await importOriginal<typeof import('node:child_process')>(),
-  execFileSync: (file: string) => file === '/usr/libexec/PlistBuddy' ? '12.0\n' : '24.18.1\n',
+  execFileSync: state.execFile,
 }))
 vi.mock('../scripts/prepare-command-link.ts', () => ({ prepareCommandLink: state.commandLink }))
 // The compiled command manager is a build input; all source resource copies use real files.
@@ -42,6 +45,10 @@ vi.mock('node:fs', async (importOriginal) => {
 })
 vi.mock('../scripts/prepare-primary-runtime.ts', () => ({
   preparePrimaryRuntime: state.preparePrimary,
+}))
+vi.mock('../packaging/electron-focus-patch/patch.ts', async importOriginal => ({
+  ...await importOriginal<typeof import('../packaging/electron-focus-patch/patch.ts')>(),
+  patchElectronDistribution: state.patchElectron,
 }))
 
 const originalArgv = process.argv
@@ -90,9 +97,28 @@ it.each(['mac-arm64', 'mac-x64', 'win-x64'] as const)('prepares %s with one pnpm
   expect(JSON.parse(readFileSync(join(runtime, 'versions.json'), 'utf8'))).toEqual({
     schemaVersion: 1, node: '24.18.1', pnpm: '11.7.0',
   })
+  const electron = join(state.root, 'electron')
+  expect(state.patchElectron).toHaveBeenCalledWith(electron, target === 'win-x64' ? 'win32' : 'darwin', target === 'mac-arm64' ? 'arm64' : 'x64')
+  expect(state.patchElectron).toHaveBeenCalledBefore(state.execFile)
+  if (target.startsWith('mac-')) {
+    const bundle = join(electron, 'Electron.app')
+    expect(state.execFile).toHaveBeenNthCalledWith(1, '/usr/bin/codesign', ['--force', '--deep', '--sign', '-', bundle], expect.anything())
+    expect(state.execFile).toHaveBeenNthCalledWith(2, join(bundle, 'Contents', 'MacOS', 'Electron'), ['-p', 'process.versions.node'], expect.anything())
+  } else {
+    const probe = windows ? createRequire(import.meta.url)('electron') as string : join(electron, 'electron')
+    expect(state.execFile).toHaveBeenCalledExactlyOnceWith(probe, ['-p', 'process.versions.node'], expect.anything())
+  }
   expect(state.preparePrimary).toHaveBeenCalledWith({ deferSmoke: windows })
   if (windows) expect(state.commandLink).not.toHaveBeenCalled()
   else expect(state.commandLink).toHaveBeenCalledWith(join(runtime, 'cli'), target === 'mac-arm64' ? 'arm64' : 'x64', '12.0')
+})
+
+it('stops before running Electron when macOS signing fails', async () => {
+  state.execFile.mockImplementationOnce((file: string) => { throw new Error(`${file} failed`) })
+  await expect(import('../scripts/prepare-runtime.ts')).rejects.toThrow('/usr/bin/codesign failed')
+  expect(state.execFile).toHaveBeenCalledTimes(1)
+  expect(state.preparePrimary).not.toHaveBeenCalled()
+  expect(existsSync(join(state.root, 'runtime', 'versions.json'))).toBe(false)
 })
 
 it.each([

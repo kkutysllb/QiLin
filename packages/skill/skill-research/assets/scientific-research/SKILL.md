@@ -38,13 +38,27 @@ Update `plan/progress.md` after each stage with what changed, what was verified,
 ## Stage route
 
 1. **Scope** - clarify the question, contribution, venue, and constraints; write the overview and outline.
-2. **Evidence** - load `literature-review`; search, screen, extract, and synthesize. Load `citation-audit` before relying on any reference.
+2. **Evidence** - load `literature-review`; search, screen, extract, and synthesize. Load `citation-audit` before relying on any reference. When a local workbench is used, load `paper-library` to import and curate sources, `paper-reading` to read and quote them, and `paper-notes` for reading notes.
 3. **Design** - load `experiment-design`; lock variables, baselines, metrics, controls, sample size, and analysis plan before seeing final results.
 4. **Analysis and figures** - load `statistical-analysis` and `scientific-figures`; keep every number traceable to raw data, code, and a manifest.
-5. **Draft** - load `research-writing`; write section by section from the evidence map and protocol, not from memory.
+5. **Draft** - load `research-writing`; write section by section from the evidence map and protocol, not from memory. Load `citation-export` to insert references in the target style, including GB/T 7714.
 6. **Review** - load `academic-paper-review` for an adversarial read and `citation-audit` for a final reference check. Fix the artifact, then re-run the gate.
 
 Load `deep-research` for current external context that is not a scholarly source. Load `grant-writing` when the deliverable is a proposal rather than a paper.
+
+### Workbench stages
+
+Check for `agentero_*` tools or a working `agentero` CLI, or for the file fallback (`papers/`, `library.bib`, `notes/`), before the Evidence stage. Route by artifact; record which path is used.
+
+| Stage | Skill | When |
+|---|---|---|
+| Library | paper-library | Import, curate, tag, or repair paper records and full text at the start of Evidence and whenever a source is added. |
+| Reading | paper-reading | Read a paper or layout region, extract or analyze it, annotate it, or bring quoted passages into the conversation. |
+| Notes | paper-notes | Create, append, or search reading notes tied to papers; every note opens with the papers it cites. |
+| Feeds | feed-monitor | Watch RSS, Atom, or JSON subscriptions, or discover new arXiv papers for current awareness. |
+| Export | citation-export | Export or copy references in the target style before drafting and bibliography assembly. |
+
+When Agentero is absent, these skills keep the same file conventions (`papers/`, `library.bib`, `notes/`, `research/tables/`, `research/feeds/`) with file, web, and Python tools. Feed monitoring is optional and runs only when the user asks for ongoing monitoring.
 
 ## Stage gates
 

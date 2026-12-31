@@ -11,7 +11,7 @@ import {
 } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
-const FIXTURE = fileURLToPath(new URL('../../../snapshots/session/advanced-toolchain/session.v8.jsonl', import.meta.url))
+const FIXTURE = fileURLToPath(new URL('../../../snapshots/session/advanced-toolchain/session.v9.jsonl', import.meta.url))
 const SEED_ID = 'trajectory-workbench-e2e'
 const SHOT = process.env.QILIN_TRAJ_SHOT
 const SHOT_SELECTED = process.env.QILIN_TRAJ_SHOT_SELECTED

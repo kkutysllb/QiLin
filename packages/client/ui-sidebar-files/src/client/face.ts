@@ -73,6 +73,7 @@ export type WorkspaceFilesTreeRemote = {
 /**
  * Bind the listing to one Remote face, keeping only what the tree stores.
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace's `list`.
+ * @param currentHost - resolves the active execution host id, or undefined for the local host.
  * @returns the listing the tree's face performs.
  */
 export function createList(
@@ -99,6 +100,7 @@ export const SEARCH_SETTLE_MS = 200
  * Bind the filename search to one Remote face, dropping the entries this
  * package does not draw.
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace's `searchNames`.
+ * @param currentHost - resolves the active execution host id, or undefined for the local host.
  * @returns the search the tree's face performs.
  */
 export function createSearch(

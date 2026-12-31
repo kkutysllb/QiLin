@@ -33,11 +33,11 @@ import CodingWorkflowEngine from '@qilin-agent/workflow-coding'
 const ctx = new Context()
 try {
   for (const name of ['session', 'session-projection', 'agent', 'system-prompt', 'fs-local', 'working-directory', 'subprocess-local', 'sandbox-local']) {
-    await ctx.plugin((await import('@qilin-agent/' + name)).default, {})
+    await ctx.use((await import('@qilin-agent/' + name)).default, {})
   }
-  await ctx.plugin((await import('@qilin-agent/sandbox-policy')).default, { mode: 'read-only', workspaceRoot: process.argv[2] })
-  await ctx.plugin((await import('@qilin-agent/coding-runtime-node')).default, {})
-  await ctx.plugin((await import('@qilin-agent/subagent')).default, {})
+  await ctx.use((await import('@qilin-agent/sandbox-policy')).default, { mode: 'read-only', workspaceRoot: process.argv[2] })
+  await ctx.use((await import('@qilin-agent/coding-runtime-node')).default, {})
+  await ctx.use((await import('@qilin-agent/subagent')).default, {})
   let selectedStarts = 0
   ctx.subagents.registerProvider({
     name: 'built-selected',
@@ -53,7 +53,7 @@ try {
       }
     },
   })
-  await ctx.plugin(CodingWorkflowEngine, { provider: 'must-not-be-used' })
+  await ctx.use(CodingWorkflowEngine, { provider: 'must-not-be-used' })
   const session = ctx.sessions.create(undefined, { meta: { cwd: process.argv[2] } })
   const parent = { id: session.id, ctx, session, options: {}, status: 'idle' }
   ctx.agents.register(parent)

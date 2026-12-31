@@ -215,7 +215,7 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
     const initialFilesClose = await filesTab.locator('[data-dockkit-tab-close]').count()
     expect(initialFilesClose).toBe(1)
     await filesTab.click({ button: 'right' })
-    expect(await page.locator('[data-dockkit-tab-menu]:visible').count()).toBe(1)
+    await expect.poll(() => page.locator('[role="menu"]:visible').count()).toBe(1)
     await page.keyboard.press('Escape')
     await addTab.waitFor({ state: 'visible' })
     const initialAdd = await addTab.count()
@@ -277,27 +277,18 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
     expect(markdownTabId).not.toBeNull()
     const tabCount = await column.locator('[data-dockkit-tab]').count()
     const markdownViewers = [await viewer.innerText()]
-    const sourceFonts: Array<{ fontSize: string; lineHeight: string }> = []
-    for (const label of ['Code', 'Plain text']) {
+    // Every text file opens in the read-only code viewer; Markdown keeps its rendered view as a sibling candidate.
+    for (const label of ['Code']) {
       await viewer.click()
       await page.getByRole('menuitem', { name: label, exact: true }).click()
       await expect.poll(() => viewer.innerText()).toBe(label)
-      if (label === 'Code') {
-        await preview.locator('.shiki').waitFor({ timeout: 15_000 })
-        expect(await preview.locator('.shiki').textContent()).toBe(markdownText)
-      } else {
-        await expect.poll(async () => (await preview.locator('[data-textpreview-line]').first().textContent())?.trim()).toBe('# Markdown smoke')
-      }
-      const source = label === 'Code' ? preview.locator('.shiki') : preview.locator('[data-textpreview-line]').first()
-      sourceFonts.push(await source.evaluate((node) => {
-        const style = getComputedStyle(node)
-        return { fontSize: style.fontSize, lineHeight: style.lineHeight }
-      }))
+      const editor = preview.locator('[data-code-viewer] .cm-editor')
+      await editor.waitFor({ timeout: 15_000 })
+      await expect.poll(() => preview.locator('.cm-line').first().textContent()).toBe('# Markdown smoke')
       expect(await markdownTab.getAttribute('data-dockkit-tab')).toBe(markdownTabId)
       expect(await column.locator('[data-dockkit-tab]').count()).toBe(tabCount)
       markdownViewers.push(await viewer.innerText())
     }
-    expect(sourceFonts[1]).toEqual(sourceFonts[0])
     sections.push([
       '## Markdown', '',
       `- Heading: ${heading}`,
@@ -520,7 +511,7 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
     await openFile('large.svg')
     await expect.poll(() => viewer.innerText()).toBe('Image')
     await viewer.click()
-    await page.getByRole('menuitem', { name: 'Plain text', exact: true }).waitFor({ timeout: 15_000 })
+    await page.getByRole('menuitem', { name: 'Code', exact: true }).waitFor({ timeout: 15_000 })
     await page.keyboard.press('Escape')
     const largeImage = preview.getByRole('img', { name: 'Image preview: large.svg', exact: true })
     await largeImage.waitFor({ state: 'visible', timeout: 15_000 })
@@ -592,7 +583,7 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
       const reading = preview.locator('[data-document-loading]')
       initialReading = await reading.isVisible()
       expect(initialReading).toBe(true)
-      expect(await preview.locator('[data-code-preview]').count()).toBe(0)
+      expect(await preview.locator('[data-code-viewer]').count()).toBe(0)
       const indicator = await reading.boundingBox()
       const scroller = await body.boundingBox()
       if (indicator === null || scroller === null) throw new Error('reading indicator or document body is not rendered')
@@ -603,61 +594,42 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
       releaseRead.resolve(undefined)
       heldRead.mockRestore()
     }
-    await expect.poll(() => viewer.innerText()).toBe('Code')
-    const highlightedLines = preview.locator('.shiki .line')
-    await expect.poll(() => highlightedLines.count(), { timeout: 15_000 }).toBe(PAGE_LINES)
-    const codeBlock = preview.locator('.md-code-block')
-    const codeScrollport = preview.locator('[data-code-block-content]')
-    expect(await codeBlock.getAttribute('data-line-numbers')).toBe('true')
-    await expect.poll(() => highlightedLines.first().evaluate(node => getComputedStyle(node, '::before').content))
-      .not.toMatch(/^(?:none|normal)$/u)
-    const numbering = await highlightedLines.first().evaluate((node) => {
-      const line = getComputedStyle(node)
-      const before = getComputedStyle(node, '::before')
-      return {
-        counterIncrement: line.counterIncrement,
-        gutterWidth: Number.parseFloat(before.width),
-        sourceInset: Number.parseFloat(line.paddingInlineStart),
-      }
-    })
-    expect(numbering.counterIncrement).toBe('source-line 1')
-    expect(numbering.gutterWidth).toBeGreaterThan(0)
-    expect(numbering.sourceInset).toBeGreaterThan(numbering.gutterWidth)
-    const prefix = await highlightedLines.allTextContents()
-    expect(prefix).toEqual(codeLines.slice(0, PAGE_LINES))
+    // A source file has a single renderer, so no viewer control is drawn.
+    await expect.poll(() => viewer.count()).toBe(0)
+    const codeViewer = preview.locator('[data-code-viewer]')
+    await codeViewer.locator('.cm-editor').waitFor({ timeout: 15_000 })
+    const codeScrollport = codeViewer.locator('.cm-scroller')
+    await expect.poll(() => preview.locator('.cm-line').first().textContent(), { timeout: 15_000 })
+      .toBe(codeLines[0])
+    expect(await codeViewer.locator('.cm-gutters').count()).toBe(1)
     await expect.poll(() => preview.locator('[data-textpreview-more]').isEnabled()).toBe(true)
-    await scrollForNextPage(codeScrollport)
-    await expect.poll(() => highlightedLines.count(), { timeout: 15_000 }).toBe(codeLines.length)
-    const completed = await highlightedLines.allTextContents()
-    expect(completed).toEqual(codeLines)
-    await expect.poll(() => preview.locator('[data-textpreview-more]').count()).toBe(0)
-    const scrollTop = await codeScrollport.evaluate((node) => {
-      const target = Math.floor((node.scrollHeight - node.clientHeight) / 2)
-      if (target <= 0) throw new Error('code fixture does not overflow the document body')
-      node.scrollTop = target
-      return target
-    })
-    await expect.poll(() => codeScrollport.evaluate((node) => {
-      const codeBlock = node.parentElement
-      const banner = codeBlock?.firstElementChild
-      const firstLine = node.querySelector('.shiki .line')
-      if (!(banner instanceof HTMLElement) || firstLine === null) throw new Error('missing rendered code banner or source line')
-      const bounds = node.getBoundingClientRect()
-      const clipTop = bounds.top + node.clientTop
-      const bannerBounds = banner.getBoundingClientRect()
-      return {
-        scrollTop: node.scrollTop,
-        scrollportBelowBanner: Math.abs(bannerBounds.bottom - bounds.top) < 1,
-        firstLineAbove: firstLine.getBoundingClientRect().top < clipTop,
-      }
-    })).toEqual({ scrollTop, scrollportBelowBanner: true, firstLineAbove: true })
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
-    await page.evaluate(() => navigator.clipboard.writeText(''))
-    await codeBlock.getByRole('button', { name: 'Copy', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(codeLines.join('\n'))
+    const copy = codeViewer.getByRole('button', { name: 'Copy', exact: true })
+    /** Copy the editor state and return its source lines once the clipboard settles. */
+    const copyLines = async (): Promise<string[]> => {
+      await expect.poll(() => codeViewer.getByRole('button', { name: 'Copy', exact: true }).count()).toBe(1)
+      await page.evaluate(() => navigator.clipboard.writeText(''))
+      await copy.click()
+      let lines: string[] = []
+      await expect.poll(async () => {
+        const text = await page.evaluate(() => navigator.clipboard.readText())
+        lines = text === '' ? [] : text.split(/\r?\n/)
+        return lines.length
+      }).toBeGreaterThan(0)
+      return lines
+    }
+    const prefix = await copyLines()
+    expect(prefix).toEqual(codeLines.slice(0, PAGE_LINES))
+    const initialHeight = await codeScrollport.evaluate(node => node.scrollHeight)
+    await scrollForNextPage(codeScrollport)
+    await expect.poll(() => codeScrollport.evaluate(node => node.scrollHeight), { timeout: 15_000 })
+      .toBeGreaterThan(initialHeight)
+    await expect.poll(() => preview.locator('[data-textpreview-more]').count()).toBe(0)
+    const completed = await copyLines()
+    expect(completed).toEqual(codeLines)
     sections.push([
       '## Code paging', '',
-      `- Viewer: ${await viewer.innerText()}`,
+      '- Viewer: Code',
       `- Initial reading indicator: ${initialReading}`,
       `- Lines: ${prefix.length} -> ${completed.length}`,
       `- Prefix retained: ${String(JSON.stringify(completed.slice(0, prefix.length)) === JSON.stringify(prefix))}`,
@@ -670,7 +642,7 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
       await openFile(`unavailable.${extension}`)
       expect(await preview.locator('[data-document-viewer-menu]').count()).toBe(0)
       await preview.getByText(configurationGuide, { exact: true }).waitFor({ timeout: 15_000 })
-      expect(await preview.locator('[data-textpreview-line]').count()).toBe(0)
+      expect(await preview.locator('[data-code-viewer]').count()).toBe(0)
       expect(await preview.getByText('OFFICE_BINARY_PREVIEW', { exact: false }).count()).toBe(0)
       officeMenus.push(await viewer.count())
     }
@@ -690,9 +662,9 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
     }
 
     await openFile('notes.unknown')
-    const plainLines = preview.locator('[data-textpreview-line]')
+    const plainLines = preview.locator('.cm-line')
     await expect.poll(() => plainLines.count()).toBe(2)
-    // Plain text is the only candidate, so no viewer menu renders.
+    // The code viewer is the only candidate for an unknown suffix, so no viewer menu renders.
     expect(await viewer.count()).toBe(0)
     const fallback = (await plainLines.allTextContents()).map(line => line.trim())
     expect(fallback).toEqual(['UNKNOWN_SUFFIX', 'Plain fallback.'])
@@ -884,13 +856,13 @@ describe.skipIf(MODE === 'record')('web e2e: Host Office preview', () => {
       await preview.getByRole('img', { name: 'PDF page 1', exact: true }).waitFor({ state: 'visible' })
       await openPreviewFile(column, filesTab, preview, 'renamed.docx')
       await preview.getByText('Read failed: This Office file cannot be previewed. It may be damaged, password protected, or have the wrong extension.', { exact: true }).waitFor({ timeout: 30_000 })
-      expect(await preview.locator('[data-textpreview-line]').count()).toBe(0)
+      expect(await preview.locator('[data-code-viewer]').count()).toBe(0)
       await successShot(page, 'office-invalid')
       expect(convert).toHaveBeenCalledTimes(6)
       for (const extension of ['doc', 'ppt']) {
         await openPreviewFile(column, filesTab, preview, `renamed.${extension}`)
         await preview.getByText('Read failed: This Office file cannot be previewed. It may be damaged, password protected, or have the wrong extension.', { exact: true }).waitFor({ timeout: 30_000 })
-        expect(await preview.locator('[data-textpreview-line]').count()).toBe(0)
+        expect(await preview.locator('[data-code-viewer]').count()).toBe(0)
       }
       expect(convert).toHaveBeenCalledTimes(8)
       expect(tripwire.pageErrors).toEqual([])

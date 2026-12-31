@@ -22,11 +22,11 @@ const stubAgent = fixture<Agent>({ session: { requestContext: () => undefined } 
 /** Mount the real registry, seam, and tool-web over one scripted search provider. */
 async function mount(search: WebSearchProvider, config: ToolWeb.Config = {}) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(WebRuntime, { searchProvider: search.id })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(WebRuntime, { searchProvider: search.id })
   ctx.web.registerSearchProvider(search)
-  const fiber = await ctx.plugin(ToolWeb, config)
+  const fiber = await ctx.use(ToolWeb, config)
   let counter = 0
   const call = (name: string, args: unknown) => ctx.tools.execute({
     signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args, agent: stubAgent,
@@ -109,10 +109,10 @@ describe('search summary support', () => {
 
   it.each([0, -1, 1.5])('rejects an invalid searchSummaryMaxChars value %s at load', async (value) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
-    await expect(ctx.plugin(ToolWeb, { searchSummaryMaxChars: value }))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
+    await expect(ctx.use(ToolWeb, { searchSummaryMaxChars: value }))
       .rejects.toThrow(/tool-web: searchSummaryMaxChars must be a positive integer/)
   })
 })

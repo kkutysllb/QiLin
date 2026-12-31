@@ -23,9 +23,9 @@ import type { SessionStatsProjection } from '@qilin-agent/session-stats/types'
 
 async function harness(withStatsPlugin: boolean): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  if (withStatsPlugin) await ctx.plugin(SessionStatsPlugin)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  if (withStatsPlugin) await ctx.use(SessionStatsPlugin)
   return { ctx, session: ctx.sessions.create(SessionId('counted')) }
 }
 
@@ -131,7 +131,7 @@ describe('sessionStats projection unit (registry drive)', () => {
     closeStep(session, 1, 1)
     closeStep(session, 1, 2)
     session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
-    await ctx.plugin(SessionStatsPlugin)
+    await ctx.use(SessionStatsPlugin)
     expect(ctx.sessionProjections.snapshot(session).values.sessionStats)
       .toMatchObject({ turns: 1, steps: 2 })
   })
@@ -139,7 +139,7 @@ describe('sessionStats projection unit (registry drive)', () => {
   it('has no sessionStats key without the plugin, and drops it when the plugin unloads (HMR safety)', async () => {
     const { ctx, session } = await harness(false)
     expect('sessionStats' in ctx.sessionProjections.snapshot(session).values).toBe(false)
-    const fiber = await ctx.plugin(SessionStatsPlugin)
+    const fiber = await ctx.use(SessionStatsPlugin)
     session.append('turn/start', { turn: 1 })
     closeStep(session, 1, 1)
     expect(ctx.sessionProjections.snapshot(session).values.sessionStats)

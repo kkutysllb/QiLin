@@ -16,10 +16,11 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 28px;
+  border-radius: 999px;
   background: transparent;
   color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
+  corner-shape: round;
 }
 
 .trigger:focus-visible {
@@ -62,7 +63,7 @@
   overflow: auto;
   list-style: none;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--qilin-radius-lg);
   background: var(--qilin-specific-menu);
   backdrop-filter: var(--qilin-menu-backdrop-filter);
   --qilin-scrollbar-thumb: var(--qilin-alias-scrollbar-bg-l2);
@@ -80,7 +81,7 @@
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   color: var(--qilin-alias-label-primary);
 }
 
@@ -139,7 +140,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
 }
 
 .openButton:focus-visible {
@@ -186,7 +187,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: none;
   color: var(--qilin-alias-label-secondary);
   cursor: pointer;

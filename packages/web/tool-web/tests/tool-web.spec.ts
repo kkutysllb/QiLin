@@ -49,14 +49,14 @@ async function mountTools(opts: {
   webConfig?: { searchProvider?: string; fetchProvider?: string }
   search?: WebSearchProvider
   fetchProvider?: import('@qilin-agent/web').WebFetchProvider
-} = {}): Promise<{ ctx: Context; fiber: Awaited<ReturnType<Context['plugin']>>; call: (name: string, args: unknown, agent?: Agent) => Promise<ToolExecutionResult> }> {
+} = {}): Promise<{ ctx: Context; fiber: Awaited<ReturnType<Context['use']>>; call: (name: string, args: unknown, agent?: Agent) => Promise<ToolExecutionResult> }> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(WebRuntime, opts.webConfig ?? {})
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(WebRuntime, opts.webConfig ?? {})
   if (opts.search) ctx.web.registerSearchProvider(opts.search)
   if (opts.fetchProvider) ctx.web.registerFetchProvider(opts.fetchProvider)
-  const fiber = await ctx.plugin(ToolWeb, opts.config ?? {})
+  const fiber = await ctx.use(ToolWeb, opts.config ?? {})
   let counter = 0
   const call = (name: string, args: unknown, agent: Agent = stubAgent) => ctx.tools.execute({
     signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args,
@@ -873,10 +873,10 @@ describe('searchMaxResults is plugin config', () => {
     ['fractional', 1.5],
   ])('rejects a %s searchMaxResults at load', async (_label, value) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
-    await expect(ctx.plugin(ToolWeb, { searchMaxResults: value }))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
+    await expect(ctx.use(ToolWeb, { searchMaxResults: value }))
       .rejects.toThrow(/tool-web: searchMaxResults must be a positive integer/)
   })
 })
@@ -911,10 +911,10 @@ describe('searchMaxQueries is plugin config', () => {
 
   it.each([0, -1, 1.5])('rejects an invalid searchMaxQueries value %s at load', async (value) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
-    await expect(ctx.plugin(ToolWeb, { searchMaxQueries: value }))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
+    await expect(ctx.use(ToolWeb, { searchMaxQueries: value }))
       .rejects.toThrow(/tool-web: searchMaxQueries must be a positive integer/)
   })
 })
@@ -939,10 +939,10 @@ describe('tool-call timeout budget is plugin config', () => {
     ['searchTimeoutMs', { searchTimeoutMs: -5 }],
   ])('rejects a non-positive-integer %s at load', async (key, config) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
-    await expect(ctx.plugin(ToolWeb, config))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
+    await expect(ctx.use(ToolWeb, config))
       .rejects.toThrow(new RegExp(`tool-web: ${key} must be a positive integer`))
   })
 })
@@ -971,10 +971,10 @@ describe('fetchMaxOutputChars is plugin config', () => {
 
   it.each([0, -1, 1.5])('rejects an invalid fetchMaxOutputChars value %s at load', async (value) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
-    await expect(ctx.plugin(ToolWeb, { fetchMaxOutputChars: value }))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
+    await expect(ctx.use(ToolWeb, { fetchMaxOutputChars: value }))
       .rejects.toThrow(/tool-web: fetchMaxOutputChars must be a positive integer/)
   })
 })
@@ -983,7 +983,7 @@ describe('fetchMaxOutputChars is plugin config', () => {
 async function guidanceScope(ctx: Context) {
   const key = {}
   let scope!: Scope
-  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) },
+  await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) },
     { inject: ['tools', 'systemPrompt'] }))
   return { key, scope }
 }

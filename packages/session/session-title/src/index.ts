@@ -3,7 +3,7 @@
  * @module @qilin-agent/session-title
  */
 
-import { Context, FiberState, Service, type Fiber } from '@qilin-agent/kylin'
+import { Context, Service, type Fiber } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import { z as zod } from 'zod'
 import type { ZodType } from 'zod'
@@ -813,9 +813,7 @@ export class SessionTitleService extends Service {
 
   /** Whether the owning plugin fiber can still start or commit title work. */
   private serviceActive(): boolean {
-    return !this.lifetime.signal.aborted
-      && this.ownerFiber.uid !== null
-      && this.ownerFiber.state === FiberState.ACTIVE
+    return !this.lifetime.signal.aborted && this.ownerFiber.isReady
   }
 
   /** Reject work once the owning plugin fiber has begun unloading. */

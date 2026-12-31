@@ -49,7 +49,7 @@ async function mount(config: Partial<{ indexes: string[]; fetchTimeoutMs: number
     listBundles() { return Promise.resolve(options.bundles ?? []) }
     listVersionExemptions() { return { exemptions: options.exemptions ?? {}, warnings: [] } }
   }
-  await ctx.plugin(Manager)
+  await ctx.use(Manager)
   if (options.settings !== undefined) {
     const update = options.settings
     // The provider seam this service consumes: one live entry per Loader entry id.
@@ -57,7 +57,7 @@ async function mount(config: Partial<{ indexes: string[]; fetchTimeoutMs: number
       constructor(inner: Context) { super(inner, 'settings') }
       update(ns: string, patch: object) { return update(ns, patch) }
     }
-    await ctx.plugin(Settings)
+    await ctx.use(Settings)
   }
   let captured: Config | undefined
   class CapturingMarket extends PluginMarket {
@@ -67,7 +67,7 @@ async function mount(config: Partial<{ indexes: string[]; fetchTimeoutMs: number
       captured = resolved
     }
   }
-  await ctx.plugin(CapturingMarket, { indexes: [URL_A], ...config })
+  await ctx.use(CapturingMarket, { indexes: [URL_A], ...config })
   if (captured === undefined) throw new Error('market did not mount')
   return { ctx, market: ctx.pluginMarket, config: captured }
 }

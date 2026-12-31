@@ -13,6 +13,8 @@ Schedule 在修改 FIFO 内检查准入，确认 Session 收件箱 flush 及持�
 
 内部 `TimeSource` 将实际墙钟毫秒值传给唯一的异步回调，该回调等待串行化的到期扫描。它拥有分段定时器和合并请求；runtime 策略拥有截止时间、重复求值、批量投递、最小间隔与持久化。根入口不导出它。
 
+Schedule 不把存储与 Session 控制器的清理失败合并为一个错误：Cordis 会分别报告每项清理失败，`SourceErrorCode` 也不包含 `SOURCE_DISPOSAL_FAILED` 成员。
+
 <a id="durable-tasks"></a>
 ## 持久任务
 

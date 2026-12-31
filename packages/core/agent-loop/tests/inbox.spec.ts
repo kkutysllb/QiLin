@@ -49,8 +49,8 @@ async function inboxAgent(rawId: string): Promise<{
 }> {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(inboxProjectionDefinition)
   const session = ctx.sessions.create(SessionId(rawId))
   const agent = stubAgent(rawId, { ctx, session })
@@ -65,10 +65,10 @@ async function reconstructPersistedInbox(
 ): Promise<Error> {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   const session = ctx.sessions.create(SessionId(rawId))
   populate(session)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(inboxProjectionDefinition)
   const agent = stubAgent(rawId, { ctx, session })
   const inbox = new ReactLoopInbox(ctx.sessionProjections, session, agentEvents(ctx, agent))
@@ -85,8 +85,8 @@ describe('ReactLoopInbox', () => {
   it('reads the shared projection without owning its registration', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     const unregister = ctx.sessionProjections.register(inboxProjectionDefinition)
     const session = ctx.sessions.create(SessionId('inbox-projection'))
     const pending = createUserMessage({
@@ -141,8 +141,8 @@ describe('ReactLoopInbox', () => {
   it('projects inherited inbox events in a forked session', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(inboxProjectionDefinition)
     const parent = ctx.sessions.create(SessionId('inbox-fork-parent'))
     const parentAgent = stubAgent('inbox-fork-parent', { ctx, session: parent })

@@ -70,7 +70,7 @@ async function bench(options: { recordResult?: unknown; recordCarrier?: unknown 
   new RemoteService(ctx)
   ctx.provide('remote:messageFeedback', messageFeedback)
   ctx.provide('remote:sessionFeedback', sessionFeedback)
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',
     children: {
@@ -86,7 +86,7 @@ async function bench(options: { recordResult?: unknown; recordCarrier?: unknown 
       return () => { decorations.delete(decoration.name) }
     },
   })
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   return {
     ctx,
     fiber,
@@ -309,7 +309,7 @@ describe('ui-message-feedback browser plugin', () => {
     await b.fiber.await()
     await b.fiber.dispose()
 
-    const reloaded = b.ctx.plugin({ inject: [...inject], apply })
+    const reloaded = b.ctx.use({ inject: [...inject], apply })
     await reloaded.await()
 
     expect(b.ctx.slots.entries('conversation.chat.assistant-actions')).toHaveLength(1)

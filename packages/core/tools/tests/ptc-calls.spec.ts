@@ -8,9 +8,9 @@ import { CodingCalls } from '../src/ptc-calls.ts'
 async function setup() {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(Sessions)
-  await ctx.plugin(SessionProjections)
-  await ctx.plugin(SandboxPolicy, { mode: 'workspace-write' })
+  await ctx.use(Sessions)
+  await ctx.use(SessionProjections)
+  await ctx.use(SandboxPolicy, { mode: 'workspace-write' })
   const session = ctx.sessions.create(SessionId('ptc-calls'))
   const calls = new CodingCalls(ctx)
   const mode = () => ctx.sandboxPolicy.resolve({ session }).mode

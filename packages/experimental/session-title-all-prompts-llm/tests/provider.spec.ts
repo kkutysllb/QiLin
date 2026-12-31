@@ -44,14 +44,14 @@ describe('all-messages LLM title provider', () => {
     seeded.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+    await ctx.use(SessionTitleService, TITLE_CONFIG)
     const adapter = new RecordingAdapter()
     ctx.llm.registerAdapter(['current-route'], adapter)
-    await ctx.plugin(providerPlugin, LLM_CONFIG)
+    await ctx.use(providerPlugin, LLM_CONFIG)
     const session = ctx.sessions.create(SessionId('all-plugin'), {
       seed: seeded.snapshotEvents(),
       inheritedEventCount: seeded.seq,
@@ -89,14 +89,14 @@ describe('all-messages LLM title provider', () => {
     seeded.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+    await ctx.use(SessionTitleService, TITLE_CONFIG)
     const adapter = new RecordingAdapter()
     ctx.llm.registerAdapter(['current-route'], adapter)
-    await ctx.plugin(providerPlugin, LLM_CONFIG)
+    await ctx.use(providerPlugin, LLM_CONFIG)
     const session = ctx.sessions.create(SessionId('all-plugin-titled'), {
       seed: seeded.snapshotEvents(),
       inheritedEventCount: seeded.seq,
@@ -144,14 +144,14 @@ describe('all-messages provider output and failure handling', () => {
   /** Mount the title service and this provider over one scripted adapter. */
   async function harness(script: readonly StreamChunk[] = TITLE_SCRIPT): Promise<{ ctx: Context; adapter: ScriptedAdapter }> {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+    await ctx.use(SessionTitleService, TITLE_CONFIG)
     const adapter = new ScriptedAdapter(script)
     ctx.llm.registerAdapter(['current-route'], adapter)
-    await ctx.plugin(providerPlugin, LLM_CONFIG)
+    await ctx.use(providerPlugin, LLM_CONFIG)
     return { ctx, adapter }
   }
 

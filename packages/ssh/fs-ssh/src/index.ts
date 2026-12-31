@@ -2,7 +2,7 @@
 import { posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FS_ERROR_CODES, FileSystem, FsError } from '@qilin-agent/fs'
-import type { FsDeleteOutcome, FsDirEntry, FsEditOutcome, FsEditRequest, FsErrorCode, FsInfo, FsMoveFileOutcome, FsMoveOutcome, FsPathInfo, FsRemoveOutcome, FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@qilin-agent/fs'
+import type { FsDeleteOutcome, FsDirEntry, FsEditOutcome, FsEditRequest, FsErrorCode, FsInfo, FsMoveFileOutcome, FsMoveOutcome, FsPathInfo, FsRemoveOutcome, FsTarget, FsVersion, FsWriteOptions, FsWriteOutcome } from '@qilin-agent/fs'
 import type { SandboxExecutionPolicy, SandboxMode } from '@qilin-agent/sandbox'
 import type {} from '@qilin-agent/sandbox-policy'
 import type {} from '@qilin-agent/ssh'
@@ -22,14 +22,14 @@ export class SshFileSystem extends FileSystem {
   override async writeBytes(
     target: FsTarget,
     content: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
     // Binary via latin1 round-trip: the SSH SFTP channel's writeFile accepts buffers;
     // writeText's utf8 encoding would corrupt non-text bytes, so encode losslessly.
     const text = Buffer.from(content).toString('latin1')
-    const outcome = await this.writeText(target, text, expected, signal, sandboxPolicy)
+    const outcome = await this.writeText(target, text, options, signal, sandboxPolicy)
     return { ...outcome, after: null }
   }
 
@@ -95,10 +95,10 @@ export class SshFileSystem extends FileSystem {
   }
 
   override async writeText(
-    target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
+    target: FsTarget, content: string, options: FsWriteOptions, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
     const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
-    return await this.call('fs.write', { target, content, expected, policy }, writeResultSchema, signal) as FsWriteOutcome
+    return await this.call('fs.write', { target, content, options, policy }, writeResultSchema, signal) as FsWriteOutcome
   }
 
   override async editText(

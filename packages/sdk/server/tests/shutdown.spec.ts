@@ -14,9 +14,9 @@ import { HarnessSdkJsonRpcServer } from '../src/server.ts'
 async function setup() {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   ctx.llm.registerAdapter(['mock'], new MockAdapter(Array.from({ length: 6 }, () => textResponse('answer'))))
   ctx.subagents.registerProvider({
     name: 'local-test', capabilities: NO_START_CAPABILITIES, inheritsParentContext: false,
@@ -188,7 +188,7 @@ describe('SDK shutdown settlement flush', () => {
     const ctx = new Context()
     try {
       await mountAgentLoopTestDependencies(ctx)
-      await ctx.plugin(AgentLoop, { agents: [] })
+      await ctx.use(AgentLoop, { agents: [] })
       await mountWorkingDirectoryFixture(ctx)
       ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('answer')]))
       const server = new HarnessSdkJsonRpcServer(ctx, {

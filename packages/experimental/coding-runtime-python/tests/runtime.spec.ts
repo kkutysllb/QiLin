@@ -73,7 +73,7 @@ vi.mock('node:fs', async (importOriginal) => {
  */
 async function setup(config: Config = {}) {
   const ctx = await createRuntimeContext()
-  const fiber = await ctx.plugin(PythonPtcRuntime, config)
+  const fiber = await ctx.use(PythonPtcRuntime, config)
   const runtime = ctx.codingRuntime as PythonPtcRuntime
   return { ctx, fiber, runtime }
 }
@@ -140,15 +140,15 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
 
   it('rejects non-positive config as seam misuse', async () => {
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { cpuSeconds: 0 }))
+    await expect(ctx.use(PythonPtcRuntime, { cpuSeconds: 0 }))
       .rejects.toThrow(/cpuSeconds must be a positive number/)
-    await expect(ctx.plugin(PythonPtcRuntime, { maxWallMs: -1 }))
+    await expect(ctx.use(PythonPtcRuntime, { maxWallMs: -1 }))
       .rejects.toThrow(/maxWallMs must be a positive number/)
   })
 
   it('rejects a non-integer cpuSeconds at load (setrlimit needs an int)', async () => {
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { cpuSeconds: 1.5 }))
+    await expect(ctx.use(PythonPtcRuntime, { cpuSeconds: 1.5 }))
       .rejects.toThrow(/cpuSeconds must be a positive integer, got 1.5/)
   })
 
@@ -157,10 +157,10 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // int(...): a float would floor there while the host meters the fraction, so
     // the two sides would enforce different public config. Reject at load.
     const ctxLog = await createRuntimeContext()
-    await expect(ctxLog.plugin(PythonPtcRuntime, { maxLogBytes: 3.5 }))
+    await expect(ctxLog.use(PythonPtcRuntime, { maxLogBytes: 3.5 }))
       .rejects.toThrow(/maxLogBytes must be a positive integer/)
     const ctxValue = await createRuntimeContext()
-    await expect(ctxValue.plugin(PythonPtcRuntime, { maxValueBytes: 1024.5 }))
+    await expect(ctxValue.use(PythonPtcRuntime, { maxValueBytes: 1024.5 }))
       .rejects.toThrow(/maxValueBytes must be a positive integer/)
   })
 
@@ -173,15 +173,15 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // configured. Both used to end every run in a bootstrap exception instead of
     // failing at load, where a self-contained configuration error belongs.
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { addressSpaceMb: 1e308 }))
+    await expect(ctx.use(PythonPtcRuntime, { addressSpaceMb: 1e308 }))
       .rejects.toThrow(/addressSpaceMb must be at most \d+ .*exact integer/)
-    await expect(ctx.plugin(PythonPtcRuntime, { cpuSeconds: 1e100 }))
+    await expect(ctx.use(PythonPtcRuntime, { cpuSeconds: 1e100 }))
       .rejects.toThrow(/cpuSeconds must be at most \d+ .*exact integers/)
     // The boundary values still load: the bound rejects what cannot be encoded,
     // not everything large.
-    const okMb = await ctx.plugin(PythonPtcRuntime, { addressSpaceMb: Math.floor(Number.MAX_SAFE_INTEGER / (1024 * 1024)) })
+    const okMb = await ctx.use(PythonPtcRuntime, { addressSpaceMb: Math.floor(Number.MAX_SAFE_INTEGER / (1024 * 1024)) })
     await okMb.dispose()
-    const okCpu = await ctx.plugin(PythonPtcRuntime, { cpuSeconds: Number.MAX_SAFE_INTEGER - 1 })
+    const okCpu = await ctx.use(PythonPtcRuntime, { cpuSeconds: Number.MAX_SAFE_INTEGER - 1 })
     await okCpu.dispose()
   })
 
@@ -199,16 +199,16 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // child frames the host then rejects.
     const admissible = 64 * 1024 * 1024 - 64
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { maxLogBytes: admissible + 1 }))
+    await expect(ctx.use(PythonPtcRuntime, { maxLogBytes: admissible + 1 }))
       .rejects.toThrow(/maxLogBytes must not exceed 67108800/)
-    await expect(ctx.plugin(PythonPtcRuntime, { maxValueBytes: admissible + 1 }))
+    await expect(ctx.use(PythonPtcRuntime, { maxValueBytes: admissible + 1 }))
       .rejects.toThrow(/maxValueBytes must not exceed 67108800/)
     // The boundary value itself loads: the bound is the largest cap a frame can
     // still carry, not one below it. It needs an address space large enough to
     // clear the separate maxValueBytes/addressSpaceMb worst-case gate (the cap
     // times the 12x Unicode expansion must fit), so this pairs it with a 4 GiB
     // addressSpaceMb — the two load-time bounds are independent.
-    const boundary = await ctx.plugin(PythonPtcRuntime, { maxValueBytes: admissible, addressSpaceMb: 4096 })
+    const boundary = await ctx.use(PythonPtcRuntime, { maxValueBytes: admissible, addressSpaceMb: 4096 })
     await boundary.dispose()
   })
 
@@ -226,11 +226,11 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
       "import SessionProjections from '@qilin-agent/session-projection'",
       "import { PythonPtcRuntime } from './packages/experimental/coding-runtime-python/src/index.ts'",
       'const ctx = new Context()',
-      'await ctx.plugin(Sandbox, {})',
-      'await ctx.plugin(SessionProjections)',
-      "await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })",
+      'await ctx.use(Sandbox, {})',
+      'await ctx.use(SessionProjections)',
+      "await ctx.use(SandboxPolicy, { mode: 'danger-full-access' })",
       'try {',
-      '  await ctx.plugin(PythonPtcRuntime, { maxValueBytes: 50 * 1024 * 1024, addressSpaceMb: 1024 })',
+      '  await ctx.use(PythonPtcRuntime, { maxValueBytes: 50 * 1024 * 1024, addressSpaceMb: 1024 })',
       "  console.log('LOADED')",
       '  process.exit(1)',
       '} catch (error) {',
@@ -285,9 +285,9 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // resolving the worker-exit the seam promises for a child that cannot
     // start. Both are self-contained configuration errors, so they fail here.
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { pythonBin: '' }))
+    await expect(ctx.use(PythonPtcRuntime, { pythonBin: '' }))
       .rejects.toThrow(/pythonBin must be a non-empty path without NUL bytes/)
-    await expect(ctx.plugin(PythonPtcRuntime, { pythonBin: 'py\u0000thon3' }))
+    await expect(ctx.use(PythonPtcRuntime, { pythonBin: 'py\u0000thon3' }))
       .rejects.toThrow(/pythonBin must be a non-empty path without NUL bytes/)
   })
 
@@ -307,19 +307,19 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     mkdirSync(directory)
     try {
       const missing = await createRuntimeContext()
-      await expect(missing.plugin(PythonPtcRuntime, { pythonBin: nodePath.join(dir, 'missing') }))
+      await expect(missing.use(PythonPtcRuntime, { pythonBin: nodePath.join(dir, 'missing') }))
         .rejects.toThrow(/is not an executable regular file/)
       const noX = await createRuntimeContext()
-      await expect(noX.plugin(PythonPtcRuntime, { pythonBin: notExecutable }))
+      await expect(noX.use(PythonPtcRuntime, { pythonBin: notExecutable }))
         .rejects.toThrow(/is not an executable regular file/)
       const isDir = await createRuntimeContext()
-      await expect(isDir.plugin(PythonPtcRuntime, { pythonBin: directory }))
+      await expect(isDir.use(PythonPtcRuntime, { pythonBin: directory }))
         .rejects.toThrow(/is not an executable regular file/)
       // A relative explicit path fails the same way, resolved against the host
       // CWD: `dir` is absolute, so a slash-containing relative form of it is
       // the dirname prefix plus the file, which does not exist as such.
       const rel = await createRuntimeContext()
-      await expect(rel.plugin(PythonPtcRuntime, { pythonBin: './definitely-not-there-python' }))
+      await expect(rel.use(PythonPtcRuntime, { pythonBin: './definitely-not-there-python' }))
         .rejects.toThrow(/is not an executable regular file/)
     } finally {
       const { rmSync } = await import('node:fs')
@@ -329,7 +329,7 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
 
   it('rejects a non-CPython, outdated, or probe-failing interpreter at load', async () => {
     const nonPython = await createRuntimeContext()
-    await expect(nonPython.plugin(PythonPtcRuntime, { pythonBin: '/bin/echo' }))
+    await expect(nonPython.use(PythonPtcRuntime, { pythonBin: '/bin/echo' }))
       .rejects.toThrow(/did not report a CPython version/)
 
     const dir = await mkdtemp(join(tmpdir(), 'qilin-python-probe-'))
@@ -346,19 +346,19 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     try {
       expect(resolvePythonBin(relative(process.cwd(), old))).toBe(old)
       const obsolete = await createRuntimeContext()
-      await expect(obsolete.plugin(PythonPtcRuntime, { pythonBin: oldMajor }))
+      await expect(obsolete.use(PythonPtcRuntime, { pythonBin: oldMajor }))
         .rejects.toThrow(/must be CPython 3\.10 or newer, got cpython 2\.99\.0/)
       const outdated = await createRuntimeContext()
-      await expect(outdated.plugin(PythonPtcRuntime, { pythonBin: old }))
+      await expect(outdated.use(PythonPtcRuntime, { pythonBin: old }))
         .rejects.toThrow(/must be CPython 3\.10 or newer, got cpython 3\.9\.6/)
       const forwardCompatible = await createRuntimeContext()
-      const fiber = await forwardCompatible.plugin(PythonPtcRuntime, { pythonBin: future })
+      const fiber = await forwardCompatible.use(PythonPtcRuntime, { pythonBin: future })
       await fiber.dispose()
       const alternative = await createRuntimeContext()
-      await expect(alternative.plugin(PythonPtcRuntime, { pythonBin: pypy }))
+      await expect(alternative.use(PythonPtcRuntime, { pythonBin: pypy }))
         .rejects.toThrow(/must be CPython, got pypy/)
       const probeFailure = await createRuntimeContext()
-      await expect(probeFailure.plugin(PythonPtcRuntime, { pythonBin: failed }))
+      await expect(probeFailure.use(PythonPtcRuntime, { pythonBin: failed }))
         .rejects.toThrow(/failed the CPython version probe/)
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -537,14 +537,14 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // would time every run out at once, and a huge graceMs would SIGKILL one
     // millisecond after SIGTERM. Both must fail at load instead.
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { maxWallMs: 2_147_483_648 }))
+    await expect(ctx.use(PythonPtcRuntime, { maxWallMs: 2_147_483_648 }))
       .rejects.toThrow(/maxWallMs must not exceed 2147483647/)
     // graceMs is bounded by the close deadline's added margin, not by the raw
     // timer maximum, because that sum is what gets armed.
-    await expect(ctx.plugin(PythonPtcRuntime, { graceMs: 2_147_481_648 }))
+    await expect(ctx.use(PythonPtcRuntime, { graceMs: 2_147_481_648 }))
       .rejects.toThrow(/graceMs must not exceed 2147481647/)
     // The exact maxima still load.
-    await expect(ctx.plugin(PythonPtcRuntime, { maxWallMs: 2_147_483_647, graceMs: 2_147_481_647 }))
+    await expect(ctx.use(PythonPtcRuntime, { maxWallMs: 2_147_483_647, graceMs: 2_147_481_647 }))
       .resolves.toBeDefined()
   })
 
@@ -557,7 +557,7 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
     try {
       const ctx = await createRuntimeContext()
-      await expect(ctx.plugin(PythonPtcRuntime, {})).rejects.toThrow(/requires a Unix platform/)
+      await expect(ctx.use(PythonPtcRuntime, {})).rejects.toThrow(/requires a Unix platform/)
     } finally {
       Object.defineProperty(process, 'platform', { value: original, configurable: true })
     }
@@ -1519,10 +1519,10 @@ describe('PythonPtcRuntime — programs and bindings', () => {
     // 512 MiB are not. Both budgets are gated symmetrically — the value case sets
     // a default-fitting maxLogBytes so the maxValueBytes check is what fires.
     const ctxLog = await createRuntimeContext()
-    await expect(ctxLog.plugin(PythonPtcRuntime, { maxLogBytes: 50_000_000, addressSpaceMb: 256 }))
+    await expect(ctxLog.use(PythonPtcRuntime, { maxLogBytes: 50_000_000, addressSpaceMb: 256 }))
       .rejects.toThrow(/maxLogBytes times the 12x worst-case Unicode expansion must fit/)
     const ctxValue = await createRuntimeContext()
-    await expect(ctxValue.plugin(PythonPtcRuntime, { maxValueBytes: 50_000_000, addressSpaceMb: 256 }))
+    await expect(ctxValue.use(PythonPtcRuntime, { maxValueBytes: 50_000_000, addressSpaceMb: 256 }))
       .rejects.toThrow(/maxValueBytes times the 12x worst-case Unicode expansion must fit/)
     // Discriminates 12 from 8: a 48 MiB maxLogBytes against a 512 MiB address
     // space leaves 448 MiB budgetable. 48*8 = 384 MiB fits (the old 8x multiple
@@ -1532,21 +1532,21 @@ describe('PythonPtcRuntime — programs and bindings', () => {
     // flush is no longer the binding case: `flush_line` drops the pending chunks
     // before its push, so it holds two copies, not three.
     const ctxTwelve = await createRuntimeContext()
-    await expect(ctxTwelve.plugin(PythonPtcRuntime, { maxLogBytes: 48 * 1024 * 1024, addressSpaceMb: 512 }))
+    await expect(ctxTwelve.use(PythonPtcRuntime, { maxLogBytes: 48 * 1024 * 1024, addressSpaceMb: 512 }))
       .rejects.toThrow(/maxLogBytes times the 12x worst-case Unicode expansion must fit/)
     // An addressSpaceMb at or below the interpreter baseline leaves nothing
     // budgetable, so no budget value can pass. It is rejected on its own terms:
     // the budget loop would otherwise report "a limit of -1" (or -2796203 at
     // 32 MiB) while naming maxLogBytes, sending the operator to the wrong knob.
     const ctxBaseline = await createRuntimeContext()
-    await expect(ctxBaseline.plugin(PythonPtcRuntime, { addressSpaceMb: 64 }))
+    await expect(ctxBaseline.use(PythonPtcRuntime, { addressSpaceMb: 64 }))
       .rejects.toThrow(/addressSpaceMb must exceed the 67108864-byte interpreter baseline/)
     const ctxBelow = await createRuntimeContext()
-    await expect(ctxBelow.plugin(PythonPtcRuntime, { addressSpaceMb: 32 }))
+    await expect(ctxBelow.use(PythonPtcRuntime, { addressSpaceMb: 32 }))
       .rejects.toThrow(/addressSpaceMb must exceed the 67108864-byte interpreter baseline/)
     // The default caps against the default 512 MiB address space load.
     const ok = await createRuntimeContext()
-    const fiber = await ok.plugin(PythonPtcRuntime, { maxLogBytes: 65536, maxValueBytes: 32768, addressSpaceMb: 512 })
+    const fiber = await ok.use(PythonPtcRuntime, { maxLogBytes: 65536, maxValueBytes: 32768, addressSpaceMb: 512 })
     await fiber.dispose()
   })
 
@@ -2784,7 +2784,7 @@ describe('PythonPtcRuntime — programs and bindings', () => {
     // platform default PATH and starting a system interpreter the caller never
     // asked for.
     const ctx = await createRuntimeContext()
-    await expect(ctx.plugin(PythonPtcRuntime, { pythonBin: 'definitely-no-such-python-xyz' }))
+    await expect(ctx.use(PythonPtcRuntime, { pythonBin: 'definitely-no-such-python-xyz' }))
       .rejects.toThrow(/does not resolve on PATH/)
   })
 
@@ -5996,7 +5996,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('fails a required unavailable sandbox instead of running the program unconfined', async () => {
     const ctx = await createRuntimeContext({ mode: 'read-only' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     vi.spyOn(ctx.sandbox, 'confine').mockRejectedValue(new SandboxUnavailableError('read-only'))
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
     expect(result.error?.kind).toBe('sandbox-unavailable')
@@ -6005,7 +6005,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('treats an emptied confinement argv as an unavailable sandbox', async () => {
     const ctx = await createRuntimeContext({ mode: 'read-only' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async () => confinement([]))
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
     expect(result.error?.kind).toBe('sandbox-unavailable')
@@ -6014,7 +6014,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('classifies a confined runner refusal from its stderr signature', async () => {
     const ctx = await createRuntimeContext({ mode: 'read-only' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async argv => confinement([...argv]))
     const result = await runtime.run(runtime.resolve({
       program: ['import os', "os.write(2, b'sandbox-fatal: blocked by the profile\\n')", 'os._exit(1)'].join('\n'),
@@ -6026,7 +6026,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('keeps confined runner stderr for failure classification', async () => {
     const ctx = await createRuntimeContext({ mode: 'read-only' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async argv => confinement([...argv]))
     const result = await runtime.run(runtime.resolve({
       program: ['import sys', "sys.stderr.write('confined-runner-noise')", 'return 7'].join('\n'),
@@ -6038,7 +6038,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('runs without a confinement wrapper under danger-full-access', async () => {
     const ctx = await createRuntimeContext({ mode: 'danger-full-access' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     const result = await runtime.run(runtime.resolve({ program: 'return 4', bindings: [] }))
     expect(result.error).toBeUndefined()
     expect(result.value).toBe(4)
@@ -6046,7 +6046,7 @@ describe('PythonPtcRuntime — file confinement', () => {
 
   it('reports the backend enforcement beside a successful program', async () => {
     const ctx = await createRuntimeContext({ mode: 'read-only' })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async argv => confinement([...argv]))
     const result = await runtime.run(runtime.resolve({ program: 'return 42', bindings: [] }))
     expect(result.error).toBeUndefined()
@@ -6058,7 +6058,7 @@ describe('PythonPtcRuntime — file confinement', () => {
     'matches only the selected denial dialect for %s',
     async (message, denied) => {
       const ctx = await createRuntimeContext({ mode: 'read-only' })
-      const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+      const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
       vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async argv => confinement([...argv]))
       const result = await runtime.run(runtime.resolve({ program: `raise RuntimeError(${JSON.stringify(message)})`, bindings: [] }))
       expect(result.error?.kind).toBe('exception')
@@ -6068,7 +6068,7 @@ describe('PythonPtcRuntime — file confinement', () => {
   it('writes inside the workspace under a real workspace-write policy', async () => {
     const workspaceRoot = await makeTempDir('qilin-py-confined-')
     const ctx = await createRuntimeContext({ mode: 'workspace-write', workspaceRoot })
-    const runtime = await ctx.plugin(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
+    const runtime = await ctx.use(PythonPtcRuntime).then(() => ctx.codingRuntime as PythonPtcRuntime)
     const result = await runtime.run(runtime.resolve({
       bindings: [], cwd: workspaceRoot,
       program: ['import os', "path = os.path.join(os.getcwd(), 'confined.txt')", "open(path, 'w').write('ok')", 'return open(path).read()'].join('\n'),

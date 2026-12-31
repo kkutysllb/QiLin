@@ -334,6 +334,8 @@ flowchart LR
   svc_cuaCompanionLauncher["ctx.cuaCompanionLauncher<br/>Computer Use companion launch"]
   svc_cuaPrograms["ctx.cuaPrograms<br/>Computer Use program environments"]
   pkg_cua_mcp["cua-mcp"]
+  svc_cuaTools["ctx.cuaTools<br/>Computer Use preset tools"]
+  pkg_tool_cua["tool-cua"]
   pkg_mcp_account["mcp-account"]
   svc_mcpAccounts["ctx.mcpAccounts<br/>MCP connector accounts on the Plugins page"]
   svc_mcpClientHost["ctx.mcpClientHost<br/>MCP client host for a server manager"]
@@ -398,6 +400,7 @@ flowchart LR
   pkg_cua --> svc_cuaAccess
   pkg_cua --> svc_cuaCompanionLauncher
   pkg_cua --> svc_cuaPrograms
+  pkg_cua --> svc_cuaTools
   pkg_cua_animations --> svc_appCastOverlays
   pkg_cua_macos --> svc_computerUse
   pkg_cua_macos --> svc_cuaCompanionLauncher
@@ -575,6 +578,7 @@ flowchart LR
   svc_cuaAccess --> pkg_cua
   svc_cuaCompanionLauncher --> pkg_app_cast
   svc_cuaPrograms --> pkg_cua_mcp
+  svc_cuaTools --> pkg_tool_cua
   svc_deepseekLlmApiExtensions --> pkg_llm_deepseek
   svc_directoryPicker --> pkg_api_workspace_controller
   svc_dynamicCordisRunner --> pkg_tool_kylin
@@ -829,6 +833,7 @@ flowchart LR
 | `ctx.cuaAccess` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua`](../packages/computer-use/cua) | - | The native provider owns application consent and cancellation; the optional Client page queries and changes those decisions through its Remote. |
 | `ctx.cuaCompanionLauncher` | `seam` | [`cua`](../packages/computer-use/cua) | [`cua-macos`](../packages/computer-use/cua-macos) | [`app-cast`](../packages/computer-use/app-cast) | - | The macOS helper application starts its bundled app-cast companion so previews use its Screen Recording grant. |
 | `ctx.cuaPrograms` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua-mcp`](../packages/computer-use/cua-mcp) | - | The provider owns the retained cua_run_code runtime; a host without a model releases one Agent environment and reads the configured screenshot request target through it. |
+| `ctx.cuaTools` | `core` | [`cua`](../packages/computer-use/cua) | - | [`tool-cua`](../packages/computer-use/tool-cua) | - | The Host Computer use provider exposes its tool, instructions and optional skill to an Agent preset only through that preset tool-cua row; each mount chooses the exposed tool form and withdraws when the provider unloads. |
 | `ctx.mcpAccounts` | `core` | [`mcp-account`](../packages/mcp/mcp-account) | - | - | - | Shows the OAuth server account each MCP connector plugin registers through the connector account registry; the page operations run through the manager. |
 | `ctx.mcpClientHost` | `core` | [`mcp-client`](../packages/mcp/mcp-client) | - | [`mcp-manager`](../packages/mcp/mcp-manager) | - | The manager creates it to validate, mount, probe, and authorize servers, and reaches no other mcp-client value; its servers run below the manager. |
 | `ctx.mcpManager` | `core` | [`mcp-manager`](../packages/mcp/mcp-manager) | - | - | - | Reconciles mcp-client instances against its volatile servers configuration, aggregates their connection statuses, and serves restart and probe to management surfaces. |

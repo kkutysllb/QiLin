@@ -26,7 +26,7 @@ function fixture(running = false) {
     running,
     removed: false,
     openState: 'open',
-    pendingSubmissions: [],
+    inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
     subagent: null,
     openError: null,
     hasMore: false,

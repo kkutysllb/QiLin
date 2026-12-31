@@ -35,6 +35,7 @@
   border-radius: inherit;
   background: transparent;
   cursor: pointer;
+  corner-shape: inherit;
 }
 
 .cardOpen:focus-visible {
@@ -61,7 +62,7 @@
   width: 40px;
   height: 40px;
   border: 1px solid var(--qilin-alias-border-l1);
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   background: var(--qilin-alias-card-tile-fill);
   color: var(--qilin-alias-label-secondary);
 }

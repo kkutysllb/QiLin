@@ -100,18 +100,18 @@ async function storageHarness(root: string) {
   if (!roots.includes(root)) roots.push(root)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(Storage)
-  await ctx.plugin({ name: storageJsonName, inject: storageJsonInject, apply: storageJsonApply, Config: storageJsonConfig }, { root })
-  await ctx.plugin({ name: storageDomainName, inject: storageDomainInject, apply: storageDomainApply, Config: storageDomainConfig }, { backend: 'json' })
+  await ctx.use(Storage)
+  await ctx.use({ name: storageJsonName, inject: storageJsonInject, apply: storageJsonApply, Config: storageJsonConfig }, { root })
+  await ctx.use({ name: storageDomainName, inject: storageDomainInject, apply: storageDomainApply, Config: storageDomainConfig }, { backend: 'json' })
   return ctx
 }
 
 async function harness(root: string) {
   const ctx = await storageHarness(root)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(titleUnit)
-  await ctx.plugin(SessionProjectionCache, { writeEveryEvents: 100, writeIntervalMs: 60_000 })
+  await ctx.use(SessionProjectionCache, { writeEveryEvents: 100, writeIntervalMs: 60_000 })
   return { ctx, cache: ctx.sessionProjectionCache }
 }
 
@@ -336,15 +336,15 @@ describe('archived version recovery', () => {
 
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(Storage)
-    await ctx.plugin({ name: storageJsonName, inject: storageJsonInject, apply: storageJsonApply, Config: storageJsonConfig }, { root })
-    await ctx.plugin({ name: storageDomainName, inject: storageDomainInject, apply: storageDomainApply, Config: storageDomainConfig }, { backend: 'json' })
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(Storage)
+    await ctx.use({ name: storageJsonName, inject: storageJsonInject, apply: storageJsonApply, Config: storageJsonConfig }, { root })
+    await ctx.use({ name: storageDomainName, inject: storageDomainInject, apply: storageDomainApply, Config: storageDomainConfig }, { backend: 'json' })
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(titleUnit)
     const error = vi.spyOn(ctx.logger, 'error').mockImplementation(() => {})
     // The boot survives the broken record — this line rejecting IS the fixed bug.
-    await ctx.plugin(SessionProjectionCache, { writeEveryEvents: 100, writeIntervalMs: 60_000 })
+    await ctx.use(SessionProjectionCache, { writeEveryEvents: 100, writeIntervalMs: 60_000 })
 
     // Concrete console diagnostics: which record, where it went, and why.
     expect(error).toHaveBeenCalledWith(expect.stringContaining("record 'broken'"))

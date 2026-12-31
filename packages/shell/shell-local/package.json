@@ -1,0 +1,49 @@
+{
+  "name": "@qilin-agent/shell-local",
+  "description": "Shared one-shot process lifecycle for local Bash and PowerShell providers",
+  "version": "3.1.16-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkutysllb/QiLin.git",
+    "directory": "packages/shell/shell-local"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/shell": "workspace:*",
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*"
+  },
+  "dependencies": {
+    "@qilin-agent/schemastery": "workspace:~"
+  },
+  "devDependencies": {
+    "@qilin-agent/kylin": "workspace:~",
+    "@qilin-agent/shell": "workspace:*",
+    "@qilin-agent/subprocess": "workspace:*",
+    "@qilin-agent/timeout": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*"
+  }
+}

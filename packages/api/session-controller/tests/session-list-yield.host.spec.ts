@@ -23,7 +23,7 @@ function header(id: string, createdAt: number): SessionHeader {
 describe('cold list crossing its work slice', () => {
   it('yields between records and still serves every cold summary', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const metas = Array.from(
       { length: COLD_SESSION_COUNT },
       (_value, index) => header(`session-yield-${String(index)}`, index + 1),

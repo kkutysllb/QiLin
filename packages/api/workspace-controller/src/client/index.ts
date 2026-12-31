@@ -19,7 +19,7 @@ export { WorkspaceCommandError, WorkspaceController, WorkspaceCreateError } from
 export type { EnvironmentSource, IWorkspaces, UnavailableDirectorySource, WorkspaceSource } from './service.ts'
 export type {
   DirectoryResource, EnvironmentId, EnvironmentResource, EnvironmentView,
-  WorkspaceDirectoryKind, WorkspaceId, WorkspaceView,
+  WorkspaceCreateRequest, WorkspaceDirectoryKind, WorkspaceId, WorkspaceView,
 } from '../types.ts'
 
 type WorkspaceBaselineFrame = Extract<WorkspaceFollowFrame, { type: 'baseline' }>

@@ -43,8 +43,8 @@ const events: SessionEvent[] = [{
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   ctx.provide('sessionPersistence', testSessionPersistence(ctx, {
     list: () => Promise.resolve([header]),
     inspect: (sessionId: SessionId) => Promise.resolve(
@@ -53,7 +53,7 @@ async function bench() {
   }) as never)
   installSessionReadTestServices(ctx)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const controller = createSessionTestController(ctx, defaults)
   return { ctx, controller }
 }
@@ -161,8 +161,8 @@ describe('SessionController subagent catalog', () => {
 
   it('reads registered projections without a subagent provider or catalog key', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(AgentRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(AgentRegistry)
     installSessionReadTestServices(ctx)
     const controller = createSessionTestController(ctx, defaults)
     const session = ctx.sessions.create(PARENT, { meta: { cwd: '/workspace' } })

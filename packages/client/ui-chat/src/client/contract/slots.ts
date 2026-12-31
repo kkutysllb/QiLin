@@ -1,10 +1,10 @@
 /** Chat-owned Slot declarations and composed component props. */
 import type { RefObject } from 'react'
 import type { MessageId } from '@qilin-agent/llm/brand'
+import type { UserMessage } from '@qilin-agent/llm/types'
 import type { SessionId, SessionSeq } from '@qilin-agent/session/types'
 import type { PendingSubmission } from '@qilin-agent/api-session-controller/client'
 import type { FileAttachmentRef } from '@qilin-agent/attachment'
-import type { InboxState } from '@qilin-agent/agent/types'
 import type {
   CommandNode, CompactionSummaryNode, ConversationGroupData, ConversationLocationDataStore,
   ConversationTurnDataMap, GroupSnapshot, MessageImageLoader, MessageImagesOwnerProps,
@@ -449,7 +449,8 @@ export interface ChatFlowOwnerProps extends Pick<ChatNodeOwnerProps,
   'cwd' | 'openSkill' | 'openFile' | 'inspectCall' | 'inspectRequest' | 'forkAt' | 'editUserMessage' | 'retryTurn'
   | 'continueGeneration' | 'retryQueuedTurn' | 'loadImage'> {
   readonly entries: readonly RenderEntry[]
-  readonly pendingInputs: readonly (PendingSubmission | InboxState['next-step'][number])[]
+  readonly admittingInputs: readonly (PendingSubmission | UserMessage)[]
+  readonly pendingInputs: readonly (PendingSubmission | UserMessage)[]
   readonly lastInputTurn: number | undefined
   readonly deferCollapse: boolean
 }

@@ -24,7 +24,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 function sessionSnapshot(): SessionSnapshot {
   return {
     sessionId: SESSION_ID,
-    pendingSubmissions: [],
+    inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
     running: false,
     subagent: null,
     removed: false,
@@ -469,5 +469,23 @@ describe('draft insert', () => {
     provideInput(ctx, 'hello', 1)
     binding.ctx.on('slash/input-insert-text', () => undefined)
     expect(uiConversation.insertDraft(SESSION_ID, 'x')).toBe(false)
+  })
+
+  it('insert-text continues past a null result and stops at false', async () => {
+    const continuous = await bootRegistries()
+    provideInput(continuous.ctx, 'hello', 1)
+    const seen: string[] = []
+    continuous.binding.ctx.on('slash/input-insert-text', () => null as never)
+    continuous.binding.ctx.on('slash/input-insert-text', () => { seen.push('second'); return true })
+    expect(continuous.uiConversation.insertDraft(SESSION_ID, 'x')).toBe(true)
+    expect(seen).toEqual(['second'])
+
+    const stopped = await bootRegistries()
+    provideInput(stopped.ctx, 'hello', 1)
+    const after: string[] = []
+    stopped.binding.ctx.on('slash/input-insert-text', () => false as never)
+    stopped.binding.ctx.on('slash/input-insert-text', () => { after.push('second'); return true })
+    expect(stopped.uiConversation.insertDraft(SESSION_ID, 'x')).toBe(false)
+    expect(after).toEqual([])
   })
 })

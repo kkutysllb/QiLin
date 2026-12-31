@@ -129,7 +129,7 @@ it('hot-reloads a real client-plugin source edit without refreshing the page', a
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
   const failures: unknown[] = []
   try {
-    subprocessFiber = await subprocessCtx.plugin(LocalSubprocessRuntime)
+    subprocessFiber = await subprocessCtx.use(LocalSubprocessRuntime)
     watcher = subprocessCtx.subprocess.spawn(spawnSpec(
       ['pnpm', 'run', 'dev:web'],
       REPO_ROOT,

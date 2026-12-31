@@ -10,8 +10,8 @@ const [endpoint, url] = process.argv.slice(2)
 const ctx = new Context()
 try {
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(BrowserUseRegistry)
-  const provider = ctx.plugin(Provider, {
+  await ctx.use(BrowserUseRegistry)
+  const provider = ctx.use(Provider, {
     mode: 'attach', cdpEndpoint: endpoint,
     model: { modelName: 'openai/gpt-5.4-mini', apiKey: 'offline-browser-smoke' },
   })

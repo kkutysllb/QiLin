@@ -4,10 +4,12 @@
  * @module @qilin-agent/agent/types
  */
 
+import type { MessageId } from '@qilin-agent/llm/brand'
 import type { UserMessage } from '@qilin-agent/llm/types'
 // Type-only: the Workspace registry's archive-admission family map this registry merges `turn` into.
 import type {} from '@qilin-agent/workspace/types'
 import type { OptionalSessionSeq, SessionId, SessionSeq } from '@qilin-agent/session/types'
+import type { SessionProjectionSummaryExcluded } from '@qilin-agent/session-projection/types'
 import type { TypertContext, TypertLookup } from '@qilin-agent/typert-protocol'
 import type { JsonValue } from '@qilin-agent/util-values'
 
@@ -38,6 +40,15 @@ declare module '@qilin-agent/typert-protocol' {
 /** One of the two ordered pending-message lists owned by an agent. */
 export type InboxTarget = 'next-turn' | 'next-step'
 
+/** One recent message that left the Inbox (committed as `user/message` or canceled). */
+export interface InboxSettlement {
+  readonly id: MessageId
+  /** Client prompt correlation id when the message originated from a browser prompt RPC. */
+  readonly rpcId?: string
+  readonly outcome: 'committed' | 'canceled'
+  readonly seq: SessionSeq
+}
+
 /** Complete pending Inbox value reconstructed from durable splices. */
 export interface InboxState {
   readonly 'next-turn': readonly UserMessage[]
@@ -55,6 +66,20 @@ export interface InboxWireState {
   readonly 'next-step': readonly JsonValue[]
 }
 
+/** Step-admitting messages awaiting durable `user/message` commits and recent Inbox settlements. */
+export interface AdmittingState {
+  /** Messages admitted for an active step before their durable `user/message` lands. */
+  readonly admitting: readonly UserMessage[]
+  /** Recent messages that left the Inbox (committed or canceled), oldest first. */
+  readonly settled: readonly InboxSettlement[]
+}
+
+/** JSON-safe wire view of {@link AdmittingState} carried on `session/control`. */
+export interface AdmittingWireState {
+  readonly admitting: readonly JsonValue[]
+  readonly settled: readonly InboxSettlement[]
+}
+
 declare module '@qilin-agent/session-projection/types' {
   interface SessionProjectionStateMap {
     /** Pending agent input reconstructed from durable inbox splices. */
@@ -63,6 +88,8 @@ declare module '@qilin-agent/session-projection/types' {
   interface SessionProjectionMap {
     /** Pending agent input reconstructed from durable inbox splices. */
     inbox: InboxWireState
+    /** Step-admitting messages and recent settlements, excluded from Session summaries. */
+    admitting: SessionProjectionSummaryExcluded<AdmittingWireState>
   }
 }
 

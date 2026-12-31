@@ -32,7 +32,6 @@ import { createTextStore } from './store.ts'
 import { en, zh } from './locales.ts'
 import { DocumentPreviewRegistry } from './document/registry.ts'
 import { documentTabInfoFactory } from './document/contract.ts'
-import { apply as registerText } from './text/index.ts'
 import { apply as registerVideo } from './video/index.ts'
 import { apply as registerMarkdown } from './markdown/index.ts'
 import { apply as registerHtml } from './html/index.ts'
@@ -127,7 +126,6 @@ export function apply(ctx: ClientContext): void {
     { name: 'sidebar.right.pane.tab.title', key: TEXTPREVIEW_ID },
     TextTitle,
   )), 'ui-sidebar-documentpreview: text title')
-  registerText(ctx)
   registerMarkdown(ctx)
   registerHtml(ctx)
   registerImage(ctx)

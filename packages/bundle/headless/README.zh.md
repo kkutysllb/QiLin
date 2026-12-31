@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-`qilin-headless` 从命令行运行一个 qilin 任务并打印最终答案，然后退出——没有 GUI、没有服务器、没有浏览器。输入 `qilin --profile headless "run the tests"`，agent（智能体）会以与所有其他表层相同的模型、工具与安全默认值完成该任务。它非常适合脚本、CI 与一次性任务：进程不打开任何端口，也不会留下任何后台运行的东西。监督进程还可以通过按行 JSON 事件流（`--json`）驱动它，并用该事件流报告的标识（`--session-id`）在同一段对话上继续唤醒。退出码告诉你结果——任务完成时为 0，中止或出错时为 1。主要边界：每次调用只运行一个任务，没有交互式后续。
+`qilin-headless` 从命令行运行一个任务并打印最终答案，然后退出——没有 GUI、没有服务器、没有浏览器。`qilin --profile headless "run the tests"` 使用与其他所有表层相同的模型、工具与安全默认值。它适合脚本、CI 与一次性任务：不打开端口，也不留下运行中的进程。`--json` 输出 JSON 事件流，`--session-id` 恢复对话。agent 默认通过 `run_code` 调用工具；传入原生工具补丁可直接调用单个工具。退出码 0 表示任务完成，1 表示中止或失败。每次调用只运行一个任务，没有交互式后续。
 
 ## 目录
 
@@ -37,6 +37,14 @@ agent 会完成该任务，把提供方的每个非空推理（reasoning）增�
 
 ```sh
 { echo "Summarize these changes:"; git diff --stat; } | qilin --profile headless
+```
+
+默认情况下，[coding 工具呈现](../../core/tools/README.zh.md)仅向模型声明 `run_code`。程序通过生成的 TypeScript SDK 调用可用工具。使用 `--json` 时，`tool_call` 和 `tool_result` 对应外层程序；嵌套工具调用记录在会话日志中。
+
+如果脚本依赖 `read` 等单独的工具名，请在仓库根目录使用[原生工具补丁](../../../apps/cli/config/examples/native.patch.yml)。如需持久启用，可将其条目复制到 `$QILIN_HOME/profiles/headless/cordis.patch.yml`。
+
+```sh
+qilin --profile headless --patch apps/cli/config/examples/native.patch.yml "run the tests"
 ```
 
 任务与运行选项通过三个设置提供：

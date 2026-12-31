@@ -75,15 +75,15 @@ interface SetupOptions {
 async function setup(options: SetupOptions = {}) {
   const ctx = new Context()
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SystemPrompt, { ...options.toolOrder ? { toolOrder: options.toolOrder } : {} })
-  await ctx.plugin(ToolRuntime, {
+  await ctx.use(SystemPrompt, { ...options.toolOrder ? { toolOrder: options.toolOrder } : {} })
+  await ctx.use(ToolRuntime, {
     mode: options.mode ?? 'coding',
     ...options.maxParallelSubCalls !== undefined ? { maxParallelSubCalls: options.maxParallelSubCalls } : {},
     ...options.maxSubCallsPerMinute !== undefined ? { maxSubCallsPerMinute: options.maxSubCallsPerMinute } : {},
   })
   let runtime: FakeRuntime | undefined
   if (options.runtime !== false) {
-    await ctx.plugin(FakeRuntime, options.runtime ?? {})
+    await ctx.use(FakeRuntime, options.runtime ?? {})
     runtime = ctx.codingRuntime as FakeRuntime
   }
   return { ctx, tools: ctx.tools, systemPrompt: ctx.systemPrompt, runtime: runtime! }
@@ -97,7 +97,7 @@ async function mintAgentScope(ctx: Context, name = 'scoped'): Promise<{ scope: S
   }
   const agent = { ctx, id: SessionId(name), session } as Agent
   let scope!: Scope
-  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, agent) },
+  await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, agent) },
     { inject: ['tools', 'systemPrompt'] }))
   return { scope, agent }
 }
@@ -242,7 +242,7 @@ describe('mode-aware wire contribution', () => {
     expect(() => ToolRuntime.Config({ maxSubCallsPerMinute: 0 })).toThrow()
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     expect(() => new ToolRuntime(ctx, { mode: 'coding', maxSubCallsPerMinute: 0 }))
       .toThrow('maxSubCallsPerMinute must be a positive integer')
   })
@@ -638,9 +638,9 @@ describe('mode-aware wire contribution', () => {
   it('removes run_code and the SDK section when the registry fiber disposes (HMR safety)', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
-    await ctx.plugin(FakeRuntime, {})
-    const fiber = await ctx.plugin(ToolRuntime, { mode: 'coding' })
+    await ctx.use(SystemPrompt, {})
+    await ctx.use(FakeRuntime, {})
+    const fiber = await ctx.use(ToolRuntime, { mode: 'coding' })
     expect(ctx.tools.get(RUN_CODE_NAME)).toBeDefined()
     await fiber.dispose()
     const assembly = await ctx.systemPrompt.assemble()
@@ -1745,8 +1745,8 @@ describe('the run_code dispatch bridge', () => {
   it('executing run_code under a missing runtime is a structured isError, not a crash', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
-    await ctx.plugin(ToolRuntime, { mode: 'coding' })
+    await ctx.use(SystemPrompt, {})
+    await ctx.use(ToolRuntime, { mode: 'coding' })
     const result = await runCode(ctx, 'program')
     expect(result.isError).toBe(true)
     expect((result.content[0] as { text: string }).text).toContain('requires a coding runtime')
@@ -1755,9 +1755,9 @@ describe('the run_code dispatch bridge', () => {
   it('refuses an agent-owned program before dispatch when its directory owner is missing', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime, { mode: 'coding' })
-      await ctx.plugin(FakeRuntime)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime, { mode: 'coding' })
+      await ctx.use(FakeRuntime)
       const runtime = ctx.codingRuntime as FakeRuntime
       const calls = registerEcho(ctx)
       const { agent, events } = fakeAgent(ctx)
@@ -2126,7 +2126,7 @@ describe('the run_code dispatch bridge', () => {
   it('direct construction rejects a non-positive parallel sub-call cap at load', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     expect(() => new ToolRuntime(ctx, { mode: 'coding', maxParallelSubCalls: 0 }))
       .toThrow('maxParallelSubCalls must be a positive integer')
   })
@@ -2134,7 +2134,7 @@ describe('the run_code dispatch bridge', () => {
   it('direct construction in coding mode defaults the parallel sub-call cap', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     const registry = new ToolRuntime(ctx, { mode: 'coding' })
     expect(registry.get(RUN_CODE_NAME)).toBeDefined()
   })
@@ -2142,7 +2142,7 @@ describe('the run_code dispatch bridge', () => {
   it('defaults to native mode under direct construction with no config', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     const registry = new ToolRuntime(ctx)
     expect(registry.get(RUN_CODE_NAME)).toBeUndefined()
     const assembly = await ctx.systemPrompt.assemble()
@@ -2151,7 +2151,7 @@ describe('the run_code dispatch bridge', () => {
   it('denies a model-direct native-tool call under coding mode as UNKNOWN_TOOL', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     const registry = new ToolRuntime(ctx, { mode: 'coding' })
     registerEcho(ctx, 'write')
     const result = await registry.execute({
@@ -2172,7 +2172,7 @@ describe('the run_code dispatch bridge', () => {
   it('routes a pre-aborted collapsed call through ABORTED_BEFORE_DISPATCH', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt, {})
+    await ctx.use(SystemPrompt, {})
     const registry = new ToolRuntime(ctx, { mode: 'coding' })
     registerEcho(ctx, 'write')
     const aborted = new AbortController()
@@ -2363,9 +2363,9 @@ describe('coding standing file policy and sandbox outcomes', () => {
   it('refuses an agent-owned program when no working-directory owner is mounted', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime, { mode: 'coding' })
-      await ctx.plugin(FakeRuntime)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime, { mode: 'coding' })
+      await ctx.use(FakeRuntime)
       const { agent } = fakeAgent()
 
       const result = await runCode(ctx, 'return 1', { agent })
@@ -2379,7 +2379,7 @@ describe('coding standing file policy and sandbox outcomes', () => {
   it('requires a policy owner before dispatching a confined runtime', async () => {
     const { ctx } = await setup({ runtime: false })
     try {
-      await ctx.plugin(ConfinedFakeRuntime)
+      await ctx.use(ConfinedFakeRuntime)
       const result = await runCode(ctx, 'return 1')
       expect(result.isError).toBe(true)
       expect(result.content).toEqual([{ type: 'text', text: 'Error: qilin-tools: confined coding runtime requires sandboxPolicy' }])
@@ -2390,9 +2390,9 @@ describe('coding standing file policy and sandbox outcomes', () => {
   it('resolves deployment policy for an agentless program', async () => {
     const { ctx } = await setup({ runtime: false })
     try {
-      await ctx.plugin(SessionProjections)
-      await ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
-      await ctx.plugin(ConfinedFakeRuntime)
+      await ctx.use(SessionProjections)
+      await ctx.use(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+      await ctx.use(ConfinedFakeRuntime)
       const result = await runCode(ctx, 'return 1')
       expect(result.isError).not.toBe(true)
       expect((ctx.codingRuntime as ConfinedFakeRuntime).lastRequest?.sandboxPolicy).toEqual(ctx.sandboxPolicy.resolve())
@@ -2429,10 +2429,10 @@ describe('coding standing file policy and sandbox outcomes', () => {
 /** Mount the confined-runtime controls fixture at module scope so escalation suites share it. */
 async function controlledSetup(approval = true) {
   const state = await setup()
-  await state.ctx.plugin(SessionStore)
-  await state.ctx.plugin(SessionProjections)
-  await state.ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
-  if (approval) await state.ctx.plugin(ApprovalService, { policy: 'ask' })
+  await state.ctx.use(SessionStore)
+  await state.ctx.use(SessionProjections)
+  await state.ctx.use(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+  if (approval) await state.ctx.use(ApprovalService, { policy: 'ask' })
   Object.defineProperties(state.runtime, {
     sandboxMode: { get: () => 'read-only' },
     executionInstructions: { get: () => 'Programs start with an empty environment.' },
@@ -2669,9 +2669,9 @@ describe('nested escalation inheritance', () => {
 
   it('omits the canonical escalation pair from inner SDK declarations only under confinement', async () => {
     const { ctx, systemPrompt } = await setup({ runtime: false })
-    await ctx.plugin(SessionProjections)
-    await ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
-    await ctx.plugin(ConfinedFakeRuntime)
+    await ctx.use(SessionProjections)
+    await ctx.use(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+    await ctx.use(ConfinedFakeRuntime)
     registerEscalatingTool(ctx)
     try {
       const sdk = (await systemPrompt.assemble()).sections.find(section => section.name === 'tools:sdk')?.text
@@ -2685,7 +2685,7 @@ describe('nested escalation inheritance', () => {
 
   it('keeps the escalation pair in SDK declarations for a runtime without confinement', async () => {
     const { ctx, systemPrompt } = await setup({ runtime: false })
-    await ctx.plugin(FakeRuntime)
+    await ctx.use(FakeRuntime)
     registerEscalatingTool(ctx)
     try {
       const sdk = (await systemPrompt.assemble()).sections.find(section => section.name === 'tools:sdk')?.text

@@ -32,12 +32,12 @@ class RecordingAdapter extends LlmAdapter {
 async function setup(): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(TestPersistence)
-  await ctx.plugin(checkpointPolicy)
+  await ctx.use(SessionStore)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(TestPersistence)
+  await ctx.use(checkpointPolicy)
   return ctx
 }
 
@@ -231,16 +231,16 @@ describe('session-checkpoint-policy lifecycle', () => {
   it('removes its wrappers when the owning fiber is disposed', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(TestPersistence)
+    await ctx.use(SessionStore)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(TestPersistence)
     const session = ctx.sessions.create(SessionId('disposed-policy'))
     let flushes = 0
     ctx.on('session/flush', () => { flushes += 1 })
     ctx.llm.registerAdapter(['mock'], new RecordingAdapter([]))
-    const fiber = await ctx.plugin(checkpointPolicy)
+    const fiber = await ctx.use(checkpointPolicy)
     await drain(ctx.llm.stream({ provider: 'mock', model: 'mock', messages: [], sessionId: session.id }))
     expect(flushes).toBe(1)
     await fiber.dispose()

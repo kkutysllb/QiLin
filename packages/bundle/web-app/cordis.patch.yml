@@ -158,8 +158,12 @@
       name: '@qilin-agent/api-settings-controller'
 
     # Workspace commands and reconnect-safe projection over Typert Remote.
+    # Desktop names the directory its Windows installer replaces on every
+    # update; the controller asks before a Workspace is created inside it.
     - id: workspace-controller
       name: '@qilin-agent/api-workspace-controller'
+      config:
+        installationDirectory: !!js "ctx.get('profileContext')?.name === 'desktop' ? process.env.QILIN_DESKTOP_INSTALLATION_DIRECTORY : undefined"
 
     - id: cordis-host-runner
       name: '@qilin-agent/kylin-host-runner'
@@ -654,7 +658,6 @@
           inject: [cuaEnabled]
           disabled: !!js process.platform !== 'darwin'
           config:
-            agentPreset: coding
             # The Client shows this deadline as a countdown and can hold it.
             approvalTimeoutMs: 30000
         - id: cua-windows
@@ -662,7 +665,6 @@
           inject: [cuaEnabled]
           disabled: !!js process.platform !== 'win32'
           config:
-            agentPreset: coding
             # The Client shows this deadline as a countdown and can hold it.
             approvalTimeoutMs: 30000
         - id: frame-forwarding

@@ -83,14 +83,14 @@ async function mount(
   withBash = false,
 ): Promise<{ ctx: Context; bash: FakeBash | undefined }> {
   const ctx = new Context()
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjectionRegistry)
   let bash: FakeBash | undefined
   if (withBash) {
-    await ctx.plugin(FakeBash)
+    await ctx.use(FakeBash)
     bash = ctx.shell as FakeBash
   }
-  await ctx.plugin(tmuxContext, config)
+  await ctx.use(tmuxContext, config)
   return { ctx, bash }
 }
 

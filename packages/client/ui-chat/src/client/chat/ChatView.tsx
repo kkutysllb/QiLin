@@ -5,8 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   NodeKey, RenderEntry,
 } from '@qilin-agent/client-ui-conversation/client'
-import type { InboxState } from '@qilin-agent/agent/types'
-import type { PendingSubmission } from '@qilin-agent/api-session-controller/client'
 import {
   Button, IconChevronDown, MarkdownDelegateProvider, Modal, type MarkdownMenuTarget,
   FenceCodeBlock, type MarkdownDelegateFenceInfo,
@@ -19,6 +17,7 @@ import type { ChatFlowHookContext, ChatViewSlotProps, OpenFileOptions } from '..
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { ChatAside } from './ChatAside.tsx'
+import { openTurnHasProgressed } from './ChatFlow.tsx'
 import { mergeTurnRailItems } from './turn-rail-items.ts'
 import { useChatScroll } from './use-chat-scroll.ts'
 import { fileMediaUrl, resolveWorkspacePath } from '@qilin-agent/util-workspace-path'
@@ -31,40 +30,19 @@ function openFailureMessage(error: unknown, fallback: string): string {
   return message === '' ? fallback : message
 }
 
-/**
- * Durable input identities suppress matching echoes in the same render.
- * The last input's Turn also distinguishes an empty opening control from
- * one whose human input or trigger notice is already present.
- */
-function observedInputs(
-  order: readonly string[],
-  nodes: ChatSnapshot['nodes'],
-  inbox: InboxState | undefined,
-): { readonly rpcIds: ReadonlySet<string>; readonly lastInputTurn: number | undefined } {
-  const observed = new Set<string>()
-  let lastInputTurn: number | undefined
-  for (const key of order) {
-    const node = nodes.get(key)
-    if (node === undefined || !isAtOrOutside(node, 'input')) continue
-    if (node.location.kind === 'turn' || node.location.kind === 'step') lastInputTurn = node.location.turn.turn
-    if (node.kind === 'turn-trigger') continue
-    const data: unknown = node.data
-    const source = typeof data === 'object' && data !== null && 'source' in data ? data.source : undefined
-    if (typeof source === 'object' && source !== null && 'kind' in source && source.kind === 'user'
-      && 'rpcId' in source && typeof source.rpcId === 'string') observed.add(source.rpcId)
-  }
-  // Host claim arrives before the durable row, and the local echo must not
-  // outlive the claim: one input renders as one bubble throughout.
-  for (const { source } of [...inbox?.['next-turn'] ?? [], ...inbox?.['next-step'] ?? []]) {
-    if (source.kind === 'user' && 'rpcId' in source) observed.add(source.rpcId)
-  }
-  return { rpcIds: observed, lastInputTurn }
-}
-
-type PendingInput = PendingSubmission | InboxState['next-step'][number]
-
 /** How long fold transitions stay enabled after a Turn stops running. */
 const MOTION_TAIL_MS = 800
+
+function lastInputTurnOf(order: readonly string[], nodes: ChatSnapshot['nodes']): number | undefined {
+  for (let i = order.length - 1; i >= 0; i--) {
+    const key = order[i]
+    if (key === undefined) continue
+    const node = nodes.get(key)
+    if (node === undefined || !isAtOrOutside(node, 'input')) continue
+    if (node.location.kind === 'turn' || node.location.kind === 'step') return node.location.turn.turn
+  }
+  return undefined
+}
 
 /**
  * The chat view slot entry: pure component over the composed props; each
@@ -106,7 +84,6 @@ export function ChatView({
     () => mergeTurnRailItems(turnNavigationItems, turnOutline),
     [turnNavigationItems, turnOutline],
   )
-  const inbox = useProjection('inbox') as InboxState | undefined
   // Workspace root off the session list row: path summaries display relative to it.
   const cwd = useSessions(s => s.byId[sessionId]?.cwd)
   // The directory the Session works in now: a relative image target resolves from it, as a relative link does.
@@ -201,44 +178,27 @@ export function ChatView({
     setFileOpenBusy(false)
   }, [])
 
-  const inboxSteering = useMemo(
-    () => inbox?.['next-step'].filter(message => message.source.kind === 'user') ?? [],
-    [inbox],
-  )
-  const pendingSubmissions = useSession(s => s.pendingSubmissions)
-  // Submission echoes still awaiting their durable counterpart. `order` is the
-  // recompute trigger: durable user material always arrives as an append, and
-  // every append replaces the order array.
-  const [visibleSubmissions, lastInputTurn] = useMemo(() => {
-    if (pendingSubmissions.length === 0) return [pendingSubmissions, undefined] as const
-    const observed = observedInputs(order, nodeStore, inbox)
-    return [pendingSubmissions.filter(submission => (
-      submission.placement !== 'queued' && !observed.rpcIds.has(submission.requestId)
-    )), observed.lastInputTurn] as const
-  }, [pendingSubmissions, order, nodeStore, inbox])
-  // A Host-claimed input renders as its steering bubble and an unclaimed local
-  // echo as its own bubble, so one input identity renders exactly one bubble.
-  // The claim carries the same rpcId the echo minted, which keeps the scroll
-  // policy reading one input rather than an arrival.
-  const pendingInputs = useMemo<PendingInput[]>(
-    () => [...inboxSteering, ...visibleSubmissions],
-    [inboxSteering, visibleSubmissions],
-  )
-  const deferCollapse = deferCompletedTurns
-    && !pendingInputs.some(item => 'requestId' in item && item.placement === 'transcript')
-
+  const inbox = useSession(s => s.inbox)
   const firstKey = order[0]
   const firstSeq = firstKey === undefined ? null : nodeStore.get(firstKey)?.anchorSeq ?? null
   const lastKey = order.at(-1) ?? null
-  const latestSteering = pendingInputs.findLast(item => 'source' in item)
-  const steeringId = latestSteering?.source.kind === 'user' && 'rpcId' in latestSteering.source
-    ? latestSteering.source.rpcId : latestSteering?.id ?? null
+  const openTurnHasStep = useChat(openTurnHasProgressed)
+  const admittingInputs = inbox.admitting
+  const pendingInputs = inbox.steering
+  const lastInputTurn = useMemo(
+    () => admittingInputs.length === 0 ? undefined : lastInputTurnOf(order, nodeStore),
+    [admittingInputs.length, order, nodeStore],
+  )
+  const admittingOpensExchange = admittingInputs.length > 0 && !openTurnHasStep
+  const steeringId = inbox.steeringId
+  const submissionId = inbox.latestLocalChat?.requestId ?? null
+  const submissionSteers = inbox.latestLocalChat?.steers ?? false
+  const deferCollapse = deferCompletedTurns && !admittingOpensExchange
   const scroll = useChatScroll({
     ready: openState === 'open',
     order, firstSeq, lastKey, running, loadingOlder, hasMore, chatScroll, loadOlder, loadThrough, deferCompletedTurns,
     lastIsUser: lastKey !== null && nodeStore.get(lastKey)?.kind === 'user',
-    steeringId,
-    submissionId: visibleSubmissions.at(-1)?.requestId ?? null,
+    steeringId, submissionId, submissionSteers,
     loadedTurns: turnNavigationItems,
     transcriptView,
   })
@@ -274,7 +234,7 @@ export function ChatView({
         <div ref={listRef} className={css.scroll} tabIndex={-1}>
           <div ref={scroll.columnRef} className={css.column} data-chat-flow=""
             data-chat-motion={deferCompletedTurns && scroll.initialized
-              && (running || motionTail || pendingInputs.length > 0) ? '' : undefined}>
+              && (running || motionTail || pendingInputs.length > 0 || admittingInputs.length > 0) ? '' : undefined}>
             {openState === 'loading' && <div className={css.hint}>{t('chat.loadingHistory')}</div>}
             {openState === 'error' && openError !== null && (
               <div className={css.openError}>
@@ -292,7 +252,7 @@ export function ChatView({
               openExternalLink={openExternalLink} openFile={requestOpenFile} fileImages={fileImages}
               renderCode={renderCode} selectionRef={markdownSelectionRef}>
               {renderSlot('conversation.chat.flow', {
-                entries, pendingInputs, lastInputTurn, deferCollapse,
+                entries, admittingInputs, pendingInputs, lastInputTurn, deferCollapse,
                 cwd, openFile: requestOpenFile, openSkill, inspectCall, forkAt, loadImage, editUserMessage,
                 retryTurn: retryTurn === undefined ? undefined : retryOrQueue, continueGeneration, retryQueuedTurn,
               }, { hookContext: flowContext })}

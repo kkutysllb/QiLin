@@ -91,6 +91,7 @@ function makeFlow() {
   const props = {
     entries,
     pendingInputs: [] as never[],
+    admittingInputs: [] as never[],
     lastInputTurn: 1,
     deferCollapse: false,
     useSession: bindSnapshotSelector(createSnapshotStore({ running: false })),

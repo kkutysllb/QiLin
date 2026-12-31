@@ -44,8 +44,8 @@ async function context(baseUrl: string): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
   ctx.baseUrl = baseUrl
-  await ctx.plugin(Loader)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(Loader)
+  await ctx.use(SessionProjectionRegistry)
   return ctx
 }
 
@@ -79,7 +79,7 @@ describe('roster Settings integration', () => {
     const ctx = await context(pathToFileURL(root).href + '/')
     const { settings, replace } = settingsStub()
     ctx.provide('settings', settings as never)
-    await ctx.plugin(AgentPresets, {
+    await ctx.use(AgentPresets, {
       default: 'direct',
       roots: [{ path: root, trust: 'user' }],
       includeShippedRoot: false,

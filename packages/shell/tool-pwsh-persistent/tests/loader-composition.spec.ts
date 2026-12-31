@@ -47,7 +47,7 @@ class PassthroughSandbox extends SandboxProvider {
 
 async function agent(ctx: Context, cwd: string): Promise<Agent> {
   const id = SessionId('persistent-pwsh-loader-agent')
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const session = Session.create(id, [], {
     version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false,
   })
@@ -123,7 +123,7 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
 
     context = new Context()
     context.baseUrl = pathToFileURL(root).href + '/'
-    await context.plugin(Loader)
+    await context.use(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
       ['@qilin-agent/agent', AgentRegistry],

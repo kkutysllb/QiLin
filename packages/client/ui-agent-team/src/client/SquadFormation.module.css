@@ -138,7 +138,7 @@
   border: 0;
   --qilin-elevation-stroke-color: var(--qilin-alias-border-l2);
   box-shadow: var(--qilin-elevation-stroke);
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   background: color-mix(in srgb, var(--squad-hue) 6%, var(--qilin-alias-bg-layer-2));
   color: var(--qilin-alias-label-primary);
   cursor: pointer;

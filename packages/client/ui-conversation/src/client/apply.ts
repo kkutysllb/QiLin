@@ -568,11 +568,11 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     yield registerComposerBar()
   })
 
-  ctx.plugin(ConversationController, {
+  ctx.use(ConversationController, {
     input: inputHub,
     blocks: composerBlocks,
     maxConcurrentFileUploads,
   })
-  ctx.plugin(todoDockEntry)
-  ctx.plugin(queueDockEntry)
+  ctx.use(todoDockEntry)
+  ctx.use(queueDockEntry)
 }

@@ -17,7 +17,7 @@
   z-index: 1100;
   display: flex;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--qilin-radius-lg);
   background: var(--qilin-specific-menu);
   backdrop-filter: var(--qilin-menu-backdrop-filter);
   --qilin-elevation-stroke-color: var(--qilin-alias-border-l1);

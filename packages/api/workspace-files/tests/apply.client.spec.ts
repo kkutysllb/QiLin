@@ -31,7 +31,7 @@ describe('workspace-files client apply', () => {
         }
       },
     } as never)
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     onTestFinished(async () => {
       await fiber.dispose()
       await Promise.all(pulls)

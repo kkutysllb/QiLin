@@ -855,13 +855,13 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         throw new Error(`web e2e scaffold: the web app requested exit ${String(code)} with no arguments to reject`)
       },
     })
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       generation: resolution,
       behavior: profileResolutionMode === 'dual' ? 'verify' : 'enforce',
       // Package operations refresh from the launch sources; the layers are the same ones this scaffold composed.
       recompute: async () => createRuntimeResolution(resolutionOptions),
     })
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     // The launcher's own mount, so the manager's reloads find the root Include
     // and compose the same layers the profile files name; bare names still
     // resolve through the resolution generation above, as in the direct mount.
@@ -1519,7 +1519,7 @@ async function persistSeedSession(
   try {
     // Same root as the booted tree with the plugin's own default compression,
     // so the host's directory-scan list() sees one consistent encoding.
-    await seeder.plugin(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
+    await seeder.use(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
     const handle = await seeder.sessionPersistence.create(meta)
     await handle.append(events)
     await handle.close()
@@ -1572,7 +1572,7 @@ const ARIA_AGE =
 function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): string {
   // The session heading renders the workspace's basename, not the full
   // path, so both spellings must collapse to the token.
-  const base = workspaceCwd.split('/').pop()!
+  const base = workspaceCwd.replace(/[/\\]+$/, '').split(/[/\\]/).pop()!
   return (age ? snapshot.replace(ARIA_AGE, '{{age}}') : snapshot)
     .split(workspaceCwd).join('{{cwd}}')
     .split(base).join('{{workspace}}')
@@ -1631,7 +1631,10 @@ export async function captureStableAria(
     for (const [value, token] of options.replacements ?? []) {
       snapshot = snapshot.split(value).join(token)
     }
+    // Workspace-rooted path tokens stay POSIX-spelled so one golden matches every host.
+    snapshot = snapshot.split(`${workspaceCwd.replaceAll('\\', '/')}/`).join('{{cwd}}/')
     return normalizeAria(snapshot, workspaceCwd, age)
+      .replace(/(\{\{cwd\}\}(?:\\[^\s"']*)+)/g, match => match.replaceAll('\\', '/'))
   }
   let previous = normalize(await region.ariaSnapshot())
   await expect.poll(async () => {

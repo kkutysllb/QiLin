@@ -137,7 +137,7 @@ async function bench(opts: BenchOptions = {}) {
       }),
     },
   })
-  const fiber = ctx.plugin(CommandUiRuntime)
+  const fiber = ctx.use(CommandUiRuntime)
   await fiber.await()
   const command = ctx.get('commandUi') as CommandUiRuntime
   const source = registered.get('/ command')
@@ -586,6 +586,26 @@ describe('dispatch (menu column)', () => {
     expect(run).toHaveBeenCalledWith(proj('s1'))
     expect(executeCalls).toEqual([])
     expect(command.popupFor(scope.ctx).state.getSnapshot().open).toBe(false)
+  })
+
+  it('consume-token continues past a null result and stops at false', async () => {
+    const { command, source, mint, warm } = await bench()
+    const continuous = mint('s1')
+    const seen: string[] = []
+    continuous.ctx.on('slash/input-consume-token', () => null as never)
+    continuous.ctx.on('slash/input-consume-token', () => { seen.push('second'); return true })
+    command.decorate({ name: 'plan', available: () => true, ui: { kind: 'action', run: () => {} } })
+    await warm(proj('s1'))
+    expect(menuPick(source, 'plan', proj('s1'), 5)).toBe('handled')
+    expect(seen).toEqual(['second'])
+
+    const stopped = mint('s2')
+    const after: string[] = []
+    stopped.ctx.on('slash/input-consume-token', () => false as never)
+    stopped.ctx.on('slash/input-consume-token', () => { after.push('second'); return true })
+    await warm(proj('s2'))
+    expect(menuPick(source, 'plan', proj('s2'), 5)).toBe('handled')
+    expect(after).toEqual([])
   })
 
   it('action decoration: a bare enter runs even with attachments; an argued line bypasses it', async () => {

@@ -41,7 +41,12 @@ interface RowEntry {
   readonly id: string
   readonly options: { readonly id: string; readonly name: string; config?: unknown }
   readonly disabled: boolean
-  readonly fiber: { readonly state: FiberState; await(): Promise<void> } | undefined
+  readonly fiber: {
+    readonly state: FiberState
+    readonly isReady: boolean
+    readonly isDisposed: boolean
+    await(): Promise<void>
+  } | undefined
 }
 
 interface Setup {
@@ -55,6 +60,9 @@ function entryOf(id: string, seed: Seed): RowEntry {
   const state = seed.stalled === 'start' ? FiberState.FAILED : seed.stalled === 'waiting' ? FiberState.PENDING : FiberState.ACTIVE
   const fiber = {
     state,
+    isReady: state === FiberState.ACTIVE,
+    // No seeded fiber is ever disposed; FAILED is a load outcome, not disposal.
+    isDisposed: false,
     async await(): Promise<void> {
       await seed.starting
       if (seed.stalled === 'start') throw new Error('connection refused')
@@ -146,7 +154,7 @@ async function bench(seeds: Record<string, Seed> = { docs: { config: DOCS } }, s
     if (name !== setup.without) ctx.provide(name, double)
   }
   if (setup.accounts === true) ctx.provide('mcpAccounts', { register })
-  const fiber = ctx.plugin(Connectors)
+  const fiber = ctx.use(Connectors)
   await fiber
   const service = ctx.get('connectors')
   if (service === undefined) throw new Error('the connectors service did not start')

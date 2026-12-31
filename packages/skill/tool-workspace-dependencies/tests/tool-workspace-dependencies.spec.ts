@@ -194,7 +194,7 @@ it('loads the real tool through Cordis, exposes payload paths in place, and unre
   const ctx = new Context()
   try {
     ctx.baseUrl = pathToFileURL(directory).href + '/'
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.include = Include
     Object.assign(ctx.loader.builtins, {
       agents: AgentRegistry, systemPrompt: SystemPrompt, tools: ToolRuntime, dependencies: workspaceDependencies,
@@ -250,10 +250,10 @@ it('rejects a payload whose Node.js or pnpm version is malformed', async () => {
 async function tool(config: workspaceDependencies.Config) {
   const ctx = new Context()
   try {
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    const fiber = ctx.plugin(workspaceDependencies, config)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    const fiber = ctx.use(workspaceDependencies, config)
     await fiber
     const execute = () => ctx.tools.execute({
       signal: new AbortController().signal, name: 'load_workspace_dependencies',

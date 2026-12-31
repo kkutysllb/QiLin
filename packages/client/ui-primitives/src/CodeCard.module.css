@@ -18,6 +18,7 @@
   border-top-right-radius: inherit;
   color: var(--qilin-alias-label-secondary);
   font: 11px/18px var(--qilin-font-family);
+  corner-shape: inherit;
 }
 
 .heading {

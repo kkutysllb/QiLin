@@ -68,8 +68,8 @@ export async function codingHarness(workdir: string, options: CodingHarnessOptio
   await mountAgentLoopTestDependencies(ctx, {
     systemPrompt: { personaPrefix: options.personaPrefix ?? '' },
   })
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(LlmDeepSeek, {
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(LlmDeepSeek, {
     ...options.modelContextWindow === undefined && options.modelMaxTokens === undefined ? {} : {
       models: [{
         id: 'deepseek-flash',
@@ -78,23 +78,23 @@ export async function codingHarness(workdir: string, options: CodingHarnessOptio
       }],
     },
   })
-  await ctx.plugin(LocalSubprocessRuntime)
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(LocalBashExecutor, { cwd: workdir, timeoutMs: 30_000 })
-  await ctx.plugin(ToolBash)
-  await ctx.plugin(ToolTodo, { allowParallelInProgress: true })
+  await ctx.use(LocalSubprocessRuntime)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(LocalBashExecutor, { cwd: workdir, timeoutMs: 30_000 })
+  await ctx.use(ToolBash)
+  await ctx.use(ToolTodo, { allowParallelInProgress: true })
   // Compaction is opt-in: only the compaction e2e loads the reusable meter and backend.
   if (options.compact !== undefined) {
-    await ctx.plugin(TokenMeter)
-    await ctx.plugin(ToolResultPruner)
-    await ctx.plugin(BasicCompactionEngine, options.compact)
+    await ctx.use(TokenMeter)
+    await ctx.use(ToolResultPruner)
+    await ctx.use(BasicCompactionEngine, options.compact)
   }
   // Durable JSONL persistence is opt-in: only the resume e2e needs it, and the
   // other suites stay file-free. Loaded last so a resume's deferred
   // `ctx.inject(['sessionPersistence'])` resolves once this is present.
   if (options.persistenceRoot !== undefined) {
-    await ctx.plugin(JsonlSessionPersistence, { root: options.persistenceRoot })
-    await ctx.plugin(SessionCheckpointPolicy)
+    await ctx.use(JsonlSessionPersistence, { root: options.persistenceRoot })
+    await ctx.use(SessionCheckpointPolicy)
   }
   return ctx
 }

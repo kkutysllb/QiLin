@@ -79,7 +79,7 @@ async function bench(over: {
     session: { openWorkspacePath },
   } as never)
   const actions = over.actions ?? actionsWith()
-  const fiber = ctx.plugin({ name: 'file-actions-test', apply: (child) => { registerFileMenus(child, actions, t) } })
+  const fiber = ctx.use({ name: 'file-actions-test', apply: (child) => { registerFileMenus(child, actions, t) } })
   await fiber.await()
   const contribution = (id: string): Contribution => {
     const found = contributions.find(entry => entry.id === id)

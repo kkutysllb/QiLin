@@ -48,7 +48,7 @@ async function bench(initial: WebBootGraph, factories: Record<string, ClientBund
       for (const registration of registrations) target.load(registration)
     },
   })
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.internal = modules as never
   if (start) await modules.entries.start(ctx.loader, modules.manifest)
   return { ctx, modules, fetched, target, arrival: (fn: typeof arrival) => { arrival = fn } }

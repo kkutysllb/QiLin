@@ -45,6 +45,36 @@ Each API controller package owns a paired Host and Client face. The Host side ow
 
 The durable event path opens `follow()`, whose first frame contains the current header, tail page, cursor, and complete projection baseline. History records have an explicit `event` or `chunks` discriminator and an aligned inner `event`; the journal validates each inclusive logical sequence range before the Client retains the records as `SessionEventLikeEntry` values without per-record conversion. Each physical generation atomically replaces the retained window from that snapshot; standard live events then append by sequence. `page()` is reserved for older history and gap repair. The transient control stream starts every generation with a complete baseline and then applies queue, job, and projection updates.
 
+`SessionSnapshot.inbox` is the reconciled `InboxDisplay` of unsettled inputs. [`inbox-display.ts`](../../packages/api/session-controller/src/client/sessions/inbox-display.ts) combines local submission echoes, Host `inbox` and `admitting` projections (resolving cross-projection sequence skew), and durable `user/message` history into `queue`, `admitting`, `steering`, `latestLocalChat`, `steeringId`, and `hasUnsettled`; `PendingSubmissionPlacement` is `'queued' | 'steering'`. The display is client memory only and rebuilds from durable events after reload.
+
+```ts type-equiv
+/**
+ * Reconciled client-side display of unsettled inputs across QueueDock and Chat,
+ * derived from local submissions, the Host `inbox` projection, and durable
+ * `user/message` history in the Session event window.
+ */
+interface InboxDisplay {
+  /** QueueDock rows: Host `next-turn` messages followed by accepted local `queued` echoes not yet in Host Inbox. */
+  readonly queue: readonly InboxDisplayItem[]
+  /** Chat rows claimed by `preStep()` (plus retained `committed` rows awaiting durable `user/message`), rendered above `RunningStatus`. */
+  readonly admitting: readonly InboxDisplayItem[]
+  /**
+   * Chat pending steering rows (`next-step` user messages plus accepted local
+   * `steering` echoes not yet in Host Inbox), rendered below `RunningStatus`.
+   */
+  readonly steering: readonly InboxDisplayItem[]
+  /** Latest local submission currently rendered in Chat (`admitting` or `steering`), for own-input scroll follow. */
+  readonly latestLocalChat: {
+    readonly requestId: SessionRequestId
+    readonly steers: boolean
+  } | null
+  /** Stable identity of the latest Host-projected `steering` row, for remote steering scroll follow. */
+  readonly steeringId: string | null
+  /** Whether any unsettled human or queued input is active (`queue`, `admitting`, or `steering`). */
+  readonly hasUnsettled: boolean
+}
+```
+
 ### Workspaces
 
 [`api/workspace-controller`](../../packages/api/workspace-controller/README.md) keeps Workspace mutation policy and the authoritative follow feed on the Host. `ClientWorkspaceModel` owns the browser rows, order, archived Session ids, command echoes, and stream/unary race resolution. Every stream generation starts with a complete baseline followed by `upsert`, `remove`, `order`, and `archived` increments; reconnect replaces the model from the new baseline. `WorkspaceController` exposes that model as `ctx.workspaces`, while `ui-workspace` contributes `useWorkspaces` and navigation callbacks to the UI. The archived Session ids filter every grouping surface and feed the archived-sessions Settings page, which joins the set with the loaded Session summaries and offers one Unarchive action per row; a restore calls the `workspace.unarchiveSession` Remote, and the complete returned set reaches every Client through the `archived` increment.

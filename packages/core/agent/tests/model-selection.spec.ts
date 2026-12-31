@@ -38,7 +38,7 @@ function expectedNotice(from: string, to: string) {
 
 async function switchHarness(current: ModelSelection, previous?: ModelSelection) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
+  await ctx.use(SystemPrompt)
   const selection: ModelSelectionRef = { current, assembled: undefined }
   const dispose = installModelSelection(ctx, selection)
   const agent = createAgent()
@@ -74,7 +74,7 @@ async function preStep(
 describe('installModelSelection()', () => {
   it('snapshots prompt variables and request routing together, then disposes its listeners', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
+    await ctx.use(SystemPrompt)
     const selection: ModelSelectionRef = { current: undefined, assembled: undefined }
     const dispose = installModelSelection(ctx, selection)
     const agent = createAgent()

@@ -20,13 +20,13 @@ interface Harness {
 
 async function harness(adapter: LlmAdapter): Promise<Harness> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  const agentsFiber = await ctx.plugin(AgentRegistry)
-  const loopFiber = await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  const agentsFiber = await ctx.use(AgentRegistry)
+  const loopFiber = await ctx.use(AgentLoop, { agents: [] })
   ctx.llm.registerAdapter(['mock'], adapter)
   return { ctx, agentsFiber, loopFiber }
 }
@@ -121,13 +121,13 @@ describe('AgentLoop initiator scope', () => {
   it('keeps overlapping driver continuations bound to their exact Agents', async () => {
     const ctx = new Context()
     const adapter = new OverlapAdapter(ctx)
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(AgentLoop, { agents: [] })
     ctx.llm.registerAdapter(['mock'], adapter)
 
     const a = await ctx.agentLoop.create(SessionId('a'), { provider: 'mock', model: 'mock' })
@@ -382,13 +382,13 @@ describe('AgentLoop initiator scope', () => {
   it('keeps ALS readable while root disposal drains sibling AgentLoop fibers', async () => {
     const ctx = new Context()
     const adapter = new ReloadAdapter()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(AgentLoop, { agents: [] })
     ctx.llm.registerAdapter(['mock'], adapter)
     const service = ctx.agents
     adapter.agents = service

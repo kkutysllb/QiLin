@@ -38,9 +38,9 @@ interface StubAgent {
 }
 
 const isolatedInboxCtx = new Context()
-await isolatedInboxCtx.plugin(SessionStore)
-await isolatedInboxCtx.plugin(SessionProjectionRegistry)
-await isolatedInboxCtx.plugin(AgentRegistry)
+await isolatedInboxCtx.use(SessionStore)
+await isolatedInboxCtx.use(SessionProjectionRegistry)
+await isolatedInboxCtx.use(AgentRegistry)
 
 /** Build one registry-compatible live agent whose injections enter its test Inbox. */
 function stubAgent(rawId: string, supplied?: Session, suppliedCtx?: Context): StubAgent {
@@ -101,14 +101,14 @@ function closeTurn(stub: StubAgent, turn: number): void {
 
 async function harness(config: toolGoal.Config = {}) {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(AgentRegistry)
+  await ctx.use(ToolRuntime)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  await ctx.plugin(GoalService)
-  const fiber = await ctx.plugin(toolGoal, config)
+  await ctx.use(GoalService)
+  const fiber = await ctx.use(toolGoal, config)
   const root = stubAgent(`goal-tool-root-${Math.random()}`, undefined, ctx)
   await ctx.agents.register(root.agent)
   return { ctx, fiber, root }
@@ -204,10 +204,10 @@ describe('goal tool registration and presentation', () => {
 
   it('fails invalid direct config before registering anything', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(GoalService)
+    await ctx.use(SystemPrompt)
+    await ctx.use(AgentRegistry)
+    await ctx.use(ToolRuntime)
+    await ctx.use(GoalService)
     expect(() => {
       toolGoal.apply(ctx, { blockedAfterConsecutiveRounds: 1.5 })
     }).toThrow(
@@ -218,10 +218,10 @@ describe('goal tool registration and presentation', () => {
 
   it('resolves the direct-apply default before registration', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(GoalService)
+    await ctx.use(SystemPrompt)
+    await ctx.use(AgentRegistry)
+    await ctx.use(ToolRuntime)
+    await ctx.use(GoalService)
     toolGoal.apply(ctx, {})
     const section = (await ctx.systemPrompt.assemble()).sections.find(item => item.name === 'tool:goal')
     expect(section?.text).toContain('at least 3 consecutive goal rounds')

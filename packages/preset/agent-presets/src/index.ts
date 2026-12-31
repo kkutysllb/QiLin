@@ -189,13 +189,13 @@ export class AgentPresets extends TypertRemoteService {
 
     // Advisory, not fatal: a synchronous `agent/created` listener that throws
     // VETOES publication, and this service must not, because composing an agent
-    // outside the roster is legal — `recompose` binds exactly such a bare agent
+    // outside the roster is legal — `select` binds exactly such a bare agent
     // below, and the ACP, SDK-server, and headless entry points all create one.
     // Why an unjoined agent matters at all has one home: the [Agent
     // Note](../../../../.agents/notes/implemented/architecture/2026-08-10-host-plane-ownership-after-presets.md).
     //
     // Known false positive: a session created bare and bound later by
-    // `recompose` is warned about once, before its first bind. Shipped Web
+    // `select` is warned about once, before its first bind. Shipped Web
     // sessions mount in `setup`, and children join through `composeFrom`
     // before publication.
     ctx.on('agent/created', ({ agent }) => {
@@ -402,7 +402,11 @@ export class AgentPresets extends TypertRemoteService {
    *
    * Call from the agent factory's `setup(agentCtx)`; a rejection there rolls
    * the agent creation back, so a broken preset never yields a half-composed
-   * session.
+   * session. A second call re-links the same agent: standing mounts are shared
+   * and permanent, so the old composition stays for its other agents and the
+   * new one is ensured BEFORE the link moves. An unknown or unusable preset
+   * therefore throws with the agent exactly as it was — there is no torn-down
+   * state to restore. {@link select} owns the session lock and recording.
    * @param agentCtx - the agent's scope context.
    * @param id - the preset id, or `undefined` for {@link defaultId}.
    * @returns the preset that was composed, for the caller to record.
@@ -415,11 +419,14 @@ export class AgentPresets extends TypertRemoteService {
     }
     const preset = await this.resolveMountable(id)
     const standing = await this.ensureStanding(preset)
-    // The one bind of this agent's ancestry. The binding is the only re-link
-    // authority, held privately so nothing outside this roster can move a
-    // composed agent to another preset; a later recompose layer re-links
-    // through it under the caller-owned blank-session contract.
-    this.bindings.set(agentKey, bindScopeParent(agentKey, standing.key))
+    // The binding is the only re-link authority, held privately so nothing
+    // outside this roster can move a composed agent to another preset.
+    const binding = this.bindings.get(agentKey)
+    if (binding === undefined) {
+      this.bindings.set(agentKey, bindScopeParent(agentKey, standing.key))
+    } else {
+      binding.rebind(standing.key)
+    }
     return preset
   }
 
@@ -626,53 +633,6 @@ export class AgentPresets extends TypertRemoteService {
   }
 
   /**
-   * Re-link one agent to a different preset's standing composition.
-   *
-   * Only valid while the agent has produced nothing: swapping tools mid
-   * conversation would leave logged tool calls the new composition cannot
-   * make. The CALLER owns that check — this method does not read session
-   * history.
-   *
-   * The swap is a parent re-link, not an unmount: standing mounts are shared
-   * and permanent, so the old composition stays for its other agents and the
-   * new one is ensured BEFORE the link moves. An unknown or unusable preset
-   * therefore throws with the agent exactly as it was — there is no torn-down
-   * state to restore. The re-link runs through the binding this roster kept
-   * from the agent's mount — qilin-scope's only re-link authority. An agent
-   * that never composed one has nothing to re-link: the switch is then the
-   * agent's first bind, exactly a mount. A committed re-link emits
-   * `tools/change` because changing the parent scope changes the Agent's
-   * resolved tool set without adding or removing registry entries.
-   * @param agentCtx - the agent's scope context.
-   * @param id - the preset to compose the agent from instead.
-   * @returns the preset now installed.
-   * @throws when the preset is unknown or its composition is unusable.
-   */
-  async recompose(agentCtx: Context, id: string): Promise<AgentPreset> {
-    const agentKey = scopeOf(agentCtx)
-    if (agentKey === undefined) {
-      throw new Error('agent-presets: refusing to recompose an unscoped context')
-    }
-    const preset = await this.resolveMountable(id)
-    const standing = await this.ensureStanding(preset)
-    const binding = this.bindings.get(agentKey)
-    if (binding === undefined) {
-      this.bindings.set(agentKey, bindScopeParent(agentKey, standing.key))
-    } else {
-      binding.rebind(standing.key)
-    }
-    // Reparenting changes every scope-layered tool view without adding or
-    // removing a registration. Publish the registry's normal invalidation so
-    // Agent-owned overlays can reconcile with the new ancestry.
-    try {
-      this.ctx.emit('tools/change')
-    } catch (error: unknown) {
-      this.ctx.logger.warn(`agent-presets: tools/change listener failed after recomposing an Agent: ${String(error)}`)
-    }
-    return preset
-  }
-
-  /**
    * Serializes {@link select} per session. Two concurrent selects would both
    * pass the blank check, and the second re-link would then find the record
    * the first already replaced — leaving two compositions registered into one
@@ -706,7 +666,7 @@ export class AgentPresets extends TypertRemoteService {
     }
   }
 
-  /** One queued switch: re-check, recompose, then record what the agent runs. */
+  /** One queued switch: re-check, bind the requested preset, then record what the agent runs. */
   private async swap(agent: Agent, agentPreset: string): Promise<string> {
     // Re-read inside the queue: an earlier switch may have run, and a
     // conversation may have started, since this call was queued. A turn is one
@@ -721,7 +681,15 @@ export class AgentPresets extends TypertRemoteService {
         { sessionId: agent.id, agentPreset },
       )
     }
-    const preset = await this.recompose(agent.ctx, agentPreset)
+    const preset = await this.mount(agent.ctx, agentPreset)
+    // Reparenting changes every scope-layered tool view without adding or
+    // removing a registration. Publish the registry's normal invalidation so
+    // Agent-owned overlays can reconcile with the new ancestry.
+    try {
+      this.ctx.emit('tools/change')
+    } catch (error: unknown) {
+      this.ctx.logger.warn(`agent-presets: tools/change listener failed after recomposing an Agent: ${String(error)}`)
+    }
     // Recorded only after the swap committed: the log states what the agent
     // runs, and a rejected mount leaves the previous composition.
     agent.session.append('agent-preset/selected', { agentPreset: preset.id })
@@ -760,7 +728,7 @@ export class AgentPresets extends TypertRemoteService {
       // it is gone. The subtree is not inert — `qilin-skill-filesystem` watches its
       // roots — and the settings-page authoring flow turns "a composition
       // changed" into a per-save event. This needs a joined-agent count on
-      // StandingMount, incremented in `mount`/`composeFrom`/`recompose` and
+      // StandingMount, incremented in `mount`/`composeFrom`/`select` and
       // decremented when the agent's scope key dies.
       // Guarded delete: a caller that raced this one may have already started
       // the next generation, and dropping THAT pointer would fork a third.

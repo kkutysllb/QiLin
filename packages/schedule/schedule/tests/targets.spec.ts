@@ -69,7 +69,7 @@ async function setup(tasks: ScheduleTask[], limits = LIMITS, options: Parameters
  * @returns Registry observations and a reader of each Session's current title.
  */
 async function placement(test: Awaited<ReturnType<typeof setup>>) {
-  await test.ctx.plugin(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
+  await test.ctx.use(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
   const attachSession = vi.fn<(sessionId: SessionId) => Promise<void>>(async () => {})
   // The legacy directory lookup the runtime reaches through its `directoryWorkspace` constructor argument.
   const directoryWorkspace = vi.fn(async (path: string): Promise<TargetWorkspace | undefined> => {

@@ -66,7 +66,7 @@ Await `start` to run a command in the background; it resolves with the prepared 
 <a id="adjusting-budgets-at-runtime"></a>
 ### Adjusting budgets at runtime
 
-When a settings provider is composed, this executor registers the capability's shared `shell` settings namespace with the composition entry as its base, so a user section in `settings.yaml` layers over it and the next command runs with the new budgets. Values the schema cannot judge — positive and finite numbers, and the `graceMs` timer bound — are refused at the write, leaving the running executor on its last good section; without a provider, the composition entry is what runs.
+When a settings provider is composed, this executor registers the capability's shared `shell` settings namespace with the composition entry as its base, so a user section in `settings.yaml` layers over it and the next command runs with the new budgets. `resolve()` reads the live configuration. It throws `LocalShellError` for nonpositive or nonfinite budgets and for a `graceMs` above `MAX_TIMER_DELAY_MS`; the error code `LOCAL_SHELL_INVALID_CONFIG` names the provider settings to correct. Tool results record the error name and code when the mounted provider is misconfigured.
 
 -----
 
@@ -80,25 +80,27 @@ This section explains the design of the executor and points at the code that rea
 
 ### Design concept
 
-The executor is a Service Provider for the `ctx.shell` seam built on the subprocess capability: it owns everything bash-shaped — command defaulting and caps, deadline fusion and cause classification, the model-friendly terminal environment, and the background read merge — while managed-range mechanics (bounded spill-backed output, credential scrub, termination escalation, quiescence, and disposal) belong to the subprocess service. Every call spawns a fresh non-login `bash -c` with no rc files, so commands are deterministic and shell state never leaks between calls.
+`LocalBashExecutor` supplies the `bash -c` arguments and terminal settings, including `TERM=dumb`; each command starts a fresh shell. The [shared executor](../shell-local/README.md) resolves the request, owns the one-shot lifecycle, deadlines, cause classification, output reads, and managed-range facts, while bounded spill-backed output, credential scrub, termination escalation, quiescence, and disposal belong to the subprocess service.
 
 ### Source map
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: `LocalBashExecutor`, `Config`, settings-section wiring |
+| [`LocalShellExecutor.executeArgv`](../shell-local/src/index.ts) | Shared deadlines, output collection and process settlement |
+| [`src/index.ts`](src/index.ts) | `LocalBashExecutor`, `Config`, command arguments and terminal settings |
 | `tests/executor.spec.ts` | Exercised behavior: budgets, classification, background handles, ownership |
 | `tests/settings.spec.ts` | Settings layering over the composition entry |
 
 ### Main flow
 
-A call runs through three steps: `resolve()` fills `workdir`/`timeoutMs`/`stdoutMaxBytes` from config (capping per-call overrides); `run` fuses the config-clamped timeout with the caller's abort signal into one deadline and spawns `['bash', '-c', command]` through `ctx.subprocess` with explicit byte caps and the `graceMs`; the settled subprocess outcome is classified — only the executor's own timeout reports `timedOut`, an upstream cancel reports `aborted`, a self-signaled command reports neither — and projected into a `ShellRunResult` with collected output.
+A call runs through three steps: `resolve()` fills `workdir`/`timeoutMs`/`stdoutMaxBytes` from config (capping per-call overrides) and validates the live budgets; the shared executor wires the deadline — `execute`/`run` fuses the clamped timeout with the caller's abort signal, `start` arms no deadline — and spawns `['bash', '-c', command]` through `ctx.subprocess` with explicit byte caps and the `graceMs`; the settled subprocess outcome is classified first-cause — only the executor's own timeout reports `timedOut`, an upstream cancel reports `aborted`, a self-signaled command reports neither — and projected into a `ShellRunResult` with collected output.
 
-The foreground deadline starts before argv preparation and retains the same signal and remaining budget through execution. Preparation timeout returns empty output, `timedOut: true`, and null `exitCode` and `signal`; caller cancellation before process publication still rejects. Late preparation success or failure cannot trigger a spawn.
+The foreground deadline starts before argv preparation and retains the same signal and remaining budget through execution. Preparation timeout returns empty output, `timedOut: true`, and null `exitCode` and `signal`; caller cancellation before process publication still rejects with the caller's reason. Late preparation success or failure cannot trigger a spawn.
 
 ### Invariants and ownership
 
 - The `graceMs` budget must be positive, finite, and no greater than `MAX_TIMER_DELAY_MS` so Node can represent it with one timer; invalid values are refused where they are written.
+ - `resolve()` checks the live budgets and the single-timer bound on `graceMs` before any process starts.
 - Environment layering is fixed: terminal overrides first, then the caller's `env`, then the trusted `qilinEnv` snapshot last; the subprocess service scrubs ambient credentials and inherited `QILIN_*` names independently.
 - A background process belongs to the subprocess service: it survives an executor-only reload and is killed and joined when the service disposes.
 

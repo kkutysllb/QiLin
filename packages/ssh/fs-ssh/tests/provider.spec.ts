@@ -25,7 +25,7 @@ async function setup() {
     resolve(): SandboxExecutionPolicy { return { mode: 'read-only', workspaceRoot: '/remote/work' } }
   }
   const ctx = new Context()
-  const fibers = [await ctx.plugin(WireConnection), await ctx.plugin(Policy), await ctx.plugin(SshFileSystem)]
+  const fibers = [await ctx.use(WireConnection), await ctx.use(Policy), await ctx.use(SshFileSystem)]
   onTestFinished(async () => { for (const fiber of fibers.reverse()) await fiber.dispose() })
   return { fs: ctx.fs, dispatch }
 }
@@ -104,8 +104,8 @@ describe('SSH filesystem provider', () => {
     const policy: SandboxExecutionPolicy = { mode: 'workspace-write', workspaceRoot: '/remote/link/..' }
     const expected = { kind: 'replaceIfVersion' as const, version: FsVersion('v1') }
     const edit = { oldString: 'new', newString: 'next', replaceAll: false }
-    expect(await fs.writeText(target, 'new', expected, signal, policy)).toEqual(written)
-    expect(dispatch).toHaveBeenLastCalledWith('fs.write', { target, content: 'new', expected, policy }, signal)
+    expect(await fs.writeText(target, 'new', { createMode: 0o644, expected }, signal, policy)).toEqual(written)
+    expect(dispatch).toHaveBeenLastCalledWith('fs.write', { target, content: 'new', options: { createMode: 0o644, expected }, policy }, signal)
     expect(await fs.editText(target, edit, { version: FsVersion('v2') }, signal, policy)).toEqual(edited)
     expect(dispatch).toHaveBeenLastCalledWith('fs.edit', { target, edit, expected: { version: 'v2' }, policy }, signal)
   })
@@ -115,9 +115,9 @@ describe('SSH filesystem provider', () => {
     const written = { operation: 'update', version: 'v2', before: 'old', after: 'remote text' }
     dispatch.mockResolvedValueOnce(written)
     const bytes = new Uint8Array([0xff, 0x00, 0x80, 0x0a])
-    const outcome = await fs.writeBytes(target, bytes)
+    const outcome = await fs.writeBytes(target, bytes, { createMode: 0o600 })
     expect(dispatch).toHaveBeenLastCalledWith('fs.write', {
-      target, content: Buffer.from(bytes).toString('latin1'), expected: undefined, policy: { mode: 'read-only', workspaceRoot: '/remote/work' },
+      target, content: Buffer.from(bytes).toString('latin1'), options: { createMode: 0o600 }, policy: { mode: 'read-only', workspaceRoot: '/remote/work' },
     }, undefined)
     // writeBytes reports no post-write observation of its own.
     expect(outcome).toEqual({ ...written, after: null })
@@ -159,7 +159,7 @@ describe('SSH filesystem provider', () => {
     const { fs, dispatch } = await setup()
     dispatch.mockResolvedValueOnce({ operation: 'create', version: 'v1', before: null, after: 'new' })
       .mockResolvedValueOnce({ version: 'v2', before: 'new', after: 'next' })
-    await fs.writeText(target, 'new', { kind: 'createIfAbsent' })
+    await fs.writeText(target, 'new', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })
     await fs.editText(target, { oldString: 'new', newString: 'next', replaceAll: true })
     for (const [, params] of dispatch.mock.calls) expect(params).toMatchObject({ policy: { mode: 'read-only', workspaceRoot: '/remote/work' } })
   })
@@ -202,11 +202,11 @@ describe('SSH filesystem provider', () => {
     expect(dispatch).toHaveBeenLastCalledWith('fs.streamClose', { id: streamId }, undefined)
   })
 
-  it.each(['FS_STALE_VERSION', 'FS_SANDBOX_DENIED', 'FS_NOT_OBSERVED'] as const)('preserves remote %s failures', async (code) => {
+  it.each(['FS_INVALID_ARGUMENT', 'FS_STALE_VERSION', 'FS_SANDBOX_DENIED', 'FS_NOT_OBSERVED'] as const)('preserves remote %s failures', async (code) => {
     const { fs, dispatch } = await setup()
     const cause = new RemoteOperationError('remote mutation rejected', code)
     dispatch.mockRejectedValueOnce(cause)
-    await expect(fs.writeText(target, 'new')).rejects.toMatchObject({ code, message: cause.message, cause })
+    await expect(fs.writeText(target, 'new', { createMode: 0o644 })).rejects.toMatchObject({ code, message: cause.message, cause })
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 
@@ -220,7 +220,7 @@ describe('SSH filesystem provider', () => {
     const { fs, dispatch } = await setup()
     const controller = new AbortController()
     dispatch.mockImplementationOnce(async () => { controller.abort(); throw new Error('request cancelled') })
-    await expect(fs.writeText(target, 'new', undefined, controller.signal)).rejects.toMatchObject({ code: 'FS_ABORTED' })
+    await expect(fs.writeText(target, 'new', { createMode: 0o644 }, controller.signal)).rejects.toMatchObject({ code: 'FS_ABORTED' })
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 

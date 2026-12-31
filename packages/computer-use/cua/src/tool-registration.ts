@@ -2,7 +2,7 @@
 import { extname } from 'node:path'
 import type { Context, Fiber } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
-import { createScope, type Scope } from '@qilin-agent/scope'
+import { scopeOf, scopeParentOf, type ScopeKey } from '@qilin-agent/scope'
 import NodePtcRuntime from '@qilin-agent/coding-runtime-node'
 import { defineTool, type ToolDefinition, type ToolRunContext } from '@qilin-agent/tools'
 import { longEdgeDimensions, type ImageAttachmentRef, type ImageRequestTarget } from '@qilin-agent/attachment'
@@ -22,6 +22,7 @@ import {
   COMPUTER_USE_SKILL_NAME,
   COMPUTER_USE_SKILL_PROVIDER,
   readComputerUseRules,
+  registerComputerUseSkill,
 } from './skill.ts'
 
 /** Model-facing description for the per-Agent persistent program tool. */
@@ -88,8 +89,20 @@ export interface CuaPrograms {
   registerExtension(extension: CuaProgramExtension): () => void
 }
 
+/** Native tool contributions for Agent presets. */
+export interface CuaTools {
+  /**
+   * Install the tool, instructions and optional skill for the lifetime of the mounting scope.
+   * @param scope - Preset scope that injected this service and owns the registrations.
+   * @param exposedTool - Requested tool name. A provider configured with `agentPreset: false` always supplies `cua`.
+   */
+  mount(scope: Context, exposedTool: 'cua' | 'cua_run_code'): void
+}
+
 declare module '@qilin-agent/kylin' {
   interface Context {
+    /** Present while a native provider accepts scoped tool registrations. */
+    cuaTools: CuaTools
     /** Present while the CUA provider owns the dedicated program runtime. */
     cuaPrograms: CuaPrograms
   }
@@ -116,7 +129,6 @@ const CUA_SKILL_RANK = 250
  * @param rules - Packaged operating rules, or undefined when `offerSkill` is off.
  * @param getApiGuidance - Current API guidance and platform notes for the owning scope.
  * @param isDisclosing - Whether the owning scope currently loads guidance through the skill.
- * @param fallbackToRules - Whether the rules-only catalog entry survives when disclosure is off.
  * @returns Exact registration disposer.
  */
 function registerComputerUseProvider(
@@ -124,14 +136,13 @@ function registerComputerUseProvider(
   rules: string | undefined,
   getApiGuidance: () => string,
   isDisclosing: () => boolean,
-  fallbackToRules: boolean,
 ): () => void {
   const includeRules = rules !== undefined
   const provider: SkillProvider = {
     name: COMPUTER_USE_SKILL_PROVIDER,
     list: () => {
       const disclosing = isDisclosing()
-      if (!disclosing && (!fallbackToRules || !includeRules)) return Promise.resolve([])
+      if (!disclosing && !includeRules) return Promise.resolve([])
       const description = disclosing
         ? includeRules ? COMPUTER_USE_DISCLOSURE_DESCRIPTION : COMPUTER_USE_API_ONLY_DESCRIPTION
         : COMPUTER_USE_SKILL_DESCRIPTION
@@ -159,15 +170,14 @@ function registerComputerUseProvider(
 }
 
 /**
- * Register raw CUA for Agents on the configured preset and a persistent program tool for every other Agent,
- * including Agents without a preset and compositions without a preset registry.
+ * Publish native CUA for preset plugins and supply the default form to Agents without a preset.
  * @param ctx Provider context owning native calls and registrations.
- * @param config Validated preset selection and dedicated runtime bounds.
- * @param tool Internal native tool; Agents off the configured preset can reach it only through the program.
- * @param guidance Raw-tool operation instructions for the configured preset.
+ * @param config Validated provider settings and dedicated runtime bounds.
+ * @param tool Internal native tool shared by raw registrations and the program transport.
+ * @param guidance Raw-tool operation instructions.
  * @param programGuidance Operation instructions available inside cua_run_code.
  * @param releaseInputs Release tracked input on cancellation or environment reset.
- * @returns Exact registration disposer, disposing scopes before native resources can close.
+ * @returns Exact registration disposer, draining programs before native resources can close.
  */
 export function installCuaTools(
   ctx: Context, config: CuaConfig, tool: ToolDefinition, guidance: string, programGuidance: string,
@@ -175,6 +185,10 @@ export function installCuaTools(
 ): () => void | Promise<void> {
   // Programs import the bundled JS entry; in source tests the same relative URL points at the .ts bridge.
   const programBridgeUrl = JSON.stringify(new URL(`./bridge${extname(new URL(import.meta.url).pathname)}`, import.meta.url).href)
+  const programEnabled = config.agentPreset !== false
+  if (programEnabled && config.agentPreset !== 'coding' && config.agentPreset !== 'ptc') {
+    ctx.logger.warn('CUA agentPreset no longer selects a preset. Add @qilin-agent/tool-cua to the target preset instead.')
+  }
   const prompt = { retirement: 'The CUA instructions no longer apply.', name: CUA_PROMPT_SECTION_NAME, order: ctx.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE') }
   const rawText = (): string => {
     const runtime = ctx.get('codingRuntime')
@@ -185,16 +199,17 @@ export function installCuaTools(
     const label = runtime.retainsState ? 'Persistent' : 'Per-call'
     return [guidance, mode, label + ' PTC initialization:', '', '```ts', 'var { connectCua } = await import(' + programBridgeUrl + ');', 'var cua = connectCua(() => tools.cua);', '```', ''].join('\n')
   }
-  const canDisclose = (scope: Context): boolean =>
-    config.progressiveDisclosure && scope.get('skills') !== undefined && scope.tools.get('skill') !== undefined
-  const skillCallHint = (scope: Context): string =>
-    scope.tools.get('skill') !== undefined ? 'skill({ name: "computer-use" })' : 'inspect(await tools.skill({ name: "computer-use" }))'
+  const canDisclose = (scope: Context, target?: ScopeKey): boolean =>
+    config.progressiveDisclosure && scope.get('skills') !== undefined && scope.tools.get('skill', target ?? scopeOf(scope)) !== undefined
+  const skillCallHint = (scope: Context, target?: ScopeKey): string =>
+    scope.tools.get('skill', target ?? scopeOf(scope)) !== undefined ? 'skill({ name: "computer-use" })' : 'inspect(await tools.skill({ name: "computer-use" }))'
   const rawInstructions = (scope: Context): PromptSection => ({
     ...prompt,
     interpolate: false,
-    text: () => {
-      if (!canDisclose(scope)) return rawText()
-      return scope.tools.get('skill') !== undefined
+    text: (context) => {
+      const target = context.scope ?? scopeOf(scope)
+      if (!canDisclose(scope, target)) return rawText()
+      return scope.tools.get('skill', target) !== undefined
         ? 'Use cua to observe and operate native applications. The cua API reference and platform rules are NOT in this prompt; before using cua, you MUST call skill({ name: "computer-use" }) to load them.'
         : 'Use cua inside run_code to observe and operate native applications. The cua API reference, bridge initialization, and platform rules are NOT in this prompt; before using cua, you MUST call inspect(await tools.skill({ name: "computer-use" })) to load them.'
     },
@@ -202,26 +217,27 @@ export function installCuaTools(
   const programInstructions = (scope: Context): PromptSection => ({
     ...prompt,
     interpolate: false,
-    text: () => canDisclose(scope)
-      ? `Use cua_run_code (with preinstalled global cua) to observe and operate native applications. The cua API reference and platform rules are NOT in this prompt; before calling cua_run_code, you MUST call ${skillCallHint(scope)} to load them.`
-      : programGuidance,
+    text: (context) => {
+      const target = context.scope ?? scopeOf(scope)
+      return canDisclose(scope, target)
+        ? `Use cua_run_code (with preinstalled global cua) to observe and operate native applications. The cua API reference and platform rules are NOT in this prompt; before calling cua_run_code, you MUST call ${skillCallHint(scope, target)} to load them.`
+        : programGuidance
+    },
   })
-  const mountCuaSkill = (scope: Context, getContent: () => string, globalLayer: boolean): Fiber | undefined => {
-    if (!config.progressiveDisclosure) return undefined
+  const mountCuaSkill = (scope: Context, getContent: () => string): Fiber => {
     return scope.inject(['skills'], (skillCtx) => {
       const computerUseRules = config.offerSkill ? readComputerUseRules() : undefined
       skillCtx.effect(() => registerComputerUseProvider(
         skillCtx,
         computerUseRules,
         getContent,
-        () => canDisclose(scope),
-        globalLayer,
+        () => canDisclose(scope, scopeOf(scope)),
       ), 'cua.skill')
       // A scope without a loadable provider-registered skill falls back to the full inline guidance.
       skillCtx.on('system-prompt/assemble', async (_assembly, context, next) => {
         const nextAssembly = await next()
-        if (!canDisclose(scope)) return nextAssembly
-        const targetScope = context.scope
+        const targetScope = context.scope ?? scopeOf(scope)
+        if (!canDisclose(scope, targetScope)) return nextAssembly
         const listed = await skillCtx.skills.list(targetScope === undefined ? {} : { scope: targetScope })
         const resolved = listed.find(summary => summary.name === COMPUTER_USE_SKILL_NAME)
         if (resolved?.provider === COMPUTER_USE_SKILL_PROVIDER && resolved.invocation.modelInvocable) return nextAssembly
@@ -233,31 +249,31 @@ export function installCuaTools(
       })
     })
   }
-  // Raw mode registers the native tool; program mode includes the persistent program tool that offers cua_run_code.
-  const register = (scope: Context, source: ToolDefinition, instructions: PromptSection): (() => void) => {
-    const removeTool = scope.tools.register(source)
-    let removePrompt: () => void
-    try { removePrompt = scope.systemPrompt.section(instructions) }
-    catch (error) { removeTool(); throw error }
-    return () => { try { removePrompt() } finally { removeTool() } }
-  }
-  if (config.agentPreset === false) {
-    const skillFiber = mountCuaSkill(ctx, rawText, true)
-    const remove = register(ctx, tool, rawInstructions(ctx))
-    return async () => { try { await skillFiber?.dispose() } finally { remove() } }
-  }
+  const instructions = (scope: Context, standalone: boolean) =>
+    scope.effect(function* () {
+      if (config.progressiveDisclosure) {
+        const fiber = mountCuaSkill(scope, standalone ? () => programGuidance : rawText)
+        yield async () => { await fiber.dispose() }
+      } else if (config.offerSkill) {
+        const fiber = scope.inject(['skills'], registerComputerUseSkill)
+        yield async () => { await fiber.dispose() }
+      }
+      yield scope.systemPrompt.section(standalone ? programInstructions(scope) : rawInstructions(scope))
+    }, 'cua.instructions')
+  const register = (scope: Context, source: ToolDefinition, standalone: boolean): (() => unknown) =>
+    scope.effect(function* () {
+      yield instructions(scope, standalone)
+      yield scope.tools.register(source)
+    }, 'cua.tool')
   return ctx.inject(['tools', 'agents', 'systemPrompt'], (base) => {
-    const scopes = new Map<Agent, { scope: Scope; skillContent: () => string; current?: { source: ToolDefinition; remove: () => void } }>()
+    const uncomposed = new Map<Agent, { refresh: () => void; dispose: () => Promise<void> }>()
     const registrations = new Map<CuaProgramExtension, { count: number }>()
     const reloadRef: { current: (() => void) | undefined } = { current: undefined }
     let transition: Promise<void> = Promise.resolve()
     let closing = false
-    // The preset registry is optional; while none is mounted no Agent runs the configured preset.
-    const modeOf = (agent: Agent): 'raw' | 'program' =>
-      base.get('agentPresets')?.composedPreset(agent.ctx) === config.agentPreset ? 'raw' : 'program'
     // The dedicated program runtime mounts once in an isolated service slot; Agents keep one retained environment each.
     const runtimeCtx = base.isolate('codingRuntime')
-    const runtimeFiber = runtimeCtx.plugin(NodePtcRuntime, {
+    const runtimeFiber = runtimeCtx.use(NodePtcRuntime, {
       ...config.standaloneRunCode.runtime, executionMode: 'persistent-in-memory', scriptPersistence: false, replScoped: true,
     })
     base.effect(() => () => runtimeFiber.dispose(), 'cua.program-runtime-owner')
@@ -284,7 +300,7 @@ export function installCuaTools(
       if (closing) return
       const runtime = runtimeCtx.get('codingRuntime') as NodePtcRuntime | undefined
       if (runtime !== undefined) {
-        await Promise.all([...scopes.keys()].map(agent => runtime.release(agent).catch((error: unknown) => {
+        await Promise.all(base.agents.list().map(agent => runtime.release(agent).catch((error: unknown) => {
           base.logger.warn(`CUA extension environment release failed: ${String(error)}`)
         })))
       }
@@ -316,7 +332,6 @@ export function installCuaTools(
         }
       },
     }
-    ctx.provide('cuaPrograms', programs)
     const programTool: ToolDefinition = defineTool({
       name: 'cua_run_code',
       description: programDescription,
@@ -366,36 +381,24 @@ export function installCuaTools(
         return value
       },
     })
-    const sync = (agent: Agent): void => {
-      const mode = modeOf(agent)
-      const source = mode === 'raw' ? tool : programTool
-      let entry = scopes.get(agent)
-      if (entry?.current !== undefined) {
-        if (entry.current.source === source) return
-        entry.current.remove()
-        delete entry.current
-      }
-      const skillContent = mode === 'raw' ? rawText : () => programGuidance
-      if (entry === undefined) {
-        const scope = createScope(base, agent)
-        const active = { scope, skillContent }
-        entry = active
-        scopes.set(agent, active)
-        scope.ctx.effect(() => () => { scopes.delete(agent) }, 'cua.agent-tools')
-        mountCuaSkill(scope.ctx, () => active.skillContent(), false)
-      } else {
-        entry.skillContent = skillContent
-      }
-      const instructions = mode === 'raw' ? rawInstructions(entry.scope.ctx) : programInstructions(entry.scope.ctx)
-      const remove = register(entry.scope.ctx, source, instructions)
-      entry.current = { source, remove }
+    const defaultTool = programEnabled ? programTool : tool
+    const attachUncomposed = (agent: Agent): void => {
+      // A retired preset still owns its scope. Losing the registry must never enable an omitted tool.
+      if (scopeParentOf(agent) !== undefined || uncomposed.has(agent)) return
+      const dispose = agent.ctx.effect(function* () {
+        yield register(agent.ctx, defaultTool, programEnabled)
+        yield () => { uncomposed.delete(agent) }
+      }, 'cua.uncomposed')
+      uncomposed.set(agent, {
+        refresh: () => {
+          if (scopeParentOf(agent) !== undefined) {
+            uncomposed.delete(agent)
+            void dispose()
+          }
+        },
+        dispose: async () => { await dispose() },
+      })
     }
-    const syncAll = (): void => { for (const agent of base.agents.list()) sync(agent) }
-    // A preset or registry change updates each Agent separately, so one failed registration leaves the others current.
-    const resync = (agent: Agent): void => {
-      try { sync(agent) } catch (error) { base.logger.warn(`CUA tool scope update failed: ${String(error)}`) }
-    }
-    const resyncAll = (): void => { for (const agent of base.agents.list()) resync(agent) }
     reloadRef.current = () => {
       transition = transition.then(rebuild, rebuild)
       void transition.catch((error: unknown) => {
@@ -404,28 +407,31 @@ export function installCuaTools(
     }
     base.effect(function* () {
       yield async () => {
-        await Promise.all([...scopes.values()].map(({ scope }) => scope.dispose()))
+        await Promise.all([...uncomposed.values()].map(binding => binding.dispose()))
+        uncomposed.clear()
       }
+      yield base.on('tools/change', () => {
+        for (const binding of uncomposed.values()) binding.refresh()
+      }, { prepend: true })
+      yield base.provide('cuaTools', {
+        mount(scope, exposedTool) {
+          if (programEnabled && exposedTool === 'cua_run_code') register(scope, programTool, true)
+          else register(scope, tool, false)
+        },
+      } satisfies CuaTools)
+      if (programEnabled) yield base.provide('cuaPrograms', programs)
       yield base.on('agent/created', ({ agent }) => {
         if (closing) return
-        sync(agent)
+        attachUncomposed(agent)
       })
       yield base.on('agent-preset/selected', (id) => {
         const agent = base.agents.get(id)
-        if (agent !== undefined) resync(agent)
+        if (agent !== undefined) uncomposed.get(agent)?.refresh()
       })
-      yield base.inject(['agentPresets'], (registry) => {
-        registry.effect(() => () => { if (!closing) resyncAll() }, 'cua.preset-registry')
-        resyncAll()
-      }).dispose
       yield () => {
         closing = true
-        for (const entry of scopes.values()) {
-          entry.current?.remove()
-          delete entry.current
-        }
       }
-      syncAll()
+      for (const agent of base.agents.list()) attachUncomposed(agent)
     }, 'cua.program-runtime')
   }).dispose
 }

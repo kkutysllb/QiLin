@@ -42,8 +42,8 @@ let userRoot: string
 
 /** Mount the required projection seam before the roster service. */
 async function mountAgentPresets(context: Context, config: RosterInput): Promise<void> {
-  await context.plugin(SessionProjectionRegistry)
-  await context.plugin(AgentPresets, config)
+  await context.use(SessionProjectionRegistry)
+  await context.use(AgentPresets, config)
 }
 
 /** Hand-craft a preset directory (tests cannot author text through the service). */
@@ -66,7 +66,7 @@ beforeEach(async () => {
   roots.push(userRoot)
   ctx = new Context()
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   await mountAgentPresets(ctx, {
     default: 'standard',
@@ -220,7 +220,7 @@ describe('a deployment with more than one user root', () => {
     await seedPreset(second, 'elsewhere')
     const layered = new Context()
     layered.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await layered.plugin(Loader)
+    await layered.use(Loader)
     layered.loader.builtins.include = Include
     await mountAgentPresets(layered, {
       default: 'standard',
@@ -245,7 +245,7 @@ describe('a deployment with no writable root', () => {
   it('says authoring is unavailable rather than guessing a directory', async () => {
     const readOnly = new Context()
     readOnly.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await readOnly.plugin(Loader)
+    await readOnly.use(Loader)
     readOnly.loader.builtins.include = Include
     await mountAgentPresets(readOnly, {
       default: 'standard',
@@ -267,7 +267,7 @@ describe('a user root that does not exist yet', () => {
     const absent = join(absentRoot, 'nested', 'preset')
     const fresh = new Context()
     fresh.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await fresh.plugin(Loader)
+    await fresh.use(Loader)
     fresh.loader.builtins.include = Include
     await mountAgentPresets(fresh, {
       default: 'standard',

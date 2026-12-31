@@ -109,7 +109,7 @@ async function loadComposition(
   context = new Context()
   if (options.launchEnvironment !== undefined) context.provide(QILIN_LAUNCH_ENVIRONMENT_KEY, options.launchEnvironment)
   context.baseUrl = pathToFileURL(root).href + '/'
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/host-webserver', HttpServer],

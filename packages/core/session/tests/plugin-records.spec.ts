@@ -112,7 +112,7 @@ describe('plugin records', () => {
 
   it('publishes a record to session/event observers and contains a reentrant record', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const session = ctx.sessions.create(SessionId('observed-record'))

@@ -19,7 +19,7 @@ it('forwards full graphs and rebuilt frames, contains wire errors and closes its
     close = close
     addEventListener(_name: string, listener: typeof receive) { receive = listener }
   })
-  const fiber = ctx.plugin({ apply, inject })
+  const fiber = ctx.use({ apply, inject })
   try {
     await fiber.await()
     const graph = { rev: 'r', entries: [], batches: [] }

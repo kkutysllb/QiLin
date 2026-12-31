@@ -23,10 +23,10 @@ it('records the prompt and fails the request when the official endpoint has a ma
   const ctx = new Context()
   contexts.push(ctx)
   for (const plugin of [LlmRuntime, SessionStore, SessionProjectionRegistry, SystemPrompt, ToolRuntime, AgentRegistry]) {
-    await ctx.plugin(plugin)
+    await ctx.use(plugin)
   }
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(DeepSeek, {})
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(DeepSeek, {})
   const agent = await ctx.agentLoop.create(SessionId('malformed-official-key'), { provider: 'deepseek-official', model: 'deepseek-flash' })
   agent.followup(createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }))
   await agent.whenIdle()

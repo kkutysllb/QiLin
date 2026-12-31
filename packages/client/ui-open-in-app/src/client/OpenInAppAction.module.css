@@ -7,7 +7,7 @@
   box-sizing: border-box;
   height: 28px;
   border: 1px solid var(--qilin-alias-border-l4);
-  border-radius: 14px;
+  border-radius: var(--qilin-radius-lg);
   overflow: hidden;
   font-family: var(--qilin-font-family);
 }
@@ -70,7 +70,7 @@ img.icon {
   display: inline-block;
   width: 15px;
   height: 15px;
-  border-radius: 4px;
+  border-radius: var(--qilin-radius-xs);
   background: var(--qilin-alias-bg-skeleton);
   animation: open-in-app-skeleton 1.2s ease-in-out infinite;
 }

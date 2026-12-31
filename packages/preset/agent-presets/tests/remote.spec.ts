@@ -83,16 +83,16 @@ async function harness(
 ): Promise<Context> {
   const ctx = new Context()
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(AgentPresets, roster)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(AgentPresets, roster)
   return ctx
 }
 
@@ -355,11 +355,11 @@ describe('switching one session\'s composition', () => {
   it('rejects an empty preset id before queuing a switch', async () => {
     const ctx = await harness()
     const agent = await agentOn(ctx, 'sel-empty', 'standard')
-    const recompose = vi.spyOn(ctx.agentPresets, 'recompose')
+    const mount = vi.spyOn(ctx.agentPresets, 'mount')
 
     await expect(ctx.agentPresets.select(agent, ''))
       .rejects.toMatchObject({ code: 'gateway/bad-request' })
-    expect(recompose).not.toHaveBeenCalled()
+    expect(mount).not.toHaveBeenCalled()
   })
 
   it('recomposes a blank session and records what it now runs', async () => {
@@ -473,7 +473,7 @@ describe('switching one session\'s composition', () => {
     const ctx = await harness()
     const agent = await agentOn(ctx, 'sel-internal', 'standard')
     const thrown = new Error('mount failed')
-    vi.spyOn(ctx.agentPresets, 'recompose').mockRejectedValueOnce(thrown)
+    vi.spyOn(ctx.agentPresets, 'mount').mockRejectedValueOnce(thrown)
 
     await expect(ctx.agentPresets.select(agent, 'minimal')).rejects.toBe(thrown)
   })

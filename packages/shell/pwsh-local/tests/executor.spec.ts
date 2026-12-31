@@ -19,7 +19,7 @@ import { PwshLocalExecutor, ENCODING_PREAMBLE, candidatePwshPaths, resolvePwshPa
 import LocalSubprocessRuntime from '@qilin-agent/subprocess-local'
 import SubprocessRuntime from '@qilin-agent/subprocess'
 import type { SubprocessHandle, SubprocessOutcome, SubprocessOutputReader, SubprocessSpawnSpec } from '@qilin-agent/subprocess'
-import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
+import { MAX_TIMER_DELAY_MS, TimeoutReason } from '@qilin-agent/timeout'
 import type { ShellProcess } from '@qilin-agent/shell'
 
 const spillDir = mkdtempSync(join(tmpdir(), 'qilin-pwsh-exec-spec-'))
@@ -83,10 +83,10 @@ async function setup(config: {
   pwshPath?: string
 } = {}) {
   const ctx = createContext()
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
   // A short kill grace via the REAL config path, so escalation tests stay fast.
-  await ctx.plugin(PwshLocalExecutor, { graceMs: 200, ...config })
+  await ctx.use(PwshLocalExecutor, { graceMs: 200, ...config })
   const bash = ctx.shell as PwshLocalExecutor
   return { ctx, bash }
 }
@@ -230,7 +230,7 @@ describe('spawn construction (pure, every platform)', () => {
   it('runs every command as ONE argv element under the UTF-8 encoding preamble', async () => {
     const ctx = createContext()
     const subprocess = new CapturingSubprocessRuntime(ctx)
-    await ctx.plugin(PwshLocalExecutor)
+    await ctx.use(PwshLocalExecutor)
     await ctx.shell.run(ctx.shell.resolve({ command: 'Write-Output 你好' }))
     expect(subprocess.specs).toHaveLength(1)
     const { argv } = subprocess.specs[0]!
@@ -243,7 +243,7 @@ describe('spawn construction (pure, every platform)', () => {
   it('reports both unread stderr and an asynchronous provider rejection exactly once', async () => {
     const ctx = createContext()
     const subprocess = new CapturingSubprocessRuntime(ctx)
-    await ctx.plugin(PwshLocalExecutor)
+    await ctx.use(PwshLocalExecutor)
     subprocess.stderrText = 'target stderr'
     subprocess.done = Promise.reject(new Error('provider lost the direct outcome'))
 
@@ -260,7 +260,7 @@ describe('spawn construction (pure, every platform)', () => {
   it('settles an unprintable provider rejection instead of rejecting done', async () => {
     const ctx = createContext()
     const subprocess = new CapturingSubprocessRuntime(ctx)
-    await ctx.plugin(PwshLocalExecutor)
+    await ctx.use(PwshLocalExecutor)
     const providerError = new Error('unprintable provider error')
     Object.defineProperty(providerError, Symbol.toPrimitive, {
       value: () => { throw new Error('provider formatting must not escape') },
@@ -277,7 +277,7 @@ describe('spawn construction (pure, every platform)', () => {
   it('preserves an explicit kill stamp and maps an aborted direct outcome to killed', async () => {
     const ctx = createContext()
     const subprocess = new CapturingSubprocessRuntime(ctx)
-    await ctx.plugin(PwshLocalExecutor)
+    await ctx.use(PwshLocalExecutor)
 
     const killedOutcome = Promise.withResolvers<SubprocessOutcome>()
     subprocess.done = killedOutcome.promise
@@ -299,6 +299,37 @@ describe('spawn construction (pure, every platform)', () => {
     abortedOutcome.resolve({ exitCode: 0, signal: null })
     await aborted.done
     expect(aborted.status).toBe('killed')
+  })
+
+  it('ignores cancellation after done before the first result() read', async () => {
+    const ctx = createContext()
+    new CapturingSubprocessRuntime(ctx)
+    await ctx.use(PwshLocalExecutor)
+    const executor = ctx.shell as PwshLocalExecutor
+    const controller = new AbortController()
+    const execution = await executor.execute(executor.resolve({
+      command: 'Write-Output ok', signal: controller.signal,
+    }))
+    await execution.done
+    controller.abort()
+    expect(execution.status).toBe('completed')
+    await expect(execution.result()).resolves.toMatchObject({ exitCode: 0, aborted: false, timedOut: false })
+  })
+
+  it('treats a caller deadline with the same timeout code as an upstream abort', async () => {
+    const ctx = createContext()
+    const subprocess = new CapturingSubprocessRuntime(ctx)
+    await ctx.use(PwshLocalExecutor)
+    const executor = ctx.shell as PwshLocalExecutor
+    const exit = Promise.withResolvers<SubprocessOutcome>()
+    subprocess.done = exit.promise
+    const controller = new AbortController()
+    const execution = await executor.execute(executor.resolve({
+      command: 'Write-Output maybe-ran', signal: controller.signal,
+    }))
+    controller.abort(new TimeoutReason('BASH_TIMEOUT', 100))
+    exit.resolve({ exitCode: null, signal: 'SIGTERM' })
+    await expect(execution.result()).resolves.toMatchObject({ aborted: true, timedOut: false })
   })
 })
 
@@ -334,14 +365,18 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
     expect(result.timeoutMs).toBe(2_000)
   })
 
-  it('rejects invalid numeric config and timeout overrides', async () => {
-    await expect(setup({ timeoutMs: Number.NaN })).rejects.toThrow(/timeoutMs/)
-    await expect(setup({ maxTimeoutMs: 0 })).rejects.toThrow(/maxTimeoutMs/)
-    await expect(setup({ maxOutputBytes: -1 })).rejects.toThrow(/maxOutputBytes/)
-    await expect(setup({ maxSpillBytes: 0 })).rejects.toThrow(/maxSpillBytes/)
-    await expect(setup({ graceMs: 0 })).rejects.toThrow(/graceMs/)
-    await expect(setup({ graceMs: MAX_TIMER_DELAY_MS + 1 }))
-      .rejects.toThrow(`graceMs must be no greater than ${MAX_TIMER_DELAY_MS}`)
+  it('rejects unusable numeric config at the next command and invalid timeout overrides at resolve', async () => {
+    for (const [config, pattern] of [
+      [{ timeoutMs: Number.NaN }, /timeoutMs/],
+      [{ maxTimeoutMs: 0 }, /maxTimeoutMs/],
+      [{ maxOutputBytes: -1 }, /maxOutputBytes/],
+      [{ maxSpillBytes: 0 }, /maxSpillBytes/],
+      [{ graceMs: 0 }, /graceMs/],
+      [{ graceMs: MAX_TIMER_DELAY_MS + 1 }, `graceMs must be no greater than ${MAX_TIMER_DELAY_MS}`],
+    ] as const) {
+      const { bash: unusable } = await setup(config)
+      expect(() => unusable.resolve({ command: 'Write-Output ok' })).toThrow(pattern)
+    }
 
     const { bash } = await setup()
     expect(() => bash.resolve({ command: 'Write-Output ok', timeoutMs: Number.NaN })).toThrow(/request\.timeoutMs/)
@@ -577,9 +612,9 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.start (background process handles)'
 describe.skipIf(!hasPwsh)('process lifecycle ownership (the subprocess service, not the executor)', () => {
   it('a background process survives executor-fiber disposal and dies with the subprocess service', async ({ task }) => {
     const ctx = createContext()
-    const managerFiber = await ctx.plugin(LocalSubprocessRuntime)
+    const managerFiber = await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    const executorFiber = await ctx.plugin(PwshLocalExecutor, { graceMs: 200 })
+    const executorFiber = await ctx.use(PwshLocalExecutor, { graceMs: 200 })
     const bash = ctx.shell as PwshLocalExecutor
 
     // The child prints its own pid so the test can probe liveness through the
@@ -609,9 +644,9 @@ describe.skipIf(!hasPwsh)('process lifecycle ownership (the subprocess service, 
 
   it('service disposal settles running handles and leaves settled ones untouched', async () => {
     const ctx = createContext()
-    const managerFiber = await ctx.plugin(LocalSubprocessRuntime)
+    const managerFiber = await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    await ctx.plugin(PwshLocalExecutor, { graceMs: 200 })
+    await ctx.use(PwshLocalExecutor, { graceMs: 200 })
     const bash = ctx.shell as PwshLocalExecutor
 
     const finished = await bash.start(bash.resolve({ command: 'Write-Output done' }))

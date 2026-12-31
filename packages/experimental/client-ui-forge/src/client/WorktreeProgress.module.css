@@ -49,6 +49,7 @@
   backdrop-filter: var(--qilin-menu-backdrop-filter);
   content: '';
   pointer-events: none;
+  corner-shape: inherit;
 }
 
 .header {

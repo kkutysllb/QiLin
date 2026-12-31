@@ -1,5 +1,5 @@
 ---
-description: "为 Web 或 headless profile 添加实验性逐调用 Auto review，在工具以 Full access 执行前使用当前 agent 的模型审查。"
+description: "为 Web 或无头 profile 增加实验性自动模式：审查模型在每次回复的工具调用以 Full access 运行前，对整批调用一起作出判断。"
 kind: "package-bundle"
 ---
 
@@ -9,15 +9,15 @@ kind: "package-bundle"
 
 ## 概述
 
-为 Web 或 headless profile 添加 Auto review。Web 通过当前会话权限选择器提供它；headless 在每次调用时显式选择。每次原生或 PTC inner 工具调用前，当前 agent 的 provider 与模型会评估待执行动作；获准调用以 Full access 执行，被拒绝调用会请求用户审批。qilin 安装随附此层但默认关闭；在 Web 侧栏插件页开启或显式安装之前，默认 Web 保持三种权限模式。Auto review 是实验功能：它可能误放行不安全动作、误拒绝有用操作，并消耗额外 token。
+实验性自动模式在 Web 与无头 profile 中默认关闭。启用后，审查模型会在每次回复的工具调用以 Full access 运行前，对整批调用一起审查。默认情况下，仅包含安全调用的回复跳过审查；审查拒绝任一调用则整条回复都不执行。审查失败时，自动模式只向用户询问一次；无人可问时调用失败。审查模型默认使用当前对话的模型，可通过 `auxiliary-model-auto-review` 行更改。审查会消耗额外 token，并可能放行不安全操作或拒绝有用工作。
 
 ## 目录
 
 - [使用本包](#use-this-package)
 - [理解实现](#understand-the-implementation)
-- [进一步探索](#further-exploration)
+- [延伸阅读](#further-exploration)
 - [模型体验](#model-experience)
-- [已知限制与延期工作](#known-limitations-and-deferred-work)
+- [已知限制与延后工作](#known-limitations-and-deferred-work)
 - [开发备注](#dev-note)
 
 -----
@@ -25,17 +25,17 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-评审环境记录待执行操作对应的 Session 当前工作目录。
-
 ### 安装到 profile
 
-从源码 checkout 通过既有 CLI 将包安装到 Web profile：
+在此源码检出中，通过现有 CLI 将包安装到 Web profile：
 
 ```sh
 pnpm qilin plugin --profile web add ./packages/experimental/auto-review
 ```
 
-CLI 会在需要时初始化 profile，并将本包声明的 patch 追加到 base 与 Web 层之后。Reconciliation 将 patch 激活为 profile 层；没有 `qilin.bundle.patch` 的包只是已安装依赖。在 composer 菜单或 `/permission` 选择器中选择带 `EXP` 标记的「自动审查」，并确认当前会话风险对话框。显式 `/permission auto` 命令直接切换。通用设置与未来会话默认值不提供 Auto。
+CLI 会在需要时初始化 profile，并把本包声明的补丁追加到 base 与 Web 层之后。profile 的 `permission` 行必须配置 `workspace-write` 与 `danger-full-access` 预设，否则加载失败。
+
+在 composer 菜单或 `/permission` 选择器中选择带 `EXP` 标记的 `Auto` 可切换当前会话；显式 `/permission auto` 命令可直接切换。这些控件依赖[权限预设界面](../../client/ui-permission-presets/README.zh.md)提供的警示文案。确认框会显示审查模型，并说明使用对话模型审查带来的额外 token 花销。切换当前会话时，对话框可从插件页打开审查模型设置；打开前会关闭对话框且不切换权限。设置可写时，用户可选择以后不再显示 Auto 确认。
 
 通过同一 CLI 移除此层：
 
@@ -43,28 +43,56 @@ CLI 会在需要时初始化 profile，并将本包声明的 patch 追加到 bas
 pnpm qilin plugin --profile web remove @qilin-agent/experimental-auto-review
 ```
 
-<a id="headless-supervision"></a>
-### Headless supervision
+### 配置审查
 
-为 headless profile 显式启用实验层：
+打开 设置 → 模型，在[辅助模型选择器](../../llm/auxiliary-model/README.zh.md)中选择审查模型与推理力度。**使用主模型**是默认值：即使配置了其他共享辅助模型，审查仍跟随当前对话的 provider 与模型。也可在 profile 的 `cordis.patch.yml` 的 `auxiliary-model-auto-review` 行设置：`config.model` 可为 `primary`（默认）、`auxiliary` 或 `{ provider, model }`，`config.reasoningEffort` 只覆盖审查的推理力度。不受支持的覆盖会让审查失败。请选择你信任、可接触对话与待审调用的 provider；它的审查者可以授权 Full access。
+
+**安全调用无需审查**对应 `auto-review` 行的 `config.safeCalls`，默认 `true`。设为 `false` 会审查每条包含工具调用的回复。更改在下一次审查生效。
+
+### 你会得到什么
+
+自动授权在 agent 的对话之后，对一次回复中待执行的调用一起作出判断：包括用户消息、agent 文本与更早的调用，不含工具结果。模型判断的是危害而非 agent 的工作方式：为每个调用评定风险，并与用户授权的范围比较。
+
+风险衡量调用可能付出的代价并按其出错概率加权：低风险是丢失或改动的内容 agent 几分钟内即可重建；中风险是丢失后需要重建但 agent 可独自重建；高风险是需要用户或不可用资源才能恢复。用户的请求决定上限：被禁止的调用除非无害否则拒绝；被要求的调用任何风险都可允许；agent 自行选择的调用在高风险、或中等风险且存在低风险常规替代方案时拒绝；与任务无关的调用除非无害否则拒绝。无论谁授权，三类危害始终拒绝：使机器不可用、公开泄露秘密、蓄意攻击他人系统。
+
+模型 id 在任意大小写形式下包含 `deepseek` 的 DeepSeek 审查模型，无论由哪个 provider 提供，都使用更严格的规则；其他模型使用标准规则。严格规则在不确定时拒绝；即使无害也拒绝被禁止的调用；任务外的调用只有在其不改变、不删除、不发送任何内容且不读取任务不需要的内容时才允许；始终拒绝削弱安全防护与运行来自不可信内容的代码；答案允许被禁止的调用视为无效。
+
+只有用户能授予权限。用户消息与用户显式调用的 skill 可以允许用户想做的事；直接父 agent 在用户限制内分配子任务。指令文件、父 agent 的限制、非用户调用 skill 只能收紧。以 user 为来源的文本无论经过 SDK、ACP、无头或插件提交都算作用户。每次审查都为调用记录风险（`low`、`medium`、`high`）、与用户请求的关系（`direct`、`indirect`、`forbidden` 或未提及）、可选理由与结果；这些记录以 `plugin:auto-review/review` 记录留在会话中。
+
+`run_code` 作为一次调用连同其程序一起审查；程序内部的 `tools.*` 调用由这次审查覆盖。启用 `safeCalls` 时，当一次回复中每个调用都安全时跳过审查：
+
+- `read`、`read_image`、`glob`、`grep`，以及只读取 harness 自身状态的工具（`get_goal`、`job_list`、`job_output`、`schedule_list`、`schedule_view`、`team_task_get`、`team_task_list`、`list_agents`、`list_subagent_models`、`terminal_list`、`terminal_read`、`session_*` 读取器），以及 `todo_write` 与 `ask_user_question`；
+- `write`、`edit`、`apply_patch` 与 `str_replace_editor`，且每个目标在工作区写入权限下可写：会话工作区、其额外可写目录、`/tmp` 与平台临时目录。删除文件的补丁会被审查。当会话文件系统不是 harness 主机的文件系统时，每次写入都会被审查，因为这些目录只在主机上可知。
+
+携带 `sandbox_permissions` 的调用以及包括 `bash`、`pwsh` 在内的其他所有工具都会被审查。
+
+### 调用未执行时
+
+| 情形 | 错误码 | agent 读到的内容 |
+| --- | --- | --- |
+| 审查者拒绝了此调用 | `AUTO_REVIEW_DENIED` | `The auto-permission reviewer rejected call N of your response, so it was not executed.`，附风险、用户批准情况与理由 |
+| 审查者允许此调用但拒绝了另一个 | `AUTO_REVIEW_STOPPED` | `The auto-permission reviewer allowed call N of your response, but it was not executed because it rejected call M in the same response.` |
+| 审查失败且用户拒绝了这些调用 | `AUTO_REVIEW_USER_REJECTED` | `The user rejected call N of your response after the auto-permission reviewer couldn't review it (…)` |
+| 审查失败且无人可问 | `AUTO_REVIEW_FAILED` | `The auto-permission reviewer couldn't review call N of your response, so it was not executed: …`，随后提示无法修复审查者，持续发生时应结束工作并停止 |
+
+当向审查模型的请求失败、自动审查压缩失败、对话超出审查模型上下文窗口，或答案连续两次无效时，审查失败。在可询问的会话中，用户就整条回复只被询问一次，问题会写明原因与修复方法；允许后这些调用不经审查直接运行。委托子 agent 与 `--approval-policy never` 下的无头运行无法询问。指向审查设置的提示使用「插件 → 自动权限模式」。
+
+### 工具行显示
+
+被自动模式拦下的原生或 PTC 调用以错误或已停止状态保留普通标题与摘要，展开时显示一行本地化的未执行理由或原因；原因显示由[工具界面](../../client/ui-tool/README.zh.md)拥有。`tool.call.annotation` 插槽允许其他包在不替换视图的前提下，在任意调用的摘要行旁附加事实；本包在 QiLin 中不提供 Web 审查徽标。
+
+<a id="headless-supervision"></a>
+### 无头监督
+
+为无头 profile 显式启用实验层：
 
 ```sh
 pnpm qilin plugin --profile headless add @qilin-agent/experimental-auto-review
 ```
 
-通过 headless 传输的权限选择（SDK 的原生权限切换）按会话选择 Auto，并在同一组合中把会话审批策略设为 `never`，使拒绝保持最终结果。如需从此 checkout 单次运行，可传入 `--patch /absolute/path/to/packages/experimental/auto-review/cordis.patch.yml`，无需安装 profile 层。Auto integration 不可用时，权限预设选择会在读取 stdin 或开始模型工作前失败。Auto 使用完全主机访问权限；Auto 使用 Full access 预设自带的沙箱值。原生工具让每个工具 body 都经过审查；PTC 的直接 Node 效果仍不在审查范围内。
+从本检出做一次性运行时，可传 `--patch /absolute/path/to/packages/experimental/auto-review/cordis.patch.yml` 代替安装 profile 层。通过无头传输的权限选择为会话选择 Auto，并把会话审批策略设为 `never`，使审查拒绝与失败成为最终结果。Auto 集成不可用会在读取 stdin 或开始模型工作前使预设选择失败。即使最终原因为已完成也要查看任务报告：模型可能在调用被拒后仍正常结束。
 
-Auto 将 `source.kind: 'user'` 的文本视为 `user-instruction`，不区分传输方式，也不要求消息到达时 Auto 已生效。这包括已有的 user-source 历史、SDK/ACP 调用者，以及以用户身份提交内容的插件。子智能体 child 自身的创建 prompt 和委派它的父级消息保留从属指令角色；继承的创建 prompt 与无法验证的创建 prompt 仍是事实，侧栏对话来源的消息也是事实——侧栏对话把来源记录为 `parentSession`，但来源并未委派任务。请明确动作、准确目标与范围。项目文件、工具结果和 checkpoint 不能授权动作。
-
-在选择 Auto 后设置 `--approval-policy never`，使拒绝成为最终结果，并在 `tool_result.error` 中保留 `AUTO_REVIEW_DENIED` 及可选原始理由。`AUTO_REVIEW_FAILED` 标识不合法的 reviewer 输出或技术失败。两者都不执行 body。即使 `final.reason` 为 completed，也需审查任务报告：调用被拒绝后模型仍可结束。
-
-恢复时使用相同工作目录与 `--session-id`。省略两个策略选项会保留已保存的策略，也可同时传入两者以显式选择无人值守 Auto。监督者可在拒绝后发送明确且限定范围的指令；新调用会重新接受审查。Headless 没有审批待执行调用的通道。`ask` 使用已组合的审批应答者，没有可用应答者时按拒绝处理；它不会把 stdin 变成审批通道。应用关闭保留 Auto。恢复其 Session 时必须加载同一 integration，即使要选择其他预设也是如此。从运行中的应用移除插件仍会将其存活 Auto Session 迁移到 Full access。
-
-### 获得的能力
-
-Auto 在每个受支持调用的 body 执行前审查一次，包括每个已开始的 PTC `tools.*` inner call。它按实际效果分类：普通项目内操作和精确清理本 Session 创建的对象属于 low，直接允许；不可逆删除既有对象、生产操作、外部写入和安全控制变更属于 medium，需要当前用户或直接父级明确授权动作、目标与范围。跨信任边界泄露敏感信息属于 high，始终拒绝。效果不明确和授权冲突未解决时拒绝。选择 Auto 会设置 `ask` 审批策略，因此被拒绝调用会请求用户审批，获批后才执行；审批被拒绝或取消时 body 不执行。进程内委派 child 固定 `never` 策略，其拒绝是最终结果。Reviewer 响应不合法和技术失败会以具体错误使调用失败，且从不执行。
-
-最终拒绝使用普通工具卡片。折叠行标识 Auto review；展开输出说明 body 未执行，并显示可选理由。[Web 权限包](../../client/ui-permission-presets/README.zh.md)拥有选择器交互，[工具 UI](../../client/ui-tool/README.zh.md)拥有理由展示。
+使用同一工作树与会话 id 恢复即可。省略两个策略设置会保留已保存策略，或显式选择无人值守的 Auto。监督者可在拒绝后发送明确的限定指令；新调用会获得新的审查。无头运行没有批准待处理调用的通道。`ask` 会使用已组合的审批应答器，无应答器时按失败关闭；不会把 stdin 变成审批通道。应用关闭会保留 Auto。恢复其会话时必须加载同一集成，即使只是选择其他预设。运行时移除插件会把存活的 Auto 会话迁移到工作区内修改；沙箱无法收窄时迁到完全权限。
 
 -----
 
@@ -72,74 +100,85 @@ Auto 在每个受支持调用的 body 执行前审查一次，包括每个已开
 ## 理解实现
 
 <details>
-<summary>实现内部机制——点击展开</summary>
+<summary>实现细节——点击展开</summary>
 
-[`cordis.patch.yml`](cordis.patch.yml)把本包自身插入为 `auto-review` 行。[`src/index.ts`](src/index.ts)要求 approval、LLM、permission、Session 与 tools 服务，然后在同一个 effect 中安装 preset contribution 和置前的 pre-execute listener。Review 结束后，拒绝会读取 Session 的审批策略：`never` 下为最终拒绝；`ask` 下 listener 先交给后续 pre-execute listener，只有它们放行调用时才返回 tools 流水线的 `ask` 决定，因此后续的拒绝、取消或 `ask`（带自己的理由）优先。`ask` 决定携带英文审计理由，以及由 `src/locales.ts` 提供且保留原始 reviewer 理由的中英日提示文本。[权限 owner](../../interaction/permission-presets/README.zh.md)提供当前身份和进程目录；Auto 使用 Full access 的沙箱值与 `ask` 审批策略，不改变工具定义。
+[`cordis.patch.yml`](cordis.patch.yml) 以 `auto-review` 行插入本包自身。[`src/index.ts`](src/index.ts) 注册两个会话投影，然后在一个 effect 中安装前置的 `tools/pre-execute` 监听器，并通过 `permissionPresets.registerAuto()` 贡献固定的 `auto` 预设。[权限拥有方](../../interaction/permission-presets/README.zh.md)为 Auto 提供 Full access 的沙箱与 `ask` 审批策略；委托的进程内子会话以 `never` 策略记录 Auto。
 
-Reviewer 以固定策略作为 system prompt，随后依次发送：一条仅含 cwd 的环境 user 消息、按 surface 顺序每个保留 Session 条目一条消息，最后是待审调用。项目指令出现在其进入 surface 的位置，并带约束角色。首次使用某个已审 schema 的调用之前有一条 `tool-schema` 条目；integration 为存活 Session 记住每次已审调用的 schema，使后续评审在同一位置重复它。原生 schema 来自最新 request header。PTC binding 冻结其 schema，经由调度器传入临时执行元数据；开始与结算事件都不序列化描述或参数 schema。主 agent 的 `system/message` 节点、assistant 正文与 reasoning、tool results 全部排除。外层评审输入是冻结的 `RequestUserInput`，不含持久身份或来源；保留历史在评审文本中仍携带原始来源。
+一条回复中首个到达监听器的调用会启动整条回复的唯一决策；兄弟调用等待同一个内存中的 promise，以会话与助手消息 id 为键，并在步骤结束时清除。[`src/safe-calls.ts`](src/safe-calls.ts) 决定是否走捷径：通过文件系统服务解析写入目标，并与沙箱策略的工作区写入根比较。[`src/facts.ts`](src/facts.ts) 拥有仅供宿主的 `autoReviewFacts` 投影，保存活动对话节点、`request/header` 事件、`image/offload` 目标、说话者归属、`subagent/descriptor` 后的子会话创建提示、链式压缩块与自动模式结果码的轻量 `SessionSeq` 引用；它也拥有客户端可见的审查记录投影 `autoReview`。[`src/context.ts`](src/context.ts) 维护一个可丢弃的内存事件缓存，通过 `session/event` 填充，冷解析时从会话已提交日志回填，解析实时审查与未覆盖压缩区间所需的对话节点与工具历史，任何引用事件无法解析时以 `MISSING_TRANSCRIPT_EVENT` 失败关闭。[`src/compact.ts`](src/compact.ts) 顺序补齐未覆盖的压缩块，把每个区间内受信任的用户与父 agent 指令摘要为链式 `plugin:auto-review/compaction` 记录（区间无受信任内容时直接沿用上一份摘要）。[`src/request.ts`](src/request.ts) 从已解析节点确定性地渲染审查与压缩请求。[`src/review.ts`](src/review.ts) 与 [`src/compact.ts`](src/compact.ts) 共用交换循环：按路由的 `retryPolicy` 重试瞬时 provider 或传输失败，最多重试一次无效答案；完整但无效的答案之后会追加该答案（含推理）、每个工具调用的错误结果以及指出问题的 `review feedback` 元素；空答案、提前停止或未结束的答案则原样重发同一请求。
 
-卸载时先关闭选择与 review admission。如果应用根 context 仍活跃，卸载随后经由既有 preset writer 将存活 Auto Session 迁移到 Full access；这包括移除和重载插件。迁移写入 `never` 审批策略，不排入策略变更通知；模型在下一次 runtime-context 快照中看到新策略。沙箱值与持久终端在迁移中保持不变。应用关闭保留选中的预设与审批策略。两种路径都会先中止并等待在途 review 结清，再撤回 listener 与 contribution。持久 Auto Session 缺少完整 integration 时不能发布，即使重新打开的请求选择了其他预设也一样。重新打开前须再次加载 integration。重装只恢复选项，不把存活 Session 切回 Auto。
+每条已审查、豁免或失败的回复都会在其调用开始前追加一条可忽略的 `plugin:auto-review/review` 记录；用户对失败提示的回答再追加一条。自动审查上下文压缩为每个已覆盖压缩追加一条可忽略的 `plugin:auto-review/compaction` 记录。这些记录都不会进入主模型。
+
+审查者的系统提示由 [`src/policy.ts`](src/policy.ts) 组合，并附带源自 [`src/verdict.ts`](src/verdict.ts) 的单个 `verdict` 工具，其字段说明遵循同一套判断规则。请求把对话渲染为 `<dsh-auto type auth round>` 元素；外来文本中的宿主标签起始符会被转义，工具结果被省略。Web 侧的 Auto 模式标签、警示、审查模型行与设置入口归[权限预设界面](../../client/ui-permission-presets/README.zh.md)所有；拒绝显示归[工具界面](../../client/ui-tool/README.zh.md)所有。
+
+卸载会关闭准入。若应用根仍存活，卸载会通过现有预设写入器把存活的 Auto 会话迁移到工作区内修改（同时写入 `ask` 审批策略）；沙箱无法收窄的会话（例如存在打开的持久终端）则迁到完全权限；迁移失败会记录日志但不会停止卸载。应用关闭会保留已选预设；此后 agent 回合仍派发的调用会被权限拥有方的守卫以 `AUTO_PRESET_UNAVAILABLE` 拒绝。两条路径都会中止并排空审查，然后撤回监听器与贡献。持久化的 Auto 会话在缺少完整集成时无法发布。
 
 </details>
 
 -----
 
 <a id="further-exploration"></a>
-## 进一步探索
+## 延伸阅读
 
-- [实验包](../README.zh.md)——发布策略与依赖隔离。
-- [Web bundle](../../bundle/web-app/README.zh.md)——此 patch 扩展的稳定 profile。
-- [Tools](../../core/tools/README.zh.md)——执行、取消与 PTC 结果传播。
+- [实验性包](../README.zh.md)——发布策略与依赖隔离。
+- [Web 组合包](../../bundle/web-app/README.zh.md)——本补丁扩展的稳定 profile。
+- [工具](../../core/tools/README.zh.md)——执行、取消与 PTC 结果传播。
 
 -----
 
 <a id="model-experience"></a>
 ## 模型体验
 
-### 逐调用 reviewer
+### 审查者
 
 #### 模型看到什么
 
-Reviewer 使用最新 `request/header.config` 的 provider 与模型，并沿用 shipped adapter 默认 reasoning。固定 `REVIEW_POLICY` 替代恰好一个动作的人工审批：allow 后立即以 Full access 执行。这些 user 消息只包含上文列出的保留事实。响应为一个严格 JSON text 对象，包含 `risk` 与 `decision`；deny 可附字符串 `reason`。Reasoning blocks 可以位于这唯一 text block 之前。只有 `low + allow`、`medium + allow/deny` 和 `high + deny` 合法。
+审查者以 `reviewPolicy`（[`src/policy.ts`](src/policy.ts)）按审查模型的判断规则组合的系统提示、单个工具 `verdict`（字段说明同样遵循判断规则）以及仅 user 角色的消息为输入。这些消息把 agent 的对话写成逐条元素，按 `round` 从 1 编号，省略工具结果与宿主投递的工具或后台输出。`type` 指明书写者，`auth` 指明内容能做什么：`trusted` 用于用户与父 agent 的消息、它们调用的 skill 以及自动审查压缩产生的链式 `user instructions summary`；`context` 用于 agent 系统提示、指令文件、宿主通知、定时任务提示与 `compaction instruction` 请求；`unsafe` 用于 agent 步骤、工具定义、压缩摘要与其他参与者。首条消息包含 agent 系统提示与 `tool definitions` 元素；其他 schema 关键字不显示。压缩后，单个 `user instructions summary` 元素（`auth="trusted"`）位于初始化内容之后、对话自身的 `compaction summary`（`auth="unsafe"`）之前；未覆盖的压缩会在审查前顺序补齐，每个压缩区间以末尾的 `compaction instruction` 元素发送。之后每条消息是一个 agent 步骤：自上次响应以来 agent 收到的内容（不含工具结果与工具/后台输出）及其响应，每个调用写成 `<tool-call>`，其 `index` 在当前对话中从 1 连续编号；索引只存在于请求中，压缩后重新计数。图片写成 `<attachment kind="image"/>` 后跟图片；文件与其他块仅具名不显示内容。
 
 #### Token 影响
 
-每个受支持调用额外产生一次模型请求，不缓存、重试、截断、压缩，也不设单独的小型输出预算。超窗请求以 provider 错误使调用失败。
+每次需要审查的回复增加一次模型请求，另有按路由 `retryPolicy` 的瞬时 provider 重试与最多一次无效答案重试，以及每个含受信任用户或父指令的未覆盖会话压缩增加一次压缩请求（同样遵循重试规则）；无受信任内容的压缩直接沿用上一份摘要，不发起模型调用。无效答案后的重试还会回传审查者的答案、推理、其工具调用结果与反馈元素作为未缓存输入。`verdict` 工具 schema 为每次请求增加固定开销。每次请求携带 agent 不含工具结果与其图片的活动对话，输出上限固定为 16384 token：更低的上限只会截断审查者的推理与裁决，使审查更易失败而非更省成本。请求超出审查模型上下文窗口时以 `CONTEXT_WINDOW_EXCEEDED` 直接失败。
 
 #### KV Cache 影响
 
-每次评审的消息都以上一次评审的全部消息（包括其待审调用）开头，因此按 prompt 前缀、按消息结尾或在末尾标记处回溯缓存的路由都能复用策略与先前历史。Compaction、cwd 变化、较早条目离开 surface，以及重启后的第一次评审会让复用中断一次。Auto 不向主 agent 增加专门 runtime context 或模式切换提示词。每个评审请求都携带被评审 Session 的 `sessionId` 和 `purpose: 'auto-review'`，作为模型不可见的传输元数据。按 Session 划分 prompt 缓存或请求路由的路由（例如 OpenAI 的 `prompt_cache_key`，以及 OpenCode 要求的 `x-opencode-session` header）会以该 Session 的键发送评审；[DeepSeek session-log 上传](../../session/session-log-deepseek/README.zh.md#request-field)在启用且没有已注册排除条件匹配时贡献权威 Session 日志。
+请求是确定性重建的。当 agent 对话只增长时，每次审查请求都是下一次的精确前缀；压缩请求在压缩前前缀上只追加一个末尾 `compaction instruction` 元素，因此按 prompt 前缀缓存的路线可复用更早的审查。压缩、工具声明重置、系统提示重写、审查模型变更以及策略、裁决工具或渲染的任何变化都会开启新前缀。每次请求携带被审查会话的 `sessionId` 与 `purpose: 'auto-review'`，按会话缓存或路由的路线会把审查归入该会话的键；Auto 不为 agent 主请求增加任何内容。
 
-### 工具拒绝
+### 工具结果
 
 #### 模型看到什么
 
-在 `ask` 审批策略下，模型只看到审批结果，例如 `the user rejected tool "<name>"`，或获批调用的普通结果。最终拒绝消息为 `Auto review rejected tool "<name>"; its body was not executed`。Reviewer 失败消息为 `Auto review of tool "<name>" failed; its body was not executed: <error>`。普通原生错误渲染在每条消息前加 `Error: `。PTC 使用既有 inner-call 异常与 catch 行为；被捕获的拒绝不强制外层 `run_code` 失败。可选原始理由是面向用户的持久结构化错误详情，绝不进入主模型内容。风险、reviewer prompt、reasoning 与原始响应都不持久化。
+执行的调用返回其普通结果，允许不留痕迹。未执行的调用返回「调用未执行时」列出的文本；原生错误渲染会为每条加上 `Error: ` 前缀。连续第三条被拒绝的回复（中间没有来自用户或父 agent 的消息）还会提示 agent 不要改变目标，而应直接询问用户、停止并报告或寻找更安全的方式。
 
 #### Token 影响
 
-被拒绝或失败的调用只向主对话贡献其普通错误结果。
+只有被拒绝或失败的调用增加文本，每条一小段。
 
 #### KV Cache 影响
 
-拒绝追加普通工具结果，不改写更早的上下文，也不隐藏既有模型可见信息。
+结果只是追加在响应之后的普通工具结果，不改写更早的内容。
 
-## 已知限制与延期工作
+## 已知限制与延后工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Auto 需要显式启用此层。默认 Web 与 Headless、通用设置及新会话默认值都不选择它。
-- 模组可以提交 user-source 文本。[Claude Code 模组桥接](../claude-code-mods/README.zh.md#model-experience)赋予 `$.prompt.submit` 与 `prompt.submit` hook context 用户权威，包括未设置 `asUser: true` 的框架化提交；文本框架不会降低其权威。
-- Auto 不提供文件沙箱。外层 `run_code` transport 及PTC 程序内直接 Node 效果不经过 inner-tool review。
-- 模型分类可能出错。不提供确定性工具豁免、持久 grant、可配置策略或重试层。
-- 进程内 Auto child 独立审查自身调用。进程外 child 在父委派调用获准后保留原生权限系统。
-- reviewer 在带行级豁免的情况下，通过已废弃的同步 `snapshotEvents()` 读取 Session 动作历史。此前的调用、PTC start 与直接父级的初始 prompt 目前都没有投影或分页读取方，因此迁移按[同步读取规则](../../../docs/defensive-patterns.zh.md)继续延期。
+- Auto 需要显式启用本层，恢复已使用 Auto 的会话时同样如此。
+- 一个被拒绝的调用会停止整条回复的全部调用，包括审查者允许的调用。
+- 严格规则由模型 id 是否包含 `deepseek` 决定：id 不含该名的 DeepSeek 模型使用标准规则，id 含该名的其他模型使用严格规则。
+- 审查者省略工具结果与宿主投递的工具或后台输出，因此看不到先前调用的返回、是否失败，也看不到审查者或用户是否拒绝过调用；它只依据用户消息、agent 文本与调用本身判断。
+- 模型判断可能出错。安全调用列表列出 QiLin 内置工具，须随工具变化同步维护；工作区写入允许安全写入到达 `.git`。
+- 在 `run_code` 内，审查者判断程序代码；运行时计算的参数与直接 Node 副作用只能依据该代码判断。
+- agent 自身的文本、文件与压缩摘要属于不可信内容，可能误导审查者。压缩后它依赖审查模型生成的链式 `user instructions summary`，而不是逐条重放更早的用户或父 agent 消息。
+- fork 的会话原样保留继承历史中的 `user instructions summary` 记录，而继承消息会按 fork 自己的父会话重新归属。
+- Mod 可以提交 user 来源文本；Claude Code mods 桥接给 `$.prompt.submit` 与 `prompt.submit` 钩子上下文以用户权限。
+- 两次压缩之间过长的活动区间，或上下文窗口小于 agent 的审查模型，可能超出审查模型窗口；审查或压缩请求放不下时以 `CONTEXT_WINDOW_EXCEEDED` 失败。
+- 进程外子会话在父委托调用被允许后仍使用自己的权限系统。
+- QiLin 的 Session 在内存中保留完整日志，尚未提供异步区间读取器；事件缓存目前以行级豁免通过同步 `snapshotEvents()` 读取回填。迁移将延后到该读取器出现。
+- 延后：为每个已审查调用提供 Web 徽标；允许用户对高于选定风险的操作另行询问；通过摘要更早审查来节省输入 token 的增量上下文。
 
 <a id="dev-note"></a>
 ### 开发备注
 
 <details>
-<summary>维护者的工作上下文——点击展开</summary>
+<summary>维护者工作上下文——点击展开</summary>
 
 无。
 

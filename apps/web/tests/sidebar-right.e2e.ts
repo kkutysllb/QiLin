@@ -1096,13 +1096,17 @@ describe('web e2e: shipped right Sidebar', () => {
       // is the secondary press.
       expect(await column.locator('[data-dockkit-tab-more]').count()).toBe(0)
       await column.locator('[data-dockkit-tab]').filter({ hasText: 'Start' }).click({ button: 'right' })
-      const menu = page.locator('[data-dockkit-tab-menu]')
+      const menu = page.locator('[role="menu"]')
       await expect.poll(async () => await menu.count()).toBe(1)
 
-      // The kit's one item; the extension seat is declared and rendered, and
-      // with no registrant it contributes nothing, which is what "declared, not
-      // speculative" looks like from the outside.
-      await expect.poll(async () => await menu.getByRole('menuitem').allInnerTexts()).toEqual(['Close'])
+      // The shared context menu contributes the tab's close family; the
+      // extension seat is declared and rendered, and with no registrant it
+      // contributes nothing, which is what "declared, not speculative" looks
+      // like from the outside.
+      await expect.poll(async () => await menu.getByRole('menuitem').count()).toBeGreaterThanOrEqual(2)
+      const items = await menu.getByRole('menuitem').allInnerTexts()
+      expect(items[0]).toContain('Close')
+      expect(items).toEqual(expect.arrayContaining([expect.stringContaining('Close others')]))
       // The menu hangs below the strip that clips its overflow. Its pixels are
       // its own: a hit test at its centre lands on it, not on whatever the
       // strip would have shown through a clipped box.

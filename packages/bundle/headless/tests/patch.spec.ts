@@ -30,4 +30,10 @@ describe('qilin-headless bundle', () => {
     const inserted = rows.flatMap(row => row.insert ?? []).map(row => row.id)
     expect(inserted).toContain('headless-runner')
   })
+
+  it('ships a native tool overlay that switches the tools row off the default run_code presentation', () => {
+    const overlay = fileURLToPath(new URL('../../../../apps/cli/config/examples/native.patch.yml', import.meta.url))
+    const parsed = parseEntryYaml(readFileSync(overlay, 'utf8')) as { id?: string; config?: { mode?: string } }[]
+    expect(parsed).toEqual([{ id: 'tools', config: { mode: 'native' } }])
+  })
 })

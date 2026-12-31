@@ -59,10 +59,10 @@ afterEach(async () => {
 async function roster(config: RosterInput = {}): Promise<Context> {
   const ctx = new Context()
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentPresets, {
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentPresets, {
     default: 'standard',
     roots: [{ path: SYSTEM_ROOT, trust: 'system' as const }],
     // The package's shipped presets would shadow this file's fixture ids.

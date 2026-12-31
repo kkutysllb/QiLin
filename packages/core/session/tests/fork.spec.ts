@@ -15,7 +15,7 @@ declare module '@qilin-agent/session/types' {
 
 async function setup(): Promise<{ ctx: Context; sessions: SessionStore }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   return { ctx, sessions: ctx.sessions }
 }
 

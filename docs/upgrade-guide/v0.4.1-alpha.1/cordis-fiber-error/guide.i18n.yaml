@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-error/guide.md
+/:
+  en: 631b7bcaf799bf7b
+  zh: 06727be6c630b541
+/cordis-lifecycle-errors-use-fibererror:
+  en: f50716a331b75e7a
+  zh: 116bc5cc12148b30
+/cordis-lifecycle-errors-use-fibererror/change:
+  en: d6d7129e7b1d5b1c
+  zh: 92463fca7fa87e5b
+/cordis-lifecycle-errors-use-fibererror/migration:
+  en: bcb33989c8837f18
+  zh: 69a6d67ff10a0413

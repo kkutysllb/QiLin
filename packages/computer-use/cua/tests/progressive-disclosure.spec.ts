@@ -38,10 +38,10 @@ async function host(): Promise<{ ctx: Context; create: (id: string) => Promise<A
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   const harness = await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(ComputerUseRegistry)
-  await ctx.plugin(Subprocess, [])
-  await ctx.plugin(SkillRegistry)
-  await ctx.plugin(SkillTool)
+  await ctx.use(ComputerUseRegistry)
+  await ctx.use(Subprocess, [])
+  await ctx.use(SkillRegistry)
+  await ctx.use(SkillTool)
   const create = async (id: string) => {
     return await harness.create(SessionId(id))
   }
@@ -56,7 +56,7 @@ async function cuaSection(ctx: Context, scope: ScopeKey): Promise<string> {
 
 it('discloses API guidance through the skill and reduces the prompt to a load hint', async () => {
   const { ctx, create } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const agent = await create('disclose-on')
 
   const section = await cuaSection(ctx, agent)
@@ -75,7 +75,7 @@ it('discloses API guidance through the skill and reduces the prompt to a load hi
 
 it('keeps the full guidance in the prompt while progressive disclosure is off', async () => {
   const { ctx, create } = await host()
-  await ctx.plugin(provider, { progressiveDisclosure: false })
+  await ctx.use(provider, { progressiveDisclosure: false })
   const agent = await create('disclose-off')
 
   expect(await cuaSection(ctx, agent)).toContain(PROGRAM_GUIDANCE)
@@ -86,7 +86,7 @@ it('keeps the full guidance in the prompt while progressive disclosure is off', 
 
 it('discloses API-only guidance while offerSkill is off', async () => {
   const { ctx, create } = await host()
-  await ctx.plugin(provider, { offerSkill: false })
+  await ctx.use(provider, { offerSkill: false })
   const agent = await create('disclose-api-only')
 
   expect(await cuaSection(ctx, agent)).toContain('Use cua_run_code (with preinstalled global cua)')
@@ -103,10 +103,10 @@ it('falls back to the full prompt when the skill tool is unavailable to the Agen
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   const harness = await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(ComputerUseRegistry)
-  await ctx.plugin(Subprocess, [])
-  await ctx.plugin(SkillRegistry)
-  await ctx.plugin(provider, {})
+  await ctx.use(ComputerUseRegistry)
+  await ctx.use(Subprocess, [])
+  await ctx.use(SkillRegistry)
+  await ctx.use(provider, {})
   const agent = await harness.create(SessionId('disclose-no-skill-tool'))
 
   expect(await cuaSection(ctx, agent)).toContain(PROGRAM_GUIDANCE)
@@ -114,7 +114,7 @@ it('falls back to the full prompt when the skill tool is unavailable to the Agen
 
 it('uses the program guidance hint for cua_run_code Agents', async () => {
   const { ctx, create } = await host()
-  await ctx.plugin(provider, { agentPreset: 'raw-only' })
+  await ctx.use(provider, { agentPreset: 'raw-only' })
   const agent = await create('disclose-program')
 
   expect(await cuaSection(ctx, agent)).toContain('before calling cua_run_code')
@@ -123,27 +123,32 @@ it('uses the program guidance hint for cua_run_code Agents', async () => {
   expect(loaded?.content).toContain(PROGRAM_GUIDANCE)
 })
 
-it('registers the global skill once while agentPreset is false', async () => {
-  const { ctx } = await host()
-  await ctx.plugin(provider, { agentPreset: false })
-  const listed = await ctx.skills.list()
+it('registers no global skill, and mounts one per Agent scope while agentPreset is false', async () => {
+  const { ctx, create } = await host()
+  await ctx.use(provider, { agentPreset: false })
+  expect(await ctx.skills.list()).toEqual([])
+  const agent = await create('disclose-raw-default')
+  const listed = await ctx.skills.list({ scope: agent })
   expect(listed).toHaveLength(1)
   expect(listed[0]?.provider).toBe('dsh-cua')
+  expect(ctx.tools.get('cua', agent)).toBeDefined()
+  expect(ctx.tools.get('cua_run_code', agent)).toBeUndefined()
 
   const off = new Context()
   onTestFinished(() => off.fiber.dispose())
   await mountAgentLoopTestDependencies(off)
-  await mountAgentLoopTestHarness(off)
-  await off.plugin(ComputerUseRegistry)
-  await off.plugin(Subprocess, [])
-  await off.plugin(SkillRegistry)
-  await off.plugin(provider, { agentPreset: false, offerSkill: false, progressiveDisclosure: false })
-  expect(await off.skills.list()).toEqual([])
+  const offHarness = await mountAgentLoopTestHarness(off)
+  await off.use(ComputerUseRegistry)
+  await off.use(Subprocess, [])
+  await off.use(SkillRegistry)
+  await off.use(provider, { agentPreset: false, offerSkill: false, progressiveDisclosure: false })
+  const offAgent = await offHarness.create(SessionId('disclose-raw-off'))
+  expect(await off.skills.list({ scope: offAgent })).toEqual([])
 })
 
 it('inlines the full guidance when disclosure cannot resolve the skill', async () => {
   const { ctx, create } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const agent = await create('disclose-fallback')
   // Remove the skill registration so the assemble waterfall cannot resolve the provider entry.
   const revoke = ctx.skills.register({ name: 'shadow', description: 'Placeholder', source: 'runtime', content: 'Placeholder' })

@@ -15,6 +15,7 @@ import SessionProjectionRegistry from '@qilin-agent/session-projection'
 import { SANDBOX_UNAVAILABLE, SandboxProvider, SandboxUnavailableError } from '@qilin-agent/sandbox'
 import type { ConfinedArgv, SandboxExecutionPolicy, SandboxMode, SandboxPolicy } from '@qilin-agent/sandbox'
 import { SandboxPolicyService } from '@qilin-agent/sandbox-policy'
+import { LocalBashExecutor } from '@qilin-agent/bash-local'
 import { SandboxBashExecutor } from '@qilin-agent/bash-sandbox'
 import LocalSubprocessRuntime from '@qilin-agent/subprocess-local'
 import type { SubprocessHandle, SubprocessOutputReader } from '@qilin-agent/subprocess'
@@ -75,15 +76,15 @@ async function setup(
     }
   }
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(FakeSandboxProvider)
-  await ctx.plugin(SandboxPolicyService, {
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(FakeSandboxProvider)
+  await ctx.use(SandboxPolicyService, {
     ...mode !== undefined ? { mode } : {},
     ...workspaceRoot !== undefined ? { workspaceRoot } : {},
   })
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-  await ctx.plugin(SandboxBashExecutor, { graceMs: 200, ...execConfig })
+  await ctx.use(SandboxBashExecutor, { graceMs: 200, ...execConfig })
   const bash = ctx.shell as SandboxBashExecutor
   return { ctx, bash, calls }
 }
@@ -100,8 +101,12 @@ function executionPolicy(mode: SandboxMode, workspaceRoot = resolve(process.cwd(
   return { mode, workspaceRoot }
 }
 
+it('declares every service required by the local bash provider', () => {
+  expect(SandboxBashExecutor.inject).toEqual(expect.arrayContaining(LocalBashExecutor.inject))
+})
+
 describe('the provider hand-off', () => {
-  it('preserves cancellation when a pending subprocess launch later rejects', async () => {
+  it('reports caller cancellation as the aborted result when a pending subprocess launch later rejects', async () => {
     const { ctx, bash } = await setup({}, () => passthrough(['node']))
     const entered = Promise.withResolvers<undefined>()
     const completion = Promise.withResolvers<never>()
@@ -117,12 +122,12 @@ describe('the provider hand-off', () => {
       }
     })
     const pending = bash.run(bash.resolve({ command: 'true', signal: controller.signal }))
-    const rejected = expect(pending).rejects.toBe(reason)
+    const settled = expect(pending).resolves.toMatchObject({ aborted: true, timedOut: false })
     try {
       await entered.promise
       controller.abort(reason)
       completion.reject(Object.assign(new Error('launch refused'), { code: 'ENOENT', syscall: 'spawn node', path: 'node' }))
-      await rejected
+      await settled
     } finally {
       completion.reject(reason)
       await pending.catch(() => {})

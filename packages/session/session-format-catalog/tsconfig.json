@@ -45,6 +45,9 @@
       "path": "../session-format-v7-to-v8"
     },
     {
+      "path": "../session-format-v8-to-v9"
+    },
+    {
       "path": "../../compaction/compaction-image-offload"
     }
   ]

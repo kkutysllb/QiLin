@@ -2,17 +2,20 @@
  * Bundled scientific research workflows.
  *
  * The provider contributes self-contained instruction bodies for the research
- * lifecycle: scoping, literature review, experiment and statistical planning,
- * evidence-driven writing, publication figures, citation audit, peer review,
- * and grant writing. It ships no executable helpers; the instructions use the
- * deployment's existing file, shell, web, and Python tools.
+ * lifecycle: scoping, a local paper workbench (library, reading notes, paper
+ * reading, citation export, research tables, and feed monitoring), literature
+ * review, experiment and statistical planning, evidence-driven writing,
+ * publication figures, citation audit, peer review, and grant writing. It
+ * ships no executable helpers; the instructions use the deployment's existing
+ * file, shell, web, and Python tools, and optional Agentero tools when the
+ * deployment provides them.
  *
  * @module @qilin-agent/skill-research
  */
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { isAbsolute, join } from 'node:path'
+import { isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
@@ -22,6 +25,12 @@ import { parse as parseYaml } from 'yaml'
 /** The bundled skill names, in catalog order. */
 export const SKILL_NAMES = [
   'scientific-research',
+  'paper-library',
+  'paper-notes',
+  'paper-reading',
+  'citation-export',
+  'research-tracker',
+  'feed-monitor',
   'research-writing',
   'literature-review',
   'academic-paper-review',
@@ -35,9 +44,6 @@ export const SKILL_NAMES = [
 
 /** Skill provider identity, distinct from any project or user provider. */
 const PROVIDER = 'qilin-research'
-
-/** Resource description used when a bundled body needs no external files. */
-const RESOURCE_DESCRIPTION = 'Bundled instructions only; this skill requires no external resource files.'
 
 /** Skill resource configuration. */
 export interface Config {
@@ -82,7 +88,8 @@ export function apply(ctx: Context, config: Config = {}): void {
   if (!isAbsolute(assetRoot)) throw new Error('skill-research: assetRoot must be an absolute directory')
   if (!existsSync(assetRoot) || !statSync(assetRoot).isDirectory()) throw new Error('skill-research: assetRoot must be a directory')
   const candidates: SkillCandidate[] = SKILL_NAMES.map((skillName) => {
-    const path = join(assetRoot, skillName, 'SKILL.md')
+    const directory = join(assetRoot, skillName)
+    const path = join(directory, 'SKILL.md')
     if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`skill-research: missing ${path}`)
     const { description } = parseSkill(readFileSync(path, 'utf8'), path)
     return {
@@ -92,7 +99,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       provider: PROVIDER,
       source: 'bundled',
       rank: BUNDLED_SKILL_RANK,
-      resourceBase: { kind: 'opaque', description: RESOURCE_DESCRIPTION },
+      resourceBase: { kind: 'directory', path: directory.split(sep).join('/') },
       locator: path,
     }
   })

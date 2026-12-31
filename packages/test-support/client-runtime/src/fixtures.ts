@@ -1,6 +1,7 @@
 /** Controller and UI-domain fixture shapes for the client test runtime. */
-import type {
-  ISession, SessionEventLikeEntry, SessionSnapshot, SessionSummary,
+import {
+  EMPTY_INBOX_DISPLAY,
+  type ISession, type SessionEventLikeEntry, type SessionSnapshot, type SessionSummary,
 } from '@qilin-agent/api-session-controller/client'
 import type { WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -67,7 +68,7 @@ export interface SessionFixture {
 export function sessionSnapshot(sessionId: SessionId): SessionSnapshot {
   return {
     sessionId,
-    pendingSubmissions: [],
+    inbox: EMPTY_INBOX_DISPLAY,
     running: false,
     subagent: null,
     removed: false,

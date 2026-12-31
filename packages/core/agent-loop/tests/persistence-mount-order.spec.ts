@@ -90,25 +90,25 @@ async function configuredAgent(ctx: Context): Promise<Agent> {
 
 /** Mount the services AgentLoop reads without a persistence backend. */
 async function mountCore(ctx: Context): Promise<void> {
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
 }
 
 describe('configured agent creation ordered against a mounting backend', () => {
   it('waits for a provided backend to finish activating before creating the session', async () => {
     const ctx = new Context()
     await mountCore(ctx)
-    const provider = ctx.plugin(GatedPersistence)
+    const provider = ctx.use(GatedPersistence)
     // The provider registers its service before its activation settles.
     await vi.waitFor(() => { expect(GatedPersistence.latest).toBeDefined() })
     const backend = GatedPersistence.latest
     if (backend === undefined) throw new Error('gated backend was not constructed')
 
-    await ctx.plugin(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
+    await ctx.use(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
     // The provider is provided but not active: creation waits instead of
     // falling back to an unpersisted session.
     await new Promise(resolve => setTimeout(resolve, 20))
@@ -131,8 +131,8 @@ describe('configured agent creation ordered against a mounting backend', () => {
     // Start both entries without awaiting between them: a Loader mounts one
     // layer's entries concurrently, so the configured agent is built while the
     // backend's fiber is still loading.
-    const backend = ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
-    const loop = ctx.plugin(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
+    const backend = ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
+    const loop = ctx.use(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
     await backend
     await loop
 
@@ -145,7 +145,7 @@ describe('configured agent creation ordered against a mounting backend', () => {
   it('creates an in-memory session when the composition mounts no backend', async () => {
     const ctx = new Context()
     await mountCore(ctx)
-    await ctx.plugin(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
+    await ctx.use(AgentLoop, { agents: [{ id: 'main', model: 'mock' }] })
     await configuredAgent(ctx)
     expect(ctx.get('sessionPersistence')).toBeUndefined()
     await ctx.fiber.dispose()

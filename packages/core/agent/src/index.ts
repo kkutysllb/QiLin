@@ -5,7 +5,7 @@
  * @module @qilin-agent/agent
  */
 
-import { Context, FiberState, getTraceable, Service, symbols } from '@qilin-agent/kylin'
+import { Context, getTraceable, Service, symbols } from '@qilin-agent/kylin'
 import type { Fiber } from '@qilin-agent/kylin'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { isPromise } from 'node:util/types'
@@ -275,7 +275,7 @@ export class AgentRegistry extends Service {
       })
     })
     ctx.on('internal/status', (fiber) => {
-      if (fiber.state === FiberState.UNLOADING && this.hasLifecycleAncestor(fiber)) {
+      if (!fiber.isLive && this.hasLifecycleAncestor(fiber)) {
         this.closeInitiators()
       }
     })

@@ -298,6 +298,37 @@ type InboxTarget = 'next-turn' | 'next-step'
 
 每个待处理入队项就是其 `UserMessage`；`MessageId` 是唯一标识。结构化 `Inbox` 方法会记录规范化的持久 `agent/inbox/spliced` 变更，并拒绝重复的待处理 id。`replace(messageId, newMessage)` 与 `remove(messageId)` 通过 `MessageId` 跨两份列表定位待处理消息；替换可以改变标识，并先将旧消息作为 discarded 发布，再将新消息作为 inserted 发布。普通删除和 `clear()` 都表示取消。在步骤边界，qilin-agent-loop 包内部的 `ReactLoopInbox` 会通过纯删除 splice 移除拟进入步骤的批次——全部 `next-step` 输入，外加轮次边界上的一条 `next-turn` 消息——且不发出 discarded 通知，随后逐条发出 claimed 通知。仅供循环使用的待处理检测与领取操作不属于 `Agent.inbox`。`AgentLoop` 服务在发布工厂之前注册标准 `inbox` 投影；其 cell 是唯一 live 状态，同一份折叠在没有 Agent 时也服务于冷消费方。该 fold 会拒绝不安全或越界的 splice 坐标，以及跨两份列表重复的标识，并通过事件 seq 指出格式错误的持久历史。跟踪单条消息的消费方使用精确的 `agent/inbox/inserted`、`claimed` 与 `discarded` 通知。
 
+`AgentLoop` 服务还在 `inbox` 旁注册了 `admitting` 投影。`AdmittingState` 携带已为活动步骤准入、但尚未持久提交 `user/message` 的消息（`admitting`），以及最近的 Inbox 结算（`settled`）；`AdmittingWireState` 是它在 `session/control` 上的 JSON 安全形态，并且该投影条目被排除在 Session 摘要之外。因此步骤准入是已提交领取的投影，而不是日志事件或 Session 格式变更；`inbox` 折叠保持纯粹的 `next-turn`/`next-step` 队列。
+
+```ts type-equiv
+/** One recent message that left the Inbox (committed as `user/message` or canceled). */
+interface InboxSettlement {
+  readonly id: MessageId
+  /** Client prompt correlation id when the message originated from a browser prompt RPC. */
+  readonly rpcId?: string
+  readonly outcome: 'committed' | 'canceled'
+  readonly seq: SessionSeq
+}
+```
+
+```ts type-equiv
+/** Step-admitting messages awaiting durable `user/message` commits and recent Inbox settlements. */
+interface AdmittingState {
+  /** Messages admitted for an active step before their durable `user/message` lands. */
+  readonly admitting: readonly UserMessage[]
+  /** Recent messages that left the Inbox (committed or canceled), oldest first. */
+  readonly settled: readonly InboxSettlement[]
+}
+```
+
+```ts type-equiv
+/** JSON-safe wire view of {@link AdmittingState} carried on `session/control`. */
+interface AdmittingWireState {
+  readonly admitting: readonly JsonValue[]
+  readonly settled: readonly InboxSettlement[]
+}
+```
+
 取消：
 
 ```ts type-equiv
@@ -569,7 +600,11 @@ async resolve(id?: string): Promise<AgentPreset>
  *
  * Call from the agent factory's `setup(agentCtx)`; a rejection there rolls
  * the agent creation back, so a broken preset never yields a half-composed
- * session.
+ * session. A second call re-links the same agent: standing mounts are shared
+ * and permanent, so the old composition stays for its other agents and the
+ * new one is ensured BEFORE the link moves. An unknown or unusable preset
+ * therefore throws with the agent exactly as it was — there is no torn-down
+ * state to restore. {@link select} owns the session lock and recording.
  * @param agentCtx - the agent's scope context.
  * @param id - the preset id, or `undefined` for {@link defaultId}.
  * @returns the preset that was composed, for the caller to record.
@@ -694,31 +729,6 @@ async remove(id: string): Promise<void>
  * @returns the agent's instance, or undefined when its preset mounts none.
  */
 serviceFor<K extends string & keyof Context>(agent: { ctx: Context }, name: K): Context[K] | undefined
-
-/**
- * Re-link one agent to a different preset's standing composition.
- *
- * Only valid while the agent has produced nothing: swapping tools mid
- * conversation would leave logged tool calls the new composition cannot
- * make. The CALLER owns that check — this method does not read session
- * history.
- *
- * The swap is a parent re-link, not an unmount: standing mounts are shared
- * and permanent, so the old composition stays for its other agents and the
- * new one is ensured BEFORE the link moves. An unknown or unusable preset
- * therefore throws with the agent exactly as it was — there is no torn-down
- * state to restore. The re-link runs through the binding this roster kept
- * from the agent's mount — qilin-scope's only re-link authority. An agent
- * that never composed one has nothing to re-link: the switch is then the
- * agent's first bind, exactly a mount. A committed re-link emits
- * `tools/change` because changing the parent scope changes the Agent's
- * resolved tool set without adding or removing registry entries.
- * @param agentCtx - the agent's scope context.
- * @param id - the preset to compose the agent from instead.
- * @returns the preset now installed.
- * @throws when the preset is unknown or its composition is unusable.
- */
-async recompose(agentCtx: Context, id: string): Promise<AgentPreset>
 
 /**
  * Compose a blank session's agent from a different preset and record it.

@@ -358,6 +358,11 @@ export interface ClientBundleRegistration {
   /** Package-local chunk filename; absent for the package's `client.js` entry. */
   chunk?: string
   /**
+   * Package-local sibling chunks this chunk requires synchronously; the loader
+   * fetches and registers each one before running the factory.
+   */
+  requires?: readonly string[]
+  /**
    * Closure factory holding the whole bundle body: receives the module-table
    * require whose `async` operation loads generated chunks, and returns the
    * bundle's exports. The factory runs once, at materialization.

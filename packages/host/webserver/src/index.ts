@@ -184,7 +184,7 @@ type NodeMiddleware = (
 interface RegistrationOwner {
   /** Diagnostic label built from the registering fiber at registration time. */
   label: string
-  /** The owning fiber; `uid === null` means it was disposed before its cleanup settled. */
+  /** The owning fiber; `isDisposed` means it was disposed before its cleanup settled. */
   fiber: Fiber
 }
 
@@ -213,7 +213,7 @@ function ownerName(fiber: Fiber): string {
   if (entryId !== undefined) parts.push(`entry "${entryId}"`)
   if (plugin !== undefined) parts.push(`plugin "${plugin}"`)
   if (parts.length === 0) parts.push('an unnamed source')
-  parts.push(`fiber #${String(fiber.uid)}`)
+  parts.push(`fiber #${String(fiber.id)}`)
   return parts.join(', ')
 }
 
@@ -507,7 +507,7 @@ export class WebServer extends Service {
     // Same caller-fiber binding as claim().
     const dispose = this.ctx.effect(() => {
       const incumbent = this.fallback
-      if (incumbent !== undefined && incumbent.owner.fiber.uid !== null) {
+      if (incumbent !== undefined && !incumbent.owner.fiber.isDisposed) {
         throw new Error(`webserver: fallback already registered (owned by ${incumbent.owner.label})`)
       }
       // A disposed owner's queued cleanup cannot reclaim the seat, so the new
@@ -548,7 +548,7 @@ export class WebServer extends Service {
       const incumbent = table.get(path)
       // A disposed owner's queued cleanup can no longer reclaim the entry, so
       // a replacement replaces it; the old disposer checks claim identity.
-      if (incumbent !== undefined && incumbent.owner.fiber.uid !== null) {
+      if (incumbent !== undefined && !incumbent.owner.fiber.isDisposed) {
         throw new Error(`webserver: ${conflict()} (owned by ${incumbent.owner.label})`)
       }
       const claim: RegistrationClaim<T> = {

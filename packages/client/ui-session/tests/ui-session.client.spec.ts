@@ -84,7 +84,7 @@ function createSessionsBench(ctx: Context): SessionsBench {
       ctx.effect(() => () => scopeCtx.fiber.dispose())
       const snapshot = createSnapshotStore<SessionSnapshot>({
         sessionId: id,
-        pendingSubmissions: [],
+        inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
         running: false,
         subagent: null,
         removed: false,
@@ -377,7 +377,7 @@ describe('UiSession bindings', () => {
     const bindStoreScope = vi.fn()
     ctx.provide('slots', { bindStoreScope } as never)
     let service: UiSession | undefined
-    const fiber = ctx.plugin({
+    const fiber = ctx.use({
       apply(scope: Context) { service = new UiSession(scope, bench.sessions) },
     })
     await fiber.await()
@@ -391,7 +391,7 @@ describe('UiSession bindings', () => {
     expect(source.getSnapshot().key).toBeUndefined()
     expect(service.bindingSource(reference).getSnapshot().key).toBeUndefined()
     expect(bindStoreScope).toHaveBeenCalledOnce()
-    expect(binding.ctx.fiber.uid).not.toBeNull()
+    expect(binding.ctx.fiber.isDisposed).toBe(false)
   })
 
   it('assembles all descriptor snapshots before notifying independent Session sources', () => {

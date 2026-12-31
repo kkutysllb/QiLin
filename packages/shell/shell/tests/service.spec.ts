@@ -53,7 +53,7 @@ class StubExecutor extends ShellExecutor {
 describe('ShellExecutor service seam', () => {
   it('a concrete subclass registers as ctx.shell and serves the abstract API', async () => {
     const ctx = new Context()
-    await ctx.plugin(StubExecutor)
+    await ctx.use(StubExecutor)
     const spec = ctx.shell.resolve({ command: 'echo hi' })
     expect(spec).toEqual({ command: 'echo hi', workdir: '/stub', timeoutMs: 1000, stdoutMaxBytes: 64_000, sandboxPolicy: undefined })
 
@@ -71,14 +71,14 @@ describe('ShellExecutor service seam', () => {
 
   it('reports no default sandbox mode from the task-free base seam', async () => {
     const ctx = new Context()
-    await ctx.plugin(StubExecutor)
+    await ctx.use(StubExecutor)
     expect(ctx.shell.sandboxMode).toBeUndefined()
   })
 
   it('loading a second implementation throws (one bash service per context — cordis standard)', async () => {
     const ctx = new Context()
-    await ctx.plugin(StubExecutor)
+    await ctx.use(StubExecutor)
     class SecondExecutor extends StubExecutor {}
-    await expect(ctx.plugin(SecondExecutor)).rejects.toThrow(/service "shell" has been registered/)
+    await expect(ctx.use(SecondExecutor)).rejects.toThrow(/service "shell" has been registered/)
   })
 })

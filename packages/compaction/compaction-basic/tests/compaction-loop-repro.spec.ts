@@ -138,8 +138,8 @@ class OverflowRecoveryAdapter extends LlmAdapter {
 async function harness(toolSteps: number): Promise<{ ctx: Context; compact: ReproCompactionEngine }> {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(TokenMeter)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(TokenMeter)
   ctx.llm.registerAdapter(['mock'], new StepwiseToolAdapter(toolSteps))
   ctx.tools.register(defineContentToolFixture({
     name: 'work',
@@ -312,8 +312,8 @@ describe('token pressure after loop-admitted system prompts', () => {
     }(0)
     try {
       await mountAgentLoopTestDependencies(ctx)
-      await ctx.plugin(AgentLoop, { agents: [] })
-      await ctx.plugin(TokenMeter)
+      await ctx.use(AgentLoop, { agents: [] })
+      await ctx.use(TokenMeter)
       ctx.llm.registerAdapter(['mock'], adapter)
       let prompt = 'initial guidance '.repeat(8)
       ctx.systemPrompt.section({ name: 'meter-test', order: 0, complete: true, text: () => prompt })
@@ -377,13 +377,13 @@ describe('context-overflow recovery across the real loop and compaction-basic', 
       const ctx = new Context()
       const adapter = new OverflowRecoveryAdapter(delivery)
       await mountAgentLoopTestDependencies(ctx)
-      await ctx.plugin(AgentLoop, { agents: [] })
-      await ctx.plugin(TokenMeter)
+      await ctx.use(AgentLoop, { agents: [] })
+      await ctx.use(TokenMeter)
       ctx.llm.registerAdapter(['mock'], adapter)
       ctx.on('agent/request', async (_payload, next) => ({
         ...await next(), provider: 'mock', model: 'mock',
       }))
-      await ctx.plugin(BasicCompactionEngine, {
+      await ctx.use(BasicCompactionEngine, {
         headroomTokens: 0,
         thresholdRatio: 1,
         quoteTokens: 100,
@@ -456,11 +456,11 @@ describe('context-overflow recovery across the real loop and compaction-basic', 
     const ctx = new Context()
     const adapter = new OverflowRecoveryAdapter('thrown', true)
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(LlmRetry)
-    await ctx.plugin(AgentLoop, { agents: [] })
-    await ctx.plugin(TokenMeter)
+    await ctx.use(LlmRetry)
+    await ctx.use(AgentLoop, { agents: [] })
+    await ctx.use(TokenMeter)
     ctx.llm.registerAdapter(['mock'], adapter)
-    await ctx.plugin(BasicCompactionEngine, {
+    await ctx.use(BasicCompactionEngine, {
       headroomTokens: 0,
       thresholdRatio: 1,
       quoteTokens: 100,

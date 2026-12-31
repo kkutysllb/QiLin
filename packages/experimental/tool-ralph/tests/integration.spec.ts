@@ -27,7 +27,7 @@ async function mountExecution(ctx: Context): Promise<string> {
     await rm(cwd, { recursive: true, force: true })
   })
   await mountWorkflowRuntime(ctx, { cwd })
-  await ctx.plugin(JsonlSessionPersistence, { root: join(cwd, '.sessions') })
+  await ctx.use(JsonlSessionPersistence, { root: join(cwd, '.sessions') })
   return cwd
 }
 
@@ -37,11 +37,11 @@ async function mountRalph(script: MockScript, config: toolRalph.Config) {
   const adapter = new MockAdapter(script)
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   const cwd = await mountExecution(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(SubagentRuntime)
-  await ctx.plugin(spawn, { providerName: 'spawn' })
-  await ctx.plugin(CodingWorkflowEngine, {})
-  await ctx.plugin(toolRalph, config)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(SubagentRuntime)
+  await ctx.use(spawn, { providerName: 'spawn' })
+  await ctx.use(CodingWorkflowEngine, {})
+  await ctx.use(toolRalph, config)
   ctx.llm.registerAdapter(['mock'], adapter)
   const parentHandle = await ctx.agents.create({
     sessionId: SessionId('ralph-parent'),
@@ -75,11 +75,11 @@ describe('dsh-tool-ralph over the real spawn and sandboxed coding stack', () => 
     ])
     await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
     const cwd = await mountExecution(ctx)
-    await ctx.plugin(AgentLoop, { agents: [] })
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(spawn, { providerName: 'spawn' })
-    await ctx.plugin(CodingWorkflowEngine, {})
-    await ctx.plugin(toolRalph, { maxRounds: 2 })
+    await ctx.use(AgentLoop, { agents: [] })
+    await ctx.use(SubagentRuntime)
+    await ctx.use(spawn, { providerName: 'spawn' })
+    await ctx.use(CodingWorkflowEngine, {})
+    await ctx.use(toolRalph, { maxRounds: 2 })
     ctx.llm.registerAdapter(['mock'], adapter)
 
     const parentHandle = await ctx.agents.create({

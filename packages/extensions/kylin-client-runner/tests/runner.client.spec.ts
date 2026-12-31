@@ -12,7 +12,6 @@
 /* oxlint-disable typescript/no-unsafe-assignment -- Vitest asymmetric matchers are typed as any. */
 
 import { Context } from '@qilin-agent/kylin'
-import type { Loader } from '@qilin-agent/kylin-plugin-loader'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type {
   CordisDynamicPackageId, CordisDynamicPluginId, CordisDynamicPluginRunId, SessionId,
@@ -82,7 +81,7 @@ function seated<T>(fiber: T): T {
 
 async function boot(): Promise<Bench> {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry)
+  await ctx.use(SlotRegistry)
   const invalidated: string[] = []
   const removed: string[] = []
   const created: string[] = []
@@ -99,7 +98,7 @@ async function boot(): Promise<Bench> {
       const factory = factories.get(options.name)
       if (factory === undefined) throw new Error(`no factory for ${options.name}`)
       const entryId = `entry-${++next}`
-      fibers.set(entryId, { fiber: seated(ctx.plugin(factory() as Parameters<Context['plugin']>[0])) })
+      fibers.set(entryId, { fiber: seated(ctx.use(factory() as Parameters<Context['use']>[0])) })
       return Promise.resolve(entryId)
     },
     resolve: (entryId: string) => fibers.get(entryId) ?? { fiber: undefined },
@@ -109,7 +108,7 @@ async function boot(): Promise<Bench> {
       fibers.delete(entryId)
       void (entry?.fiber as { dispose(): Promise<void> } | undefined)?.dispose()
     },
-  } as unknown as Loader
+  } as never
 
   const invoke = vi.fn<() => Promise<unknown>>(() => Promise.resolve(null))
   const reported: Bench['reported'] = []

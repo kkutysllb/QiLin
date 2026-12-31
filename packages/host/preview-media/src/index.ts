@@ -273,7 +273,7 @@ export function apply(ctx: Context, config: Config): void {
           throw new MediaError(403, `"${path}" is outside the workspace`)
         }
         const body = await readBody(req, mediaLimitBytes)
-        const outcome = await ctx.fs.writeBytes(target, body, undefined, undefined, { mode: 'workspace-write', workspaceRoot: root })
+        const outcome = await ctx.fs.writeBytes(target, body, { createMode: 0o600 }, undefined, { mode: 'workspace-write', workspaceRoot: root })
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
         res.end(JSON.stringify({ ok: true, path, version: outcome.version }))
       } catch (error) {

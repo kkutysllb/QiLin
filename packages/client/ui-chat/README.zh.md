@@ -8,7 +8,7 @@ kind: "package-reference"
 
 ## 概述
 
-从已记录的 Session 对话渲染浏览器聊天：历史图片、本地化操作、恢复的滚动位置，以及折叠完成回合过程行但保留最终答案的紧凑视图。本地转写与 steering 提交立即出现，并在权威 Session 记录到达时原子消失；排队提交留在 Chat 之外。本包不组装或修改模型请求。文件提及提供方接收所查看的 Session 与收尾回合所有者，文件手势在开始时基于该 Session 的实时目录解析路径。
+从已记录的 Session 对话渲染浏览器聊天：历史图片、本地化操作、恢复的滚动位置，以及折叠完成回合过程行但保留最终答案的紧凑视图。本地 admitting（准入中）与 steering（引导中）提交在 Host 接受后显示，并在权威 Session 记录到达时原子交接；排队提交留在 Chat 之外，Host 投影的 admitting 行仅在 Chat 中渲染。本包不组装或修改模型请求。文件提及提供方接收所查看的 Session 与收尾回合所有者，文件手势在开始时基于该 Session 的实时目录解析路径。
 
 ## 目录
 
@@ -55,6 +55,8 @@ transcript 中的每个代码围栏按语言经 `conversation.chat.markdown.fenc
 ## 额度提示宿主
 
 一次活跃的额度失败（`turn/end` 错误中的 `QUOTA` 或 `ACCOUNT_QUOTA`）经由挂在 `shell.overlay` 上的宿主发布一条全框架提示，离开 Chat 面板也不会消失；只有 main-view 引用保留该 Session 时才发布，历史替换与翻页从不发布，`shell.quota-notice` chain 消费者可以认领自己渲染的提示码。关闭会清除全部 hold；`keepOpen` hold 会抑制后续失败且不重放。
+
+每个终态轮次失败都渲染内联红点行，文案由 [`failure-copy.ts`](src/client/chat/failure-copy.ts) 按稳定的失败码选择：本地化的原因，再接下一步建议。没有专属文案的失败码按内部错误展示。已记录的 provider 或运行时消息若补充了事实，文案下方的折叠「详情」控件会显示它，并在消息上方列出失败码；`AUTH` 与 `ACCOUNT_TOKEN_INVALID` 的消息永不进入该行，因为提供方可能在其中回显被拒绝的凭据。自动重试行只显示原因，因为重试链仍可能自行恢复。
 
 <a id="system-prompt-row"></a>
 ## 隐藏的 Chat 行
@@ -125,7 +127,7 @@ Chat Builder 按节点发布 `bottomSource`：节点可见且属于已加载的�
 
 延后折叠实验在过程行淡出并收起期间暂停自动跟尾和浏览器滚动锚定。底部空间保留可滚动范围，最终正文与新输入一起向上移动。过程行收起后，以原生平滑滚动揭示尚未露出的输入，不保证固定续滚速度。读者手势取消等待中和进行中的跟随动画；卸载 Chat 时取消其等待回调和行过渡。启用减少动态效果偏好时，可见性和定位立即变化。
 
-折叠协调状态由各自的 viewport 持有，空间预留和空闲回调不会广播到其他 Chat 视图。ChatView 通过本次渲染的 `hookContext`，向 `conversation.chat.flow` 交接一次动画能力。Flow 绑定组内容与组头的行为 hook，负责节点和图片渲染，并共享既有 Chat store 与 Session 节点来源。布局节点和行内思考接收绑定后的 hook，不接收动画控制器，也不改变内容的父级。通用的可搜索隐藏在绘制前生效，并负责焦点保护及 beforematch；pending 输入对账仍留在 ChatView。
+折叠协调状态由各自的 viewport 持有，空间预留和空闲回调不会广播到其他 Chat 视图。ChatView 通过本次渲染的 `hookContext`，向 `conversation.chat.flow` 交接一次动画能力。Flow 绑定组内容与组头的行为 hook，负责节点和图片渲染，并共享既有 Chat store 与 Session 节点来源。布局节点和行内思考接收绑定后的 hook，不接收动画控制器，也不改变内容的父级。通用的可搜索隐藏在绘制前生效，并负责焦点保护及 beforematch；ChatView 直接渲染 `SessionSnapshot.inbox`，本地仅保留 Turn 进度选择器。
 
 
 -----

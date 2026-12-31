@@ -106,18 +106,18 @@ async function harness(
   internals: retry.RetryInternals = {},
 ): Promise<{ ctx: Context; retryFiber: Fiber; disposeAdapter: () => void }> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
   beforeRetry?.(ctx)
   adapter.configureRetryPolicies(policies)
-  const retryFiber = await ctx.plugin(Object.assign((inner: Context) => {
+  const retryFiber = await ctx.use(Object.assign((inner: Context) => {
     retry.apply(inner, {}, internals)
   }, { inject: retry.inject }))
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   const disposeAdapter = ctx.llm.registerAdapter(['mock', 'other'], adapter)
   return { ctx, retryFiber, disposeAdapter }
 }
@@ -1062,12 +1062,12 @@ describe('llm/retry projection state', () => {
   async function projection(): Promise<{ ctx: Context; session: ReturnType<Context['sessions']['create']> }> {
     const ctx = new Context()
     context = ctx
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     // `inject` declares the agent registry, so the projection registers only
     // once that peer is mounted too.
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(Object.assign((inner: Context) => { retry.apply(inner, {}) }, { inject: retry.inject }))
+    await ctx.use(AgentRegistry)
+    await ctx.use(Object.assign((inner: Context) => { retry.apply(inner, {}) }, { inject: retry.inject }))
     return { ctx, session: ctx.sessions.create(SessionId('retry-projection'), { meta: { cwd: process.cwd() } }) }
   }
 

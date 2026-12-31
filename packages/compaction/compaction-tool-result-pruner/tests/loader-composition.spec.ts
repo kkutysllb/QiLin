@@ -37,7 +37,7 @@ describe('compaction-tool-result-pruner real Loader composition', () => {
 
     context = new Context()
     context.baseUrl = pathToFileURL(root).href + '/'
-    await context.plugin(Loader)
+    await context.use(Loader)
     context.loader.builtins.include = Include
     context.loader.internal = {
       version: 'v2',
@@ -66,9 +66,9 @@ describe('compaction-tool-result-pruner real Loader composition', () => {
     context = new Context()
     // Satisfy the declared injections first: config normalization runs in the
     // service constructor, which a pending fiber never reaches.
-    await context.plugin(SessionProjectionRegistry)
-    await context.plugin(TokenMeter)
-    await expect(context.plugin(ToolResultPruner, {
+    await context.use(SessionProjectionRegistry)
+    await context.use(TokenMeter)
+    await expect(context.use(ToolResultPruner, {
       maxChars: 100,
     } as never)).rejects.toThrow(/unknown key "maxChars"/)
   })

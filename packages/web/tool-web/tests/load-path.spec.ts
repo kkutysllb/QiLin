@@ -27,14 +27,14 @@ describe('qilin-tool-web real-load-path guard', () => {
 
   it('boots over ctx.web through the unwrapped module without an inject error', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(WebRuntime, {})
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(WebRuntime, {})
 
     const loader = Object.create(Loader.prototype) as Loader
-    const unwrapped = loader.unwrapExports(toolWeb) as Parameters<Context['plugin']>[0]
+    const unwrapped = loader.unwrapExports(toolWeb) as Parameters<Context['use']>[0]
     // Mounting the collapsed shape would throw for missing injection here.
-    const fiber = await ctx.plugin(unwrapped)
+    const fiber = await ctx.use(unwrapped)
     expect(ctx.tools.schemas().map(s => s.name)).toEqual(expect.arrayContaining(['web_search', 'web_fetch']))
     await fiber.dispose()
   })

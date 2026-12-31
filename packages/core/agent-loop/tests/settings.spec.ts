@@ -13,12 +13,12 @@ import AgentLoop from '@qilin-agent/agent-loop'
 
 async function boot() {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
   onTestFinished(() => ctx.fiber.dispose())
   const live = await liveConfig(ctx, AgentLoop, { agents: [], maxParallelToolCalls: 4 })
   return { ctx, live }

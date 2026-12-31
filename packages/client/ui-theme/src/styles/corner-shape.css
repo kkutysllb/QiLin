@@ -1,21 +1,34 @@
 /* Smooth corner curvature for every rounded surface. Inside the support
- * guard, all corners curve along superellipse(1.5) — between a circular arc
- * (round = superellipse(1)) and a squircle (superellipse(2)) — instead of the
+ * guard, all corners curve along superellipse(1.5) – between a circular arc
+ * (round = superellipse(1)) and a squircle (superellipse(2)) – instead of the
  * default arc; engines without corner-shape keep circular corners because the
  * token and the rule exist only inside the guard.
  *
+ * Radius tokens are authored as ordinary circular radii. A superellipse(1.5)
+ * fills its corner square more fully than an arc of the same radius, so the
+ * written radius matches the visible corner size of a circular arc only at
+ * 0.72 of its CSS border-radius. The guard multiplies every radius token by
+ * 1 / 0.72, so the engine draws a superellipse whose rounded corner reads as
+ * the radius the author wrote. Engines without corner-shape keep the written
+ * value unchanged. A local literal radius uses the same multiplier, for
+ * example calc(10px * var(--qilin-corner-radius-scale, 1)); rules opting out
+ * with corner-shape: round keep literal radii unscaled.
+ *
  * corner-shape does not inherit, so the universal selector applies the token
  * to elements and their ::before/::after; other pseudo-elements (for example
- * the ::-webkit-scrollbar parts) stay circular.
+ * the ::-webkit-scrollbar parts) stay circular. A rule that inherits its
+ * parent's radius also declares corner-shape: inherit.
  *
  * Full-round shapes opt out where they are declared: a superellipse deforms a
  * circle into a squircle and squares off capsule ends, so every effectively
- * uncapped radius (50%, 100%, or a pill radius far above the box size) pairs
- * `corner-shape: round` with its `border-radius` in the owning component
- * sheet. The corner-shape stylesheet spec enforces that pairing. */
+ * uncapped radius (50%, 100%, a pill radius, or a finite radius whose scaled
+ * value reaches half the element's height) pairs `corner-shape: round` with
+ * its `border-radius` in the owning component sheet. The corner-shape and
+ * radius stylesheet specs enforce that pairing. */
 @supports (corner-shape: superellipse(1.5)) {
   :root {
     --qilin-corner-shape: superellipse(1.5);
+    --qilin-corner-radius-scale: 1.3889; /* 1 / 0.72 */
   }
 
   *,

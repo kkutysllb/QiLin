@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to choose the agent preset for a new Web GUI session, see the active preset in the session header, and manage the roster on the Settings page named Agent management. Preset selection is always available: the new-session chip offers every healthy preset, and each session fixes the preset it was created with. A preset is fixed when a session is created, so changing the selection or the default affects only later sessions. If the deployment provides no presets, these controls stay hidden and every session uses the host composition.
+Choose the agent preset for a new Web GUI session, see the active preset in the session header, and manage the roster on the Agent management Settings page. The new-session chip offers every healthy preset; each session fixes its preset, so changing the selection or default affects only later sessions. Without presets, the controls stay hidden; every session uses the host composition. The header tooltip shows the preset's name and description after 500ms hover; clicking pins it. At 540px or less the label shows only its glyph; the name stays in the tooltip and accessible text.
 
 ## Table of Contents
 

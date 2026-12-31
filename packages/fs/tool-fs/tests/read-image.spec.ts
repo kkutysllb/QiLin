@@ -107,25 +107,25 @@ interface SetupOptions {
 async function setup(options: SetupOptions = {}) {
   const ctx = new Context()
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime, { mode: options.toolMode ?? 'native' })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime, { mode: options.toolMode ?? 'native' })
   if (options.toolMode === 'coding') {
-    await ctx.plugin(FakeRuntime)
+    await ctx.use(FakeRuntime)
   }
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
-  await ctx.plugin(FsPolicy)
+  await ctx.use(LocalFileSystem, { cwd: dir })
+  await ctx.use(FsPolicy)
   if (options.attachments !== false) {
-    await ctx.plugin(LocalAttachmentStore, { qilinHome: home, ...options.storeConfig })
+    await ctx.use(LocalAttachmentStore, { qilinHome: home, ...options.storeConfig })
   }
   if (options.llm !== false) {
-    await ctx.plugin(LlmRuntime)
+    await ctx.use(LlmRuntime)
     ctx.llm.registerAdapter(['visual'], new CatalogAdapter(options.models ?? [
       { provider: 'visual', id: 'vision-model', name: 'Vision', inputModalities: ['text', 'image'] },
       { provider: 'visual', id: 'text-model', name: 'Text', inputModalities: ['text'] },
       { provider: 'visual', id: 'legacy-model', name: 'Legacy' },
     ], options.resolvedModels))
   }
-  await ctx.plugin(ToolFs)
+  await ctx.use(ToolFs)
   return ctx
 }
 
@@ -417,7 +417,7 @@ describe('extension-less paths', () => {
     }
     await writeFile(join(dir, 'avatar'), PNG_1X1)
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(JpegOnlySniffStore)
+    await ctx.use(JpegOnlySniffStore)
     const result = await readImage(ctx, { file_path: 'avatar' }, agentOn('vision-model'))
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('image/png images are not accepted by this deployment')
@@ -449,7 +449,7 @@ describe('extension-less paths', () => {
     }
     await writeFile(join(dir, 'sniffed'), PNG_1X1)
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(MismatchStore)
+    await ctx.use(MismatchStore)
     const result = await readImage(ctx, { file_path: 'sniffed' }, agentOn('vision-model'))
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('the file signature claims image/png, but the bytes decode as a different image format')
@@ -558,7 +558,7 @@ describe('argument and service preconditions', () => {
       }
     }
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(JpegOnlyStore)
+    await ctx.use(JpegOnlyStore)
     const result = await readImage(ctx, { file_path: 'red.png' }, agentOn('vision-model'))
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('image/png images are not accepted by this deployment')
@@ -636,7 +636,7 @@ describe('image admission failures', () => {
     }
     await writeFile(join(dir, 'red.png'), PNG_1X1)
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(FailingStore)
+    await ctx.use(FailingStore)
 
     FailingStore.failure = new AttachmentError('Unable to persist image attachment.', 'ATTACHMENT_WRITE_FAILED')
     const storageFault = await readImage(ctx, { file_path: 'red.png' }, agentOn('vision-model'))
@@ -704,7 +704,7 @@ describe('image admission failures', () => {
     }
     await writeFile(join(dir, 'red.png'), PNG_1X1)
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(NamelessStore)
+    await ctx.use(NamelessStore)
     const result = await readImage(ctx, { file_path: 'red.png' }, agentOn('vision-model'))
     expect(result.isError).toBe(false)
     const image = result.content[1] as { attachment: ImageAttachmentRef }
@@ -744,7 +744,7 @@ describe('image admission failures', () => {
     }
     await writeFile(join(dir, 'red.png'), PNG_1X1)
     const ctx = await setup({ attachments: false })
-    await ctx.plugin(DownscalingStore)
+    await ctx.use(DownscalingStore)
     const result = await readImage(ctx, { file_path: 'red.png' }, agentOn('vision-model'))
     expect(result.isError).toBe(false)
     expect(text(result)).toContain('image/png image, 2x1 px, 7 bytes (downscaled from 4x2 px; multiply coordinates by 2.00 to locate features in the original file)')
@@ -762,12 +762,12 @@ describe('image admission failures', () => {
 describe('registration surface', () => {
   it('withdraws read_image when the tool-fs fiber or the attachment store is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'native' })
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
-    await ctx.plugin(FsPolicy)
-    const attachmentsFiber = await ctx.plugin(LocalAttachmentStore, { qilinHome: home })
-    const toolFsFiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'native' })
+    await ctx.use(LocalFileSystem, { cwd: dir })
+    await ctx.use(FsPolicy)
+    const attachmentsFiber = await ctx.use(LocalAttachmentStore, { qilinHome: home })
+    const toolFsFiber = await ctx.use(ToolFs)
     const names = () => ctx.tools.schemas().map(schema => schema.name).sort()
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'write'])
 
@@ -777,7 +777,7 @@ describe('registration surface', () => {
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'write'])
 
     // Remounting the store restores the conditional registration.
-    const remounted = await ctx.plugin(LocalAttachmentStore, { qilinHome: home })
+    const remounted = await ctx.use(LocalAttachmentStore, { qilinHome: home })
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'write'])
 
     // Disposing the whole plugin withdraws every tool, read_image included.

@@ -592,33 +592,37 @@ function writeIoError(path: string, error: unknown): unknown {
   return error
 }
 
+/** How one atomic publication obtains its final permissions and which publication primitive applies. */
+export type FilePublication =
+  | { readonly kind: 'create'; readonly createMode: number; readonly createIfAbsent: boolean }
+  | { readonly kind: 'replace'; readonly mode: number }
+  | { readonly kind: 'move'; readonly mode: number; readonly existingDestination: boolean; readonly createIfAbsent: boolean }
+
 /**
  * Atomically replace a file through a private, synced staging file in the same directory.
- * POSIX protects the staging directory and file with `0o700` and `0o600`. A new Windows file
- * inherits the destination directory's DACL; a replacement copies the existing target's DACL
- * onto the empty temp before writing and preserves the target descriptor at publication.
+ * POSIX protects the staging directory and file with `0o700` and `0o600`, then sets the final
+ * mode after staging: a new file keeps `createMode` masked by the host umask, and a replacement or
+ * move keeps the preserved target/source read, write, and execute bits. A new Windows file inherits
+ * the destination directory's DACL; a replacement copies the existing target's DACL onto the empty
+ * temp before writing and preserves the target descriptor at publication.
  * Node write errors become FsError; permission refusals use FS_PERMISSION_DENIED and other I/O uses FS_IO_ERROR.
  * @param absolutePath - destination; missing parent directories are created.
  * @param content - the full UTF-8 text or raw bytes to write.
- * @param mode - POSIX mode to apply, or undefined to retain the new-file default.
+ * @param publication - how the new file gets its mode and which publication primitive applies.
  * @param signal - cancellation checked before final publication.
  * @param internals - Test hook for pinning temp names and observing the staged file.
- * @param options - `displayPath` names the target in diagnostics (defaults to `absolutePath`);
- * `createIfAbsent` publishes with a hard-link no-replace primitive, so a concurrent creator's
- * file is preserved and this write is rejected with `FS_NOT_OBSERVED`; `existingDestination`
- * states whether Windows must preserve destination security and defaults to mode presence,
- * while moves pass destination presence separately from the source mode.
+ * @param options - `displayPath` names the target in diagnostics (defaults to `absolutePath`).
  */
 export async function writeFileAtomic(
   absolutePath: string,
   content: string | Uint8Array,
-  mode: number | undefined,
+  publication: FilePublication,
   signal: AbortSignal | undefined,
   internals: FsIoInternals = {},
-  options: { displayPath?: string; createIfAbsent?: boolean; existingDestination?: boolean } = {},
+  options: { displayPath?: string } = {},
 ): Promise<void> {
   const displayPath = options.displayPath ?? absolutePath
-  const existingDestination = options.existingDestination ?? mode !== undefined
+  const existingDestination = publication.kind === 'move' ? publication.existingDestination : publication.kind === 'replace'
   throwIfAborted(signal, 'write')
   const directory = dirname(absolutePath)
   try { await mkdir(directory, { recursive: true }) } catch (error: unknown) { throw writeIoError(displayPath, error) }
@@ -643,7 +647,15 @@ export async function writeFileAtomic(
     stagingCreated = true
     await chmod(stagingDir, 0o700)
 
-    handle = await open(tempPath, 'wx', 0o600)
+    let finalMode: number | undefined
+    if (publication.kind === 'create' && platform !== 'win32') {
+      // Capture the host's masked mode while the file is empty, then keep the staged contents private.
+      handle = await open(tempPath, 'wx', publication.createMode)
+      finalMode = (await handle.stat()).mode & publication.createMode
+    } else {
+      handle = await open(tempPath, 'wx', 0o600)
+      if (publication.kind !== 'create') finalMode = publication.mode
+    }
     await handle.chmod(0o600)
     if (platform === 'win32' && existingDestination) {
       await copyFileDacl(absolutePath, tempPath)
@@ -652,12 +664,12 @@ export async function writeFileAtomic(
     await handle.writeFile(content, typeof content === 'string' ? { encoding: 'utf8' as const, ...signal ? { signal } : {} } : { ...signal ? { signal } : {} })
     await handle.sync()
     await internals.inspectTemp?.({ stagingDir, tempPath })
-    if (mode !== undefined) await handle.chmod(mode)
+    if (finalMode !== undefined) await handle.chmod(finalMode)
     await handle.close()
     handle = undefined
 
     throwIfAborted(signal, 'write')
-    if (options.createIfAbsent) {
+    if (publication.kind !== 'replace' && publication.createIfAbsent) {
       try {
         await linkFile(tempPath, absolutePath)
       } catch (error: unknown) {

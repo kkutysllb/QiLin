@@ -47,12 +47,12 @@ kind: "package-library"
 | `PathLabel` | 单行文件路径：目录弱化、文件名为主要信息、悬停时显示完整路径。放得下时左对齐；被裁剪时保留尾部并在左缘渐隐，路径或尺寸变化都会重新判定。 |
 | `StateDot` | 状态标记：`done`、`warning`、`ongoing`、`error` 或 `idle`。`ongoing` loading 的动画在挂载时以及每次动画重启（如列表重排）时固定到文档时间零点，所以所有可见 loading 同相动画。它是 `aria-hidden` 的，名称由渲染点提供。 |
 | `ConnectionIndicator` | 行内连接恢复控件，覆盖断线、重试与已恢复三种状态。 |
-| `DisclosureRow` | 24px 紧凑折叠行，标题与内容左右排列。 |
+| `DisclosureRow`、`DisclosureAccessoryProvider` | 24px 紧凑折叠行，标题与内容左右排列。Provider 把 accessory 内容（例如调用注解）提供给每个最外层行头部行之后的座位；没有 provider 或内容为 null 的行不渲染空座位，展开的正文也不向其嵌套行提供内容。 |
 | `AnimatedRows` | 带键列表的位移动画：移动 200 ms，进出淡变 100 ms。列表内发生指针或键盘输入后才启用，遵循减少动态效果设置，加载或替换视图时直接完成。为行标记 `data-row-key` 并传入对应的 `rowKeys`，为父容器设置定位以承载不可交互的退出层；`role` 与 `label` 由调用方提供。 |
 | `useRowDragPreview` | 使用不可交互的离屏行副本生成原生拖拽预览。传入设置表面底色的类名；拖拽来自子级手柄时，将行元素传给 `start`；`clear` 与卸载会移除副本。 |
 | `CommandText` | 一行命令文本：仅在横向溢出时才获得 Tab 停靠、group 角色与可访问名。 |
 | `Modal` | 页面遮罩之上的居中对话框。`tone="warning"` 在标题中显示琥珀色警示图标并去掉正文的额外上边距。 |
-| `RiskConfirmation` | 以显式复选框把关的敏感操作确认。 |
+| `RiskConfirmation` | 以显式复选框把关的敏感操作确认；可选 children 渲染中间内容，`remember` 额外显示不把关确认按钮的跳过复选框。 |
 | `OnboardingSurface` | 首次运行的引导舞台，期间保持应用根节点 inert。 |
 | `Tooltip` | 克隆锚点上的悬停文本，可置于右、下、上三个方向；`openOnClick` 为点击阅读者钉住气泡，`focusDelayMs` 延迟键盘弹出。 |
 | `HoverCard` | 指针可停留、可选中的悬停预览；可选带复制按钮。紧凑卡片支持 `side`（默认 `end` 或 `start`）、`gap` 与 `surface`（默认 `dark` 或跟随应用主题的 `theme`），其定位会钳制在视口内。 |

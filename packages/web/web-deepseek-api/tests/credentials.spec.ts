@@ -29,8 +29,8 @@ function captureAuthorization(): () => (string | null)[] {
  */
 async function mount(ctx: Context, config: Record<string, unknown>, environment: Record<string, string>): Promise<void> {
   ctx.provide(QILIN_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: environment }]))
-  await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-search-api' })
-  await ctx.plugin(webApiPlugin, { baseURL: BASE, ...config })
+  await ctx.use(WebRuntime, { searchProvider: 'deepseek-search-api' })
+  await ctx.use(webApiPlugin, { baseURL: BASE, ...config })
 }
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -41,7 +41,7 @@ describe('web-deepseek-api API-key resolution', () => {
     const dir = await mkdtemp(join(tmpdir(), 'qilin-web-deepseek-api-credentials-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+      await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
       await mount(ctx, {}, {})
       const missing = ctx.web.search({ query: 'missing' })
       await expect(missing).rejects.toMatchObject({ code: 'WEB_PROVIDER_CREDENTIAL_MISSING' })

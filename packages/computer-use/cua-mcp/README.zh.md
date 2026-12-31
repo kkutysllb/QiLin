@@ -78,7 +78,6 @@ claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","
 ```yaml
 - id: cua-mcp-provider-windows
   config:
-    agentPreset: ptc
     screenshotTarget:
       longEdge: 2048
       maxBytes: 2097152
@@ -111,7 +110,7 @@ claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","
 | `consent` | `elicit` | `allow` 在无人值守下为本会话放行应用与指针授权；`elicit` 把每个请求转发给 MCP 客户端。 |
 | `workspace` | Harness home 下的 `cua-mcp/workspace` | 连接的 Agent 工作所在的绝对目录。程序在其中启动，它也是程序的 `workspace-write` 根。启动时在目录不存在时创建它；路径为相对路径或目录无法创建时，在 stderr 报告并以退出码 1 结束。 |
 
-patch 还以 `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` 挂载该 Host 的原生提供方（macOS 上是 `cua-mcp-provider` 行，原生 Windows 上是 `cua-mcp-provider-windows` 行），因为这里没有模型路由来选择请求图片；并以 `agentPreset: ptc` 搭配空的 `cua-mcp` preset，使连接的 Agent 只获得 `cua_run_code` 而没有其他面向模型的行。可在 profile patch 中按 id 覆盖这些行；覆盖会替换该行的整个 config，因此要重述需要保留的字段。`sandbox-policy` 行的 `workspaceRoot` 与 `workspace` 解析为同一目录；程序的根是其 Agent 的工作目录，因此该字段只作用于没有 Session 的调用。
+patch 还以 `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` 挂载该 Host 的原生提供方（macOS 上是 `cua-mcp-provider` 行，原生 Windows 上是 `cua-mcp-provider-windows` 行），因为这里没有模型路由来选择请求图片；并且连接的 Agent 不挂载预设，由提供方提供默认的 `cua_run_code` 工具、操作指引与技能，而没有其他面向模型的行。可在 profile patch 中按 id 覆盖这些行；覆盖会替换该行的整个 config，因此要重述需要保留的字段。`sandbox-policy` 行的 `workspaceRoot` 与 `workspace` 解析为同一目录；程序的根是其 Agent 的工作目录，因此该字段只作用于没有 Session 的调用。
 
 -----
 

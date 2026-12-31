@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SessionFormatEventCollector } from '@qilin-agent/session-format'
 import type { SessionFormatEvent, SessionFormatHeader } from '@qilin-agent/session-format'
-import { releasedV7SessionFormatCodec, releasedV8SessionFormatCodec, restoreReleasedV8Artifact, sessionFormatV7ToV8 } from '../src/index.ts'
+import { assertReleasedV8Header, releasedV7SessionFormatCodec, releasedV8SessionFormatCodec, restoreReleasedV8Artifact, sessionFormatV7ToV8 } from '../src/index.ts'
 
 const header: SessionFormatHeader = { version: 7, id: 'identity', createdAt: 1, isSeeded: false, delegationDepth: 0 }
 const fact: SessionFormatEvent = { type: 'feedback/record', seq: 0, time: 2, data: { text: 'retained' } }
@@ -83,6 +83,15 @@ describe('V8 Team mode validation', () => {
 })
 
 describe('V8 framing', () => {
+  it('admits the released side and rewind origin values on V8 headers and rejects unknown ones', () => {
+    for (const origin of ['subagent', 'side', 'rewind'] as const) {
+      const v8Header = { ...header, version: 8, origin }
+      const encoded = releasedV8SessionFormatCodec.encodeHeader(v8Header, 0)
+      expect(releasedV8SessionFormatCodec.decodeHeader(encoded)).toEqual(v8Header)
+    }
+    expect(() => assertReleasedV8Header({ ...header, version: 8, origin: 'fork' })).toThrow('origin must be')
+  })
+
   it('frames V7 rows through the released codec and reports the V8 writer version', () => {
     const encoded = releasedV7SessionFormatCodec.encodeHeader(header, 0)
     expect(encoded['version']).toBe(7)

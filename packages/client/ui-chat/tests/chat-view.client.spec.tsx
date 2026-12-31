@@ -5,7 +5,6 @@ import type {
   UseChatNodeTurnData, UseDisclosure, UseGroupAction, UsePresentation,
 } from '../src/client/contract/slots.ts'
 import type { ChatConversationViewNode } from '../src/client/contract/chat-nodes.ts'
-import type { InboxState } from '@qilin-agent/agent/types'
 import type { GlobalStandardProps, PropsRenderFactories, PropsRenderSlots, SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -18,8 +17,8 @@ import type {
   ToolCallBlock, ToolResultNode, TurnErrorNode, TurnMaxTokensNode,
   TranscriptViewMode, UserMessageNode,
 } from '@qilin-agent/client-ui-chat/client'
-import type {
-  SessionListState, SessionSnapshot,
+import {
+  EMPTY_INBOX_DISPLAY, type InboxDisplay, type SessionListState, type SessionSnapshot,
 } from '@qilin-agent/api-session-controller/client'
 import type {
   ConversationGroupedView,
@@ -99,14 +98,24 @@ beforeEach(() => {
 const SID = 's1' as SessionId
 type RoutedChatNodeOwner = Parameters<NodeRenderer>[1]
 
-interface TestSessionSnapshot extends SessionSnapshot {
-  readonly testInbox?: InboxState
+function testInboxView(partial: Partial<InboxDisplay> = {}): InboxDisplay {
+  const queue = partial.queue ?? []
+  const admitting = partial.admitting ?? []
+  const steering = partial.steering ?? []
+  return {
+    queue,
+    admitting,
+    steering,
+    latestLocalChat: partial.latestLocalChat ?? null,
+    steeringId: partial.steeringId ?? null,
+    hasUnsettled: partial.hasUnsettled ?? (queue.length > 0 || admitting.length > 0 || steering.length > 0),
+  }
 }
 
-function sessionSnapshot(overrides: Partial<TestSessionSnapshot> = {}): TestSessionSnapshot {
+function sessionSnapshot(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
   return {
     sessionId: SID,
-    pendingSubmissions: [],
+    inbox: EMPTY_INBOX_DISPLAY,
     running: false,
     removed: false,
     openState: 'open',
@@ -129,11 +138,11 @@ function sessionSnapshot(overrides: Partial<TestSessionSnapshot> = {}): TestSess
 }
 
 /** Scripted Session source: set() swaps the top-level object like the real Controller binding. */
-function makeSessionSource(init: Partial<TestSessionSnapshot> = {}) {
+function makeSessionSource(init: Partial<SessionSnapshot> = {}) {
   let snap = sessionSnapshot(init)
   const subs = new Set<() => void>()
   return {
-    set: (next: Partial<TestSessionSnapshot>) => {
+    set: (next: Partial<SessionSnapshot>) => {
       snap = { ...snap, ...next }
       for (const fn of [...subs]) fn()
     },
@@ -148,7 +157,7 @@ function makeSessionSource(init: Partial<TestSessionSnapshot> = {}) {
 }
 
 type ChatSlice = Omit<ChatFixtureInput, 'turnEndReasons'>
-type HarnessUpdate = ChatSlice & Partial<TestSessionSnapshot> & { readonly chat?: ChatSnapshot }
+type HarnessUpdate = ChatSlice & Partial<SessionSnapshot> & { readonly chat?: ChatSnapshot }
 
 /** Scripted Chat target source, independent from Session lifecycle state. */
 function makeChatSource(init: ChatSlice = {}, snapshot?: ChatSnapshot) {
@@ -394,7 +403,7 @@ function HarnessChatNode({ standard, owner, hookContext, usePerformanceUsage, to
 
 function makeHarness(
   init: HarnessUpdate = {},
-  sessionOverrides: Partial<TestSessionSnapshot> = {},
+  sessionOverrides: Partial<SessionSnapshot> = {},
   chatSnapshot?: ChatSnapshot,
 ) {
   const {
@@ -410,7 +419,6 @@ function makeHarness(
     ...(turnUsages === undefined ? {} : { turnUsages }),
   }
   const session = makeSessionSource({ ...sessionInit, ...sessionOverrides })
-  const useTestSession = bindSnapshotSelector(session.source)
   const chatSource = makeChatSource(chatSlice, initialChat ?? chatSnapshot)
   const useChatNode = bindKeyedSnapshotSelector(
     key => chatSource.source.getSnapshot().nodes.source(key),
@@ -524,10 +532,7 @@ function makeHarness(
     ),
     useWorkspaces: emptyWorkspaces(),
     useWorkspaceAccess: () => true,
-    useProjection: (key: string) => {
-      const inbox = useTestSession(snapshot => snapshot.testInbox)
-      return key === 'inbox' ? inbox : outlineValue
-    },
+    useProjection: () => outlineValue,
     useInput: (() => { throw new Error('unused') }),
     inputActions: {
       captureInsertion: () => ({ start: 0, end: 0, draftRev: 0 }),
@@ -626,11 +631,11 @@ function makeCompletionHarness(mode: TranscriptViewMode, timing: CollapseTiming 
   return {
     ...h,
     complete: () => { h.set({ chat: project(true), running: false }) },
-    startNext: () => { h.set({ chat: project(true, true), running: true, pendingSubmissions: [] }) },
-    sendNext: () => { h.setSession({ pendingSubmissions: [{
-      requestId: 'next-question' as SessionSnapshot['pendingSubmissions'][number]['requestId'],
-      placement: 'transcript', time: 9_000, text: 'next question', attachments: [],
-    }] }) },
+    startNext: () => { h.set({ chat: project(true, true), running: true, inbox: EMPTY_INBOX_DISPLAY }) },
+    sendNext: () => { h.setSession({ inbox: testInboxView({ admitting: [{
+      requestId: 'next-question' as never,
+      placement: 'queued', time: 9_000, text: 'next question', attachments: [],
+    }] }) }) },
   }
 }
 
@@ -1783,7 +1788,7 @@ describe('ChatView', () => {
     }
     const h = makeHarness(
       { nodes: [assistant(1, 'working')] },
-      { testInbox: { 'next-turn': [queued], 'next-step': [pending] }, running: true },
+      { inbox: testInboxView({ queue: [queued], steering: [pending] }), running: true },
     )
     const view = render(<h.ChatView {...h.props} />)
 
@@ -1795,7 +1800,7 @@ describe('ChatView', () => {
     expect(writeText).toHaveBeenCalledWith('interrupt now')
     expect(within(pendingBubble as HTMLElement).queryByRole('button', { name: '在新对话中分支' })).toBeNull()
     act(() => {
-      h.setSession({ testInbox: { 'next-turn': [queued], 'next-step': [] } })
+      h.setSession({ inbox: testInboxView({ queue: [queued] }) })
       h.setChat({
         nodes: [
           assistant(1, 'working'),
@@ -1845,30 +1850,81 @@ describe('ChatView', () => {
         kind: 'user', seq: 2, time: 2_000,
         content: pending.content, source: null,
       }],
-    }, { testInbox: { 'next-turn': [], 'next-step': [pending] }, running: true })
+    }, { inbox: testInboxView({ steering: [pending] }), running: true })
     const view = render(<h.ChatView {...h.props} />)
 
     expect(view.getAllByText('same steering')).toHaveLength(2)
     expect(view.container.querySelectorAll('[data-pending-steering]')).toHaveLength(1)
   })
 
+  it('marks Host-projected admitting rows and starts a batch only after the opening step', () => {
+    const midSteerA = {
+      id: 'mid-steer-a' as never, role: 'user' as const,
+      source: { kind: 'user' as const, rpcId: 'req-mid-steer-a' as never },
+      content: [{ type: 'text' as const, text: 'mid-turn steer A' }],
+    }
+    const midSteerB = {
+      id: 'mid-steer-b' as never, role: 'user' as const,
+      source: { kind: 'user' as const, rpcId: 'req-mid-steer-b' as never },
+      content: [{ type: 'text' as const, text: 'mid-turn steer B' }],
+    }
+    const base = chatSnapshotFixture({
+      nodes: [userInTurn(1, 'opening', 1), assistant(2, 'working', 1, 1)],
+      turnTimings: new Map([[1, { startTime: 1_000 }]]),
+    })
+    const turn1 = base.timeline.turns.get(1)!
+    const step1 = {
+      turn: 1,
+      step: 1,
+      start: { type: 'step/start' as const, seq: SessionSeq(1), time: 1_000, data: { turn: 1, step: 1 } },
+      end: { type: 'step/end' as const, seq: SessionSeq(2), time: 1_500, data: { turn: 1, step: 1 } },
+      status: 'closed' as const,
+      data: turn1.data as never,
+    }
+    const turns = new Map(base.timeline.turns)
+    turns.set(1, { ...turn1, steps: [step1] })
+    const snapshot: ChatSnapshot = { ...base, timeline: { ...base.timeline, turns } }
+    const h = makeHarness({}, {
+      running: true,
+      inbox: testInboxView({ admitting: [midSteerA, midSteerB] }),
+    }, snapshot)
+    const view = render(<h.ChatView {...h.props} />)
+    const rowA = view.getByText('mid-turn steer A').closest('[data-inbox-admitting]')
+    const rowB = view.getByText('mid-turn steer B').closest('[data-inbox-admitting]')
+    expect(rowA?.getAttribute('data-chat-steering-batch')).toBe('start')
+    expect(rowB?.getAttribute('data-chat-steering-batch')).toBeNull()
+
+    const openingSecond = {
+      id: 'opening-second' as never, role: 'user' as const,
+      source: { kind: 'user' as const, rpcId: 'req-opening-second' as never },
+      content: [{ type: 'text' as const, text: 'opening second' }],
+    }
+    const fresh = makeHarness({ nodes: [userInTurn(1, 'opening', 1)] }, {
+      running: true,
+      inbox: testInboxView({ admitting: [openingSecond] }),
+    })
+    const freshView = render(<fresh.ChatView {...fresh.props} />)
+    const openingRow = freshView.getByText('opening second').closest('[data-inbox-admitting]')
+    expect(openingRow).not.toBeNull()
+    expect(openingRow?.getAttribute('data-chat-steering-batch')).toBeNull()
+  })
+
   it('renders local submission echoes at the flow tail and swaps atomically with the durable node', () => {
     const h = makeHarness(
       { nodes: [assistant(1, 'working')] },
       {
-        pendingSubmissions: [
-          {
-            requestId: 'req-1' as never, placement: 'transcript',
+        inbox: testInboxView({
+          admitting: [{
+            requestId: 'req-1' as never, placement: 'queued',
             time: 5_000, text: '即发即显', attachments: [],
-          },
-        ],
+          }],
+        }),
       },
     )
     const view = render(<h.ChatView {...h.props} />)
     expect(view.getByText('即发即显').closest('[data-submission-echo]')).not.toBeNull()
 
-    // The durable node arrives while the echo is STILL in the session
-    // snapshot: the render-time rpcId dedupe keeps exactly one bubble.
+    // The reconciler replaces the admitting echo with the durable node in the same snapshot update.
     act(() => {
       h.setChat({
         nodes: [
@@ -1880,12 +1936,13 @@ describe('ChatView', () => {
           },
         ],
       })
+      h.setSession({ inbox: EMPTY_INBOX_DISPLAY })
     })
     expect(view.getAllByText('即发即显')).toHaveLength(1)
     expect(view.container.querySelector('[data-submission-echo]')).toBeNull()
 
-    // The delayed snapshot retirement changes nothing visible.
-    act(() => { h.setSession({ pendingSubmissions: [] }) })
+    // A repeated empty display changes nothing visible.
+    act(() => { h.setSession({ inbox: EMPTY_INBOX_DISPLAY }) })
     expect(view.getAllByText('即发即显')).toHaveLength(1)
   })
 
@@ -1894,15 +1951,18 @@ describe('ChatView', () => {
       { nodes: [assistant(1, 'working')] },
       {
         running: true,
-        pendingSubmissions: [{
-          requestId: 'req-steer' as never,
-          placement: 'steering',
-          time: 5_500,
-          text: '带图纠偏',
-          attachments: [{
-            type: 'image', value: { previewUrl: 'blob:steer-preview', name: 'steer.png' },
+        inbox: testInboxView({
+          steering: [{
+            requestId: 'req-steer' as never,
+            placement: 'steering',
+            time: 5_500,
+            text: '带图纠偏',
+            attachments: [{
+              type: 'image', value: { previewUrl: 'blob:steer-preview', name: 'steer.png' },
+            }],
           }],
-        }],
+          latestLocalChat: { requestId: 'req-steer' as never, steers: true },
+        }),
       },
     )
     const view = render(<h.ChatView {...h.props} />)
@@ -1911,12 +1971,13 @@ describe('ChatView', () => {
 
     act(() => {
       h.setSession({
-        testInbox: { 'next-turn': [], 'next-step': [{
-          id: 'steer-occurrence' as never,
-          content: [{ type: 'text', text: '带图纠偏' }],
-
-          role: 'user', source: { kind: 'user', rpcId: 'req-steer' as never },
-        }] },
+        inbox: testInboxView({
+          steering: [{
+            id: 'steer-occurrence' as never,
+            content: [{ type: 'text', text: '带图纠偏' }],
+            role: 'user', source: { kind: 'user', rpcId: 'req-steer' as never },
+          }],
+        }),
       })
     })
     expect(view.getAllByText('带图纠偏')).toHaveLength(1)
@@ -1931,9 +1992,12 @@ describe('ChatView', () => {
     installScrollMetrics(scroller, 1_000, 300)
     act(() => {
       h.setSession({
-        pendingSubmissions: [{
-          requestId: 'req-steer' as never, placement: 'steering', time: 5_000, text: 'continue here', attachments: [],
-        }],
+        inbox: testInboxView({
+          steering: [{
+            requestId: 'req-steer' as never, placement: 'steering', time: 5_000, text: 'continue here', attachments: [],
+          }],
+          latestLocalChat: { requestId: 'req-steer' as never, steers: true },
+        }),
       })
     })
     expect(scroller.scrollTop).toBe(700)
@@ -1941,12 +2005,13 @@ describe('ChatView', () => {
 
     act(() => {
       h.setSession({
-        testInbox: {
-          'next-turn': [], 'next-step': [{
+        inbox: testInboxView({
+          steering: [{
             id: 'steer-occurrence' as never, role: 'user', source: { kind: 'user', rpcId: 'req-steer' as never },
             content: [{ type: 'text', text: 'continue here' }],
           }],
-        },
+          steeringId: 'req-steer',
+        }),
       })
     })
     expect(view.getAllByText('continue here')).toHaveLength(1)
@@ -1984,24 +2049,25 @@ describe('ChatView', () => {
       { nodes: [assistant(1, 'working')] },
       {
         running: true,
-        pendingSubmissions: [
-          {
+        inbox: testInboxView({
+          queue: [{
             requestId: 'req-q' as never, placement: 'queued',
             time: 6_000, text: '排队中', attachments: [],
-          },
-        ],
+          }],
+        }),
       },
     )
     const view = render(<h.ChatView {...h.props} />)
     expect(view.queryByText('排队中')).toBeNull()
     act(() => {
       h.setSession({
-        testInbox: { 'next-step': [], 'next-turn': [{
-          id: 'q-occurrence' as never,
-          content: [{ type: 'text' as const, text: '排队中' }],
-
-          role: 'user', source: { kind: 'user', rpcId: 'req-q' as never },
-        }] },
+        inbox: testInboxView({
+          queue: [{
+            id: 'q-occurrence' as never,
+            content: [{ type: 'text' as const, text: '排队中' }],
+            role: 'user', source: { kind: 'user', rpcId: 'req-q' as never },
+          }],
+        }),
       })
     })
     // The queued occurrence and its local predecessor both belong to the
@@ -2013,18 +2079,20 @@ describe('ChatView', () => {
     const h = makeHarness(
       { nodes: [] },
       {
-        pendingSubmissions: [{
-          requestId: 'req-img' as never,
-          placement: 'transcript',
-          time: 7_000,
-          text: '',
-          attachments: [
-            {
-              type: 'image', value: { previewUrl: 'blob:echo-a', name: 'a.png', width: 4, height: 3 },
-            },
-            { type: 'image', value: { previewUrl: 'blob:echo-b' } },
-          ],
-        }],
+        inbox: testInboxView({
+          admitting: [{
+            requestId: 'req-img' as never,
+            placement: 'queued',
+            time: 7_000,
+            text: '',
+            attachments: [
+              {
+                type: 'image', value: { previewUrl: 'blob:echo-a', name: 'a.png', width: 4, height: 3 },
+              },
+              { type: 'image', value: { previewUrl: 'blob:echo-b' } },
+            ],
+          }],
+        }),
       },
     )
     h.setImageRenderer(({ images, compact }) => (
@@ -2050,20 +2118,22 @@ describe('ChatView', () => {
     const h = makeHarness(
       { nodes: [] },
       {
-        pendingSubmissions: [{
-          requestId: 'req-mixed' as never,
-          placement: 'transcript',
-          time: 7_500,
-          text: '',
-          attachments: [
-            { type: 'image', value: { previewUrl: 'blob:first', name: 'first.png' } },
-            {
-              type: 'file',
-              value: { attachmentId: 'file-1' as never, name: 'notes.txt', bytes: 23 },
-            },
-            { type: 'image', value: { previewUrl: 'blob:last', name: 'last.png' } },
-          ],
-        }],
+        inbox: testInboxView({
+          admitting: [{
+            requestId: 'req-mixed' as never,
+            placement: 'queued',
+            time: 7_500,
+            text: '',
+            attachments: [
+              { type: 'image', value: { previewUrl: 'blob:first', name: 'first.png' } },
+              {
+                type: 'file',
+                value: { attachmentId: 'file-1' as never, name: 'notes.txt', bytes: 23 },
+              },
+              { type: 'image', value: { previewUrl: 'blob:last', name: 'last.png' } },
+            ],
+          }],
+        }),
       },
     )
     h.setImageRenderer(({ images, compact }) => {
@@ -2133,14 +2203,29 @@ describe('ChatView', () => {
     expect(within(cancelledDisclosure).getByRole('status').textContent).toContain('重试已取消')
   })
 
-  it('renders terminal turn failures inline with their durable message and optional code', () => {
+  it('renders terminal turn failures inline with their localized cause and next step', () => {
     const h = makeHarness({ nodes: [user(1, 'try'), turnError(2, 'AUTH'), turnError(3)] })
     const view = render(<h.ChatView {...h.props} />)
     const statuses = view.getAllByRole('status')
     expect(statuses.map(status => status.textContent)).toEqual([
-      '本轮运行失败API 密钥无效AUTH',
-      '本轮运行失败plugin exploded',
+      '本轮运行失败API 密钥无效或没有权限，请在「设置 → 模型」中检查密钥和 API 地址',
+      '本轮运行失败QiLin 内部出错，请重新发送；多次出现时，请反馈并附上详情详情plugin exploded',
     ])
+  })
+
+  it('folds the failure code and recorded diagnostic until the user opens the details', () => {
+    const h = makeHarness({ nodes: [user(1, 'try'), turnError(3, 'SERVER')] })
+    const view = render(<h.ChatView {...h.props} />)
+    const toggle = view.getByRole('button', { name: '详情' })
+    const diagnostic = view.getByText('plugin exploded')
+    expect(diagnostic.textContent).toBe('SERVERplugin exploded')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(diagnostic.hidden).toBe(true)
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(diagnostic.hidden).toBe(false)
+    fireEvent.click(toggle)
+    expect(diagnostic.hidden).toBe(true)
   })
 
   it('offers a retry action on a failed turn and names the ended turn', () => {
@@ -2206,14 +2291,14 @@ describe('ChatView', () => {
     const statuses = view.getAllByRole('status')
     expect(statuses.map(status => status.textContent)).toEqual([
       '任务已停止QiLin 进程在本轮完成前退出（例如被强制结束、崩溃或关闭超时），重新启动后本轮已中止。未完成的工具调用结果未知。',
-      '任务已停止任务已因退出 DeepSeek 登录而停止。ACCOUNT_SIGNED_OUT',
-      '本轮运行失败请先登录 DeepSeek，并确认请求地址支持账号认证。ACCOUNT_SIGN_IN_REQUIRED',
-      '本轮运行失败当前请求的额度已用尽QUOTA',
-      '本轮运行失败当前请求的额度已用尽ACCOUNT_QUOTA',
+      '任务已停止任务已因退出 DeepSeek 登录而停止。',
+      '本轮运行失败需要登录 DeepSeek 账号，请登录后重新发送；如已登录，请检查 API 地址',
+      '本轮运行失败API 余额或额度已用完，请到模型服务商处充值，或改选其他模型',
+      '本轮运行失败DeepSeek 账号没有可用余额，请充值后重新发送，或改选其他模型',
     ])
   })
 
-  it('matches echoes past an input Node whose payload carries no message source', () => {
+  it('renders a Host-projected admitting row past an input Node whose payload carries no message source', () => {
     const base = chatSnapshotFixture({ nodes: [user(1, 'question')] })
     const snapshot = new ChatSnapshotBuilder().replace({
       nodes: [...base.nodes.values(), {
@@ -2222,12 +2307,15 @@ describe('ChatView', () => {
       }],
       timeline: base.timeline,
     })
-    const h = makeHarness({}, { pendingSubmissions: [{
-      requestId: 'pending' as never, placement: 'transcript', time: 1_000, text: 'pending text', attachments: [],
-    }] }, snapshot)
+    const h = makeHarness({}, { inbox: testInboxView({ admitting: [{
+      id: 'pending' as never,
+      role: 'user' as const,
+      source: { kind: 'user' as const },
+      content: [{ type: 'text' as const, text: 'pending text' }],
+    }] }) }, snapshot)
     const view = render(<h.ChatView {...h.props} />)
     expect(view.getByText('pending text')).toBeTruthy()
-    expect(view.container.querySelector('[data-submission-echo]')).not.toBeNull()
+    expect(view.container.querySelector('[data-inbox-admitting]')).not.toBeNull()
   })
 
   it('renders the max-tokens notice with localized guidance, distinct from turn errors', () => {
@@ -3050,7 +3138,7 @@ describe('ChatView', () => {
   })
 
 
-  it('keeps final content actions but disables branch when Tool and interrupted Think follow it', () => {
+  it('keeps final content actions and branches at the Turn end when Tool and interrupted Think follow it', () => {
     const interruptedThink: AssistantMessageNode = {
       kind: 'assistant', seq: 4.1, time: 4_100, turn: 1, step: 2,
       blocks: [{ kind: 'reasoning', text: 'bad path' }], interrupted: true,
@@ -3063,8 +3151,23 @@ describe('ChatView', () => {
     expect(view.getAllByRole('button', { name: '复制' })).toHaveLength(2)
     const buttons = view.getAllByRole('button', { name: '在新对话中分支' })
     expect(buttons).toHaveLength(1)
-    expect(buttons[0]!.getAttribute('aria-disabled')).toBe('true')
+    expect(buttons[0]!.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(buttons[0]!)
+    expect(h.forkAt.mock.calls).toEqual([[5]])
+  })
+
+  it('disables fork and reveals the unavailable reason on an interrupted Turn', () => {
+    const chat = chatSnapshotFixture({
+      nodes: [user(1, 'question'), assistant(2, 'answer')],
+      turnEnds: new Map([[1, 4]]),
+      turnEndReasons: new Map([[1, { kind: 'interrupted' }]]),
+    })
+    const h = makeHarness({}, {}, chat)
+    const view = render(<h.ChatView {...h.props} />)
+    const branch = view.getByRole('button', { name: '在新对话中分支' })
+    expect(branch.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.pointerDown(branch, { pointerType: 'touch' })
+    fireEvent.click(branch)
     expect(h.forkAt).not.toHaveBeenCalled()
   })
 
@@ -3223,12 +3326,11 @@ describe('ChatView', () => {
     expect(content?.textContent).toMatch(/^QiLin Super Agent，用时 2分\d{1,2}秒\.\.\.$/)
     // Steering entering the inbox neither resets nor blanks the anchored clock.
     act(() => {
-      h.setSession({ testInbox: { 'next-turn': [], 'next-step': [{
+      h.setSession({ inbox: testInboxView({ steering: [{
         id: 'steering-occurrence' as never,
         content: [{ type: 'text', text: 'also' }],
-
         role: 'user', source: { kind: 'user' },
-      }] } })
+      }] }) })
     })
     expect(running.lastElementChild?.textContent).toMatch(/^QiLin Super Agent，用时 2分\d{1,2}秒\.\.\.$/)
     expect(within(running).getByRole('status').textContent).toBe('QiLin Super Agent...')
@@ -4034,10 +4136,13 @@ describe('ChatView', () => {
 
     act(() => {
       h.setSession({
-        pendingSubmissions: [{
-          requestId: 'req-late' as never, placement: 'transcript',
-          time: 6_000, text: '再补一句', attachments: [],
-        }],
+        inbox: testInboxView({
+          admitting: [{
+            requestId: 'req-late' as never, placement: 'queued',
+            time: 6_000, text: '再补一句', attachments: [],
+          }],
+          latestLocalChat: { requestId: 'req-late' as never, steers: false },
+        }),
       })
     })
 

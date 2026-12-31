@@ -74,6 +74,7 @@
   "dependencies": {
     "@qilin-agent/brand": "workspace:*",
     "@qilin-agent/deque": "workspace:*",
+    "@qilin-agent/schemastery": "workspace:~",
     "zod": "^4.4.3"
   },
   "peerDependencies": {

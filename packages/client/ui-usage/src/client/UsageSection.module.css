@@ -193,7 +193,7 @@
 .rateSwatch {
   border-radius: 50%;
   /* A full-round radius states the corner algorithm so the theme's dot shape
-     is not inherited from a neighbouring rule. */
+     is not inherited from a neighbouring rule. */;
   corner-shape: round;
   background: var(--qilin-alias-state-business-primary);
   opacity: 0.55;

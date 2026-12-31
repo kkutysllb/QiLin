@@ -32,7 +32,7 @@ type WireEvent =
 interface ApplyHarness {
   ctx: Context
   /** The plugin fiber used by the bare-dispose case. */
-  fiber: Awaited<ReturnType<Context['plugin']>>
+  fiber: Awaited<ReturnType<Context['use']>>
   /** Frames, write completions, and exits in observation order. */
   events: WireEvent[]
   outputErrors: Error[]
@@ -79,8 +79,8 @@ async function mountPlugin(
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(JsonlSessionPersistence, { root: storageDir })
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(JsonlSessionPersistence, { root: storageDir })
   await new Promise(resolve => setTimeout(resolve, 50))
   await options.beforeServer?.(ctx)
 
@@ -121,7 +121,7 @@ async function mountPlugin(
   const exit = (code: number): void => { events.push({ kind: 'exit', code }) }
 
   ctx.effect(() => () => { events.push({ kind: 'root-disposed' }) }, 'jsonrpc test root-disposal witness')
-  const fiber = await ctx.plugin(jsonrpc, {
+  const fiber = await ctx.use(jsonrpc, {
     input,
     output,
     exit,
@@ -200,7 +200,7 @@ describe('qilin-sdk-jsonrpc-server plugin apply', () => {
     let delayedEntry: Promise<string> | undefined
     const harness = await mountPlugin(storageDir, {
       beforeServer: async (ctx) => {
-        await ctx.plugin(Loader)
+        await ctx.use(Loader)
         ctx.loader.builtins['delayed-readiness'] = {
           inject: ['llm'],
           async apply(entryCtx: Context) {

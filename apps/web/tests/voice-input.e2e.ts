@@ -40,7 +40,7 @@ it.skipIf(webSnapshotMode() === 'record')('records from cached standby and submi
     expect(input.audio.byteLength).toBeGreaterThan(44)
     return { text: prompt.slice(prefix.length), audioSeconds: 1, inferenceSeconds: 0.1 }
   })
-  await scaffold.ctx.plugin({ inject: ['speechToText'], apply(ctx) {
+  await scaffold.ctx.use({ inject: ['speechToText'], apply(ctx) {
     ctx.effect(() => ctx.speechToText.register({
       info: { id: 'sensevoice-local' as SpeechProviderId, name: 'Recorded recognizer', location: 'host-local', languages: ['auto'] },
       preparation: {

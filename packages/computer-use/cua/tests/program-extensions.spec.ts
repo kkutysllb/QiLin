@@ -43,16 +43,16 @@ async function host() {
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   const harness = await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(ComputerUseRegistry)
-  await ctx.plugin(SubprocessLocal)
-  await ctx.plugin(Sandbox)
-  await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })
+  await ctx.use(ComputerUseRegistry)
+  await ctx.use(SubprocessLocal)
+  await ctx.use(Sandbox)
+  await ctx.use(SandboxPolicy, { mode: 'danger-full-access' })
   return { ctx, harness }
 }
 
 it('registers an extension, exposes its tool, and merges its initializer into a fresh environment', async () => {
   const { ctx, harness } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const unregister = ctx.cuaPrograms.registerExtension(extension)
   const agent: Agent = await harness.create(SessionId('ext-program'))
   expect(ctx.tools.get('cua_run_code', agent)).toBeDefined()
@@ -65,7 +65,7 @@ it('registers an extension, exposes its tool, and merges its initializer into a 
 
 it('rejects a conflicting extension tool name and keeps the first registration', async () => {
   const { ctx } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const conflicting = { tool: { ...extensionTool }, initializer: extension.initializer }
   const unregister = ctx.cuaPrograms.registerExtension(extension)
   expect(() => ctx.cuaPrograms.registerExtension(conflicting)).toThrow(/already registered/)
@@ -74,7 +74,7 @@ it('rejects a conflicting extension tool name and keeps the first registration',
 
 it('keeps an extension while one of several disposers runs and removes it after the last', async () => {
   const { ctx } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const first = ctx.cuaPrograms.registerExtension(extension)
   const second = ctx.cuaPrograms.registerExtension(extension)
   first()
@@ -88,7 +88,7 @@ it('keeps an extension while one of several disposers runs and removes it after 
 
 it('allows re-registration after full disposal and releases retained environments on change', async () => {
   const { ctx, harness } = await host()
-  await ctx.plugin(provider, {})
+  await ctx.use(provider, {})
   const agent: Agent = await harness.create(SessionId('ext-reload'))
   const unregister = ctx.cuaPrograms.registerExtension(extension)
   unregister()

@@ -133,10 +133,10 @@ describe('web e2e: plugin manager', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-locale'))
     const panel = await openPluginsPanel()
     await panel.getByRole('tab', { name: '实验插件', exact: true }).click()
-    await panel.getByRole('button', { name: '查看 自动授权审查', exact: true }).click()
+    await panel.getByRole('button', { name: '查看 自动权限模式', exact: true }).click()
     const packageName = panel.locator('[data-plugin-name]')
     expect(await packageName.textContent()).toBe('@qilin-agent/experimental-auto-review')
-    expect(await panel.getByText('提供自动审查权限模式，由模型在每次工具调用前判断是否授权。').count()).toBe(2)
+    expect(await panel.getByText('提供自动模式，在操作执行前由模型自动判断是否危险。').count()).toBe(2)
     try {
       // Switch the language from the account menu and come back; the tab
       // remounts, so the bundle page is re-opened instead of being expected to
@@ -155,11 +155,11 @@ describe('web e2e: plugin manager', () => {
       }
       await englishPanel.getByRole('heading', { name: 'Plugins', exact: true }).waitFor({ timeout: 10_000 })
       await englishPanel.getByRole('tab', { name: 'Experimental', exact: true }).click()
-      await englishPanel.getByRole('button', { name: 'View Auto Authorization Review', exact: true }).click()
+      await englishPanel.getByRole('button', { name: 'View Auto permission mode', exact: true }).click()
       expect(await packageName.textContent()).toBe('@qilin-agent/experimental-auto-review')
-      expect(await englishPanel.getByText('Add an Auto review permission mode that uses the model to assess authorization before each tool call.').count()).toBe(2)
+      expect(await englishPanel.getByText('Adds Auto mode, which uses a model to automatically judge whether the agent’s actions are dangerous before they run.').count()).toBe(2)
       await englishPanel.getByRole('button', { name: 'Back to plugins', exact: true }).click()
-      for (const title of ['Auto Authorization Review']) {
+      for (const title of ['Auto permission mode']) {
         await englishPanel.getByRole('button', { name: `View ${title}`, exact: true }).waitFor()
         expect(await englishPanel.getByRole('switch', { name: `Enable ${title}`, exact: true }).count()).toBe(1)
       }
@@ -174,7 +174,7 @@ describe('web e2e: plugin manager', () => {
       await page.getByRole('menuitem', { name: '中文', exact: true }).click()
       const zhPanel = await openPluginsPanel()
       await zhPanel.getByRole('tab', { name: '实验插件', exact: true }).click()
-      await zhPanel.getByRole('button', { name: '查看 自动授权审查', exact: true }).waitFor()
+      await zhPanel.getByRole('button', { name: '查看 自动权限模式', exact: true }).waitFor()
     } finally {
       await restoreBrowserLocale()
     }
@@ -283,7 +283,7 @@ describe('web e2e: plugin manager', () => {
     await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 10_000 })
     // Experimental bundle detail.
     await panel.getByRole('tab', { name: '实验插件', exact: true }).click()
-    await panel.getByRole('button', { name: '查看 自动授权审查', exact: true }).click()
+    await panel.getByRole('button', { name: '查看 自动权限模式', exact: true }).click()
     await note.waitFor({ timeout: 10_000 })
     expect(await note.textContent()).toContain('DSH/QiLin 双引擎适配')
     await panel.getByRole('button', { name: '返回插件', exact: true }).click()

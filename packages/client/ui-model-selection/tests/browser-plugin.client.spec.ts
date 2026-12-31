@@ -180,9 +180,9 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
       return mode === undefined ? undefined : { parentSessionId: sid('parent'), childSessionId: id, mode }
     },
   })
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
-  await ctx.plugin(function probe() {}).await()
+  await ctx.use(function probe() {}).await()
   const mint = (key: string) => {
     const id = sid(key)
     const handle = createScope(ctx, id)

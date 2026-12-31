@@ -10,7 +10,7 @@ describe('ui-settings host entry', () => {
     const ctx = new Context()
     ctx.provide('settings', { configure } as never)
 
-    await ctx.plugin({ inject: ['settings'], apply }).await()
+    await ctx.use({ inject: ['settings'], apply }).await()
 
     expect(configure).toHaveBeenCalledOnce()
     expect(configure.mock.calls[0]?.[0]).toEqual({ auto: false })
@@ -23,7 +23,7 @@ describe('ui-settings host entry', () => {
     const configure = vi.fn(() => () => {})
     const ctx = new Context()
 
-    const fiber = ctx.plugin({ inject: ['settings'], apply })
+    const fiber = ctx.use({ inject: ['settings'], apply })
     await Promise.resolve()
     expect(configure).not.toHaveBeenCalled()
 

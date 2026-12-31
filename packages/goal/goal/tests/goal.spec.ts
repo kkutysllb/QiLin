@@ -28,9 +28,9 @@ interface StubAgent {
 }
 
 const isolatedInboxCtx = new Context()
-await isolatedInboxCtx.plugin(SessionStore)
-await isolatedInboxCtx.plugin(SessionProjectionRegistry)
-await isolatedInboxCtx.plugin(AgentRegistry)
+await isolatedInboxCtx.use(SessionStore)
+await isolatedInboxCtx.use(SessionProjectionRegistry)
+await isolatedInboxCtx.use(AgentRegistry)
 const sessionStubs = new WeakMap<Session, StubAgent>()
 
 /** Number the next balanced test-fixture turn. */
@@ -92,10 +92,10 @@ function stubAgent(
 
 async function harness(config: { defaultMaxGoalRounds?: number } = {}) {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(GoalService, config)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
+  await ctx.use(GoalService, config)
   const stub = stubAgent(`goal-test-${Math.random()}`, undefined, ctx)
   await ctx.agents.register(stub.agent)
   return { ctx, ...stub }
@@ -115,8 +115,8 @@ function appendRound(session: Session, ref: GoalRef, round: number): void {
 describe('GoalService creation and replay', () => {
   it('does not activate without the required projection registry', async () => {
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(GoalService)
+    await ctx.use(AgentRegistry)
+    await ctx.use(GoalService)
     expect(ctx.get('goals')).toBeUndefined()
   })
 
@@ -172,8 +172,8 @@ describe('GoalService creation and replay', () => {
 
   it('also resolves the default when constructed directly without Cordis config normalization', async () => {
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
     const stub = stubAgent('goal-direct-construction')
     await ctx.agents.register(stub.agent)
     const goals = new GoalService(ctx)
@@ -185,9 +185,9 @@ describe('GoalService creation and replay', () => {
 
   it('rejects invalid direct configuration', async () => {
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    await expect(ctx.plugin(GoalService, { defaultMaxGoalRounds: -1 })).rejects.toThrow(expect.objectContaining({
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    await expect(ctx.use(GoalService, { defaultMaxGoalRounds: -1 })).rejects.toThrow(expect.objectContaining({
       code: 'GOAL_INVALID_MAX_ROUNDS',
     }))
   })
@@ -199,9 +199,9 @@ describe('GoalService creation and replay', () => {
     appendRound(first.session, created, 2)
 
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(GoalService)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(GoalService)
     const resumed = stubAgent('seeded-goal', first.session.snapshotEvents())
     await ctx.agents.register(resumed.agent)
     expect(ctx.goals.get(resumed.agent)).toMatchObject({
@@ -213,10 +213,10 @@ describe('GoalService creation and replay', () => {
 
   it('inherits the completed-turn goal prefix through SessionStore.fork with child activation disarmed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(GoalService)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
+    await ctx.use(GoalService)
     const parent = stubAgentForSession(ctx.sessions.create(SessionId('goal-fork-parent')), ctx)
     await ctx.agents.register(parent.agent)
     const goal = ctx.goals.create(parent.agent, { objective: 'inherit through fork', maxGoalRounds: 5 })
@@ -269,9 +269,9 @@ describe('GoalService creation and replay', () => {
 
   it('removes the service and projection with the providing fiber', async () => {
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    const fiber = await ctx.plugin(GoalService)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    const fiber = await ctx.use(GoalService)
     const first = ctx.goals
     const stub = stubAgent('goal-hmr')
     await ctx.agents.register(stub.agent)
@@ -282,7 +282,7 @@ describe('GoalService creation and replay', () => {
     expect(ctx.sessionProjections.stateOf(stub.session, 'goal')).toBeUndefined()
     expect(() => first.get(stub.agent)).toThrow('cannot get required service "agents" in inactive context')
 
-    await ctx.plugin(GoalService)
+    await ctx.use(GoalService)
     expect(ctx.goals).not.toBe(first)
     expect(ctx.goals.get(stub.agent)).toMatchObject({ id: goal.id, activation: 'disarmed' })
   })
@@ -477,10 +477,10 @@ describe('GoalService mutations', () => {
 
   it('publishes a mutation consistently to a reentrant session observer', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(GoalService)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
+    await ctx.use(GoalService)
     const stub = stubAgentForSession(ctx.sessions.create(SessionId('goal-reentrant-observer')), ctx)
     await ctx.agents.register(stub.agent)
     let observed: ReturnType<GoalService['get']>
@@ -497,9 +497,9 @@ describe('GoalService mutations', () => {
 
   it('does not delegate goal persistence to agent injection', async () => {
     const ctx = new Context()
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(GoalService)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(GoalService)
     const stub = stubAgent('goal-independent-injection')
     stub.agent.inject = () => { throw new Error('injection must not be called') }
     await ctx.agents.register(stub.agent)

@@ -148,7 +148,7 @@ describe('workspaceFiles.changes — ending', () => {
       return root
     })
     let service: WorkspaceFiles | undefined
-    const fiber = await harness.ctx.plugin(Object.assign((ctx: Context) => {
+    const fiber = await harness.ctx.use(Object.assign((ctx: Context) => {
       service = new WorkspaceFiles(ctx, {
         maxBytes: 1, maxFileBytes: 1, maxLines: 1, maxEntries: 1,
         maxSearchMatches: 1, maxSearchVisited: 1, searchExcludedDirectories: [],
@@ -269,7 +269,7 @@ describe('workspaceFiles.changes — ending', () => {
 
   it('ends every open generation when the owning fiber is disposed', async () => {
     let service: WorkspaceFiles | undefined
-    const fiber = await harness.ctx.plugin(Object.assign((ctx: Context) => {
+    const fiber = await harness.ctx.use(Object.assign((ctx: Context) => {
       service = new WorkspaceFiles(ctx, {
         maxBytes: 1, maxFileBytes: 1, maxLines: 1, maxEntries: 1,
         maxSearchMatches: 1, maxSearchVisited: 1, searchExcludedDirectories: [],

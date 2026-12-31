@@ -1095,6 +1095,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'The provider owns the retained cua_run_code runtime; a host without a model releases one Agent environment and reads the configured screenshot request target through it.',
   },
   {
+    key: 'cuaTools',
+    pkg: 'cua',
+    title: 'Computer Use preset tools',
+    mode: 'core',
+    consumers: ['tool-cua'],
+    note: 'The Host Computer use provider exposes its tool, instructions and optional skill to an Agent preset only through that preset tool-cua row; each mount chooses the exposed tool form and withdraws when the provider unloads.',
+  },
+  {
     key: 'mcpAccounts',
     pkg: 'mcp-account',
     title: 'MCP connector accounts on the Plugins page',

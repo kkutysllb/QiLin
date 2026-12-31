@@ -23,11 +23,11 @@ function declare(slots: SlotRegistry): () => void {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   const declaration = declare(slots)
   ctx.provide('locale', new LocaleRuntime(ctx))
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, slots, declaration, fiber }
 }

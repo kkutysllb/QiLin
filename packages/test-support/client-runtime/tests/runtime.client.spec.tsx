@@ -532,10 +532,10 @@ describe('stores', () => {
     await runtime.sessions.remove('s2')
     expect(runtime.sessions.binding('s1')).toBe(reference.binding)
     await runtime.sessions.remove('s1')
-    expect(scope.fiber.uid).not.toBeNull()
+    expect(scope.fiber.isDisposed).toBe(false)
     expect(runtime.sessions.binding('s1')).toBe(reference.binding)
     await act(async () => { reference.release(); await runtime.flush() })
-    expect(scope.fiber.uid).toBeNull()
+    expect(scope.fiber.isDisposed).toBe(true)
     expect(runtime.sessions.binding('s1')).toBeUndefined()
     await runtime.dispose()
   })
@@ -606,7 +606,7 @@ describe('feature mount and disposal', () => {
 
     await runtime.dispose()
     expect(view.container.innerHTML).toBe('')
-    expect(feature.fiber.uid).toBeNull()
+    expect(feature.fiber.isDisposed).toBe(true)
     expect(localStorage.getItem('trt.leftover')).toBeNull()
     await runtime.dispose() // idempotent
     await expect(runtime.dispose()).resolves.toBeUndefined()
@@ -891,6 +891,24 @@ describe('workspaces action face', () => {
       expect([...ws.unavailableDirectories.getSnapshot()]).toEqual(['/there'])
       await ws.setUnavailableDirectories([])
       expect(ws.unavailableDirectories.getSnapshot().size).toBe(0)
+    } finally {
+      await runtime.dispose()
+    }
+  })
+
+  it('answers that no folder is inside the installation directory until a test stubs the question', async () => {
+    const runtime = await SlotTestRuntime.create()
+    try {
+      const ws = runtime.workspaces
+      await expect(ws.insideInstallationDirectory('/shop')).resolves.toBe(false)
+      const inside = vi.fn(async () => true)
+      ws.stub('insideInstallationDirectory', inside)
+      await expect(ws.insideInstallationDirectory('/installed/data')).resolves.toBe(true)
+      expect(inside).toHaveBeenCalledExactlyOnceWith('/installed/data')
+      expect(ws.calls).toEqual([
+        { method: 'insideInstallationDirectory', args: ['/shop'] },
+        { method: 'insideInstallationDirectory', args: ['/installed/data'] },
+      ])
     } finally {
       await runtime.dispose()
     }

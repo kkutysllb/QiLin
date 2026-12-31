@@ -24,6 +24,7 @@ export { QILIN_ENV_PREFIX } from './types.ts'
 export type {
   ShellExecRequest,
   ShellExecSpec,
+  ShellExecution,
   ShellProcess,
   ShellProcessRead,
   ShellProcessStatus,

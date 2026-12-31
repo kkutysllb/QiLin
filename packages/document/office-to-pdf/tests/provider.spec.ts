@@ -48,7 +48,7 @@ beforeEach(async () => {
 afterEach(async () => { await ctx.fiber.dispose() })
 
 async function mount(config: Partial<Config> = {}): Promise<OfficeToPdf> {
-  await ctx.plugin(OfficeToPdf, config)
+  await ctx.use(OfficeToPdf, config)
   return ctx.officeToPdf
 }
 

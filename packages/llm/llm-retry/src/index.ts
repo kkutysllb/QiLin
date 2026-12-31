@@ -137,14 +137,6 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
     },
   })
   const random = internals.random ?? Math.random
-  const lifetime = new AbortController()
-  const active = new Set<Promise<RequestErrorAction>>()
-
-  function track(operation: Promise<RequestErrorAction>): Promise<RequestErrorAction> {
-    const tracked = operation.finally(() => active.delete(tracked))
-    active.add(tracked)
-    return tracked
-  }
 
   async function backoff(
     agent: Agent,
@@ -159,8 +151,7 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
     delayMs: number,
     signal: AbortSignal,
   ): Promise<RequestErrorAction> {
-    const fusedSignal = AbortSignal.any([signal, lifetime.signal])
-    if (fusedSignal.aborted) return
+    if (signal.aborted) return
     const eventData: LlmRetryEventData = policy.mode === 'normal'
       ? {
         retryId,
@@ -186,7 +177,7 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
         failure,
       }
     agent.session.append('llm/retry', eventData)
-    if (!await cancellableDelay(delayMs, fusedSignal)) return
+    if (!await cancellableDelay(delayMs, signal)) return
     agent.session.append('llm/retry-started', { retryId, turn, step, retry })
     return { kind: 'retry' }
   }
@@ -196,9 +187,10 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
     next: () => Promise<RequestErrorAction>,
   ): Promise<RequestErrorAction> {
     if (policy === undefined) return next()
+    // A disposal request during loading leaves the task live, but must not schedule another attempt.
+    if (signal.aborted || ctx.fiber.isDisposed || !ctx.fiber.isLive) return
+    const fusedSignal = AbortSignal.any([signal, ctx.fiber.signal])
     if (policy.mode === 'always') {
-      if (signal.aborted || lifetime.signal.aborted) return
-      const fusedSignal = AbortSignal.any([signal, lifetime.signal])
       // The loop and plugin lifetime stay open until delegated recovery settles.
       // An abort then wins before the decision or fallback can mutate later state.
       const downstream = await settleDownstream(next)
@@ -237,23 +229,14 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
       delayMs = localDelay(policy, retry, random)
     }
 
-    return backoff(agent, turn, step, failure, provider, policy, policyKey, retry, retryId, delayMs, signal)
+    return backoff(agent, turn, step, failure, provider, policy, policyKey, retry, retryId, delayMs, fusedSignal)
   }
 
-  const disposeListener = ctx.on('agent/request-error', (
+  ctx.on('agent/request-error', (
     payload,
     next: () => Promise<RequestErrorAction>,
   ) => {
-    // A waterfall may have captured this callback before its registration was
-    // removed. Lifetime cancellation must prevent that stale callback from
-    // entering a downstream policy after disposal.
-    if (lifetime.signal.aborted) return Promise.resolve<RequestErrorAction>(undefined)
-    return track(recover(payload, next))
+    if (!ctx.fiber.isLive) return next()
+    return ctx.fiber.task<RequestErrorAction>(() => recover(payload, next))
   })
-
-  ctx.effect(() => async () => {
-    disposeListener()
-    lifetime.abort(new Error('llm-retry plugin disposed'))
-    await Promise.allSettled([...active])
-  }, 'llm-retry: abort and drain active recovery')
 }

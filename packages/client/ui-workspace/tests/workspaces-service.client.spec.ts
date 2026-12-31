@@ -184,6 +184,7 @@ class FakeWorkspaces implements IWorkspaces {
   }
 
   checkResources: IWorkspaces['checkResources'] = async () => false
+  insideInstallationDirectory: IWorkspaces['insideInstallationDirectory'] = async () => false
   readonly archiveCalls: SessionId[] = []
   readonly unarchiveCalls: SessionId[] = []
   /** Delete requests recorded by the face. */

@@ -101,7 +101,6 @@
       name: '@qilin-agent/cua-macos'
       disabled: !!js process.platform !== 'darwin'
       config:
-        agentPreset: coding
         screenshotTarget:
           longEdge: 2048
           maxBytes: 2097152
@@ -110,7 +109,6 @@
       name: '@qilin-agent/cua-windows'
       disabled: !!js process.platform !== 'win32'
       config:
-        agentPreset: coding
         screenshotTarget:
           longEdge: 2048
           maxBytes: 2097152

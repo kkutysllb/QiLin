@@ -76,15 +76,15 @@ async function setup(script: ConstructorParameters<typeof MockAdapter>[0], legac
   await mountWorkingDirectoryFixture(ctx)
   const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-tool-team-'))
   roots.push(storageRoot)
-  await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
-  await ctx.plugin(TestSessionQuery)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(SubagentService)
-  if (legacyControl) await ctx.plugin(ToolSubagentControl)
-  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-  await ctx.plugin(SubagentFork, { providerName: 'fork' })
-  await ctx.plugin(TeamService)
-  const fiber = await ctx.plugin(toolTeam)
+  await ctx.use(JsonlSessionPersistence, { root: storageRoot })
+  await ctx.use(TestSessionQuery)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(SubagentService)
+  if (legacyControl) await ctx.use(ToolSubagentControl)
+  await ctx.use(SubagentSpawn, { providerName: 'spawn' })
+  await ctx.use(SubagentFork, { providerName: 'fork' })
+  await ctx.use(TeamService)
+  const fiber = await ctx.use(toolTeam)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const lead = await ctx.agentLoop.create(SessionId('tool-team-lead'), { provider: 'mock', model: 'mock' })
@@ -248,7 +248,7 @@ describe('qilin-tool-team', () => {
   it('omits interrupt tools and guidance for Leads and new teammates when disabled', async () => {
     const { ctx, lead, fiber } = await setup(['hang'])
     await fiber.dispose()
-    await ctx.plugin(toolTeam, { interrupt: false })
+    await ctx.use(toolTeam, { interrupt: false })
     const spawned = await execute(ctx, lead, 'spawn_teammate', {
       name: 'worker', description: 'stay active', prompt: 'wait',
     })
@@ -718,7 +718,7 @@ describe('qilin-tool-team', () => {
       expect((await assembly(ctx, agent)).contexts.some(context => context.name === 'team:identity')).toBe(false)
     }
 
-    const disabled = await ctx.plugin(toolTeam, { interrupt: false })
+    const disabled = await ctx.use(toolTeam, { interrupt: false })
     for (const agent of [lead, child]) {
       const assembled = await assembly(ctx, agent)
       expect(assembled.tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
@@ -728,7 +728,7 @@ describe('qilin-tool-team', () => {
     expect(child.status).toBe('running')
     await disabled.dispose()
 
-    const replacement = await ctx.plugin(toolTeam)
+    const replacement = await ctx.use(toolTeam)
     expect((await assembly(ctx, lead)).tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
       .toEqual(TOOL_NAMES)
     expect((await assembly(ctx, child)).tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
@@ -759,7 +759,7 @@ describe('qilin-tool-team', () => {
       async execute() { return [{ type: 'text', text: 'collision' }] },
     }))
 
-    await expect(ctx.plugin(toolTeam)).rejects.toThrow(/already registered/u)
+    await expect(ctx.use(toolTeam)).rejects.toThrow(/already registered/u)
     const assembled = await assembly(ctx, lead)
     expect(assembled.tools.filter(schema => TOOL_NAMES.includes(schema.name)).map(schema => schema.name))
       .toEqual(['spawn_teammate'])
@@ -788,7 +788,7 @@ describe('qilin-tool-team', () => {
   it.each([true, false])('reinstalls Team scope with interrupt=%s before a cold-resumed request', async (interrupt) => {
     const { ctx, lead, adapter, fiber } = await setup([textResponse('first'), textResponse('lead received settlement'), 'hang'])
     await fiber.dispose()
-    await ctx.plugin(toolTeam, { interrupt })
+    await ctx.use(toolTeam, { interrupt })
     const spawned = await execute(ctx, lead, 'spawn_teammate', {
       name: 'cold-worker', description: 'cold worker', prompt: 'finish once',
     })
@@ -838,8 +838,8 @@ describe('qilin-tool-team', () => {
   it('uses configured fresh and fork provider names', async () => {
     const { ctx, lead, fiber } = await setup([textResponse('custom')])
     await fiber.dispose()
-    await ctx.plugin(SubagentSpawn, { providerName: 'team-fresh' })
-    await ctx.plugin(toolTeam, { freshProvider: 'team-fresh', forkProvider: 'fork' })
+    await ctx.use(SubagentSpawn, { providerName: 'team-fresh' })
+    await ctx.use(toolTeam, { freshProvider: 'team-fresh', forkProvider: 'fork' })
     const result = await execute(ctx, lead, 'spawn_teammate', {
       name: 'custom-provider', description: 'custom provider', prompt: 'go',
     })

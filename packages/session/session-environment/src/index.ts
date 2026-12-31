@@ -85,12 +85,7 @@ export async function apply(ctx: Context): Promise<void> {
   const registered = new WeakMap<Session, Registered>()
   const disposed = new WeakSet<Agent>()
   const pending = new WeakMap<Session, Promise<void>>()
-  const reads = new Set<Promise<void>>()
-  const lifetime = new AbortController()
-  ctx.effect(() => async () => {
-    lifetime.abort(new Error('session-environment disposed'))
-    await Promise.allSettled(reads)
-  })
+  const lifetime = ctx.fiber.signal
 
   /**
    * What a live Agent's Session has registered. An Agent this plugin first meets, at its creation or at a step
@@ -169,8 +164,8 @@ export async function apply(ctx: Context): Promise<void> {
   const read = async (agent: Agent, caller: AbortSignal | undefined, turnStart: boolean): Promise<void> => {
     const session = agent.session
     const state = stateOf(agent)
-    const signal = caller === undefined ? lifetime.signal : AbortSignal.any([lifetime.signal, caller])
-    const cancelled = (): boolean => signal.aborted
+    const signal = caller === undefined ? lifetime : AbortSignal.any([lifetime, caller])
+    const cancelled = (): boolean => signal.aborted || ctx.fiber.signal !== lifetime
     if (state === undefined || cancelled()) return
     if (turnStart || state.listed === undefined) {
       const id = turnStart ? followedAtTurnStart(session) : followed.stateOf(session)?.id
@@ -190,14 +185,18 @@ export async function apply(ctx: Context): Promise<void> {
    * Queue one read behind the Session's earlier ones; never rejects, and the plugin's unload waits for it.
    * A read that fails leaves the record and the listing as they are, and the next step reads again.
    */
-  const refresh = (agent: Agent, caller: AbortSignal | undefined, turnStart = false): Promise<void> => {
-    const queued = (pending.get(agent.session) ?? Promise.resolve()).then(() => read(agent, caller, turnStart)).catch((error: unknown) => {
-      ctx.logger.warn(`session-environment: could not apply the environment of Session ${JSON.stringify(agent.session.id)}; its listing stays as it is: ${String(error)}`)
+  const refresh = (agent: Agent, caller: AbortSignal | undefined, turnStart = false): Promise<void> | undefined => {
+    if (ctx.fiber.signal !== lifetime) return
+    const queued = ctx.fiber.task<void>(async () => {
+      await pending.get(agent.session)
+      try {
+        await read(agent, caller, turnStart)
+      } catch (error) {
+        ctx.logger.warn(`session-environment: could not apply the environment of Session ${JSON.stringify(agent.session.id)}; its listing stays as it is: ${String(error)}`)
+      }
     })
-    const tracked = queued.finally(() => reads.delete(tracked))
-    reads.add(tracked)
-    pending.set(agent.session, tracked)
-    return tracked
+    pending.set(agent.session, queued)
+    return queued
   }
 
   // Rendered at each request from what the Session has registered by then; empty text contributes nothing,

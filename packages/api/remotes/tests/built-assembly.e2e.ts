@@ -72,7 +72,7 @@ describe.skipIf(!requiredArtifacts)('Built Client Remote assembly', () => {
         '@qilin-agent/api-remotes',
       ]) {
         const plugin = instantiate(id)
-        await client.plugin({ inject: plugin.inject, apply: plugin.apply })
+        await client.use({ inject: plugin.inject, apply: plugin.apply })
       }
 
       // The plugin-management and Discover pages read these namespaces: a

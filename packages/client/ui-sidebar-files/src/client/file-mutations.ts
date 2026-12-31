@@ -132,6 +132,7 @@ export type WorkspaceFilesMutationRemote = {
 /**
  * Bind the four row mutations to one Remote face, keeping each call's shape.
  * @param remote - the Client Remote face carrying the `workspaceFiles` namespace.
+ * @param currentHost - resolves the active execution host id, or undefined for the local host.
  * @returns the mutations the tree's face performs.
  */
 export function createMutations(
@@ -202,6 +203,7 @@ export interface TabReconcile {
 /**
  * Bind the tab reconciliation to one Sidebar controller.
  * @param sidebar - the right Sidebar's tab paths.
+ * @param currentHost - resolves the active execution host id, or undefined for the local host.
  * @returns the reconciliation a mutation performs on success.
  */
 export function createTabReconcile(

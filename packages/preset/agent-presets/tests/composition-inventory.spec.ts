@@ -59,16 +59,16 @@ async function harness(roster: RosterInput): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(AgentPresets, roster)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(AgentPresets, roster)
   return ctx
 }
 
@@ -180,7 +180,7 @@ describe('mountedCompositionRows', () => {
   it('reads evaluated enablement and root-fiber states, skipping group rows', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.active = () => {}
     const activeId = await ctx.loader.create({ name: 'cordis:active' })
     const disabledId = await ctx.loader.create({ name: 'cordis:active', disabled: true })
@@ -380,16 +380,16 @@ describe('AgentPresets.compositionInventory', () => {
     const ctx = new Context()
     contexts.push(ctx)
     ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.include = Include
     ctx.loader.builtins['agent-presets'] = AgentPresets
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentLoop, { agents: [] })
     // The roster itself loads as a Loader entry, the way profiles mount it:
     // the standing scope then descends from a fiber that OWNS an entry, which
     // is exactly the shape that made EntryTree file the mount under it.

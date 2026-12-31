@@ -71,7 +71,7 @@ if (result.timedOut) console.log('timed out after', result.timeoutMs)
 <a id="adjusting-budgets-at-runtime"></a>
 ### 运行时调整预算
 
-当组合了设置提供方时，本执行器注册该能力共享的 `shell` 设置命名空间——与 POSIX 家族共用同一个，因为一个宿主只组装一个 `ctx.shell` 提供方——因此 `settings.yaml` 中的用户段会叠加在组合条目之上，下一条命令即按新预算运行。schema 无法判定的值——正有限数字与 `graceMs` 的定时器上界——会在写入时被拒绝，运行中的执行器保持它最后一份可用的段。
+当组合了设置提供方时，本执行器注册该能力共享的 `shell` 设置命名空间——与 POSIX 家族共用同一个，因为一个宿主只组装一个 `ctx.shell` 提供方——因此 `settings.yaml` 中的用户段会叠加在组合条目之上，下一条命令即按新预算运行。`resolve()` 读取实时配置；预算不是正有限数，或 `graceMs` 超过 `MAX_TIMER_DELAY_MS` 时，它会抛出 `LocalShellError`，错误码 `LOCAL_SHELL_INVALID_CONFIG` 指明需要修正的提供方设置。挂载的提供方配置有误时，工具结果会记录错误名称和代码。
 
 -----
 
@@ -85,25 +85,27 @@ if (result.timedOut) console.log('timed out after', result.timeoutMs)
 
 ### 设计概念
 
-本执行器是基于 subprocess 能力的 `ctx.shell` seam 的 PowerShell Service Provider：它负责所有 pwsh 层职责——可执行文件解析、命令默认化与上限、deadline 融合与原因分类、UTF-8 输出固定、面向模型的终端环境，以及后台读取合并——而 managed-range 机制（有界 spill 输出、凭据清除、终止升级、完全停稳与 dispose（资源释放））属于 subprocess 服务。每次调用都 spawn 全新的非交互 `pwsh -Command`，并带 `-NoLogo -NoProfile -NonInteractive`，因此命令是确定性的，profile 状态绝不会在调用之间泄漏。
+`PwshLocalExecutor` 选择可执行文件、添加 UTF-8 前置语句并提供终端设置，且不覆盖 `TERM`；每条命令都启动新的 shell。[共享执行器](../shell-local/README.zh.md) 解析请求，并负责单次生命周期、deadline、原因分类、输出读取与 managed-range 事实，而有界 spill 输出、凭据清除、终止升级、完全停稳与 dispose（资源释放）属于 subprocess 服务。
 
 ### 源码地图
 
 | 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 插件入口：`PwshLocalExecutor`、`Config`、设置接线、argv seam |
+| [`LocalShellExecutor.executeArgv`](../shell-local/src/index.ts) | 两种 shell 共用的 deadline、输出收集和进程结算逻辑 |
+| [`src/index.ts`](src/index.ts) | `PwshLocalExecutor`、`Config`、命令参数与终端设置 |
 | [`src/resolve.ts`](src/resolve.ts) | 纯函数 `resolvePwshPath`/`candidatePwshPaths` 可执行文件解析 |
 | `tests/` | 已演练的行为：预算、分类、解析、后台句柄 |
 
 ### 主要流程
 
-一次调用分三步：`resolve()` 从配置填充 `workdir`/`timeoutMs`/`stdoutMaxBytes`（并限制每次调用的 `timeoutMs` 覆盖值）；执行器构建 pwsh argv——`pwsh -NoLogo -NoProfile -NonInteractive -Command <编码 preamble + 命令>`——把按配置钳位的超时与调用方的中止信号融合为一个 deadline，再以显式字节上限与 `graceMs` 通过 `ctx.subprocess` spawn；结算的结果被分类并投影为 `ShellRunResult`。Windows 把强制终止报告为退出码 1 且无信号，因此带信号标记的事实在那里仅限 POSIX；超时/取消分类则与平台无关。
+一次调用分三步：`resolve()` 从配置填充 `workdir`/`timeoutMs`/`stdoutMaxBytes`（并限制每次调用的 `timeoutMs` 覆盖值）并校验实时预算；共享执行器接入 deadline——`execute`/`run` 把钳位后的超时与调用方的中止信号融合，`start` 不布置 deadline——构建 pwsh argv——`pwsh -NoLogo -NoProfile -NonInteractive -Command <编码 preamble + 命令>`——再以显式字节上限与 `graceMs` 通过 `ctx.subprocess` spawn；结算的结果按首个原因分类并投影为 `ShellRunResult`。Windows 把强制终止报告为退出码 1 且无信号，因此带信号标记的事实在那里仅限 POSIX；超时/取消分类则与平台无关。
 
-前台 deadline 从 argv 准备开始，并在准备与执行之间保持同一信号和剩余预算。准备阶段超时返回空输出、`timedOut: true`，且 `exitCode` 和 `signal` 均为 `null`；调用方在发布进程前取消仍会拒绝调用。准备晚到的成功或失败不会触发 spawn。
+前台 deadline 从 argv 准备开始，并在准备与执行之间保持同一信号和剩余预算。准备阶段超时返回空输出、`timedOut: true`，且 `exitCode` 和 `signal` 均为 `null`；调用方在发布进程前取消仍会以调用方原因拒绝调用。准备晚到的成功或失败不会触发 spawn。
 
 ### 不变式与归属
 
 - `graceMs` 预算必须为正有限值且不大于 `MAX_TIMER_DELAY_MS`，这样 Node 就能用一个定时器表示它；无效值在写入处被拒绝。
+ - `resolve()` 会在任何进程启动前校验实时预算及 `graceMs` 的单定时器上界。
 - 环境分层固定：先是终端覆盖值，然后是调用方的 `env`，最后才是受信任的 `qilinEnv` 快照；subprocess 服务独立清除环境中的凭据与继承的 `QILIN_*` 名称。
 - 可执行文件解析是 `(configured, env, platform)` 的纯函数，仅当存储的 `pwshPath` 与当前可执行文件所依据的值不同时才重新探测文件系统。
 - 后台进程属于 subprocess 服务：它能在仅重载执行器后存活，并在服务 dispose 时被终止并 join。

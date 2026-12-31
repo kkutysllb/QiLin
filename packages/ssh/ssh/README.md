@@ -47,6 +47,8 @@ Install the built helper script with its matching Node runtime dependencies on t
 
 Pass the verified `ctx.ssh.ptcLaunch` as the `launch` configuration of [`NodePtcRuntime`](../../coding-runtime/coding-runtime-node/README.md). Executable deployments include their worker. Script deployments require both bootstrap fields for coding; filesystem and Bash use may omit them. The getter refuses an unconfigured script bootstrap. The client rejects mismatched protocol versions, runtime kinds and helper digests before readiness.
 
+The client and helper must both use protocol 4. For `fs.write`, the helper requires a valid [`FsCreateMode`](../../fs/fs/README.md#use-this-package) in `options.createMode` and validates `options.expected` when present; malformed requests fail with `FS_IO_ERROR` and invalid write options with `FS_INVALID_ARGUMENT`. `fs-ssh` sends text and byte writes through that request. Upgrading the helper changes the installed artifact, so recompute `helperHash` from the rebuilt helper entry; a protocol mismatch stops the connection during the handshake.
+
 -----
 
 <a id="understand-the-implementation"></a>

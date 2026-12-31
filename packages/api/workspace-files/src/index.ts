@@ -191,6 +191,73 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /**
+   * Read one regular file's complete bytes on the host authorized for `location.hostId`, chunking
+   * execution-host reads to the host connection's window and rejecting mid-read changes with
+   * `workspace-file/changed`. Host services such as Office conversion use this instead of the
+   * Remote methods, whose wire caps bound a single response.
+   * @param workspaceFileScope - authorized Session roots resolved at the lookup gate.
+   * @param location - target host and absolute file path.
+   * @param maxBytes - inclusive byte cap; exceeding it rejects with `workspace-file/too-large`.
+   * @param signal - cancels the active read and prevents subsequent range requests.
+   * @returns the file's absolute path, version at the preceding stat, and complete bytes.
+   */
+  async readFileBytes(
+    workspaceFileScope: WorkspaceFileScope,
+    location: WorkspaceLocation,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<{ readonly absolutePath: string; readonly version: string; readonly data: Uint8Array }> {
+    assertPath(location.path)
+    return this.withAuthorizedFile(workspaceFileScope, location, async (access, primaryRoot) => {
+      const { target, info } = await this.locateFile(access, primaryRoot, location.path, signal)
+      const absolutePath = access.fs.processPath(target)
+      const tooLarge = (cause?: unknown): RemoteError => new RemoteError(
+        'workspace-file/too-large', `"${location.path}" exceeds the ${maxBytes} byte cap`, { path: location.path, limit: maxBytes }, { cause },
+      )
+      if (info.size !== undefined && info.size > maxBytes) throw tooLarge()
+      const refuseTooLarge = (cause: unknown): never => { throw isFsRefusal(cause, 'FS_TOO_LARGE') ? tooLarge(cause) : cause }
+      const { remoteWindow } = access
+      if (remoteWindow === undefined) {
+        const data = await access.fs.readBytes(target, signal, maxBytes).catch(refuseTooLarge)
+        return { absolutePath, version: info.version, data }
+      }
+      const chunks: Uint8Array[] = []
+      let offset = 0
+      let ended = false
+      while (!ended) {
+        // Reading one byte past the cap detects an oversized file whose stat omits its size.
+        const length = Math.min(remoteWindow, maxBytes - offset + 1)
+        const part = await access.view.readByteRange(target, { offset, length }, signal).catch(refuseTooLarge)
+        signal.throwIfAborted()
+        offset += part.length
+        if (offset > maxBytes) throw tooLarge()
+        chunks.push(part)
+        ended = part.length < length
+      }
+      const changed = (cause?: unknown): RemoteError => new RemoteError(
+        'workspace-file/changed', `"${location.path}" changed while reading`, { path: location.path }, { cause },
+      )
+      let after: { target: FsTarget; info: FsInfo }
+      try {
+        after = await this.locateFile(access, primaryRoot, location.path, signal)
+      } catch (cause: unknown) {
+        if (cause instanceof RemoteError && (cause.code === 'workspace-file/not-found' || cause.code === 'workspace-file/not-regular-file')) {
+          throw changed(cause)
+        }
+        throw cause
+      }
+      if (access.fs.processPath(after.target) !== absolutePath
+        || after.info.version !== info.version
+        || (info.size !== undefined && offset !== info.size)) {
+        throw changed()
+      }
+      const [first] = chunks
+      const data = first !== undefined && chunks.length === 1 ? first : Buffer.concat(chunks, offset)
+      return { absolutePath, version: info.version, data }
+    })
+  }
+
+  /**
    * Read one page of lines from a UTF-8 file readable by the authorized host's filesystem.
    * @param workspaceFileScope - authorized Session roots resolved at the lookup gate.
    * @param location - target host and path: absolute, or relative to the matched host's first authorized root.
@@ -429,7 +496,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     return this.withAuthorizedFile(workspaceFileScope, location, async (access, primaryRoot, rootDirs) => {
       const { target } = await this.locateWritable(access, primaryRoot, rootDirs, location, signal)
       const outcome = await access.fs.writeText(
-        target, text, this.writeIntent(request), signal, this.policyAt(primaryRoot),
+        target, text, { createMode: 0o644, expected: this.writeIntent(request) }, signal, this.policyAt(primaryRoot),
       ).catch((cause: unknown) => {
         if (isFsRefusal(cause, 'FS_STALE_VERSION')) {
           throw new RemoteError('workspace-file/stale', `"${location.path}" changed since baseVersion`, { path: location.path }, { cause })
@@ -726,7 +793,8 @@ export class WorkspaceFiles extends TypertRemoteService {
     }
     try {
       const access = execHosts.resolve(host.id)
-      return await run({ fs: access.fs, view: execHosts.files(host.id) }, access.rootDir, rootDirs)
+      const view = execHosts.files(host.id)
+      return await run({ fs: access.fs, view, remoteWindow: view.remoteReadWindow }, access.rootDir, rootDirs)
     } catch (error: unknown) {
       if (error instanceof RemoteError) throw error
       const unavailable = execHosts.unavailableMessage(error)
@@ -798,13 +866,23 @@ export class WorkspaceFiles extends TypertRemoteService {
     location: WorkspaceLocation,
     signal: AbortSignal,
   ): Promise<{ target: FsTarget }> {
-    const entry = await access.view.lstat(location.path, { cwd: primaryRoot }, signal)
-    if (entry?.type === 'symlink') {
-      throw new RemoteError('workspace-file/not-regular-file', `"${location.path}" is a symbolic link`, { path: location.path, kind: 'symlink' })
-    }
+    return this.locate(access, primaryRoot, rootDirs, location, signal, 'mutable')
+  }
+
+  /**
+   * Resolve `location` on its host and confine the resolved target to the
+   * matched roots; the entry gate stays with each caller.
+   */
+  private async resolveConfined(
+    access: HostAccess,
+    primaryRoot: string,
+    rootDirs: readonly string[],
+    location: WorkspaceLocation,
+    signal: AbortSignal,
+  ): Promise<FsTarget> {
     const target = await access.fs.resolve(location.path, { cwd: primaryRoot, signal })
     await confineToRoots(access, rootDirs, target, location.path, signal)
-    return { target }
+    return target
   }
 
   /**
@@ -819,13 +897,33 @@ export class WorkspaceFiles extends TypertRemoteService {
     location: WorkspaceLocation,
     signal: AbortSignal,
   ): Promise<{ target: FsTarget }> {
+    return this.locate(access, primaryRoot, rootDirs, location, signal, 'writable')
+  }
+
+  /**
+   * Shared entry gate for a path mutation and a text save: the path's own
+   * entry is probed before resolution follows it, and the resolved target must
+   * stay inside the matched roots. `mutable` refuses only a final symbolic link
+   * and accepts an absent entry; `writable` refuses every non-file entry and
+   * accepts an absent entry as a create.
+   */
+  private async locate(
+    access: HostAccess,
+    primaryRoot: string,
+    rootDirs: readonly string[],
+    location: WorkspaceLocation,
+    signal: AbortSignal,
+    gate: 'mutable' | 'writable',
+  ): Promise<{ target: FsTarget }> {
     const entry = await access.view.lstat(location.path, { cwd: primaryRoot }, signal)
-    if (entry !== undefined && entry.type !== 'file') {
-      throw new RemoteError('workspace-file/not-regular-file', `"${location.path}" is a ${entry.type}`, { path: location.path, kind: entry.type })
+    const kind = gate === 'mutable'
+      ? (entry?.type === 'symlink' ? 'symlink' : undefined)
+      : (entry === undefined || entry.type === 'file' ? undefined : entry.type)
+    if (kind !== undefined) {
+      const description = kind === 'symlink' ? 'symbolic link' : kind
+      throw new RemoteError('workspace-file/not-regular-file', `"${location.path}" is a ${description}`, { path: location.path, kind })
     }
-    const target = await access.fs.resolve(location.path, { cwd: primaryRoot, signal })
-    await confineToRoots(access, rootDirs, target, location.path, signal)
-    return { target }
+    return { target: await this.resolveConfined(access, primaryRoot, rootDirs, location, signal) }
   }
 
   /**
@@ -877,6 +975,8 @@ interface HostAccess {
   readonly fs: FileSystem
   /** The read-oriented view; the local filesystem serves its own reads. */
   readonly view: HostFileView
+  /** Byte window for one range request on an execution host; absent for the local filesystem. */
+  readonly remoteWindow?: number
 }
 
 /** Whether a location addresses the local filesystem. */

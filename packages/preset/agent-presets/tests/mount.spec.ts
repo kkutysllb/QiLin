@@ -53,21 +53,21 @@ const ROOTS = [
 async function harness(roster: RosterInput = { default: 'standard', roots: ROOTS, includeShippedRoot: false, includeUserRoot: false }): Promise<Context> {
   const ctx = new Context()
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
-  await ctx.plugin(PluginPackages)
+  await ctx.use(Loader)
+  await ctx.use(PluginPackages)
   ctx.loader.builtins.include = Include
   // A preset outside this workspace cannot resolve `cordis-plugin-group` by
   // name, so the app registers it as a builtin; the fixtures compose the same
   // way real presets do, which needs it here too.
   ctx.loader.builtins.group = Group
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(AgentPresets, roster)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(AgentPresets, roster)
   return ctx
 }
 
@@ -483,9 +483,9 @@ describe('a roster with nothing in it', () => {
   it('says so instead of naming an empty list of candidates', async () => {
     const bare = new Context()
     bare.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await bare.plugin(Loader)
-    await bare.plugin(SessionProjectionRegistry)
-    await bare.plugin(AgentPresets, { default: 'standard', roots: [], includeShippedRoot: false, includeUserRoot: false })
+    await bare.use(Loader)
+    await bare.use(SessionProjectionRegistry)
+    await bare.use(AgentPresets, { default: 'standard', roots: [], includeShippedRoot: false, includeUserRoot: false })
 
     await expect(bare.agentPresets.resolve())
       .rejects.toThrow(/preset "standard" not found \(available: none\)/)
@@ -499,10 +499,10 @@ describe('a roster with no base to resolve from', () => {
     // harness. Without the base there is no answer, and the silent one is
     // exactly the failure the check exists to report.
     const baseless = new Context()
-    await baseless.plugin(Loader)
-    await baseless.plugin(SessionProjectionRegistry)
+    await baseless.use(Loader)
+    await baseless.use(SessionProjectionRegistry)
 
-    await expect(baseless.plugin(AgentPresets, {
+    await expect(baseless.use(AgentPresets, {
       default: 'standard', roots: ROOTS, includeShippedRoot: false, includeUserRoot: false,
     })).rejects.toThrow(/needs `ctx\.baseUrl`/)
   })
@@ -532,17 +532,17 @@ describe('the preset file is an input, never a persistence target', () => {
 
     const scoped = new Context()
     scoped.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await scoped.plugin(Loader)
+    await scoped.use(Loader)
     scoped.loader.builtins.include = Include
     scoped.loader.builtins.group = Group
-    await scoped.plugin(LlmRuntime)
-    await scoped.plugin(SessionStore)
-    await scoped.plugin(SessionProjectionRegistry)
-    await scoped.plugin(SystemPrompt, { personaPrefix: '' })
-    await scoped.plugin(ToolRuntime)
-    await scoped.plugin(AgentRegistry)
-    await scoped.plugin(AgentLoop, { agents: [] })
-    await scoped.plugin(AgentPresets, { default: 'self-disposing', roots: [{ path: root, trust: 'user' as const }], includeShippedRoot: false, includeUserRoot: false })
+    await scoped.use(LlmRuntime)
+    await scoped.use(SessionStore)
+    await scoped.use(SessionProjectionRegistry)
+    await scoped.use(SystemPrompt, { personaPrefix: '' })
+    await scoped.use(ToolRuntime)
+    await scoped.use(AgentRegistry)
+    await scoped.use(AgentLoop, { agents: [] })
+    await scoped.use(AgentPresets, { default: 'self-disposing', roots: [{ path: root, trust: 'user' as const }], includeShippedRoot: false, includeUserRoot: false })
 
     await scoped.agents.create({
       sessionId: SessionId('sess-self-dispose'),
@@ -602,7 +602,7 @@ describe('replacing a composition', () => {
     })
     expect(toolNames(ctx, handle.agent)).toEqual(['alpha'])
 
-    await ctx.agentPresets.recompose(handle.agent.ctx, 'minimal')
+    await ctx.agentPresets.select(handle.agent, 'minimal')
 
     expect(toolNames(ctx, handle.agent)).toEqual(['beta'])
     expect(toolNames(ctx, keeper)).toEqual(['alpha'])
@@ -617,14 +617,14 @@ describe('replacing a composition', () => {
     await ctx.agentPresets.standingKeyFor('minimal')
     let changes = 0
     const stopCounting = ctx.on('tools/change', () => { changes += 1 })
-    await ctx.agentPresets.recompose(handle.agent.ctx, 'minimal')
+    await ctx.agentPresets.select(handle.agent, 'minimal')
     expect(changes).toBe(1)
     stopCounting()
 
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const stopThrowing = ctx.on('tools/change', () => { throw new Error('listener failed') })
-    await expect(ctx.agentPresets.recompose(handle.agent.ctx, 'standard')).resolves.toMatchObject({ id: 'standard' })
+    await expect(ctx.agentPresets.select(handle.agent, 'standard')).resolves.toBe('standard')
     expect(ctx.agentPresets.composedPreset(handle.agent.ctx)).toBe('standard')
     expect(warnings).toEqual([expect.stringContaining('tools/change listener failed')])
     stopThrowing()
@@ -636,7 +636,7 @@ describe('replacing a composition', () => {
       setup: async (agentCtx: Context) => void await ctx.agentPresets.mount(agentCtx, 'standard'),
     })
 
-    await expect(ctx.agentPresets.recompose(handle.agent.ctx, 'nope'))
+    await expect(ctx.agentPresets.select(handle.agent, 'nope'))
       .rejects.toThrow(/not found/)
 
     // Resolution happens before any teardown, so an unknown id is a no-op.
@@ -649,7 +649,7 @@ describe('replacing a composition', () => {
       setup: async (agentCtx: Context) => void await ctx.agentPresets.mount(agentCtx, 'standard'),
     })
 
-    await expect(ctx.agentPresets.recompose(handle.agent.ctx, 'broken'))
+    await expect(ctx.agentPresets.select(handle.agent, 'broken'))
       .rejects.toThrow(/failed to mount/)
 
     // The swap is unmount-then-mount, so a failure must put the old one back
@@ -694,7 +694,7 @@ describe('replacing a composition', () => {
     // roster's kept binding can move it again.
     const handle = await ctx.agents.create({ sessionId: SessionId('sess-bare') })
 
-    await ctx.agentPresets.recompose(handle.agent.ctx, 'minimal')
+    await ctx.agentPresets.select(handle.agent, 'minimal')
 
     expect(toolNames(ctx, handle.agent)).toEqual(['beta'])
   })
@@ -702,7 +702,7 @@ describe('replacing a composition', () => {
   it('refuses a bare agent\'s broken composition without restoring anything', async () => {
     const handle = await ctx.agents.create({ sessionId: SessionId('sess-bare-broken') })
 
-    await expect(ctx.agentPresets.recompose(handle.agent.ctx, 'broken'))
+    await expect(ctx.agentPresets.select(handle.agent, 'broken'))
       .rejects.toThrow(/failed to mount/)
 
     // Nothing was installed, so there is nothing to put back.
@@ -721,17 +721,17 @@ describe('replacing a composition', () => {
     }
     const scoped = new Context()
     scoped.baseUrl = pathToFileURL(FIXTURES).href + '/'
-    await scoped.plugin(Loader)
+    await scoped.use(Loader)
     scoped.loader.builtins.include = Include
     scoped.loader.builtins.group = Group
-    await scoped.plugin(LlmRuntime)
-    await scoped.plugin(SessionStore)
-    await scoped.plugin(SessionProjectionRegistry)
-    await scoped.plugin(SystemPrompt, { personaPrefix: '' })
-    await scoped.plugin(ToolRuntime)
-    await scoped.plugin(AgentRegistry)
-    await scoped.plugin(AgentLoop, { agents: [] })
-    await scoped.plugin(AgentPresets, { default: 'first', roots: [{ path: root, trust: 'user' as const }], includeShippedRoot: false, includeUserRoot: false })
+    await scoped.use(LlmRuntime)
+    await scoped.use(SessionStore)
+    await scoped.use(SessionProjectionRegistry)
+    await scoped.use(SystemPrompt, { personaPrefix: '' })
+    await scoped.use(ToolRuntime)
+    await scoped.use(AgentRegistry)
+    await scoped.use(AgentLoop, { agents: [] })
+    await scoped.use(AgentPresets, { default: 'first', roots: [{ path: root, trust: 'user' as const }], includeShippedRoot: false, includeUserRoot: false })
     const handle = await scoped.agents.create({
       sessionId: SessionId('sess-restore-gone'),
       setup: async (agentCtx: Context) => void await scoped.agentPresets.mount(agentCtx, 'first'),
@@ -742,7 +742,7 @@ describe('replacing a composition', () => {
     // the file — it outlives deletion, so there is nothing to "restore".
     await rm(join(root, 'first'), { recursive: true })
 
-    await expect(scoped.agentPresets.recompose(handle.agent.ctx, 'broken'))
+    await expect(scoped.agentPresets.select(handle.agent, 'broken'))
       .rejects.toThrow(/failed to mount/)
 
     // The failed switch left the agent EXACTLY as it was: the new standing
@@ -752,7 +752,7 @@ describe('replacing a composition', () => {
   })
 
   it('refuses an unscoped context', async () => {
-    await expect(ctx.agentPresets.recompose(ctx, 'minimal'))
+    await expect(ctx.agentPresets.mount(ctx, 'minimal'))
       .rejects.toThrow(/unscoped context/)
   })
 })

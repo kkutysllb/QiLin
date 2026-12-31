@@ -58,14 +58,16 @@ describe.skipIf(!hasPwsh)('pwsh tool over the real pwsh executor', () => {
     await writeFile(join(dir, 'greeting.txt'), 'hello pwsh\n')
 
     ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(ToolJobs)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(PwshLocalExecutor, { timeoutMs: 20_000, graceMs: 200 })
-    await ctx.plugin(ToolPwsh)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(ToolJobs)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(PwshLocalExecutor, { timeoutMs: 20_000, graceMs: 200 })
+    // This suite pins the executor's own deadline behaviour; the job-backed
+    // foreground path is pinned by background.spec.
+    await ctx.use(ToolPwsh, { promoteOnTimeout: false })
   })
 
   afterEach(async () => {
@@ -150,5 +152,30 @@ describe.skipIf(!hasPwsh)('pwsh tool over the real pwsh executor', () => {
     }
     expect(output).toContain('bg-done')
     expect(output).toContain('[status: completed, exit code: 0]')
+  })
+
+  it('records the provider configuration error name and code for an invalid budget', async () => {
+    const invalid = new Context()
+    try {
+      await invalid.use(SystemPrompt)
+      await invalid.use(ToolRuntime)
+      await invalid.use(LocalJobRegistry)
+      await invalid.use(ToolJobs)
+      await invalid.use(LocalSubprocessRuntime)
+      await invalid.use(BashEnvPlugin)
+      await invalid.use(PwshLocalExecutor, { timeoutMs: 0 })
+      await invalid.use(ToolPwsh)
+      const result = await invalid.tools.execute({
+        signal: testToolSignal,
+        callId: ToolCallId('it-invalid-config'),
+        name: 'pwsh',
+        arguments: { command: 'Write-Output hi', description: 'say hi' },
+      })
+      expect(result.isError).toBe(true)
+      expect(result.error).toMatchObject({ info: { name: 'LocalShellError', code: 'LOCAL_SHELL_INVALID_CONFIG' } })
+      expect(lf(text(result))).toContain('pwsh-local: timeoutMs must be a positive finite number')
+    } finally {
+      await invalid.fiber.dispose()
+    }
   })
 })

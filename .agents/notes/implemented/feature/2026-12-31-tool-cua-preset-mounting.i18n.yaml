@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-tool-cua-preset-mounting.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-31-tool-cua-preset-mounting.md
+/agent-note-computer-use-mounts-through-a-preset-s-tool-cua-row:
+  en: 7834137071c6ae02
+  zh: 6db5d39b263475ce
+/agent-note-computer-use-mounts-through-a-preset-s-tool-cua-row/problem:
+  en: 4e987c0f766652ce
+  zh: 732790f0d53d761e
+/agent-note-computer-use-mounts-through-a-preset-s-tool-cua-row/decision:
+  en: ee0d7f2867ef8c8e
+  zh: 1ff297ef175ca74d
+/agent-note-computer-use-mounts-through-a-preset-s-tool-cua-row/alternatives-considered:
+  en: 09ea73657960e977
+  zh: c25467a72639742a
+/agent-note-computer-use-mounts-through-a-preset-s-tool-cua-row/consequences:
+  en: b02c099655776f63
+  zh: e92c1812bfd68157

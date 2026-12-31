@@ -30,7 +30,7 @@ afterEach(async () => {
 
 async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
   const id = SessionId(`persistent-pwsh-owner-${callNumber}`)
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const session = Session.create(id, [], {
     version: SESSION_FORMAT_VERSION,
     id,
@@ -331,13 +331,13 @@ async function setup(
 ) {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRegistry)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(TerminalSessionService)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRegistry)
+  await ctx.use(AgentRegistry)
+  await ctx.use(TerminalSessionService)
   const stub = stubBackend(initialMode)
   ctx.terminals.registerBackend(stub.backend)
-  const fiber = await ctx.plugin(ToolPwshPersistent, config)
+  const fiber = await ctx.use(ToolPwshPersistent, config)
   return { ctx, stub, fiber, owner: await agent(ctx, '/workspace') }
 }
 
@@ -793,10 +793,10 @@ describe('tool-pwsh-persistent', () => {
   it('cancels and awaits a pending shell spawn when the plugin is disposed', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRegistry)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(TerminalSessionService)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRegistry)
+    await ctx.use(AgentRegistry)
+    await ctx.use(TerminalSessionService)
     const spawnStarted = Promise.withResolvers<undefined>()
     const spawnAborted = Promise.withResolvers<undefined>()
     ctx.terminals.registerBackend({
@@ -812,7 +812,7 @@ describe('tool-pwsh-persistent', () => {
         }, { once: true })
       }),
     })
-    const fiber = await ctx.plugin(ToolPwshPersistent, { backendType: 'slow' })
+    const fiber = await ctx.use(ToolPwshPersistent, { backendType: 'slow' })
     const owner = await agent(ctx, '/workspace')
     const running = call(ctx, owner, 'pwd')
     await spawnStarted.promise

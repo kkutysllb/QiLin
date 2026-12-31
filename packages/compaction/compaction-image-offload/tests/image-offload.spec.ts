@@ -68,8 +68,8 @@ async function harness(adapter: ScriptedAdapter): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(offload)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(offload)
+  await ctx.use(AgentLoop, { agents: [] })
   ctx.llm.registerAdapter(['mock'], adapter)
   return ctx
 }
@@ -110,7 +110,7 @@ function decisions(session: Session) {
 async function summaryHarness(script: ScriptEntry[]) {
   const adapter = new ScriptedAdapter(script)
   const ctx = await harness(adapter)
-  await ctx.plugin(TokenMeter)
+  await ctx.use(TokenMeter)
   const compact = new BasicCompactionEngine(ctx, { auto: false, summarizationProvider: 'mock', summarizationModel: 'summary' })
   const agent = await ctx.agentLoop.create(SessionId('summary-offload'), { provider: 'mock', model: 'mock' })
   return { ctx, compact, agent, adapter }
@@ -376,12 +376,12 @@ describe('compaction-image-offload', () => {
     const ctx = new Context()
     contexts.push(ctx)
     await mountAgentLoopTestDependencies(ctx)
-    const fiber = ctx.plugin(offload)
+    const fiber = ctx.use(offload)
     await fiber
     await fiber.dispose()
     const adapter = new ScriptedAdapter([offloadRequired(1)])
     ctx.llm.registerAdapter(['mock'], adapter)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
     const agent = await ctx.agentLoop.create(SessionId('offload-unloaded'), { provider: 'mock', model: 'mock' })
     agent.followup(createUserMessage({ content: [image('a')], source: { kind: 'user' } }))
     await agent.whenIdle()

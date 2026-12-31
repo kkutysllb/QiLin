@@ -17,7 +17,7 @@ import {
   WorkspaceCreateError,
   type WorkspaceFollowSink,
 } from '../src/client/index.ts'
-import type { WorkspaceFollowFrame, WorkspaceId } from '../src/types.ts'
+import type { EnvironmentId, EnvironmentResource, WorkspaceFollowFrame, WorkspaceId } from '../src/types.ts'
 import { FOLLOW, baseline, err, followGenerations, workspace, workspaceWorld } from './remote/workspace.client.ts'
 
 const SELF = '@qilin-agent/api-workspace-controller'
@@ -346,6 +346,43 @@ describe('WorkspaceController', () => {
     expect(mock.log.requests('workspace/pinSession')).toEqual([{ sessionId: 'session' }])
     expect(mock.log.requests('workspace/unpinSession')).toEqual([{ sessionId: 'session' }])
     expect(mock.log.requests('workspace/delete')).toEqual([{ workspaceId: 'one' }])
+  })
+
+  it('sends an accepted installation directory with the list, and asks the Host whether one folder is inside it', async ({ mock, start }) => {
+    const { remote, client } = await gatewayClient(mock, start)
+    const controller = new WorkspaceController(client.ctx, new ClientWorkspaceModel(remote.workspace))
+    const dirs = (...paths: string[]): EnvironmentResource[] => paths.map(path => ({ kind: 'dir' as const, path }))
+    const resources = dirs('/work/kept', '/installed/data')
+    const kept = 'kept' as EnvironmentId
+    mock.remote.workspace.updateEnvironment.mockResolvedValue({
+      ok: true,
+      value: {
+        environment: {
+          environmentId: kept, resources, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    })
+    await controller.updateEnvironment(kept, resources, { acceptInstallationDirectory: true })
+    await controller.updateEnvironment(kept, resources, {})
+    expect(mock.log.requests('workspace/updateEnvironment')).toEqual([
+      { environmentId: 'kept', resources, acceptInstallationDirectory: true },
+      { environmentId: 'kept', resources },
+    ])
+
+    mock.remote.workspace.checkResources.mockResolvedValueOnce({
+      ok: true, value: { unavailable: dirs('/installed/data'), insideInstallationDirectory: dirs('/installed/data') },
+    })
+    await expect(controller.insideInstallationDirectory('/installed/data')).resolves.toBe(true)
+    expect(mock.log.requests('workspace/checkResources')).toEqual([{ resources: dirs('/installed/data') }])
+    // The same check records the folder's availability.
+    expect([...controller.unavailableDirectories.getSnapshot()]).toEqual(['/installed/data'])
+    // Outside it, on a Host without an installation directory, and without an answer, the folder is not inside.
+    mock.remote.workspace.checkResources.mockResolvedValueOnce({ ok: true, value: { unavailable: [], insideInstallationDirectory: [] } })
+    await expect(controller.insideInstallationDirectory('/work/kept')).resolves.toBe(false)
+    mock.remote.workspace.checkResources.mockResolvedValueOnce({ ok: true, value: { unavailable: [] } })
+    await expect(controller.insideInstallationDirectory('/installed/data')).resolves.toBe(false)
+    mock.remote.workspace.checkResources.mockResolvedValueOnce(err(new RemoteError('gateway/internal', 'wire down', {})))
+    await expect(controller.insideInstallationDirectory('/installed/data')).resolves.toBe(false)
   })
 
   it('maps generated business failures to the command facade errors', async ({ mock, start }) => {

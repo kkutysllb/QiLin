@@ -32,9 +32,9 @@ class StubRuntime extends CodingRuntime {
 /** A host plane with one tool, optionally carrying a coding runtime. */
 async function host(options: { runtime?: boolean } = {}) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt, {})
-  await ctx.plugin(ToolRuntime, {})
-  if (options.runtime !== false) await ctx.plugin(StubRuntime)
+  await ctx.use(SystemPrompt, {})
+  await ctx.use(ToolRuntime, {})
+  if (options.runtime !== false) await ctx.use(StubRuntime)
   ctx.tools.register(defineTool({
     name: 'echo',
     description: 'Echo tool.',
@@ -49,11 +49,11 @@ async function host(options: { runtime?: boolean } = {}) {
 async function mount(ctx: Context, config: Config, id = 'agent') {
   const agent = { id: SessionId(id) } as Agent
   let inner!: Context
-  const fiber = ctx.plugin(Object.assign((host: Context) => {
+  const fiber = ctx.use(Object.assign((host: Context) => {
     inner = createScope(host, agent).ctx
   }, { inject: ['tools', 'systemPrompt'] }))
   await fiber.await()
-  const row = inner.plugin({ name, inject: [...inject], Config, apply }, config)
+  const row = inner.use({ name, inject: [...inject], Config, apply }, config)
   await row.await()
   return { agent, fiber, row }
 }
@@ -112,7 +112,7 @@ describe('the tool-presentation row', () => {
     const ctx = await host({ runtime: false })
     const { agent } = await mount(ctx, { mode: 'coding' })
 
-    await ctx.plugin(StubRuntime)
+    await ctx.use(StubRuntime)
 
     const assembly = await ctx.systemPrompt.assemble({ scope: agent })
     expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])

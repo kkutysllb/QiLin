@@ -334,7 +334,7 @@ interface ToolDispatchExecution extends Omit<ToolExecution, 'signal'> {
 
 `ToolExecutionToken` is an opaque runtime `Symbol` used only for identity comparison. Before policy, `execute()` materializes and freezes arguments, rejects non-JSON input, and assigns the token. Identity fields, the required caller signal, and the optional parent token remain readonly. A `ToolDispatchExecution` wrapper may replace but not remove the signal; the registry re-fuses the caller signal before invoking the body. Final observers receive the frozen execution identity.
 
-A `ToolGuard` is scope-aware final pre-dispatch policy. Its return type deliberately has no allow result: `undefined` preserves the waterfall decision, while a returned reason can only reduce permission, so a later listener cannot undo it.
+A `ToolGuard` is scope-aware final pre-dispatch policy. Its return type deliberately has no allow result: `undefined` preserves the waterfall decision, while a returned reason or `ToolGuardDenial` can only reduce permission, so a later listener cannot undo it.
 
 ```ts type-equiv
 /**
@@ -345,7 +345,17 @@ A `ToolGuard` is scope-aware final pre-dispatch policy. Its return type delibera
  * @param execution - the identity-protected call after extensible pre-execute policy completed.
  * @returns a final denial reason, or `undefined` to leave the call allowed.
  */
-type ToolGuard = (execution: Readonly<ToolExecution>) => string | undefined
+type ToolGuard = (execution: Readonly<ToolExecution>) => string | ToolGuardDenial | undefined
+```
+
+```ts type-equiv
+/** Structured monotonic guard denial: the reason shown to the model and its machine-routable identity. */
+interface ToolGuardDenial {
+  /** Denial reason shown to the model. */
+  readonly reason: string
+  /** Optional structured error identity for the tool result. */
+  readonly info?: ToolErrorInfo
+}
 ```
 
 ```ts type-equiv

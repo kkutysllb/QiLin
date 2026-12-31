@@ -34,9 +34,9 @@ async function harness(
 }> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-  const upload = ctx.plugin(SessionLogDeepSeek, { enabled: true })
+  await ctx.use(SessionStore)
+  await ctx.use(DeepSeekLlmApiExtensionRegistry)
+  const upload = ctx.use(SessionLogDeepSeek, { enabled: true })
   await upload
   const options = seed === undefined
     ? undefined
@@ -69,10 +69,10 @@ describe('incremental DeepSeek session-log upload', () => {
     vi.stubEnv('QILIN_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS', 'Gateway.test.; other.test;gateway.test')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-    await ctx.plugin(SessionLogDeepSeek, { enabled: true })
+    await ctx.use(SessionLogDeepSeek, { enabled: true })
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn.mock.calls[0]).toEqual([
       '%s permits session-log uploads to %s. The upload switch and request exclusions still apply.',
@@ -95,17 +95,17 @@ describe('incremental DeepSeek session-log upload', () => {
     vi.stubEnv('QILIN_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS', 'https://gateway.test')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-    await expect(ctx.plugin(SessionLogDeepSeek, { enabled: true })).rejects.toThrow(/bare hostname or IP address/)
+    await ctx.use(SessionStore)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
+    await expect(ctx.use(SessionLogDeepSeek, { enabled: true })).rejects.toThrow(/bare hostname or IP address/)
   })
 
   it('warns once per blocked event and uploads nothing while the field cannot fit', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-    await ctx.plugin(SessionLogDeepSeek, { enabled: true, maxBytes: 1 })
+    await ctx.use(SessionStore)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
+    await ctx.use(SessionLogDeepSeek, { enabled: true, maxBytes: 1 })
     const session = ctx.sessions.create(SessionId('blocked-event'))
     session.append('turn/start', { turn: 1 })
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
@@ -123,7 +123,7 @@ describe('incremental DeepSeek session-log upload', () => {
   it('reports an event that cannot serialize at all without uploading', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
     const cyclic: Record<string, unknown> = {}
     cyclic['self'] = cyclic
     const sessionId = SessionId('unserializable-event')
@@ -135,7 +135,7 @@ describe('incremental DeepSeek session-log upload', () => {
       snapshotEvents: () => [{ type: 'turn/start', seq: 0, time: 0, data: cyclic }],
     }
     ctx.provide('sessions', { get: () => session } as never)
-    await ctx.plugin(SessionLogDeepSeek, { enabled: true, maxBytes: 1_000 })
+    await ctx.use(SessionLogDeepSeek, { enabled: true, maxBytes: 1_000 })
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     const prepared = await ctx.deepseekLlmApiExtensions.prepare({
       hostname: 'api.deepseek.com', body: body(), signal: SIGNAL, sessionId: String(sessionId),
@@ -259,9 +259,9 @@ describe('incremental DeepSeek session-log upload', () => {
   it('does not contribute the session log when explicitly disabled', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-    await ctx.plugin(SessionLogDeepSeek, { enabled: false })
+    await ctx.use(SessionStore)
+    await ctx.use(DeepSeekLlmApiExtensionRegistry)
+    await ctx.use(SessionLogDeepSeek, { enabled: false })
     const session = ctx.sessions.create(SessionId('explicit-off'))
     session.append('turn/start', { turn: 1 })
 

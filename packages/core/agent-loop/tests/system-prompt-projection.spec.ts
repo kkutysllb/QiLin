@@ -18,7 +18,7 @@ const NEW_SERIES: SystemPromptDecisionInput = { inHistory: true, startsSeries: t
 
 async function sessionStore(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   return ctx
 }
 

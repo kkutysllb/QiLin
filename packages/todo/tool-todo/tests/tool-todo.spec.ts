@@ -29,10 +29,10 @@ function agentWithSession(id = 'parent-1'): Agent & { session: Session } {
 
 async function setup(allowParallelInProgress: boolean): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(tool, { allowParallelInProgress })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(tool, { allowParallelInProgress })
   return ctx
 }
 
@@ -213,10 +213,10 @@ describe('qilin-tool-todo', () => {
 
   it('unregisters the tool when its contributing fiber is disposed (HMR-safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(SessionProjectionRegistry)
-    const fiber = await ctx.plugin(tool, { allowParallelInProgress: true })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(SessionProjectionRegistry)
+    const fiber = await ctx.use(tool, { allowParallelInProgress: true })
     expect(ctx.tools.schemas().some(s => s.name === 'todo_write')).toBe(true)
     await fiber.dispose()
     expect(ctx.tools.schemas().some(s => s.name === 'todo_write')).toBe(false)

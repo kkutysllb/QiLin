@@ -41,7 +41,7 @@ describe('session-reference real Loader composition', () => {
     await writeFile(configPath, fixture.replace('{{spillRoot}}', spillRoot.replaceAll('\\', '/')))
     const ctx = context = new Context()
     ctx.baseUrl = pathToFileURL(root).href + '/'
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
       ['@qilin-agent/session', sessionPlugin],

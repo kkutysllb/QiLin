@@ -12,12 +12,12 @@ import type { Config } from '../src/index.ts'
 
 export async function mountRuntime(ctx: Context, config: Config = {}, policy: { mode?: SandboxMode; workspaceRoot?: string } = {}) {
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  if (!ctx.get('sessions')) await ctx.plugin(SessionStore)
-  if (!ctx.get('fs')) await ctx.plugin(FileSystem)
-  if (!ctx.get('subprocess')) await ctx.plugin(Subprocess)
-  if (!ctx.get('sandbox')) await ctx.plugin(Sandbox, {})
-  if (!ctx.get('sessionProjections')) await ctx.plugin(SessionProjections)
-  if (!ctx.get('sandboxPolicy')) await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access', ...policy })
-  const fiber = await ctx.plugin(NodeRuntime, config)
+  if (!ctx.get('sessions')) await ctx.use(SessionStore)
+  if (!ctx.get('fs')) await ctx.use(FileSystem)
+  if (!ctx.get('subprocess')) await ctx.use(Subprocess)
+  if (!ctx.get('sandbox')) await ctx.use(Sandbox, {})
+  if (!ctx.get('sessionProjections')) await ctx.use(SessionProjections)
+  if (!ctx.get('sandboxPolicy')) await ctx.use(SandboxPolicy, { mode: 'danger-full-access', ...policy })
+  const fiber = await ctx.use(NodeRuntime, config)
   return { runtime: ctx.codingRuntime as NodeRuntime, fiber }
 }

@@ -38,7 +38,7 @@ export class UnusedSandbox extends SandboxProvider {
 }
 
 export function testAgent(ctx: Context, cwd: string, name = 'worktree-test'): Agent {
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const id = SessionId(name)
   const session = Session.create(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false, cwd })
   const agent: Agent = {
@@ -79,16 +79,16 @@ export type HarnessConfig = Omit<Config, 'retainOnArchive'> & { retainOnArchive?
 export async function harness(root: string, config: HarnessConfig = {}, mode: SandboxMode = 'danger-full-access'): Promise<Context> {
   const ctx = new Context()
   try {
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(LocalFileSystem, { cwd: root })
-    await ctx.plugin(LocalSubprocessRuntime)
-    if (mode === 'danger-full-access') await ctx.plugin(UnusedSandbox)
-    else await ctx.plugin(LocalSandbox)
-    await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: root })
-    await ctx.plugin(WorkingDirectoryService)
-    await ctx.plugin(WorktreeService, config)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(LocalFileSystem, { cwd: root })
+    await ctx.use(LocalSubprocessRuntime)
+    if (mode === 'danger-full-access') await ctx.use(UnusedSandbox)
+    else await ctx.use(LocalSandbox)
+    await ctx.use(SandboxPolicyService, { mode, workspaceRoot: root })
+    await ctx.use(WorkingDirectoryService)
+    await ctx.use(WorktreeService, config)
     return ctx
   } catch (error) {
     await ctx.fiber.dispose()

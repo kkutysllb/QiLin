@@ -32,6 +32,10 @@ Use the manuscript's own citation keys. Keep one row per citation use; a source 
 
 Resolve each identifier through at least one authoritative source:
 
+### Local library catalog
+
+Check the local library before external resolution. With Agentero available, list the vault catalog and inspect paper records, tags, and relations (and export entries in the target style); without it, read `library.bib` or CSL-JSON and `papers/`. Use the catalog to find entry mismatches, missing fields, duplicate entries (preprint and published version, two author spellings, repeated DOI), and style drift, then still verify each identifier against an authoritative source below for version-of-record and retraction checks. A catalog record that only echoes the manuscript is not independent verification: mark plugin-only confirmation as catalog-checked, not externally verified.
+
 | Source | Use |
 |---|---|
 | DOI / Crossref | `https://api.crossref.org/works/{doi}` for title, authors, venue, year, and type |
@@ -72,6 +76,8 @@ Do not accuse authors of misconduct from a metadata mismatch. Report the check a
 ## 5. Style and consistency
 
 Apply one style consistently: APA 7, IEEE, Vancouver, Chicago, or GB/T 7714. Check author-name forms, et al. thresholds, title case, journal abbreviations, DOI format, access dates, and ordering. Use a reference manager or a script for mechanical checks, then read the output.
+
+Use `citation-export` to regenerate the reference list from the verified library in the target style and diff it against the manuscript; the library is the better source for citing entries than retyping bibliography text.
 
 Check for duplicates: the same work under a preprint and a published version, two spellings of an author, or a DOI repeated under different keys. Keep one entry and a note on the version used.
 

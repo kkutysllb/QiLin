@@ -29,7 +29,7 @@ kind: "package-reference"
 
 全局面板占据 root 作用域的 `main` keyed slot；`conversation` 是为会话界面保留的 key。`ctx.layout.selectPanel(id)` 选中已注册面板，`null` 则选中会话界面，但不改变当前会话。默认组合不注册任何全局面板。
 
-Windows Electron 的 `data-windows-titlebar` 标记在所有列上方预留顶栏高度，并移除收起后的侧栏轨道。内容区仅左上角保留 16px 圆角，其余角和内部交界处保持直角。框架发布 `--qilin-windows-content-radius` 和 `--qilin-windows-sidebar-width`，供 ui-sidebar-right 的全屏圆角及侧栏避让使用。普通 Web 文档不会获得该标记；macOS 保留其独立布局。
+Windows Electron 的 `data-windows-titlebar` 标记在所有列上方预留顶栏高度，并移除收起后的侧栏轨道。内容区仅左上角保留 16px 圆角，其余角和内部交界处保持直角。框架发布 `--qilin-windows-content-radius` 供内容区圆角使用；只有右列会收到 `--qilin-windows-sidebar-width`，供全屏面板避让。侧栏处于收起态时，框架在文档根元素上设置 `data-windows-sidebar-collapsed`，使标题栏菜单即使稍后挂载也能定位。普通 Web 文档不会获得该标记；macOS 保留其独立布局。
 
 ### 主题呈现
 

@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { StartedToolCall, ToolResultNode } from '@qilin-agent/client-ui-chat/client'
 import { makeTranslate } from '@qilin-agent/client-test-runtime'
 import { zh as commonZh } from '@qilin-agent/client-locale/src/locales/zh.ts'
-import { localizeAutoReviewDenial, normalizeAutoReviewReason } from '../src/client/tool/models/auto-review-denial.ts'
+import { localizeAutoReviewDenial, normalizeAutoReviewReason, normalizeStoppedReason } from '../src/client/tool/models/auto-review-denial.ts'
 import { recordedAbsolutePath } from '../src/client/tool/models/recorded-path.ts'
 import {
   classifyTool, formatToolBody, resultText, toolRowModel,
@@ -240,15 +240,27 @@ describe('tool-call-model', () => {
       isError: true,
       error: { name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED', reason: ' raw\nreason ' },
     })
-    expect(toolRowModel('bash', denied).autoReviewDenial).toEqual({ reason: ' raw\nreason ' })
+    expect(toolRowModel('bash', denied).autoReviewDenial).toEqual({ kind: 'denied', reason: ' raw\nreason ' })
     expect(toolRowModel('bash', result({
       isError: true,
       error: { name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED' },
-    })).autoReviewDenial).toEqual({ reason: null })
+    })).autoReviewDenial).toEqual({ kind: 'denied', reason: null })
     expect(toolRowModel('bash', result({
       isError: true,
       error: { name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED', reason: 42 },
-    } as never)).autoReviewDenial).toEqual({ reason: null })
+    } as never)).autoReviewDenial).toEqual({ kind: 'denied', reason: null })
+    expect(toolRowModel('bash', result({
+      isError: true,
+      error: { name: 'AutoReviewStoppedError', code: 'AUTO_REVIEW_STOPPED', reason: 'Call 1: other' },
+    })).autoReviewDenial).toEqual({ kind: 'stopped', reason: 'Call 1: other' })
+    expect(toolRowModel('bash', result({
+      isError: true,
+      error: { name: 'AutoReviewUserRejectedError', code: 'AUTO_REVIEW_USER_REJECTED', reason: 'cause' },
+    })).autoReviewDenial).toEqual({ kind: 'user-rejected', reason: 'cause' })
+    expect(toolRowModel('bash', result({
+      isError: true,
+      error: { name: 'AutoReviewFailedError', code: 'AUTO_REVIEW_FAILED', reason: 'cause' },
+    })).autoReviewDenial).toEqual({ kind: 'failed', reason: 'cause' })
     expect(toolRowModel('bash', result({
       isError: true,
       error: { name: 'AutoReviewDeniedError', code: 'OTHER' },
@@ -268,10 +280,32 @@ describe('tool-call-model', () => {
     expect(normalizeAutoReviewReason('  first\r\n\nsecond\u2028\u2029third  ')).toBe('first second third')
     expect(normalizeAutoReviewReason(' \r\n\u2028 ')).toBeNull()
     expect(normalizeAutoReviewReason(null)).toBeNull()
-    expect(localizeAutoReviewDenial({ reason: null }, t)).toEqual({
-      summary: 'Auto review 已拒绝',
-      output: '工具未执行。原因：Auto review 未授权此次操作',
+    expect(normalizeStoppedReason('Call 1: a\r\nmore\nCall 2: b\n')).toBe('a more; b')
+    expect(normalizeStoppedReason('Call 2: r2\nCall 3: \nCall 5: r5')).toBe('r2; r5')
+    expect(normalizeStoppedReason('Call 3: ')).toBeNull()
+    expect(normalizeStoppedReason(null)).toBeNull()
+    expect(localizeAutoReviewDenial({ kind: 'denied', reason: null }, t)).toEqual({
+      output: '工具未执行。原因：自动模式未授权此次操作',
+      state: 'error',
     })
+    expect(localizeAutoReviewDenial({ kind: 'stopped', reason: 'Call 1: a\nCall 2: b' }, t)).toEqual({
+      output: '自动模式允许了此调用，但拒绝了同一回复中的其他调用，因此工具未执行。a; b',
+      state: 'stopped',
+    })
+    expect(localizeAutoReviewDenial({ kind: 'stopped', reason: null }, t).output)
+      .toBe('自动模式允许了此调用，但拒绝了同一回复中的其他调用，因此工具未执行。')
+    expect(localizeAutoReviewDenial({ kind: 'stopped', reason: 'Call 2: ' }, t).output)
+      .toBe('自动模式允许了此调用，但拒绝了同一回复中的其他调用，因此工具未执行。')
+    expect(localizeAutoReviewDenial({ kind: 'user-rejected', reason: 'rate limited' }, t)).toEqual({
+      output: '自动授权无法运行，用户拒绝了此调用，因此工具未执行。原因：rate limited',
+      state: 'error',
+    })
+    expect(localizeAutoReviewDenial({ kind: 'user-rejected', reason: null }, t).output).toContain('原因未知')
+    expect(localizeAutoReviewDenial({ kind: 'failed', reason: 'rate limited' }, t)).toEqual({
+      output: '自动授权无法检查此调用，因此工具未执行。原因：rate limited',
+      state: 'error',
+    })
+    expect(localizeAutoReviewDenial({ kind: 'failed', reason: ' ' }, t).output).toContain('原因未知')
   })
 
   it('gives Cordis lifecycle tools action titles over their generic variants', () => {
@@ -656,7 +690,7 @@ describe('GenericToolCard', () => {
       error: { name: 'AutoReviewDeniedError', code: 'AUTO_REVIEW_DENIED', reason: '  scope\r\nwas not authorized  ' },
     })
     const view = render(<GenericToolCard {...props('mystery', denied)} />)
-    expect(view.getByText('Auto review 已拒绝')).toBeTruthy()
+    expect(view.container.querySelector('[data-state="error"]')).not.toBeNull()
     fireEvent.click(view.getByRole('button'))
     expect(view.getByText('工具未执行。原因：scope was not authorized')).toBeTruthy()
     expect(view.queryByText('输入')).toBeNull()

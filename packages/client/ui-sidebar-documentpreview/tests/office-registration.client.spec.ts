@@ -67,7 +67,7 @@ async function harness(config: Partial<Config['office']> = {}, missing?: 'remote
     if (missing !== 'files') ctx.provide('remote:workspaceFiles', { stat, readBytes } as never)
     if (missing !== 'render') ctx.provide('remote:officeToPdf', { render, generation: rendererGeneration } as never)
   }
-  const fiber = ctx.plugin({ apply: (scope: Context) => {
+  const fiber = ctx.use({ apply: (scope: Context) => {
     apply(scope, Config({ office: config }).office, Config({}).excel)
   } })
   await fiber.await()
@@ -107,10 +107,10 @@ it('requests a Host PDF with source identity and borrows the same binary cache r
   const h = await harness({ maxCachedBytes: pdf.byteLength })
   try {
     const result = await h.read()
-    expect(h.render).toHaveBeenCalledExactlyOnceWith(file.sessionId, file.path, 'foreground', expect.any(AbortSignal))
+    expect(h.render).toHaveBeenCalledExactlyOnceWith(file.sessionId, { path: file.path }, 'foreground', expect.any(AbortSignal))
     expect(result).toEqual({ ok: true, value: { ...source, data: pdf, generation, missingFonts: ['Missing Serif'] } })
     expect(await h.read()).toBe(result)
-    expect(h.stat).toHaveBeenCalledTimes(2)
+    expect(h.stat).not.toHaveBeenCalled()
     expect(h.readBytes).toHaveBeenCalledTimes(2)
     expect(h.readBytes).toHaveBeenCalledWith(file.sessionId, { path: file.path }, { offset: 0, length: 1 }, expect.any(AbortSignal))
     expect(h.render).toHaveBeenCalledOnce()
@@ -150,7 +150,7 @@ it('refuses Client cached bytes when metadata still succeeds but the read probe 
     h.readBytes.mockRejectedValueOnce(failure)
     await expect(h.read()).rejects.toBe(failure)
     expect(h.render).toHaveBeenCalledOnce()
-    expect(h.stat).toHaveBeenCalledOnce()
+    expect(h.stat).not.toHaveBeenCalled()
   } finally { await h.close() }
 })
 
@@ -161,7 +161,7 @@ it('returns a declared authorization failure without consulting metadata or cach
     const denied = { ok: false as const, error: new RemoteError('workspace-file/not-found', 'File missing', { path: file.path }) }
     h.readBytes.mockResolvedValueOnce(denied)
     expect(await h.read()).toBe(denied)
-    expect(h.stat).toHaveBeenCalledOnce()
+    expect(h.stat).not.toHaveBeenCalled()
     expect(h.render).toHaveBeenCalledOnce()
   } finally { await h.close() }
 })
@@ -169,30 +169,22 @@ it('returns a declared authorization failure without consulting metadata or cach
 it('localizes Client capacity rejection while another reader waits for source metadata', async () => {
   const h = await harness({ maxReaders: 1 })
   const entered = Promise.withResolvers<undefined>()
-  const completed = Promise.withResolvers<Awaited<ReturnType<typeof h.stat>>>()
-  h.stat.mockImplementationOnce(() => { entered.resolve(undefined); return completed.promise })
+  const completed = Promise.withResolvers<Awaited<ReturnType<typeof h.readBytes>>>()
+  h.readBytes.mockImplementationOnce(() => { entered.resolve(undefined); return completed.promise })
   const first = h.read()
   try {
     await entered.promise
     await expect(h.read()).rejects.toThrow(en.busy)
-    expect(h.stat).toHaveBeenCalledOnce()
+    expect(h.readBytes).toHaveBeenCalledOnce()
+    expect(h.stat).not.toHaveBeenCalled()
     expect(h.render).not.toHaveBeenCalled()
-    completed.resolve({ ok: true, value: source })
+    completed.resolve({ ok: true, value: { ...source, offset: 0, eof: false, data: source.data } })
     expect((await first).ok).toBe(true)
   } finally {
-    completed.resolve({ ok: true, value: source })
+    completed.resolve({ ok: true, value: { ...source, offset: 0, eof: false, data: source.data } })
     await first
     await h.close()
   }
-})
-
-it('refuses a source replaced during the Client authorization probe', async () => {
-  const h = await harness()
-  try {
-    h.stat.mockResolvedValueOnce({ ok: true, value: { ...source, version: 'v2' } })
-    await expect(h.read()).rejects.toThrow(en.changed)
-    expect(h.render).not.toHaveBeenCalled()
-  } finally { await h.close() }
 })
 
 it('passes source authorization failures through and rechecks permission before reuse', async () => {
@@ -202,8 +194,9 @@ it('passes source authorization failures through and rechecks permission before 
     h.render.mockResolvedValueOnce(missing)
     expect(await h.read()).toBe(missing)
     await h.read()
-    h.stat.mockResolvedValueOnce(missing)
+    h.readBytes.mockResolvedValueOnce(missing)
     expect(await h.read()).toBe(missing)
+    expect(h.stat).not.toHaveBeenCalled()
     expect(h.render).toHaveBeenCalledTimes(2)
   } finally { await h.close() }
 })

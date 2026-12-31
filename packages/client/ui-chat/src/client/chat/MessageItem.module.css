@@ -284,9 +284,44 @@
   color: var(--qilin-alias-label-secondary);
 }
 
-.turnErrorCode {
+.failureToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--qilin-space-0);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qilin-alias-label-tertiary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.failureToggle > svg {
+  flex: none;
+}
+
+.failureToggle[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.failureToggle:focus-visible {
+  border-radius: var(--qilin-radius-xs);
+  outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .failureToggle:hover {
+    color: var(--qilin-alias-label-secondary);
+  }
+}
+
+/* Recorded provider or runtime text; tool arguments keep their line breaks. */
+.failureDiagnostic {
   color: var(--qilin-alias-label-tertiary);
   font: var(--qilin-font-markdown-code-block-small);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .maxTokensTitle {

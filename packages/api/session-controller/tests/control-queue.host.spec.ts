@@ -114,7 +114,10 @@ describe('Session control Inbox projection', () => {
     await expect(iterator.next()).resolves.toMatchObject({
       value: {
         type: 'projection',
-        changes: [{ key: 'inbox', val: { 'next-turn': [{ id: pending.id }], 'next-step': [] } }],
+        changes: [
+          { key: 'inbox', val: { 'next-turn': [{ id: pending.id }], 'next-step': [] } },
+          { key: 'admitting', val: { admitting: [], settled: [] } },
+        ],
       },
     })
 

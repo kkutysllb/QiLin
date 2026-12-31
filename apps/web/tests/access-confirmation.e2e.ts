@@ -73,7 +73,7 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
     const currentMenuBox = await currentMenu.boundingBox()
     expect(currentTriggerBox).not.toBeNull()
     expect(currentMenuBox).not.toBeNull()
-    expect(Math.abs(currentMenuBox!.width - 218)).toBeLessThan(1)
+    expect(Math.abs(currentMenuBox!.width - 144)).toBeLessThan(1)
     expect(currentMenuBox!.width).toBeGreaterThan(currentTriggerBox!.width)
     expect(Math.abs(currentTriggerBox!.y - currentMenuBox!.y - currentMenuBox!.height - 4)).toBeLessThan(1)
 
@@ -83,8 +83,8 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
     const autoEnable = autoDialog.getByRole('button', { name: '启用自动审查' })
     expect(await autoEnable.isDisabled()).toBe(true)
     expect(await autoDialog.getByText(/不使用沙箱/).count()).toBe(1)
-    expect(await autoDialog.getByText(/误放行或误拒绝/).count()).toBe(1)
-    expect(await autoDialog.getByText(/额外 token/).count()).toBe(1)
+    expect(await autoDialog.getByText(/漏掉危险操作/).count()).toBe(1)
+    expect(await autoDialog.getByText(/30%–40% 的 token 花销/).count()).toBe(1)
     expect(await autoDialog.evaluate(node => node.parentElement?.parentElement === document.body)).toBe(true)
     await captureAutoReviewState(page, 'experimental-confirmation')
     const confirmationSnapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
@@ -183,7 +183,7 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
     await menu.waitFor()
     await captureAutoReviewState(page, 'experimental-narrow-menu')
     const menuBox = (await menu.boundingBox())!
-    expect(menuBox.width).toBeGreaterThanOrEqual(218)
+    expect(menuBox.width).toBeGreaterThanOrEqual(144)
     expect(menuBox.width).toBeLessThanOrEqual(360)
     expect(menuBox.x).toBeGreaterThanOrEqual(0)
     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(420)
@@ -230,7 +230,9 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
     if (entry === undefined) throw new Error('experimental Auto integration is absent')
     await entry.update({ disabled: true })
     await scaffold.ctx.loader.await()
-    await expect.poll(() => access.getAttribute('aria-label')).toBe('访问模式，当前：完全权限')
+    // Withdrawing Auto moves a live session to Workspace Write (or Full access
+    // when its sandbox cannot narrow), not back to Full access directly.
+    await expect.poll(() => access.getAttribute('aria-label')).toBe('访问模式，当前：工作区内修改')
     await expect.poll(() => slash.count()).toBe(0)
     expect(await input.textContent()).toBe('/permission')
     await input.press('Enter')
@@ -248,7 +250,7 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
     await access.click()
     await expect.poll(() => page.getByRole('menuitem').allTextContents())
       .toEqual(['仅可查看', '工作区内修改', '完全权限', '自动审查EXP'])
-    expect(await access.getAttribute('aria-label')).toBe('访问模式，当前：完全权限')
+    expect(await access.getAttribute('aria-label')).toBe('访问模式，当前：工作区内修改')
     await captureAutoReviewState(page, 'reinstalled-current-session-picker')
     await page.keyboard.press('Escape')
     await writeComposerDraft(page, input, '/permission')

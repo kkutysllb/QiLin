@@ -16,10 +16,10 @@ afterEach(async () => {
 
 async function backend(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   const root = await mkdtemp(join(tmpdir(), 'qilin-llm-retry-jsonl-'))
   dirs.push(root)
-  await ctx.plugin(JsonlSessionPersistence, { root })
+  await ctx.use(JsonlSessionPersistence, { root })
   return ctx
 }
 

@@ -37,7 +37,7 @@ interface Setup {
 async function host(setup: Setup) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(TextToSpeech, { defaultProvider: id })
+  await ctx.use(TextToSpeech, { defaultProvider: id })
   const stored = new Map(Object.entries(setup.stored ?? {}))
   if (setup.credentials !== false) {
     const read = <T>(value: T): Promise<T> => setup.storeFailure === undefined ? Promise.resolve(value) : Promise.reject(setup.storeFailure)
@@ -48,7 +48,7 @@ async function host(setup: Setup) {
     const ambient = new Map(Object.entries(setup.ambient ?? {}))
     ctx.provide('launchEnvironment', { get: (ref: string) => ambient.has(ref) ? { value: ambient.get(ref) } : undefined })
   }
-  const fiber = ctx.plugin(Provider, { baseURL: setup.baseURL, ...setup.config })
+  const fiber = ctx.use(Provider, { baseURL: setup.baseURL, ...setup.config })
   await fiber
   const tts = ctx.get('textToSpeech')!
   const state = (): SynthesisAvailability | undefined => tts.snapshot().providers.find(row => row.id === id)?.availability
@@ -133,9 +133,9 @@ it('reports an unusable stored key and a credential store failure', async () => 
 it('rejects the configured endpoint root at activation when it is not an HTTP(S) root', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(TextToSpeech, { defaultProvider: id })
+  await ctx.use(TextToSpeech, { defaultProvider: id })
   ctx.provide('credentials', { resolve: () => Promise.resolve({ value: 'sk-key' }) } as never)
-  await expect(ctx.plugin(Provider, { baseURL: 'https://api.example.com/v1' }))
+  await expect(ctx.use(Provider, { baseURL: 'https://api.example.com/v1' }))
     .rejects.toThrow('baseURL must be an HTTP(S) root')
 })
 

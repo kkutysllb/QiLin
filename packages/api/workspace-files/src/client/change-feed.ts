@@ -249,6 +249,7 @@ export class ChangeFeed {
    * any session write can trigger a retry; after binding, only matching queued
    * and live changes pass.
    * @param sessionId - the session whose workspace holds the file.
+   * @param hostId - optional wire execution-host id; `undefined` selects the local host.
    * @param signal - ends the follow.
    * @returns a single-consumer subscription with Host-path binding and explicit disposal.
    */

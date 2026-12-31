@@ -23,7 +23,7 @@ afterEach(async () => {
 /** A real session whose log is built by `append`, returned as its event list. */
 async function logged(id: string, append: (session: Session) => void): Promise<readonly SessionEvent[]> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   context = ctx
   const session = ctx.sessions.create(SessionId(id), { meta: { cwd: process.cwd() } })
   append(session)

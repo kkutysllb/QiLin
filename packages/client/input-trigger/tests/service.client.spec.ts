@@ -94,7 +94,7 @@ async function serviceBench() {
     sessionOf: (ctx: Context) => [...bindings.values()].find(binding => binding.ctx === ctx)?.session,
     binding: (id: SessionId) => bindings.get(id),
   } as never)
-  await root.plugin(InputTriggerService).await()
+  await root.use(InputTriggerService).await()
   const inputTriggers = root.get('inputTriggers') as InputTriggerService
   const mint = (key: string) => {
     const id = sid(key)
@@ -156,7 +156,7 @@ describe('registerSource', () => {
   it('HMR shape: dispose of the registering fiber removes the source', async () => {
     const { root, inputTriggers, mint } = await serviceBench()
     const controller = inputTriggers.sessionOf(mint('a').actx)
-    const fiber = root.plugin({
+    const fiber = root.use({
       apply(pluginCtx: Context) {
         pluginCtx.effect(
           () => inputTriggers.registerSource(readySource('/', 'command', [{ name: 'goal' }]).source),
@@ -665,6 +665,27 @@ describe('pick / scoped input events', () => {
     expect(inserts).toEqual([{ reference: insert, span: { start: 0, end: 2, draftRev: 3 } }])
   })
 
+  it('insert-reference continues past a null result and stops at false', async () => {
+    const insert: ReferenceInsert = { source: 'skill', ref: 'x', label: 'x', clipboardText: '/x' }
+    const continuous = controllerBench([readySource('/', 'command', [{ name: 'goal' }], () => ({ insert })).source])
+    const seen: string[] = []
+    continuous.actx.on('slash/input-insert-reference', () => null as never)
+    continuous.actx.on('slash/input-insert-reference', () => { seen.push('second'); return true })
+    continuous.controller.track('/g', 2, { tier: 'plain' }, 3)
+    await tick()
+    continuous.controller.pick('command', 0)
+    expect(seen).toEqual(['second'])
+
+    const stopped = controllerBench([readySource('/', 'command', [{ name: 'goal' }], () => ({ insert })).source])
+    const after: string[] = []
+    stopped.actx.on('slash/input-insert-reference', () => false as never)
+    stopped.actx.on('slash/input-insert-reference', () => { after.push('second'); return true })
+    stopped.controller.track('/g', 2, { tier: 'plain' }, 3)
+    await tick()
+    stopped.controller.pick('command', 0)
+    expect(after).toEqual([])
+  })
+
   it('routes a text outcome through the scoped insert-text event and closes the menu', async () => {
     const { controller, actx } = pickBench(() => ({ text: '/goal ' }))
     const texts: Array<{ text: string; span: unknown }> = []
@@ -676,6 +697,24 @@ describe('pick / scoped input events', () => {
     controller.pick('command', 0)
     expect(texts).toEqual([{ text: '/goal ', span: { start: 0, end: 2, draftRev: 3 } }])
     expect(controller.menu.getSnapshot().open).toBe(false)
+  })
+
+  it('insert-text continues past a null result and stops at false', async () => {
+    const continuous = pickBench(() => ({ text: '/goal ' }))
+    const seen: string[] = []
+    continuous.actx.on('slash/input-insert-text', () => null as never)
+    continuous.actx.on('slash/input-insert-text', () => { seen.push('second'); return true })
+    await tick()
+    continuous.controller.pick('command', 0)
+    expect(seen).toEqual(['second'])
+
+    const stopped = pickBench(() => ({ text: '/goal ' }))
+    const after: string[] = []
+    stopped.actx.on('slash/input-insert-text', () => false as never)
+    stopped.actx.on('slash/input-insert-text', () => { after.push('second'); return true })
+    await tick()
+    stopped.controller.pick('command', 0)
+    expect(after).toEqual([])
   })
 
   it('forwards a continuing text outcome so a directory pick keeps completion open', async () => {
@@ -1256,6 +1295,25 @@ describe('onSpace', () => {
     handled.controller.track('/goal', 5, { tier: 'plain' }, 1)
     expect(handled.controller.onSpace()).toBe(true)
     expect(begins).toHaveLength(0)
+  })
+
+  it('begin-command continues past a null result and stops at false', () => {
+    const calls: string[] = []
+    const continuous = controllerBench([spaceSource('command', { claim: claimOf('/goal ') }, calls)])
+    const seen: string[] = []
+    continuous.actx.on('slash/input-begin-command', () => null as never)
+    continuous.actx.on('slash/input-begin-command', () => { seen.push('second'); return true })
+    continuous.controller.track('/goal', 5, { tier: 'plain' }, 1)
+    expect(continuous.controller.onSpace()).toBe(true)
+    expect(seen).toEqual(['second'])
+
+    const stopped = controllerBench([spaceSource('command', { claim: claimOf('/goal ') }, calls)])
+    const after: string[] = []
+    stopped.actx.on('slash/input-begin-command', () => false as never)
+    stopped.actx.on('slash/input-begin-command', () => { after.push('second'); return true })
+    stopped.controller.track('/goal', 5, { tier: 'plain' }, 1)
+    expect(stopped.controller.onSpace()).toBe(false)
+    expect(after).toEqual([])
   })
 
   it('answers false off a non-leading hit or with no tracked hit', () => {

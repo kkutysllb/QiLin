@@ -47,6 +47,8 @@ kind: "package-reference"
 
 将验证后的 `ctx.ssh.ptcLaunch` 作为 [`NodePtcRuntime`](../../coding-runtime/coding-runtime-node/README.zh.md) 的 `launch` 配置传入。可执行文件形态自带 worker。脚本形态要使用 coding 必须提供两个引导字段；仅使用文件系统和 Bash 时可以省略。未配置脚本引导时 getter 会拒绝访问。客户端在就绪前拒绝协议版本、运行时形态或辅助程序摘要不一致的连接。
 
+客户端与辅助进程都必须使用协议版本 4。对于 `fs.write`，辅助进程要求 `options.createMode` 为有效的 [`FsCreateMode`](../../fs/fs/README.zh.md#use-this-package) 值，并在提供 `options.expected` 时对其进行校验；畸形请求以 `FS_IO_ERROR` 失败，无效写入选项以 `FS_INVALID_ARGUMENT` 失败。`fs-ssh` 的文本与字节写入都通过该请求发送。升级辅助进程会改变已安装产物，因此需根据重新构建的辅助程序入口重新计算 `helperHash`；协议版本不匹配时，连接在握手阶段终止。
+
 -----
 
 <a id="understand-the-implementation"></a>

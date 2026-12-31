@@ -114,7 +114,7 @@ async function loadComposition(
   const context = new Context()
   compositions.push({ context, root })
   context.baseUrl = pathToFileURL(root).href + '/'
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/host-webserver', HttpServer],
@@ -507,7 +507,7 @@ describe('real Loader composition', () => {
     const handler: WebRoute['handler'] = (_req, res) => { res.writeHead(200); res.end('BUNDLE') }
     // A profile bundle that registers a management prefix and keeps no
     // disposer: only the fiber's own lifetime can reclaim the route.
-    const fiber = loaded.plugin({
+    const fiber = loaded.use({
       name: 'kcoder-skills',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -523,7 +523,7 @@ describe('real Loader composition', () => {
 
     // The hot-upgrade order: the replacement mounts only after the old fiber
     // settled, so a reclaimed route must be registrable again.
-    const replacement = loaded.plugin({
+    const replacement = loaded.use({
       name: 'kcoder-skills-v2',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -539,7 +539,7 @@ describe('real Loader composition', () => {
     const loaded = await loadComposition()
     const port = loaded.webServer.port
     const path = '/hot-upgrade/api'
-    const old = loaded.plugin({
+    const old = loaded.use({
       name: 'kcoder-skills',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -571,7 +571,7 @@ describe('real Loader composition', () => {
     const loaded = await loadComposition()
     const port = loaded.webServer.port
     const handler: WebRoute['handler'] = (_req, res) => { res.writeHead(200); res.end('FAILED') }
-    const fiber = loaded.plugin({
+    const fiber = loaded.use({
       name: 'failing-bundle',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -591,7 +591,7 @@ describe('real Loader composition', () => {
     const port = loaded.webServer.port
     const upgrade: WebUpgradeRoute['handler'] = (_req, socket) => { socket.destroy() }
     const fallback: WebRoute['handler'] = (_req, res) => { res.writeHead(200); res.end('SEAT') }
-    const fiber = loaded.plugin({
+    const fiber = loaded.use({
       name: 'seat-owner',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -630,7 +630,7 @@ describe('real Loader composition', () => {
   it('names the incumbent owner of a duplicate registration', { timeout: 60_000 }, async () => {
     const loaded = await loadComposition()
     const handler: WebRoute['handler'] = (_req, res) => { res.writeHead(200); res.end('OWNED') }
-    const fiber = loaded.plugin({
+    const fiber = loaded.use({
       name: 'kcoder-skills',
       inject: ['webServer'],
       apply(pluginCtx: Context) {
@@ -734,7 +734,7 @@ describe('real Loader composition', () => {
     const context = new Context()
     compositions.push({ context, root })
     context.baseUrl = pathToFileURL(root).href + '/'
-    await context.plugin(Loader)
+    await context.use(Loader)
     context.loader.builtins.include = Include
     const blocker = {
       inject: ['webServer'],

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-shared-local-shell-executor.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-31-shared-local-shell-executor.md
+/agent-note-one-shared-executor-for-local-bash-and-powershell:
+  en: 2ae3348c498f29dc
+  zh: 31fcf5b6ad5bdb69
+/agent-note-one-shared-executor-for-local-bash-and-powershell/problem:
+  en: 5a29265753b7d202
+  zh: a707c86471b89dec
+/agent-note-one-shared-executor-for-local-bash-and-powershell/decision:
+  en: 888b87836322d744
+  zh: f239c10e6c389951
+/agent-note-one-shared-executor-for-local-bash-and-powershell/alternatives-considered:
+  en: 54ab2cd28cb96c79
+  zh: d8e8979d179225de
+/agent-note-one-shared-executor-for-local-bash-and-powershell/consequences:
+  en: 30dd7b35159eac3e
+  zh: ea572d64882e73a4

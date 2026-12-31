@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, parse } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { FiberState, type Context } from '@qilin-agent/kylin'
+import type { Context } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import { brandString } from '@qilin-agent/brand'
 import type { Entry, EntryTree } from '@qilin-agent/kylin-plugin-loader'
@@ -137,7 +137,7 @@ function activeEntries(tree: EntryTree, rootBareBaseUrl?: string): ActiveEntry[]
   return [...tree.entries()]
     .filter(entry => !entry.options.group
       && !entry.disabled
-      && entry.fiber?.state === FiberState.ACTIVE)
+      && entry.fiber?.isReady)
     .map(entry => ({
       entry,
       ...entry.parent.tree === tree && rootBareBaseUrl !== undefined

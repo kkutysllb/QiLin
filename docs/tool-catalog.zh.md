@@ -52,6 +52,7 @@
 | `@qilin-agent/experimental-tool-worktree` | `enter_worktree`、`exit_worktree` | `ctx.tools`、`ctx.worktrees`、`a calling Agent (exec.agent selects the source repository)` | `tool/call`、`working-directory/change on success`、`tool/result` | - | 在发起调用的 Session 文件策略下创建并进入新的 Git 分支与检出目录；离开后检出目录与分支会保留。 |
 | `@qilin-agent/tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@qilin-agent/tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`、`tool/result` | - | - |
+| `@qilin-agent/tool-cua` | `cua_run_code` | `ctx.tools`, `ctx.systemPrompt`, `ctx.cuaTools` | `tool/call`, `tool/ptc-dispatch-start`, `tool/ptc-dispatch`, `tool/result` | `cua` | exposedTool 默认为 cua_run_code。设为 cua 可直接调用，或在 run_code 中通过 tools.cua 调用。省略该插件或将条目标记为 disabled: true 可关闭两种形式。 |
 | `@qilin-agent/tool-office-read` | `office_read` | `ctx.tools`、`ctx.fs` | `tool/call`、`tool/result` | - | - |
 | `@qilin-agent/tool-document` | `document_convert`、`document_recalculate`、`document_render` | `ctx.tools`、`ctx.fs`、`ctx.officeToPdf (execution)`、`ctx.attachments (image execution)` | `tool/call`、`tool/result` | - | - |
 | `@qilin-agent/tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
@@ -2905,6 +2906,38 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 ```
 
 来源：[`packages/skill/tool-workspace-dependencies/src/index.ts`](../packages/skill/tool-workspace-dependencies/src/index.ts)
+
+<a id="qilin-agenttool-cua"></a>
+
+## `@qilin-agent/tool-cua`
+
+### `cua_run_code`
+
+运行 TypeScript 程序来观察并操作桌面应用。全局 cua 对象已就绪；可在调用之间保留应用与窗口对象。在 cua_run_code 之外直接调用其他会话工具。使用 inspect(...values) 显示选定的文本与图像。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "The TypeScript program to run."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short summary of what the program does."
+    }
+  },
+  "required": [
+    "code",
+    "description"
+  ]
+}
+```
+
+来源：[`packages/computer-use/cua/src/tool-registration.ts`](../packages/computer-use/cua/src/tool-registration.ts)
+
+exposedTool 默认为 cua_run_code。设为 cua 可直接调用，或在 run_code 中通过 tools.cua 调用。省略该插件或将条目标记为 disabled: true 可关闭两种形式。
 
 <a id="qilin-agenttool-office-read"></a>
 

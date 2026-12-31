@@ -218,7 +218,7 @@ describe('file upload service', () => {
       Promise.resolve(new Response('accepted', { status: 202 })))
     ;(globalThis as UploadGlobal).__QILIN_FILE_UPLOAD__ = { fetch }
     const ctx = new Context()
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
     const blob = new Blob(['opaque'])
     const signal = new AbortController().signal
@@ -242,7 +242,7 @@ describe('file upload service', () => {
     const fetch = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })))
     ;(globalThis as UploadGlobal).__QILIN_FILE_UPLOAD__ = { fetch }
     const ctx = new Context()
-    const fiber = ctx.plugin({ apply })
+    const fiber = ctx.use({ apply })
     await fiber
     const body = new Blob()
     await (ctx.fileUpload as FileUploadRuntime).post({ path: 'fallback', body })
@@ -255,7 +255,7 @@ describe('file upload service', () => {
   it('fails loud when a served browser has no Worker implementation', async () => {
     vi.stubGlobal('Worker', undefined)
     const ctx = new Context()
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
     await expect((ctx.fileUpload as FileUploadRuntime).post({ path: 'upload', body: new Blob() }))
       .rejects.toThrow('background upload requires Web Worker support')
@@ -276,7 +276,7 @@ describe('file upload service', () => {
     vi.stubGlobal('Worker', FakeWorker)
     vi.stubGlobal('document', { baseURI: 'https://harness.test/mount/' })
     const ctx = new Context()
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
     const progress = vi.fn()
     const blob = new Blob(['bytes'])
@@ -315,7 +315,7 @@ describe('file upload service', () => {
     vi.stubGlobal('Worker', FakeWorker)
     vi.stubGlobal('document', { baseURI: 'https://harness.test/mount/' })
     const ctx = new Context()
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
     const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.close() } })
     const pending = (ctx.fileUpload as FileUploadRuntime).post({ path: 'stream', body: stream })
@@ -341,7 +341,7 @@ describe('file upload service', () => {
     vi.stubGlobal('Worker', FakeWorker)
     vi.stubGlobal('document', { baseURI: 'https://harness.test/mount/' })
     const ctx = new Context()
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
 
     const reported = (ctx.fileUpload as FileUploadRuntime).post({ path: 'upload', body: new Blob() })
@@ -386,7 +386,7 @@ describe('Session-addressed file upload', () => {
       },
     }))
     ctx.provide('remote', { fileUploads: { upload: remote } } as never)
-    const fiber = ctx.plugin(FileUploadRuntime)
+    const fiber = ctx.use(FileUploadRuntime)
     await fiber
     return { ctx, fiber, remote, service: ctx.fileUpload }
   }

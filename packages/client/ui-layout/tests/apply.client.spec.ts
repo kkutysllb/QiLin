@@ -50,11 +50,11 @@ function restoreAttribute(element: Element, name: string, value: string | null):
 async function bench() {
   const root = new Context()
   let ctx: Context | undefined
-  const owner = root.plugin((ownedContext: Context) => { ctx = ownedContext })
+  const owner = root.use((ownedContext: Context) => { ctx = ownedContext })
   owners.add(owner)
   await owner.await()
   if (ctx === undefined) throw new Error('the fixture owner did not activate')
-  const slotsFiber = ctx.plugin(SlotRegistry)
+  const slotsFiber = ctx.use(SlotRegistry)
   // Theme registers its Appearance settings row and requires the connection
   // seam for persistence; model this bench as a remote, memory-only browser.
   ctx.provide('locale', new LocaleRuntime(ctx))
@@ -67,7 +67,7 @@ async function bench() {
     observeFixedInput: vi.fn(() => () => {}),
     catalog: { getSnapshot: () => [], subscribe: () => () => {} },
   } as never)
-  await ctx.plugin({ inject: themeInject, apply: themeApply }).await()
+  await ctx.use({ inject: themeInject, apply: themeApply }).await()
   await slotsFiber.await()
   const slots = ctx.get('slots') as SlotRegistry
   let host: SlotRendererHost | undefined
@@ -87,7 +87,7 @@ describe('ui-layout client apply', () => {
 
   it('provides ctx.layout and declares the four root-scoped frame slots', async () => {
     const { ctx, slots } = await bench()
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     expect(ctx.get('layout')).toBeInstanceOf(LayoutController)
     expect(slots.entries('root')).toHaveLength(1)
@@ -99,7 +99,7 @@ describe('ui-layout client apply', () => {
 
   it('shares a pre-created instance between service actions, root rendering, and panelInfo', async () => {
     const { ctx, slots, rendererHost } = await bench()
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     const entry = slots.entries('root')[0]!
     expect(entry.inject).toBeUndefined()
@@ -129,7 +129,7 @@ describe('ui-layout client apply', () => {
 
   it('theme presenter applies the initial snapshot, follows theme/change, and unwinds on dispose', async () => {
     const { ctx } = await bench()
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     // Initial getter application: jsdom has no matchMedia, system resolves light.
     expect(document.documentElement.style.colorScheme).toBe('light')
@@ -154,7 +154,7 @@ describe('ui-layout client apply', () => {
 
   it('teardown unwinds the service, the root registration, and the child declarations', async () => {
     const { ctx, slots, rendererHost } = await bench()
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     const host = rendererHost()
     expect(host.root.getSnapshot().hooks.panelInfo).toBeDefined()

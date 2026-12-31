@@ -17,9 +17,9 @@ let calls = 0
 /** Context with the tool registry and the real local filesystem mounted. */
 async function harness(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime, { mode: 'native' })
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime, { mode: 'native' })
+  await ctx.use(LocalFileSystem, { cwd: dir })
   ctx.inject(['tools', 'fs'], (toolCtx) => { applyOfficeReadTool(toolCtx, { maxBytes: 1_024 * 1_024 }) })
   return ctx
 }
@@ -104,9 +104,9 @@ describe('office_read execution', () => {
 
   it('refuses a document over the size cap', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'native' })
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'native' })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     ctx.inject(['tools', 'fs'], (toolCtx) => { applyOfficeReadTool(toolCtx, { maxBytes: 16 }) })
     await writeFile(join(dir, 'plan.docx'), docxFixture())
     const result = await call(ctx, { file_path: 'plan.docx' })

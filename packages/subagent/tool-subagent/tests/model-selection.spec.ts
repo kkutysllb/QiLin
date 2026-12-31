@@ -422,13 +422,13 @@ describe('dsh-tool-subagent model selection', () => {
 
   it('rejects selected routes or configured efforts when the LLM service is absent', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     await mock.mountScriptedProvider(ctx, { name: 'mock' })
-    await ctx.plugin(tool, {
+    await ctx.use(tool, {
       provider: 'mock',
       agentOptions: {
         provider: 'alpha',

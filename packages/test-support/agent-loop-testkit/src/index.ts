@@ -74,16 +74,16 @@ export async function mountAgentLoopTestDependencies(
   ctx: Context,
   options: AgentLoopTestDependenciesOptions = {},
 ): Promise<void> {
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt, options.systemPrompt ?? {})
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt, options.systemPrompt ?? {})
   if (options.workingDirectory) {
-    if (ctx.get('fs') === undefined) await ctx.plugin(FsLocal)
-    await ctx.plugin(WorkingDirectory)
+    if (ctx.get('fs') === undefined) await ctx.use(FsLocal)
+    await ctx.use(WorkingDirectory)
   }
-  await ctx.plugin(ToolRuntime, options.tools ?? {})
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(ToolRuntime, options.tools ?? {})
+  await ctx.use(AgentRegistry)
 }
 
 /**
@@ -95,7 +95,7 @@ export async function mountAgentLoopTestDependencies(
  * @returns a driver that creates production Agents and claims their real Inbox.
  */
 export async function mountAgentLoopTestHarness(ctx: Context): Promise<AgentLoopTestHarness> {
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   return {
     create: async (id, options = {}, meta = {}) => ctx.agentLoop.create(id, options, meta),
     claim: (agent, target, turn) => (agent.inbox as DriverInbox).claim(target, turn),

@@ -476,7 +476,7 @@
   height: 19px;
   padding: 0 5px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--qilin-radius-xs);
   font-size: 10px;
   line-height: 16px;
   font-weight: 650;
@@ -978,7 +978,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   color: var(--qilin-alias-label-secondary);
   background: transparent;
   cursor: pointer;
@@ -1755,7 +1755,7 @@
   padding: 8px;
   gap: 10px;
   border: 1px solid var(--qilin-alias-border-l2-darkmode-thin);
-  border-radius: 12px;
+  border-radius: var(--qilin-radius-md);
 }
 
 .attachmentIcon {
@@ -1795,7 +1795,7 @@
 .attachmentDisclosure {
   margin-block: 8px;
   border: 1px solid var(--qilin-alias-border-l2-darkmode-thin);
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
 }
 
 .attachmentDisclosure > summary {

@@ -17,10 +17,6 @@
     "52faf4558fcd91bd27dbdfa7e497843e8eeb75ea5f68ee231335018d5b3f2053": 1,
     "e34ab721c5fc4fe363263a2dab71dad5ba379f3a1e3c3f555234e78f1c70eb02": 1
   },
-  "apps/cli/tests/qilin-badge.expected.e2e.ts": {
-    "159e969df1d42e8bbf5ee64819307b44de6d8d87076e48cdc60b95d01da5cf66": 1,
-    "a3157bfb514bae9f9bf2af7ac4137c38bb97515edd985e4b540baacdef16b695": 1
-  },
   "apps/cli/tests/tenant-reclaim.spec.ts": {
     "56f9a8cb6e2ac2a1ab24f9003bce2a0ea976779c55b07a57f4d9ba00113455d6": 1
   },
@@ -107,7 +103,6 @@
     "d0d869812e25f9b60a88de7207566804dc7d1f38c74e0c1d67a7b25fee5af3e9": 1
   },
   "apps/web/tests/shipped-composition.e2e.ts": {
-    "5bb6193769cfbb9fc09abd705fed714917784de269546fde14ac1171fb00644b": 1,
     "c0a4d4dd9b52881eb8190c56fb8ea5a25a70590b78b1e4a0996defab767699f0": 1
   },
   "apps/web/tests/sidebar-right.e2e.ts": {
@@ -147,8 +142,7 @@
     "7fe58280287ff63d40e979e72329f975e11015a95e9a8eec207a5a78748d3c89": 2
   },
   "packages/acp/acp/tests/mcp.spec.ts": {
-    "675c87b795fc26ac67070e7d49a9cd0750861386e09c8af8c5b212df146148dc": 1,
-    "c8143cf470138c1cff63fe1eed254de749779427c65ed0e635df999c1926ce92": 1
+    "675c87b795fc26ac67070e7d49a9cd0750861386e09c8af8c5b212df146148dc": 1
   },
   "packages/acp/acp/tests/model-control.spec.ts": {
     "2eaef770949ab37a50b7ca061635842999eafbccabd1fb41bb24dabadcf2e851": 1
@@ -308,9 +302,6 @@
   },
   "packages/api/session-controller/tests/session-models.host.spec.ts": {
     "7f2d35b6be247c2410599d4b91260905bc2ada88f62507af622fe067a9295f5b": 1
-  },
-  "packages/api/session-controller/tests/session-pending-submissions.client.spec.ts": {
-    "f35467810e1f7bd9ea7659c947c274c48d310411d0eabcf528366708ea3b7ca1": 1
   },
   "packages/api/session-controller/tests/session-presets.host.spec.ts": {
     "c051663ae60f381f30367e71bae4da0ea88c490453bbc1d86230b71c0fde8d6f": 1
@@ -583,9 +574,6 @@
   "packages/client/ui-conversation/src/client/conversation/location-index.ts": {
     "a7d8cc8d42e37ad5cc4882241492ac572ed8163c7fb8663180e893c7178e906f": 1
   },
-  "packages/client/ui-conversation/src/client/queue/QueueDock.tsx": {
-    "50ce0a6085bdfd7032e5a391ed34cd078768ad8f46cc885eb54571cf8edd4bee": 1
-  },
   "packages/client/ui-conversation/tests/apply-inject.client.spec.tsx": {
     "04984a2ce1486250236e638e0197da0a1a840855ed3975c59130a85358c7e5fe": 4,
     "261cd24d1d5267f03778f141fa6dbc61d88d2a66e870fb41ac55f483b975376a": 1,
@@ -670,9 +658,6 @@
   },
   "packages/client/ui-permission-presets/tests/browser-plugin.client.spec.ts": {
     "dc36dd8f678695e3b84ce0573968470941c5b6fc5efe529cba17acb1f2799d1c": 1
-  },
-  "packages/client/ui-permission-presets/tests/permission-select.client.spec.tsx": {
-    "887a58a946b46942299752b6d642ef74387bd976b0230b62cf825cd7b19b45a5": 1
   },
   "packages/client/ui-plan/src/client/plan.ts": {
     "71ab276492b7149d26b62b8f1c6c5d522cf922cad9cb8dcda8037837ef370e60": 1
@@ -784,7 +769,6 @@
     "fd6a096d3e7b6ef3e57058b9246118020d10aab852ba64f3296ba07d9e8e7116": 1
   },
   "packages/client/ui-sidebar-documentpreview/tests/fixtures.client.ts": {
-    "332a2e40bf39292722d715fd8150323f34895af154f5395a3fb5bb463dbe01c7": 1,
     "bccbd200429e3147b8602a65bc06d46264a54c0318232051adeac835deaa311b": 1
   },
   "packages/client/ui-sidebar-documentpreview/tests/html-body.client.spec.tsx": {
@@ -1406,7 +1390,6 @@
   },
   "packages/extensions/kylin-client-runner/tests/runner.client.spec.ts": {
     "463dd61bf42165d77fd5d1d62cf689b2d41531528254cd4865f01f4fa1d96092": 1,
-    "b19c313a0c91feef6d6d499bdd790e6e78107d1504f24b13a36bc508a9b700d5": 1,
     "d470f11b9753557d36e52dcc1e2ce1157944fe476c3cc0d430cf9575d7bc5305": 1,
     "d513598748767304a49e495ac89be92ab699e22deb9d57e25d3cc8b1d6d19b29": 1,
     "e9ed591c66dcf1bd6eac4a95f1cd595cc54f32eb88c0dc366aa81d1c2c28f947": 1
@@ -1935,7 +1918,6 @@
   "packages/shell/tool-bash/tests/tools.spec.ts": {
     "41338a90589ac4c3f04beabf90e520ebf5ea48cd02afd96ccf8ad48dccce120f": 1,
     "48ae3a6867271a1591bfb51f2707502c2eb515e998a557be49030db67ba41cd4": 1,
-    "5c0beb58563a1b35284f952551e508b73d1644ce50c23e270e6a0bbec398cf07": 1,
     "ccb0925e3e1d693b0cf9be6216198f915310da30548609cb81aa7e4246c1246a": 1
   },
   "packages/shell/tool-pwsh-persistent/tests/loader-composition.spec.ts": {
@@ -1943,8 +1925,7 @@
   },
   "packages/shell/tool-pwsh/tests/tools.spec.ts": {
     "3923b6d0f0da525911b77d50d8cf81fc8d5ea805090cb6e46876f27216dd6a65": 1,
-    "5cedcf47f5df159bc794dc2adf05d8b8eeccc56b14993d2fb505b127627c5742": 1,
-    "73c54fafe9b5e31d842b420a12bc4188fae6e222bfb64d6e204172f324c34356": 1
+    "5cedcf47f5df159bc794dc2adf05d8b8eeccc56b14993d2fb505b127627c5742": 1
   },
   "packages/skill/skill-filesystem/src/index.ts": {
     "099c125679732d771fd6cefdd4cba6339b7a880ac90a6982e7a776861e1d571b": 1

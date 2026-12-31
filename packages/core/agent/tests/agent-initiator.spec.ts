@@ -15,7 +15,7 @@ async function harness(): Promise<{
   dispose: () => Promise<void>
 }> {
   const ctx = new Context()
-  const fiber = await ctx.plugin(AgentRegistry)
+  const fiber = await ctx.use(AgentRegistry)
   return {
     ctx,
     service: ctx.agents,

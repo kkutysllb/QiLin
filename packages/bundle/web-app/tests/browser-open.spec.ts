@@ -117,7 +117,7 @@ describe('web app browser startup', () => {
 
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.include = Include
     await ctx.loader.create({
       name: 'cordis:include',

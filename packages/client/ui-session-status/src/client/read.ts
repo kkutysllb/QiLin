@@ -9,7 +9,6 @@ import type { SessionReadFrame } from '../types.ts'
 import { installReadingAcknowledgements } from './acknowledge.ts'
 import type { UiSessionStatus } from './status.ts'
 
-type SessionReadChange = Extract<SessionReadFrame, { type: 'changed' }>
 
 const CARRIER_LOST: RemoteStreamCarrierFailure['code'] = 'gateway/carrier-lost'
 
@@ -87,7 +86,7 @@ async function consumeReadingFrames(
         if (!baselineSeen) {
           throw new Error('Session reading state emitted a record change before its opening baseline')
         }
-        if (current()) reading.accept((item.value as SessionReadChange).state)
+        if (current()) reading.accept(item.value.state)
       }
     } catch (error) {
       if (!disposed) {

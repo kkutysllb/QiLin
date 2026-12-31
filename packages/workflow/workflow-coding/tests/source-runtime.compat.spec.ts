@@ -13,14 +13,14 @@ async function setup(mode: SandboxMode) {
   const ctx = new Context()
   const files = await mountPtcRuntime(ctx, mode)
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   ctx.subagents.registerProvider({
     name: 'spawn',
     capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
     inheritsParentContext: false,
     start: () => Promise.reject(new Error('source runtime smoke must not start a child')),
   })
-  await ctx.plugin(CodingWorkflowEngine, {})
+  await ctx.use(CodingWorkflowEngine, {})
   return { ctx, parent: await fakeParent(ctx), ...files }
 }
 

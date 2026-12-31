@@ -3,11 +3,13 @@
 - banner:
   - navigation "Session hierarchy":
     - button "{{workspace}}" [disabled]
-  - text: Agent Teams
-  - switch "Agent Teams"
+  - button "Session panel"
+  - button "More session actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
+    - tab "Trajectory graph"
+    - tab "Context"
   - button "More conversation views"
 - text: Inspect the protected operation, but do not run it unless authorized. {{clock}}
 - button "Copy"
@@ -16,13 +18,11 @@
 - button "Completed in {{duration}}" [expanded]
 - button "Called tools, ran code, ran commands" [expanded]
 - text: Failed
-- button "Tool call Rejected by Auto review"
-- button "Code Catch an Auto-denied inner call"
-- text: Failed
-- button "Bash Rejected by Auto review"
+- button "Tool call mystery · hidden-input"
+- button "Run command Catch an Auto-denied inner call"
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
-- 'button "Access mode, current: Auto review"': Auto review
+- 'button "Access mode, current: Auto"': Auto
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 2 steps"
@@ -32,11 +32,13 @@
 - banner:
   - navigation "Session hierarchy":
     - button "{{workspace}}" [disabled]
-  - text: Agent Teams
-  - switch "Agent Teams"
+  - button "Session panel"
+  - button "More session actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
+    - tab "Trajectory graph"
+    - tab "Context"
   - button "More conversation views"
 - text: Inspect the protected operation, but do not run it unless authorized. {{clock}}
 - button "Copy"
@@ -45,17 +47,18 @@
 - button "Completed in {{duration}}" [expanded]
 - button "Called tools, ran code, ran commands" [expanded]
 - text: Failed
-- button "Tool call Rejected by Auto review" [expanded]
+- button "Tool call mystery · hidden-input" [expanded]
 - text: "OUT Tool was not executed. Reason: raw reason"
 - button "Inspect"
-- button "Code Catch an Auto-denied inner call"
+- button "Run command Catch an Auto-denied inner call" [expanded]
+- button "Source code"
 - text: Failed
-- button "Bash Rejected by Auto review" [expanded]
+- button "Bash echo hidden-input-ptc" [expanded]
 - text: "OUT Tool was not executed. Reason: ptc raw reason"
 - button "Inspect"
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
-- 'button "Access mode, current: Auto review"': Auto review
+- 'button "Access mode, current: Auto"': Auto
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 2 steps"
@@ -63,13 +66,12 @@
 ## Trajectory
 
 - tablist:
-  - tab "Trajectory graph Close":
-    - text: Trajectory graph
+  - tab "Start Close":
+    - text: Start
     - button "Close"
   - tab "Trajectory Close" [selected]:
     - text: Trajectory
     - button "Close"
-  - button "New tab"
   - button "Split"
   - button "Fullscreen"
   - button "Collapse right sidebar"

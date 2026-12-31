@@ -48,7 +48,7 @@ async function fixture(
   ctx.provide('remote:deepseekChatImport', { limits: vi.fn((_signal?: AbortSignal) => Promise.resolve(limits)) } as never)
   ctx.provide('sessions', { refresh } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
-  await ctx.plugin(SlotRegistry)
+  await ctx.use(SlotRegistry)
   ctx.slots.register({ name: 'root', children: { 'sidebar.session.action': { kind: 'single', scope: 'root' } } } as never, () => null)
   return { ctx, unmount, refresh }
 }
@@ -122,7 +122,7 @@ it('loads the browser entry through its generated Remote contribution', async ()
   vi.doMock('@qilin-agent/experimental-deepseek-chat-import/remote', () => ({ default: contribution }))
   const browser = await import('../src/client/index.ts')
   expect(browser.inject).toEqual(inject)
-  const fiber = b.ctx.plugin({ inject: [...browser.inject], apply: browser.apply })
+  const fiber = b.ctx.use({ inject: [...browser.inject], apply: browser.apply })
   await fiber
   expect(b.ctx.slots.entries('sidebar.session.action')).toHaveLength(1)
   await fiber.dispose()

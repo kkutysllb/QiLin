@@ -1,6 +1,6 @@
 {
   "name": "@qilin-agent/experimental-auto-review",
-  "description": "Per-tool LLM authorization review for the QiLin Auto permission preset",
+  "description": "Auto permission mode for QiLin: a review model authorizes the tool calls of each response together",
   "icon": "./icon.svg",
   "version": "3.1.16-rc.2",
   "repository": {
@@ -36,14 +36,24 @@
     "@qilin-agent/auxiliary-model": "workspace:*",
     "@qilin-agent/agent": "workspace:*",
     "@qilin-agent/agent-instructions": "workspace:*",
+    "@qilin-agent/compaction-image-offload": "workspace:*",
+    "@qilin-agent/fs": "workspace:*",
+    "@qilin-agent/fs-patch": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/permission-presets": "workspace:*",
+    "@qilin-agent/sandbox": "workspace:*",
+    "@qilin-agent/sandbox-policy": "workspace:*",
     "@qilin-agent/session": "workspace:*",
+    "@qilin-agent/session-projection": "workspace:*",
+    "@qilin-agent/token-meter": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
+    "@qilin-agent/user-approval": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",
     "@qilin-agent/kylin": "workspace:~"
   },
   "dependencies": {
+    "@qilin-agent/schemastery": "workspace:~",
     "@qilin-agent/util-values": "workspace:*"
   },
   "devDependencies": {
@@ -53,6 +63,9 @@
     "@qilin-agent/agent-loop-testkit": "workspace:*",
     "@qilin-agent/bash-sandbox": "workspace:*",
     "@qilin-agent/compaction": "workspace:*",
+    "@qilin-agent/compaction-image-offload": "workspace:*",
+    "@qilin-agent/fs": "workspace:*",
+    "@qilin-agent/fs-patch": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",
     "@qilin-agent/fs-observation-policy": "workspace:*",
     "@qilin-agent/fs-sandbox": "workspace:*",
@@ -73,10 +86,13 @@
     "@qilin-agent/tool-bash": "workspace:*",
     "@qilin-agent/tool-fs": "workspace:*",
     "@qilin-agent/tool-subagent": "workspace:*",
+    "@qilin-agent/token-meter": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/user-approval": "workspace:*",
+    "@qilin-agent/util-error": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",
-    "@qilin-agent/kylin": "workspace:~"
+    "@qilin-agent/kylin": "workspace:~",
+    "zod": "^4.6.6"
   },
   "publishConfig": {
     "access": "public"

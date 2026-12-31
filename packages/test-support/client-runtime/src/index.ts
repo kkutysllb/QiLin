@@ -323,18 +323,18 @@ export class SlotTestRuntime {
   static async create(options: { shortcuts?: boolean } = {}): Promise<SlotTestRuntime> {
     registerDomSnapshotSerializer()
     const ctx = new Context()
-    const fiber = ctx.plugin(SlotRegistry)
+    const fiber = ctx.use(SlotRegistry)
     await fiber.await()
     const runtime = new SlotTestRuntime(ctx, ctx.get('slots') as SlotRegistry, options)
     // Root-scoped entries read the access Hooks; the default answers everything, and a
     // refusing spec replaces this row the way the upstream refuse cases do.
-    await ctx.plugin(allowAllAccessPlugin).await()
-    const responsive = ctx.plugin(StaticUiResponsive)
+    await ctx.use(allowAllAccessPlugin).await()
+    const responsive = ctx.use(StaticUiResponsive)
     await responsive.await()
     runtime.releaseResponsive = () => runtime.stabilizer(() => responsive.dispose())
-    await ctx.plugin({ inject: [...uiSessionInject], apply: applyUiSession }).await()
+    await ctx.use({ inject: [...uiSessionInject], apply: applyUiSession }).await()
     // Most surfaces ask the access service; a spec of a refused path provides its own before mount.
-    if (ctx.get('remoteAccess') === undefined) await ctx.plugin(StaticRemoteAccess).await()
+    if (ctx.get('remoteAccess') === undefined) await ctx.use(StaticRemoteAccess).await()
     return runtime
   }
 
@@ -351,7 +351,7 @@ export class SlotTestRuntime {
     if (missing.length > 0) {
       throw new Error(`mount would suspend: missing service(s) ${missing.join(', ')} — provide() them first`)
     }
-    const fiber = this.ctx.plugin(plugin)
+    const fiber = this.ctx.use(plugin)
     await this.stabilizer(async () => {
       await fiber.await()
     })

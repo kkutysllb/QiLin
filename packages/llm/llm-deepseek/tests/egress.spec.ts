@@ -54,9 +54,9 @@ afterAll(() => {
 /** Drive the shipping adapter's Messages request at an unresolvable endpoint. */
 async function streamOnce(): Promise<void> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-  await ctx.plugin(LlmDeepSeek, { baseURL: 'http://deepseek-probe.invalid/v1', models: [{ id: 'm' }] })
+  await ctx.use(LlmRuntime)
+  await ctx.use(DeepSeekLlmApiExtensionRegistry)
+  await ctx.use(LlmDeepSeek, { baseURL: 'http://deepseek-probe.invalid/v1', models: [{ id: 'm' }] })
   for await (const _chunk of ctx.llm.stream({ provider: 'deepseek-official', model: 'm', messages: [] })) {
     // The endpoint never answers; the proxy record is the assertion.
   }

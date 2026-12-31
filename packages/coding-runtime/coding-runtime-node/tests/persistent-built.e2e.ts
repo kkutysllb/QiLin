@@ -15,9 +15,9 @@ describe.skipIf(!built)('persistent coding published exports', () => {
       const ctx = new Context()
       try {
         for (const name of ['session-projection', 'fs-local', 'subprocess-local', 'sandbox-local', 'sandbox-policy']) {
-          await ctx.plugin((await import('@qilin-agent/' + name)).default)
+          await ctx.use((await import('@qilin-agent/' + name)).default)
         }
-        await ctx.plugin(NodeRuntime, { executionMode: 'persistent-in-memory' })
+        await ctx.use(NodeRuntime, { executionMode: 'persistent-in-memory' })
         const stateOwner = {}
         const run = program => ctx.codingRuntime.run(ctx.codingRuntime.resolve({program, bindings: [], stateOwner}))
         const first = await run('let count: number = 40; const path = await import("node:path");')

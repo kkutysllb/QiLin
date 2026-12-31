@@ -381,11 +381,11 @@ async function recompose(
     const previousFailures = (await inactiveEntriesOf<Entry>(ctx.loader, false)).map((failure): RecordedFailure => ({
       entry: failure.entry, fiber: failure.entry.fiber, options: JSON.stringify(failure.entry.options),
       // An entry without a running fiber has no import error yet; the judgment after the update reads it.
-      diagnostic: failure.entry.fiber?.uid ? reloadDiagnostic(failure) : undefined,
+      diagnostic: failure.entry.fiber?.isDisposed === false ? reloadDiagnostic(failure) : undefined,
     }))
     // Removed entries leave the Loader store before their async disposers finish.
     const previousFibers = [...ctx.loader.entries()].flatMap(row => row.fiber === undefined ? [] : [{
-      fiber: row.fiber, failed: row.fiber.state === FIBER_FAILED || row.fiber.state === FIBER_DISPOSED,
+      fiber: row.fiber, failed: !row.fiber.isLive,
     }])
     const { patches: previous = [], ...includeConfig } = entry.options.config as Include.Config
     // A profile without an installed generation resolves packages natively, so it has nothing to publish.
@@ -536,8 +536,8 @@ async function publish(packages: PluginPackages): Promise<'package-moved' | unde
 
 /** Whether an enabled entry below a running parent has no fiber or keeps the disposed fiber of a failed import. */
 function importFailed(entry: Entry): boolean {
-  return enabledEntry(entry) && entry.parent.ctx.fiber.uid !== null
-    && (entry.fiber === undefined || entry.fiber.state === FIBER_DISPOSED)
+  return enabledEntry(entry) && !entry.parent.ctx.fiber.isDisposed
+    && (entry.fiber === undefined || entry.fiber.isDisposed)
 }
 
 /** Whether an entry is enabled now; a throwing `disabled` expression counts as disabled. */
@@ -554,7 +554,7 @@ function enabledEntry(entry: Entry): boolean {
 async function resume(ctx: Context, invalidated: readonly Entry[]): Promise<void> {
   const entries = new Set(ctx.loader.entries())
   // A stopped entry starts again on update even with unchanged options; an unchanged Include does not update its rows.
-  for (const row of invalidated) if (entries.has(row) && !row.fiber?.uid) await row.update({}, false, true)
+  for (const row of invalidated) if (entries.has(row) && (!row.fiber || row.fiber.isDisposed)) await row.update({}, false, true)
   await ctx.loader.await()
 }
 
@@ -964,9 +964,7 @@ export function installFailLoud(
  * Keep aligned with `packages/client/web/src/loader-status.ts`.
  */
 const FIBER_PENDING = 0 as FiberState.PENDING
-const FIBER_ACTIVE = 2 as FiberState.ACTIVE
 const FIBER_FAILED = 3 as FiberState.FAILED
-const FIBER_DISPOSED = 4 as FiberState.DISPOSED
 
 /**
  * Entry ids whose presence defines a usable QILIN application.
@@ -1016,10 +1014,11 @@ export interface StartupAuditEntry {
   /** Activation state; absent before the entry imports. */
   readonly fiber?: {
     readonly state: FiberState
+    readonly isReady: boolean
+    readonly isDisposed: boolean
     readonly inject: object
     readonly ctx: { get(name: string): unknown }
     await(): Promise<unknown>
-    readonly uid?: number | null
   }
   /** Owner group; a failed import is read through its tree. */
   readonly parent?: { readonly tree: { import(name: string): Promise<unknown> } }
@@ -1102,15 +1101,15 @@ async function inactiveEntriesOf<T extends StartupAuditEntry>(
     }
     const fiber = entry.fiber
     // An entry whose import failed has no fiber, or keeps the disposed fiber of its previous activation.
-    if (fiber === undefined || fiber.state === FIBER_DISPOSED) {
+    if (fiber === undefined || fiber.isDisposed) {
       const error = importNow ? await importFailure(entry) : undefined
       failures.push({ entry, outcome: error === undefined
         ? { kind: 'failed', error: fiber === undefined ? 'failed to import' : `fiber state ${String(fiber.state)}` }
         : { kind: 'failed', error, phase: 'failed to import' } })
       continue
     }
+    if (fiber.isReady) continue
     const state = fiber.state
-    if (state === FIBER_ACTIVE) continue
     if (state === FIBER_FAILED) {
       try {
         await fiber.await()
@@ -1308,7 +1307,7 @@ export async function boot(
   try {
     ctx.baseUrl = pathToFileURL(dirname(absoluteConfigPath)).href + '/'
     ctx.provide('qilinHomePath', qilinHomePath)
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     await prepare?.(ctx)
     stage = 'plugin tree failed to load'
     await mountRootInclude(ctx, absoluteConfigPath, patches, bareModuleBaseUrl, binName)

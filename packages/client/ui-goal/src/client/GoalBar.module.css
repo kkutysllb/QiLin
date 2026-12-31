@@ -27,7 +27,7 @@
   margin: 0 auto;
   padding: 4px 5px 4px 12px;
   border: 1px solid var(--qilin-alias-border-l1);
-  border-radius: 12px;
+  border-radius: var(--qilin-radius-md);
   background: var(--qilin-specific-tip);
 }
 
@@ -77,7 +77,7 @@
   height: 26px;
   padding: 0 8px;
   border: 1px solid var(--qilin-alias-border-l4);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-base);
   font-size: 13px;
   line-height: 20px;

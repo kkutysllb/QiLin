@@ -156,7 +156,7 @@ describe('files through the filesystem seam', () => {
     const root = mkdtempSync(join(tmpdir(), 'qilin-cc-mods-fs-'))
     dirs.push(root)
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await ctx.use(LocalFileSystem, { cwd: root })
     const { call } = setup(ctx)
     provideWorkingDirectoryFixture(ctx)
     writeFileSync(join(root, 'small.txt'), 'small')
@@ -181,7 +181,7 @@ describe('files through the filesystem seam', () => {
 describe('processes through the subprocess seam', () => {
   it('runs argv with an explicit cwd and env, and reports a signal-terminated child', async () => {
     const ctx = new Context()
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(LocalSubprocessRuntime)
     const { call } = setup(ctx)
     const cwd = mkdtempSync(join(tmpdir(), 'qilin-cc-mods-proc-'))
     dirs.push(cwd)
@@ -246,7 +246,7 @@ describe('registrations outside a session', () => {
   it('registers commands and tools globally when the raising event has no agent', async () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(CommandRuntime)
+    await ctx.use(CommandRuntime)
     const { call, registrations, engine } = setup(ctx)
     await call('command.register', { name: 'Global', description: 'global command' })
     await call('tool.register', { name: 'global_tool', description: 'global tool' })
@@ -292,7 +292,7 @@ describe('the committed directory owner', () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
     const harness = await mountAgentLoopTestHarness(ctx)
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(LocalSubprocessRuntime)
     const { call } = setup(ctx)
     const agent = await harness.create(SessionId('directory-owner'), {}, { cwd: origin })
     await ctx.workingDirectory.set(agent, current)
@@ -323,8 +323,8 @@ describe('the committed directory owner', () => {
 
   it('fails explicitly when a session-bound operation has no directory owner', async () => {
     const { ctx, call } = setup()
-    await ctx.plugin(LocalFileSystem)
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(LocalFileSystem)
+    await ctx.use(LocalSubprocessRuntime)
     const agent = fakeAgent(ctx)
     for (const [op, input] of [['session.cwd', {}], ['fs.read', { path: 'x' }], ['fs.stat', { path: 'x' }], ['process.run', { argv: [process.execPath] }]] as const) {
       await expect(call(op, input, agent)).rejects.toThrow(/qilin-working-directory/)

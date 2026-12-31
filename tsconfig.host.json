@@ -11,6 +11,7 @@
     "packages/client/web/src/window-drag/regions.ts"
   ],
   "include": [
+    "apps/desktop/packaging/**/*.ts",
     "apps/web/product-isolation.ts",
     "apps/web/tests/default-product-isolation.e2e.ts",
     "apps/web/tests/diff-context.e2e.ts",
@@ -262,6 +263,7 @@
     { "path": "./packages/computer-use/computer-use" },
     { "path": "./packages/computer-use/cua-macos" },
     { "path": "./packages/computer-use/cua/tsconfig.host.json" },
+    { "path": "./packages/computer-use/tool-cua" },
     { "path": "./packages/experimental/client-ui-connectors/tsconfig.host.json" },
     { "path": "./packages/experimental/client-ui-office-frame-forwarding/tsconfig.host.json" },
     { "path": "./packages/experimental/computer-use-cua-driver-mcp" },
@@ -350,6 +352,7 @@
     { "path": "./packages/session/session-format-v5-to-v6" },
     { "path": "./packages/session/session-format-v6-to-v7" },
     { "path": "./packages/session/session-format-v7-to-v8" },
+    { "path": "./packages/session/session-format-v8-to-v9" },
     { "path": "./packages/session/session-format-catalog" },
     { "path": "./packages/session/session-checkpoint-policy" },
     { "path": "./packages/session/session-log-deepseek" },
@@ -460,6 +463,7 @@
     { "path": "./packages/llm/llm-deepseek" },
     { "path": "./packages/llm/llm-deepseek-api-key" },
     { "path": "./packages/llm/llm-pi-ai" },
+    { "path": "./packages/shell/shell-local" },
     { "path": "./packages/shell/bash-local" },
     { "path": "./packages/shell/shell-env" },
     { "path": "./packages/shell/pwsh-local" },

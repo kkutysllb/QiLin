@@ -18,7 +18,7 @@
   max-width: 100%;
   padding: 10px 16px;
   overflow-wrap: anywhere;
-  border-radius: 22px;
+  border-radius: var(--qilin-radius-panel);
   background: var(--qilin-specific-bubble);
   color: var(--qilin-alias-label-primary);
   /* The command echo is a user message: it inherits the body face like the

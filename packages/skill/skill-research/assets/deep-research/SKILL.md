@@ -36,6 +36,10 @@ One search query is not a research plan. Record the queries and the coverage in 
 
 ## 3. Search with precision
 
+### Local library first
+
+Before searching the web, check the local library: `agentero_*` paper search and notes operations when Agentero is available, otherwise `papers/`, `library.bib`, and `notes/` in the workspace. Cite a library paper with its citekey, title, authors, year, DOI or arXiv ID, and the page or section read, and name its source (local library or web). A library record is evidence only at the read level; fetch the source when the claim needs full text that is not stored. When the library has no relevant paper, continue with the web angles below.
+
 - Use the actual current date from the session context for time-sensitive queries; do not hardcode a past year.
 - Use exact phrases, product or version names, authors, and venue names.
 - Search for the primary source, not only commentary about it.
@@ -71,6 +75,7 @@ Distinguish fact, inference, and opinion in the final answer. "The documentation
 Before writing, verify:
 
 - [ ] At least three angles were covered.
+ - [ ] The local library and reading notes were checked before web-only research.
 - [ ] The most important primary sources were read in full.
 - [ ] Current information was checked with date-aware queries.
 - [ ] Counterevidence and limitations are included.

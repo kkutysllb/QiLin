@@ -42,12 +42,12 @@ function stubAgent(id: string, provider: string | undefined, ctx: Context): Agen
 async function mount(ready: (provider: string | undefined) => Promise<boolean>) {
   const search: WebSearchProvider = { id: 'stub', available: () => true, ready, search: () => Promise.resolve({ sources: [], truncated: false }) }
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(WebRuntime, { searchProvider: 'stub' })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(WebRuntime, { searchProvider: 'stub' })
   ctx.web.registerSearchProvider(search)
-  await ctx.plugin(AgentRegistry)
-  const fiber = await ctx.plugin(ToolWeb)
+  await ctx.use(AgentRegistry)
+  const fiber = await ctx.use(ToolWeb)
   return { ctx, fiber }
 }
 
@@ -61,7 +61,7 @@ describe('per-Agent readiness visibility', () => {
     try {
       const key = {}
       let scope!: Scope
-      await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
+      await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
       const agent = stubAgent('ready-gate', 'openai', scope.ctx)
       await ctx.agents.register(agent)
       ctx.emit('web/providers-changed')
@@ -83,7 +83,7 @@ describe('per-Agent readiness visibility', () => {
     try {
       const key = {}
       let scope!: Scope
-      await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
+      await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
       await ctx.agents.register(stubAgent('cred-gate', 'openai', scope.ctx))
       ctx.emit('credentials/reference-updated', credentialRef('DEEPSEEK_API_KEY'))
       await settle()
@@ -101,7 +101,7 @@ describe('per-Agent readiness visibility', () => {
     try {
       const key = {}
       let scope!: Scope
-      await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
+      await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
       await ctx.agents.register(stubAgent('late-agent', 'deepseek-official', scope.ctx))
       await settle()
       expect(ctx.tools.get('web_search', key)).toBeUndefined()
@@ -117,7 +117,7 @@ describe('per-Agent readiness visibility', () => {
     try {
       const key = {}
       let scope!: Scope
-      await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
+      await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) }, { inject: ['tools', 'systemPrompt'] }))
       await ctx.agents.register(stubAgent('failing-check', 'openai', scope.ctx))
       ctx.emit('web/providers-changed')
       await settle()

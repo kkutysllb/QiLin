@@ -13,6 +13,10 @@ Confirm the target in one short exchange if it is not already known: output type
 
 For a chapter or section, write a one-line role statement first: "This section establishes X so that Y can claim Z." If that sentence is vague, the section is not planned yet.
 
+## Citations from the library
+
+Determine the target citation style before drafting, including GB/T 7714 for Chinese venues. Load `citation-export` to insert references from the local library: with Agentero available, export the selected papers in the target style and copy entries; otherwise read `library.bib` or CSL-JSON and convert with the available tool (pandoc `--citeproc` or a small script). Keep in-text keys and the reference list consistent with the manuscript's style, verify each entry's authors, year, title, venue, and identifier against the library, and never fill a missing field from memory. When a required source is missing from the library, add it with `paper-library` or leave a visible placeholder and cite only verified sources. Run `citation-audit` before delivery.
+
 ## Paragraph contract
 
 Each body paragraph carries one main claim:

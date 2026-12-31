@@ -56,6 +56,9 @@ function matchesHost(host: WorkspaceFileHost, hostId: string | undefined): boole
  * Verify `location.hostId` and return the matched host with its authorized roots.
  * A hostId carrying an empty string or a NUL byte is a wire refusal, and a
  * hostId no binding matches is refused with the host named in the details.
+ * @param scope - Session scope whose authorized bindings are matched.
+ * @param location - File location carrying the optional wire hostId.
+ * @returns the matched host and its authorized root directories.
  */
 export function matchAuthorizedHost(
   scope: WorkspaceFileScope,
@@ -83,6 +86,9 @@ export function matchAuthorizedHost(
  * Verify a file location’s host. The path is returned untouched: relative
  * paths resolve against the matched host’s first authorized root in the
  * caller, absolute paths pass as written.
+ * @param scope - Session scope whose authorized bindings are matched.
+ * @param location - File location whose host is verified.
+ * @returns the verified execution host for the location.
  */
 export function authorizeLocation(scope: WorkspaceFileScope, location: WorkspaceLocation): WorkspaceFileHost {
   return matchAuthorizedHost(scope, location).host
@@ -107,6 +113,9 @@ export interface DirectoryAuthFs {
 /**
  * `/`-joined path of `targetPath` below `rootPath`, compared in the path syntax
  * of the host that resolved both. Empty for the root; undefined outside it.
+ * @param rootPath - authorized root directory in the host path syntax.
+ * @param targetPath - resolved target path on the same host.
+ * @returns the `/`-joined relative path, `''` for the root, or `undefined` outside it.
  */
 export function relativeWorkspacePath(rootPath: string, targetPath: string): string | undefined {
   const paths = rootPath.startsWith('/') ? posix : win32
@@ -121,6 +130,11 @@ export function relativeWorkspacePath(rootPath: string, targetPath: string): str
  * host and return its workspace path. Each root resolves first, so a symlinked
  * root compares by its physical path. Nested roots resolve to the most
  * specific one, whose relative path is shortest.
+ * @param fs - host filesystem whose path syntax compares the paths.
+ * @param rootPaths - resolved authorized root directories of the matched host.
+ * @param target - resolved directory target to confine.
+ * @param requestedPath - caller-supplied path named in an outside-workspace refusal.
+ * @returns the workspace-relative path below the most specific root.
  */
 export function confineTargetToRoots(
   fs: DirectoryAuthFs,
@@ -146,6 +160,11 @@ export function confineTargetToRoots(
  * Authorize a directory location: verify its host, resolve `location.path`
  * against the matched host's first authorized root, resolve that host's roots,
  * and confine the resolved target to them.
+ * @param scope - Session scope whose authorized bindings are matched.
+ * @param location - directory location to authorize.
+ * @param fs - host filesystem resolving the location and its roots.
+ * @param signal - aborts path resolution.
+ * @returns the matched host, resolved target, and workspace-relative path.
  */
 export async function authorizeDirectory(
   scope: WorkspaceFileScope,

@@ -16,7 +16,7 @@
  * shares — zero cordis or framework imports, zero self-made hooks.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@qilin-agent/client-ui-slots'
@@ -51,8 +51,15 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
  * occupant's panel is positioned against the column's right edge, which never
  * moves, so it can hang over the centre when there is no track.
  */
-function RightbarColumn(props: { children?: ReactNode; inert: boolean }) {
-  return <div className={css.rightbarCol} data-rightbar-col inert={props.inert}>{props.children}</div>
+function RightbarColumn(props: { children?: ReactNode; inert: boolean; windowsSidebarWidth: number | undefined }) {
+  const style = props.windowsSidebarWidth === undefined ? undefined
+    : { '--qilin-windows-sidebar-width': `${props.windowsSidebarWidth}px` } as CSSProperties
+  return <div className={css.rightbarCol} data-rightbar-col style={style} inert={props.inert}>{props.children}</div>
+}
+
+/** The preload mounts its menu beside the app root, sometimes after the frame. */
+function markCollapsedCaption(column: HTMLDivElement | null): void {
+  document.documentElement.toggleAttribute('data-windows-sidebar-collapsed', column !== null)
 }
 
 /**
@@ -236,8 +243,6 @@ export function AppFrame({
       className={css.frame}
       data-app-frame=""
       style={{
-        ...(document.documentElement.hasAttribute('data-windows-titlebar')
-          ? { '--qilin-windows-sidebar-width': `${cols.sidebar}px` } : {}),
         gridTemplateColumns:
           `${cols.sidebar}px minmax(0, 1fr) ${cols.rightbar}px`,
       }}
@@ -257,13 +262,14 @@ export function AppFrame({
       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}
+        ref={windowsTitlebar && sidebarCollapsed ? markCollapsedCaption : undefined}
         style={drawer ? { width: sidebarWidth } : undefined}
         inert={drawer && sidebarCollapsed}>
         {sidebar}
       </div>
       <>
         <CenterColumn inert={drawerOpen}>{main}</CenterColumn>
-        <RightbarColumn inert={drawerOpen}>
+        <RightbarColumn inert={drawerOpen} windowsSidebarWidth={windowsTitlebar ? cols.sidebar : undefined}>
           {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
         </RightbarColumn>
       </>

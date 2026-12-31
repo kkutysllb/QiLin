@@ -71,13 +71,13 @@ async function setup(
   await mountWorkingDirectoryFixture(ctx)
   const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-team-'))
   roots.push(storageRoot)
-  await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
-  await ctx.plugin(TestSessionQuery)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(SubagentService)
-  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-  await ctx.plugin(SubagentFork, { providerName: 'fork' })
-  const teamFiber = await ctx.plugin(TeamService, config)
+  await ctx.use(JsonlSessionPersistence, { root: storageRoot })
+  await ctx.use(TestSessionQuery)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(SubagentService)
+  await ctx.use(SubagentSpawn, { providerName: 'spawn' })
+  await ctx.use(SubagentFork, { providerName: 'fork' })
+  const teamFiber = await ctx.use(TeamService, config)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const lead = await ctx.agentLoop.create(SessionId('lead'), { provider: 'mock', model: 'mock' })
@@ -181,9 +181,9 @@ describe('Team identity and provisioning', () => {
     await mountWorkingDirectoryFixture(ctx)
     const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-team-direct-'))
     roots.push(storageRoot)
-    await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
-    await ctx.plugin(AgentLoop, { agents: [] })
-    await ctx.plugin(SubagentService)
+    await ctx.use(JsonlSessionPersistence, { root: storageRoot })
+    await ctx.use(AgentLoop, { agents: [] })
+    await ctx.use(SubagentService)
     const lead = await ctx.agentLoop.create(SessionId('preexisting-lead'), {})
     const service = new TeamService(ctx)
 
@@ -221,8 +221,8 @@ describe('Team identity and provisioning', () => {
     await mountWorkingDirectoryFixture(ctx)
     const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-team-direct-default-'))
     roots.push(storageRoot)
-    await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(JsonlSessionPersistence, { root: storageRoot })
+    await ctx.use(AgentLoop, { agents: [] })
     const service = new TeamService(ctx, { defaultEnabled: true })
     const root = await ctx.agentLoop.create(SessionId('direct-default-root'), {})
     expect(service.isEnabled(root)).toBe(true)
@@ -319,7 +319,7 @@ describe('Team identity and provisioning', () => {
     const { ctx, lead } = await setup([])
     const internal = teamInternals(ctx).roster
     let liveSession: Session | undefined
-    const liveFiber = await ctx.plugin(Object.assign(function checkpointFixture(childCtx: Context) {
+    const liveFiber = await ctx.use(Object.assign(function checkpointFixture(childCtx: Context) {
       liveSession = childCtx.sessions.create(SessionId('checkpoint-child'))
     }, { inject: ['sessions'] }))
     if (liveSession === undefined) throw new Error('checkpoint fixture did not create its Session')
@@ -327,7 +327,7 @@ describe('Team identity and provisioning', () => {
     const checkpoint = internal.checkpointInitialPrompt(liveSession.id, initial.id, SIGNAL)
     await Promise.resolve(undefined)
     lead.inject(createUserMessage({ content: content('unrelated progress'), source: { kind: 'user' } }))
-    const unrelatedFiber = await ctx.plugin(Object.assign(function unrelatedCheckpointFixture(childCtx: Context) {
+    const unrelatedFiber = await ctx.use(Object.assign(function unrelatedCheckpointFixture(childCtx: Context) {
       childCtx.sessions.create(SessionId('unrelated-checkpoint-child'))
     }, { inject: ['sessions'] }))
     await unrelatedFiber.dispose()
@@ -348,7 +348,7 @@ describe('Team identity and provisioning', () => {
       .rejects.toMatchObject({ code: 'TEAM_PROVISIONING_CONFLICT' })
 
     let disposedSession: Session | undefined
-    const disposedFiber = await ctx.plugin(Object.assign(function disposedCheckpointFixture(childCtx: Context) {
+    const disposedFiber = await ctx.use(Object.assign(function disposedCheckpointFixture(childCtx: Context) {
       disposedSession = childCtx.sessions.create(SessionId('disposed-checkpoint-child'))
     }, { inject: ['sessions'] }))
     if (disposedSession === undefined) throw new Error('disposed checkpoint fixture did not create its Session')
@@ -359,7 +359,7 @@ describe('Team identity and provisioning', () => {
     await disposedResult
 
     let abortedSession: Session | undefined
-    const abortedFiber = await ctx.plugin(Object.assign(function abortedCheckpointFixture(childCtx: Context) {
+    const abortedFiber = await ctx.use(Object.assign(function abortedCheckpointFixture(childCtx: Context) {
       abortedSession = childCtx.sessions.create(SessionId('aborted-checkpoint-child'))
     }, { inject: ['sessions'] }))
     if (abortedSession === undefined) throw new Error('aborted checkpoint fixture did not create its Session')
@@ -1199,10 +1199,10 @@ describe('Team direct messages and waiting', () => {
     await mountWorkingDirectoryFixture(ctx)
     const storageRoot = mkdtempSync(join(tmpdir(), 'qilin-team-wait-'))
     roots.push(storageRoot)
-    await ctx.plugin(JsonlSessionPersistence, { root: storageRoot })
-    await ctx.plugin(AgentLoop, { agents: [] })
-    await ctx.plugin(SubagentService)
-    const fiber = await ctx.plugin(TeamService)
+    await ctx.use(JsonlSessionPersistence, { root: storageRoot })
+    await ctx.use(AgentLoop, { agents: [] })
+    await ctx.use(SubagentService)
+    const fiber = await ctx.use(TeamService)
     const service = ctx.agentTeams
     const lead = await ctx.agentLoop.create(SessionId('wait-lead'), {})
 

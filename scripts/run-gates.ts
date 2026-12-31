@@ -286,6 +286,7 @@ export function gatesForMode(selected: Mode): Gate[] {
         ...hygieneLeafGates(),
         pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
         pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
+        pnpmScript('fiber-state', 'verify-fiber-state', { label: 'Cordis fiber state reads only in allowlisted files' }),
         pnpmScript('cordis-context-isolation', 'verify-cordis-context-isolation', { label: 'Cordis Context isolation in shared types and Client imports' }),
         pnpmScript('runtime-closure', 'verify-runtime-closure', { label: 'runtime closure' }),
       ]
@@ -333,6 +334,7 @@ function ciSharedStaticGates(): Gate[] {
     pnpmScript('package-meta', 'verify-package-meta', { label: 'package metadata' }),
     pnpmScript('cordis-config', 'verify-cordis-config', { label: 'Cordis config' }),
     pnpmScript('service-keys', 'verify-service-keys', { label: 'Cordis service keys' }),
+    pnpmScript('fiber-state', 'verify-fiber-state', { label: 'Cordis fiber state reads only in allowlisted files' }),
     pnpmScript('cordis-context-isolation', 'verify-cordis-context-isolation', { label: 'Cordis Context isolation in shared types and Client imports' }),
     ...clientStaticGates(),
     pnpmScript('approval-policy', 'test:approval-policy', { label: 'Weighted approval policy' }),

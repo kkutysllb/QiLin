@@ -32,9 +32,9 @@ function appendHumanPrompt(session: ReturnType<Context['sessions']['create']>, t
 describe('SessionTitleService.rename', () => {
   it('appends a normalized user-source title', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('rename-accept'))
     session.append('turn/start', { turn: 1 })
     appendHumanPrompt(session, 'Original prompt text')
@@ -58,9 +58,9 @@ describe('SessionTitleService.rename', () => {
 
   it('rejects titles that normalize to empty and dead sessions', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('rename-reject'))
     expect(() => ctx.sessionTitle.rename(session, '  [31m  ')).toThrow(/visible characters/)
 
@@ -70,9 +70,9 @@ describe('SessionTitleService.rename', () => {
 
   it('pins the title: later user messages schedule no automatic revision; refresh unpins', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const generate = vi.fn(async (request: SessionTitleProviderRequest) => ({
       title: 'Provider title',
       messageSeqs: request.messages.map(message => message.seq),
@@ -108,9 +108,9 @@ describe('SessionTitleService.rename', () => {
 
   it('fallback-only refresh also unpins: the user title yields to a re-derived fallback', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('rename-unpin-fallback'))
     session.append('turn/start', { turn: 1 })
     appendHumanPrompt(session, 'Derivable prompt words')
@@ -130,9 +130,9 @@ describe('SessionTitleService.rename', () => {
 
   it('supersedes in-flight automatic generation: a late provider result cannot override the user title', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     // The provider parks on a test-held deferred so rename lands while its
     // generation is ACTIVE (not merely scheduled).
     let releaseProvider: (() => void) | undefined
@@ -170,11 +170,11 @@ describe('SessionTitleService.rename', () => {
 
   it('fallback-only refresh keeps the user title when no fallback is derivable', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     // A 3-byte fallback cap cannot hold the 4-byte emoji prompt: the
     // re-derived fallback is empty, so the pinned title survives the refresh.
-    await ctx.plugin(SessionTitleService, { ...CONFIG, fallbackMaxBytes: 3 })
+    await ctx.use(SessionTitleService, { ...CONFIG, fallbackMaxBytes: 3 })
     const session = ctx.sessions.create(SessionId('rename-unpin-empty'))
     session.append('turn/start', { turn: 1 })
     appendHumanPrompt(session, '😀😀')

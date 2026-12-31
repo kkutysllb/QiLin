@@ -23,7 +23,7 @@ import {
   IconBrowseOutlineRegular, IconCheckOutlineRegular, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular,
 } from '@qilin-agent/client-ui-primitives'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@qilin-agent/client-ui-slots'
-import { fileAddressFor } from '@qilin-agent/util-workspace-path'
+import { fileAddressFor, relativizeToCwd } from '@qilin-agent/util-workspace-path'
 import { FileTree } from './FileTree.tsx'
 import { fileFailureLine } from './file-failure.ts'
 import { mountFileEditor } from './file-editor.ts'
@@ -199,7 +199,7 @@ export function FileBody({
         >
           <IconPanelLeftOutlineRegular />
         </button>
-        <div className={css.path} title={file.path} data-file-path>{file.path}</div>
+        <div className={css.path} title={file.path} data-file-path>{relativizeToCwd(file.path, cwd)}</div>
         {edit.dirty && <span className={css.dirtyDot} title={t('file.unsaved')} data-file-dirty />}
         <span className={css.spring} />
         {status !== '' && <span className={clsx(css.statusText, edit.saveState === 'failed' && css.statusError)} data-file-status>{status}</span>}

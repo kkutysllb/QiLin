@@ -56,7 +56,7 @@ describe('Session batch append', () => {
   it('publishes each member after the complete log and surface are committed', async () => {
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('observed-append'))
     const observed: number[] = []
     const visible = message('visible')
@@ -118,7 +118,7 @@ describe('Session batch append', () => {
   it('contains a reentrant append while publishing the remaining members', async () => {
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('reentrant-batch'))
     const observed: number[] = []
     const warnings: string[] = []
@@ -143,7 +143,7 @@ describe('Session batch append', () => {
   it('detaches only after every member has been observed', async () => {
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.prepare(SessionId('detached-append'))
     const detach = ctx.sessions.enter(session)
     ctx.sessions.announce(session)

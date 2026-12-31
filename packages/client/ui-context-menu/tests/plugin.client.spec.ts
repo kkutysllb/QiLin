@@ -27,11 +27,11 @@ it('lets an external contribution open another menu and withdraws its actions wh
     },
   } as never)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
-  const menuFiber = ctx.plugin({ inject, apply })
+  const menuFiber = ctx.use({ inject, apply })
   await menuFiber.await()
   expect(hostApply).not.toThrow()
   const run = vi.fn()
-  const contribution = ctx.plugin({ inject: ['contextMenus'], apply: (plugin: Context) => {
+  const contribution = ctx.use({ inject: ['contextMenus'], apply: (plugin: Context) => {
     plugin.effect(() => plugin.contextMenus.register({
       target: 'pluginDocument', id: 'example.document', order: 0,
       resolve: ({ id }) => [{ id: 'inspect', label: id, run: () => {
@@ -100,7 +100,7 @@ it('waits for metadata, toggles nearby repeated gestures, replaces occurrences, 
     register: (entry: { store: ReturnType<typeof createMenuStore> }) => { store = entry.store.create(); return () => {} },
   } as never)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
-  const fiber = ctx.plugin({ inject, apply })
+  const fiber = ctx.use({ inject, apply })
   await fiber.await()
   let finish!: (actions: readonly MenuAction[]) => void
   ctx.contextMenus.register({ target: 'pluginDocument', id: 'slow', order: 0,
@@ -147,7 +147,7 @@ it('keeps trigger focus through replacement and ignores non-dismissal events and
     register: (entry: { inject: () => MenuOverlayInjected }) => { overlay = entry.inject(); return () => {} },
   } as never)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
-  const fiber = ctx.plugin({ inject, apply })
+  const fiber = ctx.use({ inject, apply })
   await fiber.await()
   const notify = ctx.contextMenus.notify.bind(ctx.contextMenus)
   ctx.contextMenus.register({ target: 'pluginDocument', id: 'plain', order: 0, resolve: () => [{ id: 'copy', label: 'Copy' }] })
@@ -187,7 +187,7 @@ it('leaves unbound keyboard gestures native', async () => {
   ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
   ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {}, inject: () => () => {} } as never)
   ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
-  const fiber = ctx.plugin({ inject, apply })
+  const fiber = ctx.use({ inject, apply })
   await fiber.await()
   try {
     const event = new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })

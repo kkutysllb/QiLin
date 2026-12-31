@@ -11,7 +11,7 @@
 
 - Heading: Markdown smoke
 - Tail loaded by scrolling: Markdown tail
-- Viewers: Markdown -> Code -> Plain text
+- Viewers: Markdown -> Code
 - Same tab: true
 
 ## HTML

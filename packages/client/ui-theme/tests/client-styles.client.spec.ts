@@ -13,7 +13,7 @@ afterEach(() => {
 describe('ui-theme client styles', () => {
   it('mounts every global sheet in dependency order and removes them on dispose', async () => {
     const ctx = new Context()
-    const fiber = ctx.plugin({
+    const fiber = ctx.use({
       apply(scope) { installThemeStyles(scope) },
     })
     await fiber.await()

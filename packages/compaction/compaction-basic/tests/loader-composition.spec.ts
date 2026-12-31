@@ -30,7 +30,7 @@ async function loadYaml(lines: readonly string[]): Promise<Context> {
 
   context = new Context()
   context.baseUrl = pathToFileURL(root).href + '/'
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/llm', LlmRuntime],
@@ -97,30 +97,30 @@ describe('real Loader composition', () => {
 
   it('rejects stale token-meter config after Schemastery normalization', async () => {
     context = new Context()
-    await context.plugin(SessionProjectionRegistry)
-    await expect(context.plugin(TokenMeter, {
+    await context.use(SessionProjectionRegistry)
+    await expect(context.use(TokenMeter, {
       contextWindow: 4096,
     } as never)).rejects.toThrow(/TokenMeterConfig: unknown key "contextWindow"/)
   })
 
   it('rejects stale compaction-basic config after Schemastery normalization', async () => {
     context = new Context()
-    await context.plugin(LlmRuntime)
-    await context.plugin(SessionStore)
-    await context.plugin(SessionProjectionRegistry)
-    await context.plugin(TokenMeter)
-    await expect(context.plugin(BasicCompactionEngine, {
+    await context.use(LlmRuntime)
+    await context.use(SessionStore)
+    await context.use(SessionProjectionRegistry)
+    await context.use(TokenMeter)
+    await expect(context.use(BasicCompactionEngine, {
       models: { legacy: { thresholdRatio: 0.5 } },
     } as never)).rejects.toThrow(/BasicCompactionConfig: unknown key "models"/)
   })
 
   it('rejects a capacity-independent merged ratio conflict during plugin load', async () => {
     context = new Context()
-    await context.plugin(LlmRuntime)
-    await context.plugin(SessionStore)
-    await context.plugin(SessionProjectionRegistry)
-    await context.plugin(TokenMeter)
-    await expect(context.plugin(BasicCompactionEngine, {
+    await context.use(LlmRuntime)
+    await context.use(SessionStore)
+    await context.use(SessionProjectionRegistry)
+    await context.use(TokenMeter)
+    await expect(context.use(BasicCompactionEngine, {
       // The ratio conflict is a capacity-independent retainTail conflict; without
       // tail retention the ratio prices the quoted dialogue and never conflicts.
       retainTail: true,
@@ -135,11 +135,11 @@ describe('real Loader composition', () => {
 
   it('rejects an incomplete model-policy summarization pair during plugin load', async () => {
     context = new Context()
-    await context.plugin(LlmRuntime)
-    await context.plugin(SessionStore)
-    await context.plugin(SessionProjectionRegistry)
-    await context.plugin(TokenMeter)
-    await expect(context.plugin(BasicCompactionEngine, {
+    await context.use(LlmRuntime)
+    await context.use(SessionStore)
+    await context.use(SessionProjectionRegistry)
+    await context.use(TokenMeter)
+    await expect(context.use(BasicCompactionEngine, {
       summarizationProvider: 'default-provider',
       summarizationModel: 'default-model',
       modelPolicies: [{

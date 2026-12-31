@@ -14,8 +14,8 @@ import type { SandboxMode } from '@qilin-agent/sandbox'
 export async function createRuntimeContext(policy: { mode?: SandboxMode; workspaceRoot?: string } = {}): Promise<Context> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(Sandbox, {})
-  await ctx.plugin(SessionProjections)
-  await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access', ...policy })
+  await ctx.use(Sandbox, {})
+  await ctx.use(SessionProjections)
+  await ctx.use(SandboxPolicy, { mode: 'danger-full-access', ...policy })
   return ctx
 }

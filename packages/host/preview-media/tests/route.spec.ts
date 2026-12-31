@@ -80,7 +80,7 @@ beforeAll(async () => {
   ].join('\n'))
   context = new Context()
   context.baseUrl = pathToFileURL(root).href + '/'
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/credentials-local', LocalCredentials],

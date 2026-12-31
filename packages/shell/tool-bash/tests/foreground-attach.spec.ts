@@ -36,16 +36,16 @@ afterAll(() => {
 /** Full harness: job runtime + controller + executor + the bash tool. */
 async function setup(config: Record<string, unknown> = {}) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry, config)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry, config)
+  await ctx.use(ToolJobs)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-  await ctx.plugin(ToolBash)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
+  await ctx.use(ToolBash)
   return ctx
 }
 
@@ -59,7 +59,7 @@ function text(result: { content: { type: string; text?: string }[] }): string {
 }
 
 async function registerFakeAgent(ctx: Context, sessionId: string): Promise<Agent> {
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const id = SessionId(sessionId)
   const agent = {} as Agent
   Object.assign(agent, { id, ctx: scopeFiber.ctx, session: { id, header: { version: 0, id, createdAt: 0 } } })
@@ -150,14 +150,14 @@ describe('foreground commands through attached background jobs', () => {
 
   it('keeps the deadline kill when no job registry is composed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-    await ctx.plugin(ToolBash)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
+    await ctx.use(ToolBash)
     const result = await call(ctx, { command: 'printf nojobs-ok', description: 'echo', timeoutMs: 5000 })
     expect(result.isError).toBe(false)
     expect(result.value).toMatchObject({ kind: 'foreground', exitCode: 0 })

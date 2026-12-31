@@ -6,4 +6,4 @@ recording: authored
 header:
   class: default
 session:
-  source: ../../session/workflow-run/session.v8.jsonl
+  source: ../../session/workflow-run/session.v9.jsonl

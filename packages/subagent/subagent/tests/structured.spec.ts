@@ -59,9 +59,9 @@ async function setup(script: Script, options: SetupOptions = {}) {
     } as never)
   }
   await mountLocalActivations(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const disposeProvider = ctx.subagents.registerProvider({
     name: 'spawn',
     capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: false, persona: false },
@@ -482,7 +482,7 @@ describe('in-process structured output', () => {
       toolCallResponse('capture', STRUCTURED_OUTPUT_TOOL, { answer: 42 }),
       textResponse('ordinary resumed answer'),
     ])
-    await ctx.plugin(TestSessionQuery)
+    await ctx.use(TestSessionQuery)
     const flushing = Promise.withResolvers<undefined>()
     const releaseFlush = Promise.withResolvers<undefined>()
     let held = false

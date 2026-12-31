@@ -32,11 +32,11 @@ async function mount(
   config: ToolLsp.Config = {},
 ): Promise<{ ctx: Context }> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(Lsp)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(Lsp)
   if (provider) (ctx.lsp as Lsp).registerProvider(provider)
-  await ctx.plugin(ToolLsp, config)
+  await ctx.use(ToolLsp, config)
   return { ctx }
 }
 

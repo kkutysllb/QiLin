@@ -20,7 +20,7 @@
   gap: 12px 18px;
   flex-wrap: wrap;
   padding: 15px 18px;
-  border-radius: 14px;
+  border-radius: var(--qilin-radius-lg);
   background:
     linear-gradient(118deg,
       color-mix(in srgb, var(--qilin-alias-brand-primary) 10%, var(--qilin-alias-bg-layer-1)),
@@ -122,7 +122,7 @@
   min-width: 62px;
   padding: 8px 11px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   background: color-mix(in srgb, var(--qilin-alias-bg-layer-1) 84%, transparent);
 }
 
@@ -167,7 +167,7 @@
   gap: 10px;
   min-width: 0;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--qilin-radius-md);
   background: var(--qilin-alias-bg-layer-2);
   box-shadow: var(--qilin-elevation-stroke);
 }
@@ -232,7 +232,7 @@
   min-height: 24px;
   padding: 2px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-3);
   color: var(--qilin-alias-label-secondary);
   font-size: 11px;
@@ -271,7 +271,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-2);
   color: var(--qilin-alias-label-secondary);
   font-size: 12px;
@@ -292,7 +292,7 @@
   margin-left: auto;
   padding: 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -317,7 +317,7 @@
   gap: 2px;
   flex-wrap: wrap;
   padding: 2px;
-  border-radius: 7px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-3);
 }
 
@@ -325,7 +325,7 @@
 .filterTabActive {
   padding: 3px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
   color: var(--qilin-alias-label-secondary);
   font-size: 10.5px;
@@ -354,7 +354,7 @@
   min-width: 100px;
   padding: 4px 8px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-label-tertiary);
 }
@@ -489,7 +489,7 @@
   padding: 9px 11px 9px 12px;
   border: 1px solid color-mix(in srgb, var(--task-hue, var(--qilin-alias-border-l2)) 32%, var(--qilin-alias-border-l2));
   border-left: 3px solid var(--task-hue, var(--qilin-alias-brand-primary));
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   background: color-mix(in srgb, var(--task-hue, var(--qilin-alias-border-l2)) 6%, var(--qilin-alias-bg-layer-1));
 }
 
@@ -522,7 +522,7 @@
   height: 20px;
   padding: 0 5px;
   border: 1px solid color-mix(in srgb, var(--task-hue, var(--qilin-alias-border-l2)) 42%, transparent);
-  border-radius: 5px;
+  border-radius: var(--qilin-radius-xs);
   background: color-mix(in srgb, var(--task-hue, var(--qilin-alias-border-l2)) 15%, var(--qilin-alias-bg-layer-2));
   color: var(--qilin-alias-label-primary);
   font-size: 10px;
@@ -602,7 +602,7 @@
   min-height: 22px;
   padding: 1px 4px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-label-primary);
   font-size: 10.5px;
@@ -623,7 +623,7 @@
   margin: 2px 0 2px;
   padding: 11px 13px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 9px;
+  border-radius: var(--qilin-radius-md);
   background: var(--qilin-alias-bg-layer-1);
 }
 
@@ -637,7 +637,7 @@
   min-height: 26px;
   padding: 4px 8px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   background: var(--qilin-alias-bg-layer-2);
   color: var(--qilin-alias-label-primary);
   font-size: 12px;
@@ -683,7 +683,7 @@
   min-width: 0;
   padding: 9px 11px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 9px;
+  border-radius: var(--qilin-radius-md);
   background: var(--qilin-alias-bg-layer-1);
   color: var(--qilin-alias-label-primary);
   text-align: left;

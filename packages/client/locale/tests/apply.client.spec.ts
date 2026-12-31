@@ -11,7 +11,7 @@ import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '../src/locale-s
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   let preference: string | undefined
   let revision = 0
   const namespace = () => ({
@@ -32,7 +32,7 @@ async function bench() {
     return { ok: true as const, value: namespace() }
   })
   const events = new TestRemote(ctx, { settings: { describe, mutate } })
-  await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, describe, mutate, events,
     setHostPreference: (next: string | undefined) => { preference = next; revision += 1 },
@@ -58,7 +58,7 @@ describe('locale apply', () => {
       { name: 'root', children: { 'settings.general.item': { kind: 'list', scope: 'root' } } } as never,
       () => null,
     )
-    await before.ctx.plugin({ inject: [...inject], apply }).await()
+    await before.ctx.use({ inject: [...inject], apply }).await()
     const locale = before.ctx.get('locale') as LocaleRuntime
     // Base dictionaries are registered: the (ns, locale) seats are occupied.
     expect(() => locale.register('common', 'zh', {})).toThrow('already has locale')
@@ -75,10 +75,10 @@ describe('locale apply', () => {
 
   it('projects external locale registration and disposal into the registry', async () => {
     const b = await bench()
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const locale = b.ctx.get('locale') as LocaleRuntime
 
-    const languagePack = b.ctx.plugin({
+    const languagePack = b.ctx.use({
       inject: ['locale'],
       apply: packCtx => packCtx.effect(
         () => packCtx.locale.addLanguage({ id: 'ja', label: '日本語', fallback: 'en' }),
@@ -104,7 +104,7 @@ describe('locale apply', () => {
     // with no window), or clearing it below would be unobservable.
     b.setHostPreference('zh')
     b.events.emit('settings/document-updated', [LOCALE_SETTINGS_NAMESPACE, 0])
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const locale = b.ctx.get('locale') as LocaleRuntime
     await vi.waitFor(() => { expect(locale.getLocale().active).toBe('zh') })
     // Cleared preference falls back to the provisional locale.
@@ -121,7 +121,7 @@ describe('locale apply', () => {
 
   it('teardown releases the service subscription', async () => {
     const b = await bench()
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     const locale = b.ctx.get('locale') as LocaleRuntime
     await fiber.dispose()

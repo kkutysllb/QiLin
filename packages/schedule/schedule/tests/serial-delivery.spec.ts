@@ -28,8 +28,8 @@ async function core(persistenceRoot: string) {
   const ctx = new Context()
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(JsonlSessionPersistence, { root: persistenceRoot, compression: 'none' })
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(JsonlSessionPersistence, { root: persistenceRoot, compression: 'none' })
+  await ctx.use(AgentLoop, { agents: [] })
   return ctx
 }
 
@@ -39,9 +39,9 @@ describe('due delivery during Agent creation', () => {
     roots.push(root)
     const ctx = await core(join(root, 'sessions'))
     const warnings = vi.spyOn(ctx.logger, 'warn')
-    await ctx.plugin(Storage)
-    await ctx.plugin(StorageJson, { root: join(root, 'schedule-storage') })
-    await ctx.plugin(StorageDomain, { backend: 'json' })
+    await ctx.use(Storage)
+    await ctx.use(StorageJson, { root: join(root, 'schedule-storage') })
+    await ctx.use(StorageDomain, { backend: 'json' })
     const sessionId = SessionId('serial-delivery')
     const id = ScheduleId('due')
     const record = createAfterScheduleRecord(id, 'Due reminder', 1, Date.now() - 2_000, 'Due reminder')
@@ -54,7 +54,7 @@ describe('due delivery during Agent creation', () => {
         return { agent: await available.promise }
       },
     } as never)
-    await ctx.plugin(ScheduleService)
+    await ctx.use(ScheduleService)
     const delivered: { readonly id: string; readonly source: unknown }[] = []
     const enqueued = Promise.withResolvers<undefined>()
     ctx.on('agent/inbox/inserted', ({ message }) => {

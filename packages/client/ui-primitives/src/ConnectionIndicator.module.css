@@ -8,7 +8,7 @@
   padding: 0 8px;
   box-sizing: border-box;
   border: 1px solid transparent;
-  border-radius: 13px;
+  border-radius: var(--qilin-radius-lg);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;

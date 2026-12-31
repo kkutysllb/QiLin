@@ -44,9 +44,9 @@ describe('Workspace Files Session scope lookup', () => {
     ctx.provide('fs', {} as never)
     ctx.provide('sandboxPolicy', { workspaceRoot: fallbackRoot } as never)
     ctx.provide('sessionPersistence', { stat } as never)
-    const sessions = await ctx.plugin(SessionStore)
-    const typert = await ctx.plugin(TypertRegistry)
-    const workspaceFiles = await ctx.plugin(WorkspaceFiles, CAPS)
+    const sessions = await ctx.use(SessionStore)
+    const typert = await ctx.use(TypertRegistry)
+    const workspaceFiles = await ctx.use(WorkspaceFiles, CAPS)
 
     try {
       ctx.sessions.create(liveId, { meta: { cwd: liveRoot, origin: 'subagent' } })

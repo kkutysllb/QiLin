@@ -1,0 +1,5 @@
+# The qilin native tool overlay for the headless profile: declare each tool
+# name to the model instead of the default `run_code` program transport.
+- id: tools
+  config:
+    mode: native

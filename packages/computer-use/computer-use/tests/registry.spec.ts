@@ -10,7 +10,7 @@ const NATIVE = brandString<ComputerUseProviderName>('cua-driver-native')
 
 test('register accepts one exclusive provider and disposer releases the slot', async () => {
   const ctx = new Context()
-  await ctx.plugin(ComputerUseRegistry)
+  await ctx.use(ComputerUseRegistry)
   const registry = ctx.get('computerUse')
   if (registry === undefined) throw new Error('computerUse service missing')
   const remove = registry.register(MCP)

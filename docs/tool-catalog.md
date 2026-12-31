@@ -48,6 +48,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@qilin-agent/experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent (exec.agent selects the source repository)` | `tool/call`, `working-directory/change on success`, `tool/result` | - | Creates and enters a new Git branch and checkout under the calling Session file policy; the checkout and branch are retained after leaving. |
 | `@qilin-agent/tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@qilin-agent/tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
+| `@qilin-agent/tool-cua` | `cua_run_code` | `ctx.tools`, `ctx.systemPrompt`, `ctx.cuaTools` | `tool/call`, `tool/ptc-dispatch-start`, `tool/ptc-dispatch`, `tool/result` | `cua` | The exposedTool setting defaults to cua_run_code. Select cua for direct calls or tools.cua inside run_code. Omit the plugin or set disabled: true on its row to turn off both forms. |
 | `@qilin-agent/tool-office-read` | `office_read` | `ctx.tools`, `ctx.fs` | `tool/call`, `tool/result` | - | - |
 | `@qilin-agent/tool-document` | `document_convert`, `document_recalculate`, `document_render` | `ctx.tools`, `ctx.fs`, `ctx.officeToPdf (execution)`, `ctx.attachments (image execution)` | `tool/call`, `tool/result` | - | - |
 | `@qilin-agent/tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
@@ -2895,6 +2896,38 @@ Get absolute paths to bundled Python and library directories, plus bundled Pytho
 ```
 
 Source: [`packages/skill/tool-workspace-dependencies/src/index.ts`](../packages/skill/tool-workspace-dependencies/src/index.ts)
+
+<a id="qilin-agenttool-cua"></a>
+
+## `@qilin-agent/tool-cua`
+
+### `cua_run_code`
+
+Run a TypeScript program to observe and operate desktop applications. The global cua object is ready to use; retain application and window objects across calls. Call other session tools directly outside cua_run_code. Use inspect(...values) to display selected text and images.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "The TypeScript program to run."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short summary of what the program does."
+    }
+  },
+  "required": [
+    "code",
+    "description"
+  ]
+}
+```
+
+Source: [`packages/computer-use/cua/src/tool-registration.ts`](../packages/computer-use/cua/src/tool-registration.ts)
+
+The exposedTool setting defaults to cua_run_code. Select cua for direct calls or tools.cua inside run_code. Omit the plugin or set disabled: true on its row to turn off both forms.
 
 <a id="qilin-agenttool-office-read"></a>
 

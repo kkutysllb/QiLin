@@ -21,7 +21,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/api-session-controller` | yes | Session Remote commands, cold reads, and live control transport |
 | `@qilin-agent/api-settings-controller` | yes | Remote owner for the configuration surfaces over the settings-domain seams |
 | `@qilin-agent/api-terminal-controller` | yes | Session-owned interactive terminals with shell discovery, screen recovery and typed Remote control |
-| `@qilin-agent/api-workspace-controller` | no | Workspace Remote commands and reconnect-safe state transport |
+| `@qilin-agent/api-workspace-controller` | yes | Workspace Remote commands and reconnect-safe state transport |
 | `@qilin-agent/api-workspace-files` | yes | Workspace file service and Client resource provider: bounded reads, directory listing, and live metadata over the workspaceFiles Remote namespace |
 | `@qilin-agent/api-workspace-git` | yes | Host owner of the workspaceGit Remote namespace: repository discovery, porcelain status, staging, commits, branches, and push/pull inside the session workspace root |
 
@@ -160,6 +160,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
 | `@qilin-agent/cua-mcp` | yes | Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses |
 | `@qilin-agent/cua-windows` | yes | Windows C# computer use through shared application and window objects |
+| `@qilin-agent/tool-cua` | yes | Enable native Computer use tools and guidance for one Agent preset |
 
 ## connector
 
@@ -228,7 +229,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@qilin-agent/experimental-api-speech-to-text` | yes | Authenticated experimental speech transcription for browser clients |
-| `@qilin-agent/experimental-auto-review` | no | Per-tool LLM authorization review for the QiLin Auto permission preset |
+| `@qilin-agent/experimental-auto-review` | yes | Auto permission mode for QiLin: a review model authorizes the tool calls of each response together |
 | `@qilin-agent/experimental-browser-use-chrome-devtools-mcp` | yes | Experimental per-Session Chromium browser tools through chrome-devtools-mcp |
 | `@qilin-agent/experimental-browser-use-playwright-mcp` | yes | Experimental per-Session Chromium browser tools through @playwright/mcp |
 | `@qilin-agent/experimental-browser-use-stagehand-native` | yes | Experimental Stagehand browser tools with separately configured native models |
@@ -479,7 +480,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@qilin-agent/skill` | yes | Agent skill provider registry for the QiLin |
 | `@qilin-agent/skill-filesystem` | yes | Local filesystem skill provider for the QiLin |
 | `@qilin-agent/skill-office` | yes | Bundled Word, PowerPoint, and Excel workflows and structural checks |
-| `@qilin-agent/skill-research` | yes | Bundled scientific research workflows: literature review, evidence-driven writing, experiments, statistics, figures, review, citation audit, and grant writing |
+| `@qilin-agent/skill-research` | yes | Bundled scientific research workflows: paper library, notes, reading, citation export, research tracker, feeds, literature review, evidence-driven writing, experiments, statistics, figures, review, citation audit, and grant writing |
 | `@qilin-agent/tool-skill` | yes | Model-facing skill loading tool for the QiLin |
 | `@qilin-agent/tool-workspace-dependencies` | yes | The load_workspace_dependencies tool: absolute paths into a bundled Python, Node.js, and pnpm payload |
 

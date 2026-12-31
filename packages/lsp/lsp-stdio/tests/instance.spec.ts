@@ -28,7 +28,7 @@ beforeEach(async () => {
   await mkdir(ws)
   await writeFile(join(ws, 'a.ts'), 'const x = 1\n')
   ctx = new Context()
-  await ctx.plugin(LocalFileSystem, { cwd: root })
+  await ctx.use(LocalFileSystem, { cwd: root })
   fs = ctx.fs as LocalFileSystem
 })
 

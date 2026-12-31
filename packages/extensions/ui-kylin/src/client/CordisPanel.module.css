@@ -201,11 +201,12 @@
   align-items: center;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--qilin-alias-button-ghost-active-fill);
   font-size: 11px;
   line-height: 20px;
   color: var(--qilin-alias-label-caption);
+  corner-shape: round;
 }
 
 .row[data-cordis-status='idle'] .rowStatus {

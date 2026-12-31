@@ -45,8 +45,9 @@
   flex: none;
   width: 7px;
   height: 7px;
-  border-radius: 7px;
+  border-radius: 999px;
   background: var(--qilin-static-red-500);
+  corner-shape: round;
 }
 
 .spring {
@@ -91,7 +92,7 @@
   font-size: 12px;
   background: transparent;
   border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
   cursor: pointer;
 }
 
@@ -183,8 +184,9 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .tool svg {
@@ -218,7 +220,7 @@
 .toolText {
   width: auto;
   padding: 6px 8px;
-  border-radius: 14px;
+  border-radius: var(--qilin-radius-lg);
   white-space: nowrap;
 }
 

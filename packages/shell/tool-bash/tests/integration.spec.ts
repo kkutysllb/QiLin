@@ -27,15 +27,15 @@ async function harness(adapter: MockAdapter, sessionRoot?: string, qilinHome?: s
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
   if (sessionRoot !== undefined) {
-    await ctx.plugin(JsonlSessionPersistence, { root: sessionRoot, compression: 'none' })
+    await ctx.use(JsonlSessionPersistence, { root: sessionRoot, compression: 'none' })
   }
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(LocalJobRegistry)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(LocalSubprocessRuntime)
-  await ctx.plugin(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
-  await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000 })
-  await ctx.plugin(ToolBash)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(LocalJobRegistry)
+  await ctx.use(ToolJobs)
+  await ctx.use(LocalSubprocessRuntime)
+  await ctx.use(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
+  await ctx.use(LocalBashExecutor, { timeoutMs: 10_000 })
+  await ctx.use(ToolBash)
   ctx.llm.registerAdapter(['mock'], adapter)
   return ctx
 }

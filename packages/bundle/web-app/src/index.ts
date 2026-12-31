@@ -257,7 +257,7 @@ export function apply(ctx: Context, config: Config): void {
   // The printed URL belongs to this host. Under SSH, the operator reaches it
   // through a local forwarding address that this process cannot derive.
   const handoffBrowser = config.openBrowser && !launchedThroughSsh(launchEnvironmentOf(ctx))
-  ctx.plugin(FrontendStatic, {
+  ctx.use(FrontendStatic, {
     distIndex: internals.resolveDistIndex(),
     documents: [...PUBLIC_DOCUMENTS],
   })

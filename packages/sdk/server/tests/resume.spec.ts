@@ -27,8 +27,8 @@ async function runtime(root: string, persistence = true, reasoning?: LlmModelRea
   const ctx = new Context()
   cleanups.push(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
-  if (persistence) await ctx.plugin(JsonlSessionPersistence, { root })
-  await ctx.plugin(AgentLoop, { agents: [] })
+  if (persistence) await ctx.use(JsonlSessionPersistence, { root })
+  await ctx.use(AgentLoop, { agents: [] })
   const adapter = new MockAdapter([textResponse('remembered')], reasoning)
   ctx.llm.registerAdapter(['mock'], adapter)
   const events: SessionEventNotification[] = []

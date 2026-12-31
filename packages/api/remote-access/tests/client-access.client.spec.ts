@@ -219,7 +219,7 @@ async function mounted(initial?: Baseline, options: { preProvideNamespace?: bool
   const contribution: TypertRemoteContribution = { package: '@qilin-agent/api-remote-access', descriptors: [] }
   let dispose: (() => Promise<void>) | undefined
   if (options.preProvideNamespace === true) ctx.provide('remote:remoteAccess', remote.remoteAccess as never)
-  await ctx.plugin({
+  await ctx.use({
     inject: ['remote', 'slots'],
     apply: async (pluginCtx: Context) => { dispose = await mountAccess(pluginCtx, contribution, initial) },
   })

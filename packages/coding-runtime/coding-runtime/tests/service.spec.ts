@@ -33,7 +33,7 @@ class StubRuntime extends CodingRuntime {
 
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(StubRuntime)
+  await ctx.use(StubRuntime)
   const runtime = ctx.codingRuntime as StubRuntime
   return { ctx, runtime }
 }
@@ -76,7 +76,7 @@ describe('CodingRuntime service seam', () => {
 
   it('is removed from the context when the providing fiber disposes (HMR safety)', async () => {
     const ctx = new Context()
-    const fiber = await ctx.plugin(StubRuntime)
+    const fiber = await ctx.use(StubRuntime)
     expect(ctx.get('codingRuntime')).toBeInstanceOf(StubRuntime)
 
     await fiber.dispose()
@@ -85,7 +85,7 @@ describe('CodingRuntime service seam', () => {
 
   it('rejects a second implementation in the same context (duplicate service)', async () => {
     const { ctx } = await setup()
-    await expect(ctx.plugin(StubRuntime)).rejects.toThrow(/registered/)
+    await expect(ctx.use(StubRuntime)).rejects.toThrow(/registered/)
   })
 
 })

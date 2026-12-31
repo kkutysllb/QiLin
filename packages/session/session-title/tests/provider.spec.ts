@@ -53,9 +53,9 @@ function appendRoute(session: ReturnType<Context['sessions']['create']>, reason:
 describe('SessionTitleService Provider lifecycle', () => {
   it('inherits title events across forks, skips first-prompt retitling, and lets all-messages update later', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const parent = ctx.sessions.create(SessionId('title-parent'))
     parent.append('turn/start', {
       turn: 1,
@@ -118,9 +118,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('runs a first-prompt provider once after the routed request and retries only through refresh', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const requests: SessionTitleProviderRequest[] = []
     const provider: SessionTitleProvider = {
       id: SessionTitleProviderId('first-model'),
@@ -182,9 +182,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('calls a provider with no current title when no fallback can be derived', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, { ...CONFIG, fallbackMaxBytes: 1 })
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, { ...CONFIG, fallbackMaxBytes: 1 })
     const requests: SessionTitleProviderRequest[] = []
     ctx.sessionTitle.register({
       id: SessionTitleProviderId('no-fallback'),
@@ -209,9 +209,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('preserves provider input order across bounded title-input chunks', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('chunked-provider-input'))
     session.append('turn/start', { turn: 1 })
     const messages = Array.from({ length: 70 }, (_, index) =>
@@ -238,9 +238,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('cuts a first-message provider request at its scheduled watermark when a newer prompt lands first', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const requests: SessionTitleProviderRequest[] = []
     ctx.sessionTitle.register({
       id: SessionTitleProviderId('watermark-cut'),
@@ -274,9 +274,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('rejects a second provider and drains stale work when the winner is disposed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const pending = deferred<SessionTitleProviderResult>()
     let observedSignal: AbortSignal | undefined
     const first: SessionTitleProvider = {
@@ -326,9 +326,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('supersedes an older all-messages revision and cannot commit an ignored abort', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const firstResult = deferred<SessionTitleProviderResult>()
     const requests: SessionTitleProviderRequest[] = []
     const provider: SessionTitleProvider = {
@@ -369,11 +369,11 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('runs an all-messages revision when the next main request reuses its logged header', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionTitleService, CONFIG)
     const requests: SessionTitleProviderRequest[] = []
     ctx.sessionTitle.register({
       id: SessionTitleProviderId('unchanged-route'),
@@ -425,11 +425,11 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('ignores model streams that are not a matching loop request', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionTitleService, CONFIG)
     const generate = vi.fn(async (request: SessionTitleProviderRequest): Promise<SessionTitleProviderResult> => ({
       title: 'Unexpected title',
       messageSeqs: request.messages.map(message => message.seq),
@@ -459,9 +459,9 @@ describe('SessionTitleService Provider lifecycle', () => {
 
   it('contains automatic failures but lets explicit refresh reject', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
     const provider: SessionTitleProvider = {
       id: SessionTitleProviderId('failing'),

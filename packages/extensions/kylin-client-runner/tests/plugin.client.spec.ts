@@ -70,7 +70,7 @@ interface Bench {
 /** Mount the browser half over a module table and a loader standing on real fibers. */
 async function boot(): Promise<Bench> {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry)
+  await ctx.use(SlotRegistry)
   const factories = new Map<string, () => unknown>()
   const fibers = new Map<string, { fiber: unknown }>()
   let next = 0
@@ -80,7 +80,7 @@ async function boot(): Promise<Bench> {
   ctx.reflect.provide('loader', {
     create: (options: { name: string }) => {
       const entryId = `entry-${++next}`
-      const fiber = ctx.plugin(factories.get(options.name)?.() as Parameters<Context['plugin']>[0])
+      const fiber = ctx.use(factories.get(options.name)?.() as Parameters<Context['use']>[0])
       // The runner reads activation failure through fiber.await(); terminate this
       // handle too, or a failing package also lands as an unhandled rejection.
       void Promise.resolve(fiber).catch(() => {})
@@ -170,7 +170,7 @@ async function boot(): Promise<Bench> {
   }
   ctx.reflect.provide('remote', remote)
   ctx.reflect.provide('remote:dynamicCordisRunner', namespace)
-  const fiber = ctx.plugin(ClientHalf)
+  const fiber = ctx.use(ClientHalf)
   await fiber
   return {
     ctx,
@@ -202,7 +202,7 @@ describe('browser half', () => {
       const timeout = vi.fn()
       const interval = vi.fn()
       const delayed = vi.fn()
-      const consumer = bench.ctx.plugin({
+      const consumer = bench.ctx.use({
         inject: ['std:timer'],
         apply(ctx: Context) {
           ctx.timeout(timeout, 20)

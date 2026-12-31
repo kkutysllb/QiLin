@@ -111,8 +111,8 @@ const cutUnit = (): ProjectionDefinition<'test/cut', number> => ({
 
 async function harness(): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   return { ctx, session: ctx.sessions.create() }
 }
 
@@ -163,8 +163,8 @@ function sequenceName(sequence: readonly number[], prefix: string): string {
 describe('SessionProjectionRegistry drive', () => {
   it('supplies the exact inherited cut to live, restored, and hydrated projection initialization', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(cutUnit())
     const inherited: SessionEvent[] = [
       { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },
@@ -548,7 +548,7 @@ describe('SessionProjectionRegistry drive', () => {
   it('removes registrations and change listeners when their owning fiber unloads (HMR safety)', async () => {
     const { ctx, session } = await harness()
     const notifications: string[] = []
-    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+    const fiber = await ctx.use(Object.assign((inner: Context) => {
       inner.sessionProjections.register(marksUnit())
       inner.sessionProjections.onChanged((_session, key) => {
         notifications.push(key)
@@ -883,7 +883,7 @@ describe('SessionProjectionRegistry drive', () => {
     const { ctx, session } = await harness()
     ctx.sessionProjections.register(marksUnit())
     const notifications: (readonly string[])[] = []
-    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+    const fiber = await ctx.use(Object.assign((inner: Context) => {
       inner.sessionProjections.onEventChanged((_session, changes) => {
         notifications.push(changes.map(change => change.key))
       })

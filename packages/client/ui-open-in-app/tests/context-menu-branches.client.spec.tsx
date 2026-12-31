@@ -92,7 +92,7 @@ async function bench(over: {
   const launch = vi.fn(over.launch ?? (async () => new Response('{}', { status: 200 })))
   const directories = new OpenInAppController(async () => await launch())
   directories.apps.set(over.apps === undefined ? ['finder', 'vscode'] : over.apps)
-  const fiber = ctx.plugin({ name: 'open-in-app-menus', apply: (child) => {
+  const fiber = ctx.use({ name: 'open-in-app-menus', apply: (child) => {
     registerContextMenus(child, paths, t, directories)
   } })
   await fiber.await()

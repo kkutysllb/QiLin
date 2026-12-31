@@ -29,9 +29,9 @@ async function settle(): Promise<void> {
 
 async function setup(config: Config = CONFIG): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SessionTitleService, config)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SessionTitleService, config)
   return ctx
 }
 
@@ -242,11 +242,11 @@ describe('SessionTitleService configuration and refresh boundaries', () => {
 
   it('cancels a queued fallback when the session-title service unloads', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     const lifecycle: { fiber?: Fiber; session?: Session; inactiveRefresh?: Promise<unknown> } = {}
     ctx.on('internal/plugin', (subject) => {
-      if (subject !== lifecycle.fiber || subject.uid !== null || lifecycle.session === undefined) return
+      if (subject !== lifecycle.fiber || !subject.isDisposed || lifecycle.session === undefined) return
       appendPrompt(lifecycle.session, 'Ignore reentrant disposal prompt')
       lifecycle.session.append('request/header', {
         header: { config: { provider: 'main', model: 'main' } },
@@ -257,7 +257,7 @@ describe('SessionTitleService configuration and refresh boundaries', () => {
         (error: unknown) => error,
       )
     })
-    const fiber = await ctx.plugin(SessionTitleService, CONFIG)
+    const fiber = await ctx.use(SessionTitleService, CONFIG)
     lifecycle.fiber = fiber
     const session = startSession(ctx, 'service-dispose-fallback')
     lifecycle.session = session
@@ -275,9 +275,9 @@ describe('SessionTitleService configuration and refresh boundaries', () => {
 
   it('suppresses a queued fallback failure after service unload begins', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    const fiber = await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    const fiber = await ctx.use(SessionTitleService, CONFIG)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
     const session = startSession(ctx, 'service-unload-started-fallback')
     appendPrompt(session, 'Start fallback before unloading the service')
@@ -291,9 +291,9 @@ describe('SessionTitleService configuration and refresh boundaries', () => {
 
   it('aborts pending and active provider work and drains ignored cancellation during service unload', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    const fiber = await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    const fiber = await ctx.use(SessionTitleService, CONFIG)
     const result = deferred<SessionTitleProviderResult>()
     const requests: SessionTitleProviderRequest[] = []
     ctx.sessionTitle.register({

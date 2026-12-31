@@ -27,7 +27,7 @@ afterEach(async () => {
 
 /** Register one idle agent over a store-owned session, as an app's spine does. */
 async function agent(ctx: Context): Promise<Agent> {
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const id = SessionId('feedback-loader-agent')
   const session = ctx.sessions.create(id)
   let status: AgentStatus = 'idle'
@@ -67,7 +67,7 @@ describe('/feedback real Loader composition through cordis.yml', () => {
 
     context = new Context()
     context.baseUrl = pathToFileURL(root).href + '/'
-    await context.plugin(Loader)
+    await context.use(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
       ['@qilin-agent/agent', AgentRegistry],

@@ -2,7 +2,7 @@
 
 [English](permission-presets.md) | 中文
 
-[qilin-permission-presets](../../packages/interaction/permission-presets) 的权限预设层（`ctx.permissionPresets`，`PermissionPresetService`）把两个相互独立的强制执行 knob，即[沙箱模式](sandbox.zh.md)（`sandbox/mode`）与[审批策略](approval.zh.md)（`approval/policy`），捆绑成具名预设，供客户端作为单个 Permissions 选择器提供。配置表拥有未来会话默认值，而固定的 `registerAuto(admit)` 钩子让 [Auto review](../../packages/experimental/auto-review/README.zh.md) integration 在一个 effect 生命周期内发布仅限当前会话的选项。该层是可选能力，且不拥有执行策略：提示词叙述与回放仍读取各自 knob 的折叠结果，额外强制执行由 Auto review 拥有。[包 README](../../packages/interaction/permission-presets/README.zh.md)负责组合状态与限制；[沙箱切换设计](../../.agents/notes/implemented/feature/2026-07-06-sandbox.zh.md)负责原始旋钮依据。
+[qilin-permission-presets](../../packages/interaction/permission-presets) 的权限预设层（`ctx.permissionPresets`，`PermissionPresetService`）把两个相互独立的强制执行 knob，即[沙箱模式](sandbox.zh.md)（`sandbox/mode`）与[审批策略](approval.zh.md)（`approval/policy`），捆绑成具名预设，供客户端作为单个 Permissions 选择器提供。配置表与存活的动态贡献（例如 [Auto review](../../packages/experimental/auto-review/README.zh.md) integration 在一个 effect 生命周期内使用的固定 `registerAuto(admit)` 钩子）共同提供当前会话选项与未来会话默认值；服务还拥有持久化的 `skipConfirmations` 跳过列表，而 `client-ui-permission-presets` 中的浏览器 `permissionModes` 注册表负责模式界面呈现与确认文案。该层是可选能力，且不拥有执行策略：提示词叙述与回放仍读取各自 knob 的折叠结果，额外强制执行由 Auto review 拥有。[包 README](../../packages/interaction/permission-presets/README.zh.md)负责组合状态与限制；[沙箱切换设计](../../.agents/notes/implemented/feature/2026-07-06-sandbox.zh.md)负责原始旋钮依据。
 
 源码：[`packages/interaction/permission-presets/src/index.ts`](../../packages/interaction/permission-presets/src/index.ts)
 
@@ -25,7 +25,7 @@ interface PresetSpec {
 ```
 
 ```ts type-equiv
-/** The {@link PermissionPresetService} config: preset table and composition default. */
+/** The {@link PermissionPresetService} config: preset table, composition default, and confirmation opt-outs. */
 interface Config {
   /**
    * The preset table: name → knob bundle. Defaults to `workspace-write`
@@ -36,9 +36,16 @@ interface Config {
   presets?: Record<string, PresetSpec>
   /**
    * Default for new sessions. When omitted, the preset matching the composed
-   * sandbox and approval defaults is used.
+   * sandbox and approval defaults is used. May name a dynamically contributed
+   * preset such as `auto`; when that integration is absent, it falls back to
+   * the composed default.
    */
   defaultPreset: Volatile<string | undefined>
+  /**
+   * Preset ids whose GUI risk confirmation dialog is skipped. Persisted on the
+   * permission namespace so any gated mode can opt out of repeated prompts.
+   */
+  skipConfirmations: Volatile<string[]>
 }
 ```
 
@@ -65,6 +72,11 @@ interface PresetOption {
   name: string
   /** One user-facing sentence on what the value means; omitted when not configured. */
   description?: string
+  /**
+   * Present on a preset that a user may select only after acknowledging its
+   * risk. A client without a warning to show for it does not offer the preset.
+   */
+  requiresConfirmation?: true
 }
 ```
 

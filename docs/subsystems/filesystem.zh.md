@@ -115,18 +115,27 @@ interface FsDirEntry {
 
 ## 写入与编辑守卫（提供方约定）
 
-`writeText` 和 `editText` 的版本守卫都是可选的：省略守卫时执行无条件的裸提供方变更，提供守卫时则执行相应的条件检查。`writeText` 的守卫是 `FsWriteIntent`：`createIfAbsent` 在目标缺失时创建，目标已存在时以 `FS_NOT_OBSERVED` 拒绝；即使目标在提供方初始探测后才出现，也必须拒绝，因为发布操作本身不得替换。`replaceIfVersion` 仅在目标存在且版本匹配时替换，否则报 `FS_STALE_VERSION`。省略 `expected` 则无条件创建或覆盖。联合类型本身只包含两种有守卫的意图；「无守卫」通过省略表达，因此 write 和 edit 都使用同一个可选的 `expected` 字段。
+`writeText` 与 `writeBytes` 的第三个参数必须提供 `FsWriteOptions`：`createMode` 选择新文件的 POSIX 模式（`0o000` 到 `0o777`，即 `FsCreateMode`，受写入宿主 umask 约束），`expected` 携带可选的 `FsWriteIntent` 守卫；省略该对象或传入裸守卫会以 `FS_INVALID_ARGUMENT` 失败。`editText` 保留可选的 `{ version }` 守卫。`writeText` 的守卫是 `FsWriteIntent`：`createIfAbsent` 在目标缺失时创建，目标已存在时以 `FS_NOT_OBSERVED` 拒绝；即使目标在提供方初始探测后才出现，也必须拒绝，因为发布操作本身不得替换。`replaceIfVersion` 仅在目标存在且版本匹配时替换，否则报 `FS_STALE_VERSION`。省略 `expected` 则无条件创建或覆盖，替换会保留既有的读、写与执行位，联合类型本身只包含两种有守卫的意图。SSH 客户端与 helper 使用协议 4：`ssh.write` 携带含 `createMode` 与可选 `expected` 的 `options`，helper 以 `FS_IO_ERROR` 拒绝畸形请求、以 `FS_INVALID_ARGUMENT` 拒绝无效选项，握手拒绝协议或 `helperHash` 不匹配。
 
 ```ts type-equiv
 /**
  * Guarded write intent. `createIfAbsent` rejects an existing target with
  * `FS_NOT_OBSERVED`; `replaceIfVersion` rejects absence or mismatch with
- * `FS_STALE_VERSION`. Omitting the intent from `writeText` means unconditional
- * create-or-overwrite, not a third union arm.
+ * `FS_STALE_VERSION`. Omitting the intent allows unconditional creation or replacement.
  */
 type FsWriteIntent =
   | { kind: 'createIfAbsent' }
   | { kind: 'replaceIfVersion'; version: FsVersion }
+```
+
+```ts type-equiv
+/** Permissions for a new file and the optional guard for a full-file write. */
+interface FsWriteOptions {
+  /** POSIX creation mode before the host umask. Replacements preserve the target's rwx bits. */
+  readonly createMode: FsCreateMode
+  /** Reject an unexpected target or version. Omit to allow unconditional creation or replacement. */
+  readonly expected?: FsWriteIntent | undefined
+}
 ```
 
 ```ts type-equiv
@@ -532,18 +541,17 @@ abstract readByteRange(target: FsTarget, range: { offset: number; length: number
 abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>
 
 /**
- * Atomically create or replace UTF-8 text. `expected` guards intent and
- * staleness; omission allows unconditional overwrite.
+ * Atomically create or replace UTF-8 text.
  * @param target - the resolved target to write.
  * @param content - the full new file content.
- * @param expected - the write intent guarding the write; omit for unconditional.
+ * @param options - the new file mode and optional write guard.
  * @param signal - aborts before atomic publication takes effect.
  * @param sandboxPolicy - the per-call mode and workspace root this write
  *   runs under; a sandboxing backend fences the write by it, the bare backend
  *   ignores it. Omit to leave the backend its own default.
  * @returns the outcome, including the version the write produced.
  */
-abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
+abstract writeText( target: FsTarget, content: string, options: FsWriteOptions, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
 
 /**
  * Atomically create or replace raw bytes. Same intent and staleness
@@ -551,14 +559,14 @@ abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent,
  * caller owns the content encoding.
  * @param target - the resolved target to write.
  * @param content - the full new file content as raw bytes.
- * @param expected - the write intent guarding the write; omit for unconditional.
+ * @param options - the new file mode and optional write guard.
  * @param signal - aborts before atomic publication takes effect.
  * @param sandboxPolicy - the per-call mode and workspace root this write
  *   runs under; a sandboxing backend fences the write by it, the bare backend
  *   ignores it. Omit to leave the backend its own default.
  * @returns the outcome, including the version the write produced.
  */
-abstract writeBytes( target: FsTarget, content: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
+abstract writeBytes( target: FsTarget, content: Uint8Array, options: FsWriteOptions, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteOutcome>
 
 /**
  * Atomically edit literal text. When supplied, the version guard is checked
@@ -758,11 +766,12 @@ Source: [`packages/fs/fs/src/index.ts`](../../packages/fs/fs/src/index.ts)
 
 #### `fs/write-intent` — waterfall
 
-Single-slot decision for the next FileSystem.writeText. Calling `next()` yields the bare provider's unconditional write; the first listener that returns an intent owns the decision rather than composing with peers.
+Select only the optional write guard for FileSystem.writeText. The caller chooses the creation mode independently. Calling `next()` yields the bare provider's unconditional write; the first listener that returns an intent owns the decision rather than composing with peers.
 
 ```ts cordis-catalog
 /**
- * Single-slot decision for the next {@link FileSystem.writeText}. Calling
+ * Select only the optional write guard for {@link FileSystem.writeText}.
+ * The caller chooses the creation mode independently. Calling
  * `next()` yields the bare provider's unconditional write; the first listener
  * that returns an intent owns the decision rather than composing with peers.
  * @param target - the resolved target about to be written.

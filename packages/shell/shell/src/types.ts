@@ -184,3 +184,21 @@ export interface ShellProcess {
    */
   kill(): boolean
 }
+
+/**
+ * The one execution handle a local executor returns: the live
+ * {@link ShellProcess} itself plus the foreground projection `result()`.
+ */
+export interface ShellExecution extends ShellProcess {
+  /**
+   * Foreground projection: settles when the process closes, with split
+   * collected streams and first-cause `timedOut`/`aborted` classification.
+   * Rejects only for infrastructure failures (a spawn that never produced a
+   * process); nonzero exits, timeout kills, and abort kills resolve with a
+   * descriptive result. Created on demand and memoized — callers that never
+   * invoke it (background producers) never observe the rejection either; the
+   * handle's `done`/read path carries the spawn-failure story for them.
+   * @returns the settled foreground result for this execution.
+   */
+  result(): Promise<ShellRunResult>
+}

@@ -10,7 +10,7 @@
  */
 
 import { Context } from '@qilin-agent/kylin'
-import type { ShellExecRequest, ShellExecSpec, ShellProcess, ShellRunResult } from '@qilin-agent/shell'
+import type { ShellExecRequest, ShellExecSpec, ShellExecution, ShellProcess, ShellRunResult } from '@qilin-agent/shell'
 import { SandboxUnavailableError } from '@qilin-agent/sandbox'
 import type {
   ConfinedArgv,
@@ -86,70 +86,127 @@ export class SandboxBashExecutor extends LocalBashExecutor {
     return { ...super.resolve(request), sandboxPolicy: request.sandboxPolicy ?? this.ctx.sandboxPolicy.resolve() }
   }
 
-  override async run(spec: ShellExecSpec): Promise<ShellRunResult> {
-    const policy = spec.sandboxPolicy as SandboxExecutionPolicy
-    const { mode } = policy
-    if (mode === 'danger-full-access') {
-      const result = await super.run(spec)
-      return { ...result, sandbox: { mode, denied: false } }
-    }
+  /**
+   * Prepare the confined argv for one command and bind the confinement facts to
+   * the process that spawns from it.
+   * @param spec - resolved execution settings.
+   * @param policy - the command's sandbox policy.
+   * @param mode - the policy's confined sandbox mode.
+   * @returns the preparation and spawn hooks for the shared one-shot lifecycle, and the confinement once prepared.
+   */
+  private confinement(spec: ShellExecSpec, policy: SandboxExecutionPolicy, mode: ConfinedSandboxMode) {
     let confined: ConfinedArgv | undefined
-    let result: ShellRunResult
-    let spawnRequested: boolean
-    try {
-      ({ result, spawnRequested } = await this.runArgv(spec, async (signal) => {
+    return {
+      prepare: async (signal: AbortSignal): Promise<readonly string[]> => {
         const prepared = await this.confine(spec.command, { ...policy, mode }, signal)
         signal.throwIfAborted()
         confined = prepared
         return prepared.argv
-      }))
-    } catch (error) {
-      // An upstream abort remains cancellation even when it prevents spawn.
-      if (spec.signal?.aborted === true) spec.signal.throwIfAborted()
-      if (confined !== undefined && isRunnerSpawnFailure(error, confined.argv[0], spec.workdir)) {
-        throw new SandboxUnavailableError(mode, String(error))
-      }
-      throw error
+      },
+      started: (process: ShellExecution): void => {
+        const facts = confined as ConfinedArgv
+        this.processFacts.set(process, {
+          mode,
+          enforcement: facts.enforcement,
+          denialSignatures: facts.denialSignatures,
+          runnerFailureRules: facts.runnerFailureRules,
+          runnerProgram: facts.argv[0],
+          workdir: spec.workdir,
+        })
+      },
+      current: (): ConfinedArgv | undefined => confined,
     }
-    if (!spawnRequested) return { ...result, sandbox: { mode, denied: false } }
-    // Spawn admission follows the successful preparation that captured these facts.
-    const facts = confined as ConfinedArgv
-    // Runner failure outranks denial because the command did not run. Carry
-    // the matched fatal line, not an informational line that preceded it.
-    const runnerFailure = classifyRunnerFailure(result.exitCode, result.stderr.text, facts.runnerFailureRules)
-    if (runnerFailure !== undefined) {
-      throw new SandboxUnavailableError(mode, runnerFailure.detail)
-    }
-    return { ...result, sandbox: { mode, denied: classifyDenial(result, facts.denialSignatures), enforcement: facts.enforcement } }
   }
 
+  /**
+   * Confine and execute one foreground command, decorating the result with
+   * the mode, enforcement, and denial facts of this execution.
+   * @param spec - resolved execution settings.
+   * @returns the execution handle whose result rejects with the caller's
+   *   cancellation or `SandboxUnavailableError` when runner evidence is positive.
+   */
+  override async execute(spec: ShellExecSpec): Promise<ShellExecution> {
+    const policy = spec.sandboxPolicy as SandboxExecutionPolicy
+    const { mode } = policy
+    if (mode === 'danger-full-access') {
+      return SandboxBashExecutor.decorateResult(
+        await super.execute(spec),
+        result => ({ ...result, sandbox: { mode, denied: false } }),
+      )
+    }
+    const confinement = this.confinement(spec, policy, mode)
+    const ex = await this.executeArgv(spec, confinement.prepare, confinement.started)
+    return SandboxBashExecutor.decorateResult(ex, (result) => {
+      const confined = confinement.current()
+      if (confined === undefined) return { ...result, sandbox: { mode, denied: false } }
+      const { enforcement, denialSignatures, runnerFailureRules } = confined
+      // Runner failure outranks denial because the command did not run. Carry
+      // the matched fatal line, not an informational line that preceded it.
+      const runnerFailure = classifyRunnerFailure(result.exitCode, result.stderr.text, runnerFailureRules)
+      if (runnerFailure !== undefined) {
+        throw new SandboxUnavailableError(mode, runnerFailure.detail)
+      }
+      return { ...result, sandbox: { mode, denied: classifyDenial(result, denialSignatures), enforcement } }
+    }, error => this.rethrowSpawnFailure(error, spec, mode, confinement.current()))
+  }
+
+  /**
+   * Rethrow a preparation or spawn failure as `SandboxUnavailableError` on
+   * positive runner evidence; an upstream abort remains cancellation even when
+   * it prevents spawn.
+   * @param error - the preparation or spawn failure.
+   * @param spec - resolved execution settings.
+   * @param mode - the policy's confined sandbox mode.
+   * @param confined - the confinement prepared before the failure, if any.
+   * @throws the caller's cancellation reason, `SandboxUnavailableError`, or the original error.
+   */
+  private rethrowSpawnFailure(error: unknown, spec: ShellExecSpec, mode: ConfinedSandboxMode, confined: ConfinedArgv | undefined): never {
+    if (spec.signal?.aborted === true) spec.signal.throwIfAborted()
+    if (confined !== undefined && isRunnerSpawnFailure(error, confined.argv[0], spec.workdir)) {
+      throw new SandboxUnavailableError(mode, String(error))
+    }
+    throw error
+  }
+
+  /**
+   * Confine and start one background command; its facts are attached before
+   * settlement and its handle carries no executor deadline.
+   * @param spec - resolved execution settings.
+   * @returns the live background handle.
+   */
   override async start(spec: ShellExecSpec): Promise<ShellProcess> {
     const policy = spec.sandboxPolicy as SandboxExecutionPolicy
     const { mode } = policy
     if (mode === 'danger-full-access') return super.start(spec)
-    const confined = await this.confine(spec.command, { ...policy, mode }, spec.signal)
-    spec.signal?.throwIfAborted()
-    let proc: ShellProcess
+    const confinement = this.confinement(spec, policy, mode)
     try {
-      proc = this.startArgv(spec, confined.argv)
+      return await this.startArgv(spec, confinement.prepare, confinement.started)
     } catch (error) {
-      // LocalSubprocessRuntime reports ENOENT/EACCES with the failed executable path through async
-      // `done` rejection; this covers alternatives that throw the same error synchronously.
-      if (isRunnerSpawnFailure(error, confined.argv[0], spec.workdir)) {
-        throw new SandboxUnavailableError(mode, String(error))
-      }
-      throw error
+      this.rethrowSpawnFailure(error, spec, mode, confinement.current())
     }
-    const { enforcement, denialSignatures, runnerFailureRules } = confined
-    this.processFacts.set(proc, {
-      mode,
-      enforcement,
-      denialSignatures,
-      runnerFailureRules,
-      runnerProgram: confined.argv[0],
-      workdir: spec.workdir,
-    })
-    return proc
+  }
+
+  /**
+   * Decorate the handle's foreground projection in place, memoized once. The
+   * handle keeps its identity (never wrapped in a second object) because the
+   * per-process facts and `onProcessDone` key on the exact instance.
+   * @param ex - execution handle returned by the local lifecycle.
+   * @param map - projects sandbox facts onto the settled result.
+   * @param mapError - maps a projection rejection (cancellation or runner failure).
+   * @returns the same handle with a decorated `result()`.
+   */
+  private static decorateResult(
+    ex: ShellExecution,
+    map: (result: ShellRunResult) => ShellRunResult,
+    mapError?: (error: unknown) => never,
+  ): ShellExecution {
+    const base = ex.result.bind(ex)
+    let decorated: Promise<ShellRunResult> | undefined
+    ex.result = () => {
+      decorated ??= base().then(map, mapError)
+      return decorated
+    }
+    return ex
   }
 
   /**

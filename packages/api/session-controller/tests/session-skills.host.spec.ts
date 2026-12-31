@@ -38,8 +38,8 @@ function observation(
 
 async function context(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   return ctx
 }
 

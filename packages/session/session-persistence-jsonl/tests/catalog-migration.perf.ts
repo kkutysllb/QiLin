@@ -33,7 +33,7 @@ async function measure(unrelated: number) {
       ] : []
       await writeFile(join(directory, 'session.v3.jsonl'), [header, ...events].map(row => JSON.stringify(row) + '\n').join(''))
     }
-    await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+    await ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
     const parent = SessionId('parent')
     const timed = async (operation: () => Promise<unknown>): Promise<number> => {
       const start = performance.now()

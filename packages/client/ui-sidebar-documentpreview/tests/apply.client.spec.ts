@@ -16,8 +16,6 @@ import { OfficeBody, OfficeNativeAction } from '../src/client/office/OfficeBody.
 import { TextPreview } from '../src/client/TextPreview.tsx'
 import type { TextPreviewInjected } from '../src/client/TextPreview.tsx'
 import { TextTitle } from '../src/client/TextTitle.tsx'
-import { TextBody } from '../src/client/text/TextBody.tsx'
-import { PLAIN_BODY_ID } from '../src/client/text/index.ts'
 import { MarkdownBody } from '../src/client/markdown/MarkdownBody.tsx'
 import { MARKDOWN_BODY_ID } from '../src/client/markdown/index.ts'
 import { HtmlBody } from '../src/client/html/HtmlBody.tsx'
@@ -27,7 +25,6 @@ import { IMAGE_BODY_ID } from '../src/client/image/index.ts'
 import { LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
 import { PDF_BODY_ID } from '../src/client/pdf/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
-import { SettingsRow } from '../src/client/code/SettingsRow.tsx'
 import { LazyExcelBody } from '../src/client/excel/LazyExcelBody.tsx'
 import { VideoBody } from '../src/client/video/VideoBody.tsx'
 import { en, zh } from '../src/client/locales.ts'
@@ -89,7 +86,7 @@ async function boot() {
   ctx.provide('uiConversation', {
     insertDraft: vi.fn((sessionId: string, text: string) => { drafts.push({ sessionId, text }); return true }),
   } as never)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   onTestFinished(async () => { await fiber.dispose() })
   await fiber.await()
   return { tabs, registered, dictionaries, fiber, workspaceFiles, drafts }
@@ -106,13 +103,11 @@ describe('ui-sidebar-documentpreview apply', () => {
     expect(registered.map(entry => [entry.name, entry.key ?? entry.id, entry.locale, entry.component])).toEqual([
       ['sidebar.right.pane.tab', TEXTPREVIEW_ID, 'sidebarDocumentPreview', TextPreview],
       ['sidebar.right.pane.tab.title', TEXTPREVIEW_ID, undefined, TextTitle],
-      ['sidebar.right.tab.document', PLAIN_BODY_ID, undefined, TextBody],
       ['sidebar.right.tab.document', MARKDOWN_BODY_ID, 'documentMarkdown', MarkdownBody],
       ['sidebar.right.tab.document', HTML_BODY_ID, 'documentHtml', HtmlBody],
       ['sidebar.right.tab.document', IMAGE_BODY_ID, 'sidebarImage', ImageBody],
       ['sidebar.right.tab.document', PDF_BODY_ID, 'sidebarPdf', LazyPdfBody],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/code', 'sidebarCodePreview', CodeBody],
-      ['settings.general.item', 'new-file-preview', 'sidebarCodePreview', SettingsRow],
       ['sidebar.right.tab.document', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeBody],
       ['sidebar.right.tab.document.office.spreadsheet', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document.office.pdf', '@qilin-agent/client-ui-sidebar-documentpreview/office', 'sidebarPdf', LazyPdfBody],

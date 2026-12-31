@@ -8,6 +8,8 @@ English | [中文](2026-09-24-auto-review-user-approval-fallback.zh.md)
 
 [Auto review](2026-08-28-auto-review.md) made every reviewer denial final and reported every reviewer failure as that same denial. A person watching the Session had no way to let a denied call run, even when the reviewer misjudged an action the person wanted, so the only recovery was to switch the whole Session to Full access. A malformed reviewer response, a provider error, or a missing Session fact reached the model and the user as `Auto review rejected tool "<name>"`, so neither could tell a policy decision from a technical failure or act on the cause.
 
+The [per-response Auto review decision](../architecture/2026-12-31-auto-review-per-response.md) supersedes this fallback design and owns current behavior.
+
 ## Decision
 
 A reviewer denial returns the tools pipeline's existing `ask` decision when the Session's approval policy is `ask`. `ToolRuntime` sends it through the approval service with the reason `Auto review denied tool "<name>"`, followed by `: <reviewer reason>` when the reviewer gave one. `allowed-once` executes the call; `rejected`, `cancelled`, and `unavailable` deny it through the approval service's ordinary messages, and the body does not run. The listener asks only after later `tools/pre-execute` listeners allow the call, so a downstream denial or cancellation wins without prompting.

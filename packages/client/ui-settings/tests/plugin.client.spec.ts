@@ -11,7 +11,7 @@ function bench() {
   })
   const ctx = new Context()
   const remote = new TestRemote(ctx, { settings: { describe: describeCall } })
-  return { ctx, describeCall, remote, fiber: ctx.plugin({ inject: [...inject], apply }) }
+  return { ctx, describeCall, remote, fiber: ctx.use({ inject: [...inject], apply }) }
 }
 
 describe('settings domain base plugin', () => {

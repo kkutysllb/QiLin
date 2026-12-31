@@ -27,7 +27,8 @@ Choose one provider and mount the shared registration service.
 | Package | Role | ctx key |
 |---|---|---|
 | [`computer-use`](computer-use/README.md) | Exclusive named provider registration | `ctx.computerUse` |
-| [`cua`](cua/README.md) | Authorized Computer Use operations, consent, and persistent program runtime | `cuaAccess`, `cuaPrograms` |
+| [`cua`](cua/README.md) | Authorized Computer Use operations, consent, and persistent program runtime | `cuaTools`, `cuaPrograms` |
+| [`tool-cua`](tool-cua/README.md) | Enable native Computer use tools and guidance for one Agent preset | `cuaTools` |
 | [`cua-macos`](cua-macos/README.md) | macOS Computer Use native provider | — |
 | [`cua-windows`](cua-windows/README.md) | Windows and WSL Computer Use native provider | — |
 | [`cua-mcp`](cua-mcp/README.md) | Computer Use as an MCP stdio server | — |

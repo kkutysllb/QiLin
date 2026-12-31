@@ -434,12 +434,13 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: var(--qilin-radius-xl);
+  border-radius: 999px;
   cursor: pointer;
   opacity: 0;
   /* Hidden means untouchable too: without this a touch press on the chip's
      trailing 20px would close the tab instead of activating it. */
   pointer-events: none;
+  corner-shape: round;
 }
 
 /* Shown while the chip is hovered or holds focus, and always on the active
@@ -526,8 +527,9 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: var(--qilin-radius-panel);
+  border-radius: 999px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .iconButton svg {

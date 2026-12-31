@@ -1723,7 +1723,7 @@ describe('forgePanel worktree service changes', () => {
     const follower = reader(opened)
     expect((await follower.until(ready)).worktree.editable).toBe(false)
 
-    const service = opened.ctx.plugin(WorktreeService, {})
+    const service = opened.ctx.use(WorktreeService, {})
     await service
     await follower.until(state => state.worktree.editable)
 
@@ -2047,7 +2047,7 @@ describe('forgePanel lifecycle', () => {
     expect(opened.agent.wakes).toBe(1)
     expect(queued(opened)).toEqual(['go'])
 
-    await opened.ctx.plugin(ForgePanelController, {})
+    await opened.ctx.use(ForgePanelController, {})
 
     expect(opened.ctx.sessionProjections.checkpoint(opened.session).forgeWorktree?.val)
       .toEqual({ request: { from: null, name: null }, created: null, locked: false, stepped: false, cwd: repo, restoring: false })
@@ -2075,7 +2075,7 @@ describe('forgePanel configuration', () => {
     const opened = await open(await plain())
     await opened.panel.dispose()
 
-    await expect(opened.ctx.plugin(ForgePanelController, config)).rejects.toThrow(message)
+    await expect(opened.ctx.use(ForgePanelController, config)).rejects.toThrow(message)
   })
 
   it('loads the removed worktreePrefix option at its released default without a warning', async () => {
@@ -2083,7 +2083,7 @@ describe('forgePanel configuration', () => {
     await opened.panel.dispose()
     const warning = vi.spyOn(opened.ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    const panel = await opened.ctx.plugin(ForgePanelController, { worktreePrefix: 'dsh-' })
+    const panel = await opened.ctx.use(ForgePanelController, { worktreePrefix: 'dsh-' })
 
     expect(warning).not.toHaveBeenCalled()
     await panel.dispose()
@@ -2103,7 +2103,7 @@ describe('worktree recovery and unload', () => {
     await expect(access(created.path)).resolves.toBeUndefined()
     expect(worktreeState(opened).restoring).toBe(true)
     await opened.panel.dispose()
-    await opened.ctx.plugin(ForgePanelController, {})
+    await opened.ctx.use(ForgePanelController, {})
     const follower = reader(opened)
     await follower.until(state => state.worktree.missing !== null)
     const wakes = opened.agent.wakes

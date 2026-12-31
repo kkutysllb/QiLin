@@ -89,6 +89,7 @@ export * from './editable-path.ts'
  * @param sessionId - the Session the path is read in.
  * @param cwd - the directory that Session works in, when known.
  * @param path - absolute path or path relative to `cwd`, in either separator spelling.
+ * @param hostId - optional wire execution-host id; undefined targets the local host.
  * @returns the `qilin-resource://file/session/…` address.
  */
 export function fileAddressFor(sessionId: string, cwd: string | undefined, path: string, hostId?: string): string {
@@ -104,7 +105,9 @@ export function fileAddressFor(sessionId: string, cwd: string | undefined, path:
 export function relativizeToCwd(text: string, cwd: string | undefined): string {
   if (cwd === undefined || cwd === '') return text
   const root = cwd.replace(/[/\\]+$/, '')
-  if (text.startsWith(`${root}/`) || text.startsWith(`${root}\\`)) return text.slice(root.length + 1)
+  const normalizedText = text.replaceAll('\\', '/')
+  const normalizedRoot = root.replaceAll('\\', '/')
+  if (normalizedText.startsWith(`${normalizedRoot}/`)) return text.slice(root.length + 1)
   return text
 }
 

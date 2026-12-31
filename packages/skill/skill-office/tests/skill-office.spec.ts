@@ -22,8 +22,8 @@ describe('bundled Office skill', () => {
   it('publishes one skill whose body stays inside the progressive context budget', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
-      await ctx.plugin(SkillOffice)
+      await ctx.use(SkillRegistry)
+      await ctx.use(SkillOffice)
       const catalog = await ctx.skills.list()
       expect(catalog.map(skill => skill.name)).toEqual(names)
       const route = (await ctx.skills.get('office'))!
@@ -35,8 +35,8 @@ describe('bundled Office skill', () => {
   it('keeps the format guidance in on-demand resources of the skill directory', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
-      await ctx.plugin(SkillOffice)
+      await ctx.use(SkillRegistry)
+      await ctx.use(SkillOffice)
       const loaded = (await ctx.skills.get('office'))!
       expect(loaded.resourceBase).toEqual({ kind: 'directory', path: join(assets, 'office').split(sep).join('/') })
       for (const [file, budget] of FORMAT_FILES) {
@@ -54,8 +54,8 @@ describe('bundled Office skill', () => {
   it('loads the packaged body and removes all candidates on disposal', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
-      const fiber = await ctx.plugin(SkillOffice)
+      await ctx.use(SkillRegistry)
+      const fiber = await ctx.use(SkillOffice)
       const catalog = await ctx.skills.list()
       expect(catalog.map(skill => skill.name)).toEqual(names)
       for (const skill of catalog) {
@@ -89,7 +89,7 @@ describe('bundled Office skill', () => {
         '',
       ].join('\n'))
       ctx.baseUrl = pathToFileURL(root).href + '/'
-      await ctx.plugin(Loader)
+      await ctx.use(Loader)
       ctx.loader.builtins.include = Include
       const modules = new Map<string, unknown>([
         ['@qilin-agent/skill', SkillRegistry],
@@ -131,8 +131,8 @@ describe('bundled Office skill', () => {
       await cp(assets, root, { recursive: true })
       const body = '# Office instructions\n\ndescription: instruction text'
       await writeFile(join(root, 'office', 'SKILL.md'), `---\n${header}\n---\n\n${body}\n`.replaceAll('\n', newline))
-      await ctx.plugin(SkillRegistry)
-      await ctx.plugin(SkillOffice, { assetRoot: root })
+      await ctx.use(SkillRegistry)
+      await ctx.use(SkillOffice, { assetRoot: root })
       const skill = await ctx.skills.get('office')
       expect(skill?.description).toBe(description)
       expect(skill?.content.startsWith(body.replaceAll('\n', newline))).toBe(true)
@@ -146,7 +146,7 @@ describe('bundled Office skill', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-office-invalid-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
+      await ctx.use(SkillRegistry)
       expect(() => { SkillOffice.apply(ctx, { assetRoot: 'assets' }) }).toThrow('absolute directory')
       await cp(assets, root, { recursive: true })
       // A directory at the checker path is present but not the required file.
@@ -175,8 +175,8 @@ it('executes capabilities using only paths returned by the loaded skill from a s
   const root = await mkdtemp(join(tmpdir(), 'office CLI 工作目录 '))
   const ctx = new Context()
   try {
-    await ctx.plugin(SkillRegistry)
-    await ctx.plugin(SkillOffice)
+    await ctx.use(SkillRegistry)
+    await ctx.use(SkillOffice)
     const skill = await ctx.skills.get('office')
     const json = skill?.content.match(/\n(\{\n[\s\S]+)$/u)?.[1]
     expect(json).toBeDefined()
@@ -198,23 +198,23 @@ it('validates operation paths on loading while authoring remains available', asy
   const ctx = new Context()
   const original = Object.getOwnPropertyDescriptor(process.versions, 'electron')
   try {
-    await ctx.plugin(SkillRegistry)
+    await ctx.use(SkillRegistry)
     for (const config of [{ node: 'node' }, { cli: 'cli.js' }, { node: assets }, { cli: assets }, { cli: join(assets, 'missing.js') }]) {
-      const fiber = await ctx.plugin(SkillOffice, config)
+      const fiber = await ctx.use(SkillOffice, config)
       await expect(ctx.skills.get('office')).rejects.toThrow()
       await fiber.dispose()
     }
-    const carrier = await ctx.plugin(SkillOffice)
+    const carrier = await ctx.use(SkillOffice)
     vi.mocked(isSea).mockReturnValue(true)
     await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     vi.mocked(isSea).mockReturnValue(false)
     Object.defineProperty(process.versions, 'electron', { value: '44.0.0', configurable: true })
     await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     await carrier.dispose()
-    const disabled = await ctx.plugin(SkillOffice, { cli: false })
+    const disabled = await ctx.use(SkillOffice, { cli: false })
     expect((await ctx.skills.get('office'))?.content).toContain('disabled in this deployment')
     await disabled.dispose()
-    await ctx.plugin(SkillOffice, { node: process.execPath })
+    await ctx.use(SkillOffice, { node: process.execPath })
     expect((await ctx.skills.get('office'))?.content).toContain(JSON.stringify(process.execPath))
   } finally {
     vi.mocked(isSea).mockReturnValue(false)

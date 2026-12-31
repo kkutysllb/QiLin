@@ -23,11 +23,11 @@ describe.skipIf(!built)('built lib real load path (plain node)', () => {
       const ctx = new Context()
       for (const name of ['session-projection', 'fs-local', 'subprocess-local', 'sandbox-local']) {
         const plugin = await import('@qilin-agent/' + name)
-        await ctx.plugin(plugin.default, {})
+        await ctx.use(plugin.default, {})
       }
       const { default: SandboxPolicy } = await import('@qilin-agent/sandbox-policy')
-      await ctx.plugin(SandboxPolicy, { mode: 'read-only' })
-      await ctx.plugin(NodePtcRuntime, {})
+      await ctx.use(SandboxPolicy, { mode: 'read-only' })
+      await ctx.use(NodePtcRuntime, {})
       const result = await ctx.codingRuntime.run(ctx.codingRuntime.resolve({
         program: 'const doubled: number = await tools.double({ n: 21 }); console.log("halfway", doubled); let failure; try { await tools.fail({}) } catch (error) { failure = { typed: error instanceof ToolCallError, name: error.name, toolName: error.toolName, message: error.message } } return { doubled, failure };',
         bindings: [{

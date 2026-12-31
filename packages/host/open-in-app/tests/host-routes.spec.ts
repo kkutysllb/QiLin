@@ -74,7 +74,7 @@ async function boot(layers: readonly LaunchEnvironmentLayerInput[] = []): Promis
   context.provide('subprocess', {
     resolveExecutable: () => Promise.reject(new Error('spec host resolves nothing')),
   } as never)
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/host-webserver', WebServer],

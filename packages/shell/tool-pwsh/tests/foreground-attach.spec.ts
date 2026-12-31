@@ -115,20 +115,20 @@ function killableProcess(): ShellProcess {
 
 async function harnessWithJobs(jobsConfig: Record<string, unknown> = {}) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry, jobsConfig)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(FakeBash)
-  await ctx.plugin(ToolPwsh)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry, jobsConfig)
+  await ctx.use(ToolJobs)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(FakeBash)
+  await ctx.use(ToolPwsh)
   const bash = ctx.shell as InstanceType<typeof FakeBash>
   return { ctx, bash }
 }
 
 async function registerFakeAgent(ctx: Context, sessionId: string): Promise<Agent> {
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const id = SessionId(sessionId)
   const agent = {} as Agent
   Object.assign(agent, { id, ctx: scopeFiber.ctx, session: { id, header: { version: 0, id, createdAt: 0 } } })
@@ -208,12 +208,12 @@ describe('foreground pwsh commands through attached background jobs', () => {
 
   it('keeps the deadline kill when no job registry is composed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(FakeBash)
-    await ctx.plugin(ToolPwsh)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(FakeBash)
+    await ctx.use(ToolPwsh)
     const bash = ctx.shell as InstanceType<typeof FakeBash>
     bash.handler = () => runResult('nojobs-ok\n')
     const result = await ctx.tools.execute({

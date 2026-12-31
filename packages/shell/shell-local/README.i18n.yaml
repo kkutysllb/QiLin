@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/shell/shell-local/README.md
+/:
+  en: 7ec9c3ee62fe6e89
+  zh: b5659ff7d66fe7c9
+/qilin-agent-shell-local:
+  en: 8f2437d844c50dca
+  zh: fe635cc5f65679d1
+/qilin-agent-shell-local/summary:
+  en: e0003b772255bbc0
+  zh: f3b651a4eaa154a7
+/qilin-agent-shell-local/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/qilin-agent-shell-local/use-this-package:
+  en: 3ec2819d1cb8f64d
+  zh: 002e7ce1a5d67342
+/qilin-agent-shell-local/understand-the-implementation:
+  en: 6b5fa8aaf29f77ba
+  zh: 170fac978eb7b545
+/qilin-agent-shell-local/further-exploration:
+  en: fe95122693c8f3fd
+  zh: ef4e4db7486f62ef
+/qilin-agent-shell-local/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/qilin-agent-shell-local/model-experience/shell-command-outcomes:
+  en: 8c175337646bbf93
+  zh: 2c4ba470eb835dde
+/qilin-agent-shell-local/model-experience/shell-command-outcomes/what-the-model-sees:
+  en: a913c409c82260d1
+  zh: cf6e6f9064418be8
+/qilin-agent-shell-local/model-experience/shell-command-outcomes/token-effect:
+  en: adeff9c201003da8
+  zh: 92f5a967ba798094
+/qilin-agent-shell-local/model-experience/shell-command-outcomes/kv-cache-effect:
+  en: e290ccc9b3c92c08
+  zh: 788a4799b1d65a8b
+/qilin-agent-shell-local/known-limitations-and-deferred-work:
+  en: 3f52ce5f7480afc5
+  zh: 70537e9388b4a3c3
+/qilin-agent-shell-local/known-limitations-and-deferred-work/dev-note:
+  en: 1634fe28b7b165ec
+  zh: ee9a83b1723a0ebb

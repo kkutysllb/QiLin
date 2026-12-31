@@ -130,12 +130,12 @@ describe('recorded-session corpus policy', () => {
   it('bounds explicitly retained roles and requires a baseline/current majority', () => {
     expect(assertSnapshotCorpusPolicy([
       baseline, current,
-      { ...completeV0, selectedVersions: Array<number>(14 - adjacent.length).fill(0) }, ...adjacent,
-    ]).retainedRoles).toBe(14)
+      { ...completeV0, selectedVersions: Array<number>(15 - adjacent.length).fill(0) }, ...adjacent,
+    ]).retainedRoles).toBe(15)
     expect(() => assertSnapshotCorpusPolicy([
       baseline, current,
-      { ...completeV0, selectedVersions: Array<number>(15 - adjacent.length).fill(0) }, ...adjacent,
-    ])).toThrow('Session corpus retains 15 historical roles; maximum is 14')
+      { ...completeV0, selectedVersions: Array<number>(16 - adjacent.length).fill(0) }, ...adjacent,
+    ])).toThrow('Session corpus retains 16 historical roles; maximum is 15')
     expect(() => assertSnapshotCorpusPolicy([
       { ...baseline, selectedVersions: [3] }, completeV0, ...adjacent,
     ])).toThrow(`Session corpus requires a baseline/current majority; baseline=1, current=0, retained=${1 + adjacent.length}`)

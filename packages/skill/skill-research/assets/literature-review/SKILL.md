@@ -33,6 +33,10 @@ For a scoping review, state breadth and map evidence rather than pooling effects
 
 Plan at least three query families: core terms, synonyms and abbreviations, and venue or method-specific terms. Search broadly first, then narrow. Use the available web search and fetch tools; for scholarly sources, query public APIs such as Crossref, PubMed E-utilities, arXiv, and Semantic Scholar, and record the exact endpoint or query.
 
+### Check the workbench first
+
+Before external search, check whether Agentero (`agentero_*` tools or a working `agentero` CLI) or a local library (`papers/`, `library.bib`) exists. With Agentero, run paper search across its sources (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed; source scope all, scholarly, open-access, or biomedical) and arXiv discovery for the key query families, then deduplicate by DOI, arXiv ID, and normalized title and import the retained records with `paper-library`. Without Agentero, keep the API queries below and write accepted records into `library.bib` using `paper-library`'s file fallback. Record library citekeys in the search log and mark records found only through Agentero as plugin-sourced; never claim a search that was not run.
+
 ```text
 Crossref search:  https://api.crossref.org/works?query.bibliographic=<terms>&rows=20&filter=from-pub-date:2021-01-01
 Crossref record:  https://api.crossref.org/works/<doi>

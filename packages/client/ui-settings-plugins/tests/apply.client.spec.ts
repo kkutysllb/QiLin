@@ -22,7 +22,7 @@ import { apply as hostApply } from '../src/index.ts'
  */
 async function bench(served?: string[]) {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -49,7 +49,7 @@ async function bench(served?: string[]) {
     session: { modelCatalog: models },
     settings: { describe: describeSettings },
   })
-  await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, describeCredentials, describeSettings, models, remote,
   }
@@ -81,7 +81,7 @@ describe('ui-settings-plugins apply', () => {
     const { ctx, slots } = await bench()
     declareRoot(slots)
 
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
 
     expect(slots.entries('settings.section')).toHaveLength(0)
   })
@@ -89,7 +89,7 @@ describe('ui-settings-plugins apply', () => {
   it('injects one business face per configuration page', async () => {
     const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
 
     await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(2) })
     for (const entry of slots.entries('plugins.item')) {
@@ -102,7 +102,7 @@ describe('ui-settings-plugins apply', () => {
     const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop'])
     declareRoot(slots)
 
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
 
     await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(2) })
     const entries = slots.entries('plugins.item')
@@ -114,7 +114,7 @@ describe('ui-settings-plugins apply', () => {
   it('registers the Git page from its served namespace and injects its staged form', async () => {
     const { ctx, slots } = await bench(['workspace-git'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
 
     await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(1) })
     const entry = slots.entries('plugins.item')[0]!
@@ -134,7 +134,7 @@ describe('ui-settings-plugins apply', () => {
   it('registers the pages of the served namespaces only, and withdraws one the Host stops serving', async () => {
     const { ctx, slots, describeSettings, remote } = await bench(['agent-loop', 'bash-sandbox'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
 
     await vi.waitFor(() => {
       expect(slots.entries('plugins.item').map(entry => entry.options.id)).toEqual(['agent-loop', 'bash'])
@@ -161,7 +161,7 @@ describe('ui-settings-plugins apply', () => {
     // accompany a changed composition.
     const { ctx, slots, describeSettings, remote } = await bench(['bash'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
     await vi.waitFor(() => { expect(describeSettings).toHaveBeenCalled() })
     describeSettings.mockClear()
 
@@ -173,7 +173,7 @@ describe('ui-settings-plugins apply', () => {
   it('re-reads the served namespaces after a reconnect', async () => {
     const { ctx, slots, describeSettings } = await bench(['bash'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
     await vi.waitFor(() => { expect(describeSettings).toHaveBeenCalled() })
     describeSettings.mockClear()
 
@@ -185,7 +185,7 @@ describe('ui-settings-plugins apply', () => {
   it('collapses every contribution on teardown', async () => {
     const { ctx, slots } = await bench(['bash-sandbox', 'agent-loop'])
     declareRoot(slots)
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(2) })
 

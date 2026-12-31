@@ -141,7 +141,7 @@ describe('web-app runtime glue', () => {
     const openBrowser = vi.fn(async (url: string) => { lifecycle.push(`open:${url}`) })
     internals.openBrowser = openBrowser
     apply(ctx, new Config({ label: 'qilin web', openBrowser: true, printUrl: true, surfaceContext: true }))
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     // Settle the injected registrations.
     await new Promise(resolve => setTimeout(resolve, 0))
 
@@ -217,7 +217,7 @@ describe('web-app runtime glue', () => {
       surfaceContext: true,
       publicUrl: 'https://proxy.example:8443/web',
     }))
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     await vi.waitFor(() => { expect(openBrowser).toHaveBeenCalled() })
 
     expect(lifecycle).toEqual([
@@ -242,7 +242,7 @@ describe('web-app runtime glue', () => {
     const openBrowser = vi.fn(async () => {})
     internals.openBrowser = openBrowser
     apply(ctx, new Config({ label: 'qilin web', openBrowser: false, printUrl: false, surfaceContext: true }))
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(log).not.toHaveBeenCalled()
     expect(openBrowser).not.toHaveBeenCalled()
@@ -265,7 +265,7 @@ describe('web-app runtime glue', () => {
       },
     } as never)
     apply(ctx, new Config({ label: 'qilin web', openBrowser: false, printUrl: false, surfaceContext: false }))
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     await new Promise(resolve => setTimeout(resolve, 0))
     const assembly = await ctx.systemPrompt.assemble()
     expect(assembly.sections.some(entry => entry.name === 'app:web-surface')).toBe(false)
@@ -302,7 +302,7 @@ describe('web-app runtime glue', () => {
     stageDist()
     const ctx = new Context()
     ctx.provide('webServer', fakeHttpServer().server)
-    const first = ctx.plugin((connectionCtx: Context) => { provideConnection(connectionCtx) })
+    const first = ctx.use((connectionCtx: Context) => { provideConnection(connectionCtx) })
     await first
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     apply(ctx, new Config({ label: 'qilin web', openBrowser: false, printUrl: true, surfaceContext: true }))
@@ -310,7 +310,7 @@ describe('web-app runtime glue', () => {
     expect(log).toHaveBeenCalledTimes(1)
 
     await first.dispose()
-    await ctx.plugin((connectionCtx: Context) => { provideConnection(connectionCtx) })
+    await ctx.use((connectionCtx: Context) => { provideConnection(connectionCtx) })
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(log).toHaveBeenCalledTimes(1)
     await ctx.fiber.dispose()
@@ -388,7 +388,7 @@ describe('web-app runtime glue', () => {
     log.mockClear()
     openBrowser.mockClear()
     const torn = new Context()
-    const child = torn.plugin((childCtx: Context) => {
+    const child = torn.use((childCtx: Context) => {
       childCtx.provide('webServer', fakeHttpServer().server)
       provideConnection(childCtx)
     })
@@ -418,7 +418,7 @@ describe('web-app runtime glue', () => {
     ctx.baseUrl = 'file:///'
     ctx.provide('webServer', fakeHttpServer().server)
     provideConnection(ctx)
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.failure = () => { throw new Error('sibling rejected') }
     await ctx.loader.root.update([{ id, name: 'cordis:failure' }])
     await ctx.loader.await()
@@ -478,7 +478,7 @@ describe('web-app runtime glue', () => {
     onTestFinished(() => ctx.fiber.dispose())
     // The bind address is read at load; the service itself must survive until
     // announcement, which a composition without a Loader never guaranteed.
-    const webServer = ctx.plugin((child: Context) => { child.provide('webServer', fakeHttpServer().server) })
+    const webServer = ctx.use((child: Context) => { child.provide('webServer', fakeHttpServer().server) })
     await webServer
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     apply(ctx, new Config({
@@ -507,7 +507,7 @@ describe('web-app runtime glue', () => {
     ctx.provide('webServer', server)
     provideConnection(ctx)
     apply(ctx, new Config({ label: 'qilin web', openBrowser: false, printUrl: false, surfaceContext: true }))
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     await new Promise(resolve => setTimeout(resolve, 0))
     await expect(ctx.systemPrompt.assemble()).rejects.toThrow('webServer service missing')
     await ctx.fiber.dispose()

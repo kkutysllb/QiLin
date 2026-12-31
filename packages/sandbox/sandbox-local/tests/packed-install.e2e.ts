@@ -112,7 +112,7 @@ describe.skipIf(!packable)('sandbox-local: packed-tarball distribution (publish-
       import { launcherPath } from '@qilin-agent/node-addon-system/landlock-run'
       import { LocalSandboxProvider } from '@qilin-agent/sandbox-local'
       const ctx = new Context()
-      await ctx.plugin(LocalSandboxProvider, {})
+      await ctx.use(LocalSandboxProvider, {})
       const sandbox = ctx.sandbox
       sandbox.internals = { probeBwrap: () => false }
       const launcher = launcherPath()

@@ -15,8 +15,8 @@ afterEach(async () => {
 describe('desktop file-reference prompt', () => {
   it('registers final-response file-reference guidance only while mounted', async () => {
     ctx = new Context()
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-    const mounted = ctx.plugin({ apply, inject })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
+    const mounted = ctx.use({ apply, inject })
     await mounted.await()
 
     const section = (await ctx.systemPrompt.assemble()).sections

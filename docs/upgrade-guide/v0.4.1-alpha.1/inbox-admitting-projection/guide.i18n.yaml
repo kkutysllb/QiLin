@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.1-alpha.1/inbox-admitting-projection/guide.md
+/:
+  en: c63f9b2e301b8fff
+  zh: 23edda19368dd11e
+/split-step-admission-from-the-inbox-queue-and-unify-client-sessionsnapshot-inbox:
+  en: 433a4d4eff4a0621
+  zh: abbbbcae2a6cf81d
+/split-step-admission-from-the-inbox-queue-and-unify-client-sessionsnapshot-inbox/change:
+  en: a75801bdab6eaea7
+  zh: 724dd12ec6ff6a24
+/split-step-admission-from-the-inbox-queue-and-unify-client-sessionsnapshot-inbox/migration:
+  en: 750cd837e71aa917
+  zh: 1d9366a39ee575cf

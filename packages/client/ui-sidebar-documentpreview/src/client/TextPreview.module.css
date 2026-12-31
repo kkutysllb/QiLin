@@ -125,27 +125,6 @@
   word-break: break-word;
 }
 
-/* Plain text keeps the shared document inset while edge-to-edge renderers can
-   fill the scroller themselves. */
-.textDocument {
-  box-sizing: border-box;
-  min-width: 100%;
-  min-height: 100%;
-  padding: 8px;
-}
-
-/* One page of lines; pages abut so the file reads as one. */
-.page {
-  margin: 0;
-  font: var(--qilin-font-markdown-code-block);
-  white-space: inherit;
-}
-
-/* The files tree row's 10px side inset, so a line's text sits where a row's does. */
-.line {
-  padding: 0 10px;
-}
-
 .lineTarget {
   background: var(--qilin-alias-interactive-bg-hover);
 }
@@ -204,7 +183,7 @@
   font-family: inherit;
   background: transparent;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 16px;
+  border-radius: var(--qilin-radius-lg);
   cursor: pointer;
 }
 
@@ -259,7 +238,7 @@
   white-space: normal;
   background: var(--qilin-alias-bg-layer-2);
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   cursor: pointer;
 }
 
@@ -278,7 +257,7 @@
   white-space: normal;
   background: var(--qilin-alias-bg-layer-2);
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   cursor: pointer;
 }
 
@@ -307,8 +286,9 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .tool svg {
@@ -348,7 +328,7 @@
   white-space: nowrap;
   background: var(--qilin-alias-bg-layer-3);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
   box-shadow: var(--qilin-shadow-lv3);
   transform: translate(-50%, calc(-100% - 6px));
   cursor: pointer;

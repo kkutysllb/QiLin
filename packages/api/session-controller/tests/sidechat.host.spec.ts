@@ -78,10 +78,10 @@ async function sidechatHarness(
       const root = await mkdtemp(join(tmpdir(), 'qilin-sidechat-'))
       roots.push(root)
       // The backend mounts before the loop so root teardown unwinds agents first.
-      await ctx.plugin(JsonlSessionPersistence, { root })
+      await ctx.use(JsonlSessionPersistence, { root })
     }
     if (options.noTitleService !== true) {
-      await ctx.plugin(SessionTitleService, TITLE_SERVICE_CONFIG)
+      await ctx.use(SessionTitleService, TITLE_SERVICE_CONFIG)
     }
     const harness = await mountAgentLoopTestHarness(ctx)
     const adapters: RoutedAdapter[] = [{ route: 'mock', adapter: new MockAdapter([...script]) }]
@@ -577,7 +577,7 @@ describe('sidechat threads', () => {
       const ctx = new Context()
       try {
         await mountAgentLoopTestDependencies(ctx)
-        await ctx.plugin(SessionTitleService, TITLE_SERVICE_CONFIG)
+        await ctx.use(SessionTitleService, TITLE_SERVICE_CONFIG)
         await mountAgentLoopTestHarness(ctx)
         ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('thread answer')]))
         ctx.provide('workspaceRegistry', { list: () => [], archivedSessionIds: [] } as never)
@@ -726,7 +726,7 @@ describe('sidechat threads', () => {
     const ctx = new Context()
     try {
       await mountAgentLoopTestDependencies(ctx)
-      await ctx.plugin(SessionTitleService, TITLE_SERVICE_CONFIG)
+      await ctx.use(SessionTitleService, TITLE_SERVICE_CONFIG)
       await mountAgentLoopTestHarness(ctx)
       ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
       ctx.provide('workspaceRegistry', { list: () => [], archivedSessionIds: [] } as never)

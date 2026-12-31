@@ -63,17 +63,17 @@ const stdio = { transport: 'stdio', command: 'echo' }
 
 async function registry(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   return ctx
 }
 
 /** Start the profile patch watcher the product starts once the application is ready. */
 async function watchProfile(ctx: Context): Promise<void> {
   ctx.provide('appReady', { onReady: (listener: () => void) => { listener(); return () => {} } })
-  await ctx.plugin(Timer)
-  await ctx.plugin(Hmr, { root: [], ignored: [], debounce: 0 })
+  await ctx.use(Timer)
+  await ctx.use(Hmr, { root: [], ignored: [], debounce: 0 })
   await ctx.hmr.runExclusive(async () => {})
 }
 
@@ -99,8 +99,8 @@ describe('mcp-manager real composition', () => {
       id, base: { servers: { base: { transport: 'stdio', command: 'echo' } } },
     })
     ctx.provide('appReady', { onReady: (listener: () => void) => { listener(); return () => {} } })
-    await ctx.plugin(Timer)
-    await ctx.plugin(Hmr, { root: [], ignored: [], debounce: 0 })
+    await ctx.use(Timer)
+    await ctx.use(Hmr, { root: [], ignored: [], debounce: 0 })
     await ctx.hmr.runExclusive(async () => {})
     await vi.waitFor(() => { expect(ctx.tools.get('mcp__base__remote')).toBeDefined() })
     const manager = ctx.mcpManager

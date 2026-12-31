@@ -105,7 +105,7 @@ export class SettingsController extends TypertRemoteService {
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
     this.canOpenPath = internals.canOpenPath
       ?? (() => config.nativeOpen ?? (internals.openPath !== undefined || canOpenNativePath()))
-    ctx.plugin(CredentialsController)
+    ctx.use(CredentialsController)
   }
 
   /**

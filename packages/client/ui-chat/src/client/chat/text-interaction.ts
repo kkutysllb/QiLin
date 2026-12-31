@@ -104,6 +104,7 @@ function visibleBounds(root: HTMLElement, source: HTMLElement, view: Window): Bo
  * @param surfaceRef - absolute surface inside that element; only the selected Slot consumer is mounted.
  * @param dispatchInteraction - framework-injected plugin gesture dispatch.
  * @param registeredIds - live registered owners used to dismiss removed plugins.
+ * @param selectionRef - mounted Markdown provider's selection reader; absent readers keep the plain projection.
  * @returns current owner and area-local selection actions.
  */
 export function useTextInteraction(

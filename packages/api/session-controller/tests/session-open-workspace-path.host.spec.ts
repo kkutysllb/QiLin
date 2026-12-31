@@ -13,9 +13,9 @@ import {
 
 async function context(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(FsLocal)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
+  await ctx.use(FsLocal)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
 }

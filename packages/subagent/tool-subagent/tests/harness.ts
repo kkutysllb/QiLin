@@ -50,14 +50,14 @@ export async function setup(toolConfig: SetupConfig, mockConfig: Partial<mock.Co
   const ctx = ownContext(new Context())
   const { withModelSelection, parentAgentOptions, ...config } = toolConfig
   if (withModelSelection === true) {
-    await ctx.plugin(SubagentModelSelectionConfig, {
+    await ctx.use(SubagentModelSelectionConfig, {
       enabled: true,
       allowedModels: TEST_ALLOWED_MODELS,
     })
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     const provider = await mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
     setupProviders.set(ctx, provider)
     const handle = await ctx.agents.create({
@@ -74,12 +74,12 @@ export async function setup(toolConfig: SetupConfig, mockConfig: Partial<mock.Co
     return ctx
   }
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const provider = await mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
   setupProviders.set(ctx, provider)
-  await ctx.plugin(tool, config)
+  await ctx.use(tool, config)
   const handle = await ctx.agents.create({ sessionId: SessionId(`tool-setup-${++setupAgentCounter}`) })
   setupAgents.set(ctx, handle.agent)
   return ctx

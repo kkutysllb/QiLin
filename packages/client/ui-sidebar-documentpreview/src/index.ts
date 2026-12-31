@@ -8,7 +8,7 @@ export { Config } from './config.ts'
 /**
  * Embed validated preview settings in browser pages.
  * @param ctx - Host context serving browser pages.
- * @param config - Cache limits and a plain boolean preview-switch snapshot adopted when the page loads.
+ * @param config - Cache limits and the legacy preview-switch snapshot adopted when the page loads.
  */
 export function apply(ctx: Context, config: Config): void {
   ctx.on('webserver/index-inject', (table) => {

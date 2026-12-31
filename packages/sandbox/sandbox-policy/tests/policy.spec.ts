@@ -17,8 +17,8 @@ import SystemPrompt, { renderContextSnapshot, renderPrompt } from '@qilin-agent/
 
 async function mounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string } = {}) {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SandboxPolicyService, config)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SandboxPolicyService, config)
   return ctx
 }
 
@@ -58,8 +58,8 @@ describe('SandboxPolicyService', () => {
   it('rejects a relative deployment workspace root at load', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionProjectionRegistry)
-      await expect(ctx.plugin(SandboxPolicyService, { workspaceRoot: 'relative/workspace' }))
+      await ctx.use(SessionProjectionRegistry)
+      await expect(ctx.use(SandboxPolicyService, { workspaceRoot: 'relative/workspace' }))
         .rejects.toThrow('sandbox-policy: workspace root must be an absolute execution-world path')
       expect(ctx.get('sandboxPolicy')).toBeUndefined()
     } finally {
@@ -142,16 +142,16 @@ describe('SandboxPolicyService', () => {
     const ctx = new Context()
     // Config validation runs when the fiber activates, and the policy seam
     // requires the projection registry (mandatory injection) to activate.
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     // schemastery rejects the union violation when the plugin loads.
-    await expect(ctx.plugin(SandboxPolicyService, { mode: 'yolo' as never })).rejects.toThrow()
+    await expect(ctx.use(SandboxPolicyService, { mode: 'yolo' as never })).rejects.toThrow()
   })
 
   it('disposes the service and context contribution from a child fiber (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(SessionProjectionRegistry)
-    const fiber = await ctx.plugin(SandboxPolicyService, {})
+    await ctx.use(SystemPrompt)
+    await ctx.use(SessionProjectionRegistry)
+    const fiber = await ctx.use(SandboxPolicyService, {})
     expect(ctx.sandboxPolicy).toBeDefined()
     expect(await policyContext(ctx, session('sess-hmr'))).toContain('read-only')
     await fiber.dispose()
@@ -163,9 +163,9 @@ describe('SandboxPolicyService', () => {
 describe('sandbox:policy request context', () => {
   async function promptMounted(config: { mode?: 'read-only' | 'workspace-write' | 'danger-full-access'; workspaceRoot?: string } = {}): Promise<Context> {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SandboxPolicyService, config)
+    await ctx.use(SystemPrompt)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SandboxPolicyService, config)
     return ctx
   }
 

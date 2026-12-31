@@ -33,7 +33,7 @@ let server: Server
 let base: string
 let handler: Handler
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['plugin']>>
+let fiber: Awaited<ReturnType<Context['use']>>
 
 /** Minimal calling Agent stub with no recorded route. */
 const stubAgent = asFixture<Agent>({ session: { requestContext: () => undefined } })
@@ -46,19 +46,19 @@ beforeEach(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
   ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(WebRuntime, {
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(WebRuntime, {
     searchProvider: WebDeepseekApi.DEEPSEEK_SEARCH_API_PROVIDER_ID, fetchProvider: WebFetchLocal.LOCAL_FETCH_PROVIDER_ID,
   })
-  await ctx.plugin(WebFetchLocal, {})
-  await ctx.plugin(WebDeepseekApi, { apiKey: 'ds-key', baseURL: 'https://api.deepseek.test/api/v1/tools' })
+  await ctx.use(WebFetchLocal, {})
+  await ctx.use(WebDeepseekApi, { apiKey: 'ds-key', baseURL: 'https://api.deepseek.test/api/v1/tools' })
   // The shipped deployment shape: the tool-call budget is declared by tool-web
   // config (default 30s, attached as ToolDefinition.timeoutMs) and enforced by
   // the zero-config timeout-policy plugin, set above the provider backstop so the
   // policy normally wins.
-  await ctx.plugin(TimeoutPolicy)
-  fiber = await ctx.plugin(ToolWeb)
+  await ctx.use(TimeoutPolicy)
+  fiber = await ctx.use(ToolWeb)
 })
 
 afterEach(async () => {
@@ -133,7 +133,7 @@ describe('tool-call timeout returns TOOL_TIMEOUT (deadline wins over a slow fetc
   let slowBase: string
   let openSockets: ServerResponse[]
   let tctx: Context
-  let tfiber: Awaited<ReturnType<Context['plugin']>>
+  let tfiber: Awaited<ReturnType<Context['use']>>
 
   beforeEach(async () => {
     // A server that never responds: it holds the connection open until the
@@ -145,14 +145,14 @@ describe('tool-call timeout returns TOOL_TIMEOUT (deadline wins over a slow fetc
     slowBase = `http://127.0.0.1:${(slowServer.address() as AddressInfo).port}`
 
     tctx = new Context()
-    await tctx.plugin(SystemPrompt)
-    await tctx.plugin(ToolRuntime)
-    await tctx.plugin(WebRuntime, { fetchProvider: WebFetchLocal.LOCAL_FETCH_PROVIDER_ID })
+    await tctx.use(SystemPrompt)
+    await tctx.use(ToolRuntime)
+    await tctx.use(WebRuntime, { fetchProvider: WebFetchLocal.LOCAL_FETCH_PROVIDER_ID })
     // Provider backstop well ABOVE the tool-call budget, so the policy wins.
-    await tctx.plugin(WebFetchLocal, { timeoutMs: 30_000 })
-    await tctx.plugin(TimeoutPolicy)
+    await tctx.use(WebFetchLocal, { timeoutMs: 30_000 })
+    await tctx.use(TimeoutPolicy)
     // The tool-call budget is declared by tool-web config, enforced by the policy.
-    tfiber = await tctx.plugin(ToolWeb, { fetchTimeoutMs: 50 })
+    tfiber = await tctx.use(ToolWeb, { fetchTimeoutMs: 50 })
   })
 
   afterEach(async () => {

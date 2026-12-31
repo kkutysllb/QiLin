@@ -46,17 +46,20 @@ async function listSubagentModels(
   exec: ToolRunContext,
 ): Promise<string> {
   if (exec.agent === undefined) throw new Error('list_subagent_models requires a calling agent')
-  const routes = ctx.get('subagentModelSelection')?.allowedRoutes()
+  const parentSelection = parentDelegationOptions(exec.agent)
+  const parentRoute = parentSelection.provider === undefined || parentSelection.model === undefined
+    ? undefined
+    : { provider: parentSelection.provider, model: parentSelection.model }
+  const routes = ctx.get('subagentModelSelection')?.allowedRoutes(parentRoute)
   const selectionEnabled = routes !== undefined
   let policy: ModelSelectionPolicy
   if (routes !== undefined) {
     policy = { routes }
   } else {
-    const { provider, model } = parentDelegationOptions(exec.agent)
-    if (provider === undefined || model === undefined) {
+    if (parentRoute === undefined) {
       throw new Error('cannot discover child LLM routes without a parent provider and model')
     }
-    policy = { routes: [{ provider, model }] }
+    policy = { routes: [parentRoute] }
   }
   const { signal } = exec
   const llm = ctx.get('llm')

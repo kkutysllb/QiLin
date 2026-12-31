@@ -70,7 +70,7 @@ it('loads the shipped Office rows with separately patched settings and authorize
     recalculate: vi.fn<Converter['recalculate']>().mockRejectedValue(new Error('Unexpected Converter.recalculate call')),
   })
   ctx.baseUrl = pathToFileURL(directory).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   // Loader's native imports must share the test's source-plane Service classes.
   const modules = new Map<string, unknown>([
@@ -118,25 +118,25 @@ it('loads the shipped Office rows with separately patched settings and authorize
   const signal = new AbortController().signal
   const version = (await ctx.workspaceFiles.stat(scope, { path: sourcePath }, signal)).version
   const before = session.seq
-  const result = await ctx.officeToPdf.render(scope, sourcePath, 'foreground', signal)
+  const result = await ctx.officeToPdf.render(scope, { path: sourcePath }, 'foreground', signal)
   expect(result).toEqual({ absolutePath: sourcePath, version, offset: 0, eof: true, bytes: pdf.length,
     data: pdf.toString('base64'), missingFonts: ['Missing Serif'], generation: ctx.officeToPdf.generation })
   const readAgain = vi.spyOn(ctx.fs, 'readBytes')
-  expect(await ctx.officeToPdf.render(scope, sourcePath, 'foreground', signal)).toEqual(result)
+  expect(await ctx.officeToPdf.render(scope, { path: sourcePath }, 'foreground', signal)).toEqual(result)
   expect(readAgain).not.toHaveBeenCalled()
   expect(await readFile(sourcePath, 'utf8')).toBe('authorized OOXML')
   expect(session.seq).toBe(before)
   expect(ctx.get('agents')).toBeUndefined()
   const { maxConcurrentConversions: _count, ...kitOptions } = providerConfig
   expect(kit.create).toHaveBeenCalledWith(expect.objectContaining(kitOptions))
-  await expect(ctx.officeToPdf.render(scope, join(directory, 'missing.docx'), 'foreground', signal))
+  await expect(ctx.officeToPdf.render(scope, { path: join(directory, 'missing.docx') }, 'foreground', signal))
     .rejects.toMatchObject({ code: 'workspace-file/not-found' })
   const refusal = new FsError('read refused', 'FS_SANDBOX_DENIED')
   vi.spyOn(ctx.fs, 'stat').mockRejectedValueOnce(refusal)
-  await expect(ctx.officeToPdf.render(scope, sourcePath, 'foreground', signal)).rejects.toBe(refusal)
+  await expect(ctx.officeToPdf.render(scope, { path: sourcePath }, 'foreground', signal)).rejects.toBe(refusal)
   if (process.platform !== 'win32') {
     await symlink(sourcePath, join(directory, 'link.docx'))
-    await expect(ctx.officeToPdf.render(scope, join(directory, 'link.docx'), 'foreground', signal))
+    await expect(ctx.officeToPdf.render(scope, { path: join(directory, 'link.docx') }, 'foreground', signal))
       .rejects.toMatchObject({ code: 'workspace-file/not-regular-file' })
   }
   expect(render).toHaveBeenCalledOnce()

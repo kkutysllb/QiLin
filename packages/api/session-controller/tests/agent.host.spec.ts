@@ -34,9 +34,9 @@ afterEach(async () => {
 async function harness(): Promise<{ ctx: Context; agents: ApiSessionAgentController }> {
   const ctx = new Context()
   roots.push(ctx)
-  await ctx.plugin(TypertRegistry)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(TypertRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   installSessionReadTestServices(ctx)
   ctx.sessionProjections.register(agentPresetProjectionDefinition)
   installModelSelectionProjection(ctx)
@@ -86,7 +86,7 @@ describe('ApiSession identity failures', () => {
   it('maps absent and cwd-less point observations to not found', async () => {
     const ctx = new Context()
     roots.push(ctx)
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     installSessionReadTestServices(ctx)
     await expect(inspectApiSession(ctx, SessionId('missing')))
       .rejects.toBeInstanceOf(ApiSessionNotFound)
@@ -124,7 +124,7 @@ describe('ApiSession identity failures', () => {
   it('forwards an explicit inspection signal', async () => {
     const ctx = new Context()
     roots.push(ctx)
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     installSessionReadTestServices(ctx)
     const meta = header('signalled-inspection')
     const inspect = vi.fn(() => Promise.resolve({ meta, inheritedEventCount: SessionLogOffset(0), events: [] }))

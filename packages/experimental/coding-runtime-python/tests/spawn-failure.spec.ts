@@ -23,7 +23,7 @@ vi.mock('node:child_process', async (importOriginal) => {
 
 it('classifies a sandbox runner that cannot spawn as unavailable', async () => {
   const ctx = await createRuntimeContext({ mode: 'read-only' })
-  await ctx.plugin(PythonPtcRuntime)
+  await ctx.use(PythonPtcRuntime)
   const runner = '/opt/qilin/qilin-sandbox-runner'
   vi.spyOn(ctx.sandbox, 'confine').mockImplementation(async (argv): Promise<ConfinedArgv> => ({
     argv: [runner, ...argv.slice(1)],

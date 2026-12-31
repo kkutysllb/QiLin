@@ -88,8 +88,8 @@ describe('Agent Teams projection events', () => {
   it('rejects retired tool-result content when restoring a native V4 Team checkpoint', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.effect(() => ctx.sessionProjections.register(teamProjectionDefinition))
     const session = ctx.sessions.create(ROOT)
     const restore = (val: unknown) => ctx.sessionProjections.restore({
@@ -356,7 +356,7 @@ describe('Agent Teams projection events', () => {
 
   it('rebuilds lossy version-3 Team checkpoints from the original log', async () => {
     const ctx = new Context()
-    const registry = ctx.plugin(SessionProjectionRegistry)
+    const registry = ctx.use(SessionProjectionRegistry)
     try {
       await registry
       ctx.sessionProjections.register(teamProjectionDefinition)
@@ -545,8 +545,8 @@ describe('Agent Teams projection events', () => {
     it('drives live agentTeam publications per Session through the projection registry', async () => {
       const ctx = new Context()
       onTestFinished(() => ctx.fiber.dispose())
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionStore)
+      await ctx.use(SessionProjectionRegistry)
       ctx.effect(() => ctx.sessionProjections.register(teamProjectionDefinition))
       const published: Array<{ session: SessionId; key: string; value: unknown }> = []
       ctx.sessionProjections.onChanged((session, key, value) => {

@@ -11,7 +11,7 @@ import { JobEventHub, JobLayer } from '../src/events.ts'
 
 function agentIn(ctx: Context, rawId: string, presetScope?: ScopeKey): Agent {
   const id = SessionId(rawId)
-  let agentCtx = ctx.plugin(() => {}).ctx
+  let agentCtx = ctx.use(() => {}).ctx
   if (presetScope !== undefined) {
     const key = {}
     bindScopeParent(key, presetScope)
@@ -83,7 +83,7 @@ describe('JobEventHub', () => {
     const all: string[] = []
     hub.subscribe(ctx, { owners: 'all' }, (event) => { all.push(event.type === 'output' ? String(event.owner) : String(event.job.owner)) })
     const scoped: string[] = []
-    await mount.ctx.plugin((pluginCtx: Context) => {
+    await mount.ctx.use((pluginCtx: Context) => {
       hub.subscribe(pluginCtx, { owners: 'scope' }, (event) => { scoped.push(event.type === 'output' ? String(event.owner) : String(event.job.owner)) })
     })
     const unscoped: string[] = []
@@ -113,7 +113,7 @@ describe('JobEventHub', () => {
     const { ctx, hub } = bench()
     const seen: number[] = []
     const detach = hub.subscribe(ctx, { owners: 'all' }, () => { seen.push(1) })
-    const fiber = await ctx.plugin((pluginCtx: Context) => {
+    const fiber = await ctx.use((pluginCtx: Context) => {
       hub.subscribe(pluginCtx, { owners: 'scope' }, () => { seen.push(2) })
       hub.subscribe(pluginCtx, { owner: SessionId('nobody') }, () => { seen.push(3) })
     })
@@ -134,7 +134,7 @@ describe('JobEventHub', () => {
     const { ctx, hub } = bench()
     const mount = createScope(ctx, {})
     const spy = vi.fn()
-    const fiber = await mount.ctx.plugin((pluginCtx: Context) => {
+    const fiber = await mount.ctx.use((pluginCtx: Context) => {
       hub.subscribe(pluginCtx, { owners: 'scope' }, spy)
     })
     const alice = agentIn(ctx, 'alice', scopeOf(mount.ctx))

@@ -130,7 +130,7 @@ export async function storageFixture(cleanups: Array<() => Promise<void>>, optio
     const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id, createdAt: 1, cwd: root, isSeeded: false, delegationDepth: 0 }
     let session: Session | undefined, scope: Fiber | undefined, writer: SessionHandle | undefined
     if (live) {
-      scope = ctx.plugin({ inject: ['sessions'], apply(owner: Context) {
+      scope = ctx.use({ inject: ['sessions'], apply(owner: Context) {
         session = owner.sessions.create(id, { meta: { createdAt: 1, cwd: root, isSeeded: false, delegationDepth: 0 } })
       } })
       await scope.await()

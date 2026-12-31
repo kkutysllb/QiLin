@@ -60,7 +60,7 @@ it('loads from cordis.yml, counts the model\'s tool calls, and answers /tally th
 
   const context = ctx = new Context()
   context.baseUrl = pathToFileURL(root).href + '/'
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   // Without a Node internal loader the Loader imports bare names through this
   // test runner's module graph, which resolves workspace packages to `src`.

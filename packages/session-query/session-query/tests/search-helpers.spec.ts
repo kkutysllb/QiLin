@@ -287,9 +287,9 @@ describe('session-query document and filter helpers', () => {
 
   it('exposes the scan path on the combined query service', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(TestSessionQueryEngine)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(TestSessionQueryEngine)
     const session = ctx.sessions.create(id)
     session.append('user/message', createUserMessage({
       content: [{ type: 'text', text: 'Alpha\n beta' }], source: { kind: 'user' },
@@ -304,9 +304,9 @@ describe('session-query document and filter helpers', () => {
 
 it('registers exact and abstract search behavior under one ctx key', async () => {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  const fiber = await ctx.plugin(TestSessionQueryEngine)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  const fiber = await ctx.use(TestSessionQueryEngine)
   const session = ctx.sessions.create(id)
   await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
   await expect(ctx.sessionQuery.searchEvents({ sessionId: id, query: 'AI' }))

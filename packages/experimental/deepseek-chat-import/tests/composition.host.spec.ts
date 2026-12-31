@@ -102,7 +102,7 @@ async function boot(saveImage: (input: SaveImageAttachment) => Promise<ImageAtta
     },
   } as never)
   context.provide('attachments', { saveImage } as never)
-  await context.plugin(Loader)
+  await context.use(Loader)
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/session', SessionStore],

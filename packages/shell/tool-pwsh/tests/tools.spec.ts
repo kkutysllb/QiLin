@@ -137,12 +137,12 @@ function killableProcess(): ShellProcess {
 
 async function setup(toolConfig: Partial<ToolPwsh.Config> = {}, qilinHome?: string) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
-  await ctx.plugin(FakeBash)
-  await ctx.plugin(ToolPwsh, toolConfig)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
+  await ctx.use(FakeBash)
+  await ctx.use(ToolPwsh, toolConfig)
   const bash = ctx.shell as FakeBash
   return { ctx, bash }
 }
@@ -150,14 +150,14 @@ async function setup(toolConfig: Partial<ToolPwsh.Config> = {}, qilinHome?: stri
 /** Full harness: the generic job runtime + its controller, then the pwsh tool. */
 async function setupWithJobs(toolConfig: Partial<ToolPwsh.Config> = {}, qilinHome?: string) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
-  await ctx.plugin(FakeBash)
-  await ctx.plugin(ToolPwsh, toolConfig)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry)
+  await ctx.use(ToolJobs)
+  await ctx.use(BashEnvPlugin, qilinHome === undefined ? {} : { qilinHome })
+  await ctx.use(FakeBash)
+  await ctx.use(ToolPwsh, toolConfig)
   const bash = ctx.shell as FakeBash
   return { ctx, bash }
 }
@@ -212,21 +212,21 @@ class ConfiningFakeBash extends ShellExecutor {
 /** Sandboxed composition: the shared policy service + a confining executor + the pwsh tool (+ optional approval). */
 async function setupSandboxed(withApproval = false) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry)
+  await ctx.use(ToolJobs)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(SessionProjectionRegistry)
   // The loop's turnBoundary unit (the open-turn fold) is not mounted in this
   // bench — the loop itself is not composed. Register its open-turn fold so
   // the approval service's turn-enclosure gate reads the seeded log shape.
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  await ctx.plugin(SandboxPolicyService, {})
-  await ctx.plugin(ConfiningFakeBash)
-  if (withApproval) await ctx.plugin(ApprovalService)
-  await ctx.plugin(ToolPwsh)
+  await ctx.use(SandboxPolicyService, {})
+  await ctx.use(ConfiningFakeBash)
+  if (withApproval) await ctx.use(ApprovalService)
+  await ctx.use(ToolPwsh)
   const bash = ctx.shell as ConfiningFakeBash
   return { ctx, bash }
 }
@@ -256,7 +256,7 @@ function sandboxAgent(
   const id = SessionId('sandbox-session')
   return {
     id,
-    ...ctx === undefined ? {} : { ctx: ctx.plugin(() => {}).ctx },
+    ...ctx === undefined ? {} : { ctx: ctx.use(() => {}).ctx },
     session: {
       id,
       header: { version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false },
@@ -280,7 +280,7 @@ function sandboxAgent(
         return event
       },
     },
-  } as unknown as Agent
+  } as never
 }
 
 /**
@@ -290,7 +290,7 @@ function sandboxAgent(
  * folds the log for mode overrides, mirroring a real session).
  */
 async function registerFakeAgent(ctx: Context, sessionId: string): Promise<Agent> {
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const id = SessionId(sessionId)
   const agent = {
     id,
@@ -368,19 +368,19 @@ describe('registration', () => {
 
   it('stays pending until ctx.shell exists (inject)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(ToolPwsh)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(ToolPwsh)
     expect(ctx.tools.schemas()).toHaveLength(0)
   })
 
   it('unregisters everything on fiber disposal (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(FakeBash)
-    const fiber = await ctx.plugin(ToolPwsh)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(FakeBash)
+    const fiber = await ctx.use(ToolPwsh)
     expect(ctx.tools.schemas()).toHaveLength(1)
     await fiber.dispose()
     expect(ctx.tools.schemas()).toHaveLength(0)
@@ -598,12 +598,12 @@ describe('per-call sandbox policy resolution', () => {
 
   it('fails load when a confining executor has no shared sandbox-policy resolver', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(ConfiningFakeBash)
-    await expect(ctx.plugin(ToolPwsh)).rejects.toThrow(
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(ConfiningFakeBash)
+    await expect(ctx.use(ToolPwsh)).rejects.toThrow(
       'tool-pwsh: the mounted bash executor confines but ctx.sandboxPolicy is missing',
     )
   })
@@ -840,12 +840,12 @@ describe('background execution through the job runtime', () => {
   it('never spawns the process when tasks.start preflight throws (no orphan, by construction)', async () => {
     // With no job controller, preflight fails before the executor can spawn.
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(FakeBash)
-    await ctx.plugin(ToolPwsh)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(FakeBash)
+    await ctx.use(ToolPwsh)
     const bash = ctx.shell as FakeBash
 
     const result = await call(ctx, 'pwsh', { command: 'Start-Sleep -Seconds 60', description: 'test command', run_in_background: true })
@@ -875,10 +875,10 @@ describe('background execution through the job runtime', () => {
     // Bypasses the schemastery defaults on purpose: apply() must stand on its
     // own `?? true` fallback when embedded programmatically without the schema.
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(FakeBash)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(FakeBash)
     ToolPwsh.apply(ctx, {})
     const schema = ctx.tools.schemas()[0]!
     expect(schema.parameters.properties).toHaveProperty('run_in_background')

@@ -30,12 +30,12 @@ class ControlledRuntime extends CodingRuntime {
 async function setup(execute?: (bindings: HostBindings, spec: CodingRunSpec) => Promise<CodingRunResult>, language = 'typescript') {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjections)
-  await ctx.plugin(SandboxPolicy, { mode: 'read-only' })
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjections)
+  await ctx.use(SandboxPolicy, { mode: 'read-only' })
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   ctx.subagents.registerProvider({
     name: 'stub',
     capabilities: { agentOptions: true, outputSchema: true, depthLimit: false, toolFilter: false, persona: false },
@@ -47,11 +47,11 @@ async function setup(execute?: (bindings: HostBindings, spec: CodingRunSpec) => 
       dispose: () => Promise.resolve(),
     }),
   })
-  await ctx.plugin(ControlledRuntime)
+  await ctx.use(ControlledRuntime)
   const runtime = ctx.codingRuntime as ControlledRuntime
   runtime.language = language
   if (execute !== undefined) runtime.execute = spec => execute(spec.bindings[0]!.functions, spec)
-  await ctx.plugin(CodingWorkflowEngine, { provider: 'stub' })
+  await ctx.use(CodingWorkflowEngine, { provider: 'stub' })
   const parent = await fakeParent(ctx)
   const start = () => ctx.workflowEngine.start({
     script: 'return null', meta: { name: 'host-test', description: 'workflow callbacks' }, parent,

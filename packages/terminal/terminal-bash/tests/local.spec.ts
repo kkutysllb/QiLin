@@ -37,7 +37,7 @@ class PassthroughSandbox extends SandboxProvider {
 
 function stubAgent(ctx: Context, rawId: string): Agent {
   const id = SessionId(rawId)
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const session = Session.create(id)
   const agent: Agent = {
     wake: () => {},
@@ -61,13 +61,13 @@ async function harness(
   roots.push(root)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(TerminalSessionService)
-  await ctx.plugin(PassthroughSandbox)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: root })
-  await ctx.plugin(LocalSubprocessRuntime)
-  const fiber = await ctx.plugin(ptyLocal, {
+  await ctx.use(AgentRegistry)
+  await ctx.use(TerminalSessionService)
+  await ctx.use(PassthroughSandbox)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SandboxPolicyService, { mode, workspaceRoot: root })
+  await ctx.use(LocalSubprocessRuntime)
+  const fiber = await ctx.use(ptyLocal, {
     shellDialect: dialect,
     pollIntervalMs: 10,
     exactProbeAfterMs: 20,

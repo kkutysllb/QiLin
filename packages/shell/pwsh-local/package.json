@@ -31,8 +31,8 @@
   "license": "MIT",
   "peerDependencies": {
     "@qilin-agent/shell": "workspace:*",
+    "@qilin-agent/shell-local": "workspace:*",
     "@qilin-agent/subprocess": "workspace:*",
-    "@qilin-agent/timeout": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/settings": "workspace:*"
   },
@@ -41,6 +41,7 @@
   },
   "devDependencies": {
     "@qilin-agent/shell": "workspace:*",
+    "@qilin-agent/shell-local": "workspace:*",
     "@qilin-agent/subprocess": "workspace:*",
     "@qilin-agent/subprocess-local": "workspace:*",
     "@qilin-agent/timeout": "workspace:*",

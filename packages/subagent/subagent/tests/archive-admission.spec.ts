@@ -18,12 +18,12 @@ type LiveAgent = Agent & { cancels: CancelCall[]; setStatus(status: AgentStatus)
 
 async function harness(options: { sessionQuery?: boolean } = {}): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentRegistry)
-  if (options.sessionQuery !== false) await ctx.plugin(TestSessionQuery)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
+  if (options.sessionQuery !== false) await ctx.use(TestSessionQuery)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   return ctx
 }
 
@@ -163,11 +163,11 @@ describe('Subagent archive admission: stopping', () => {
 describe('Subagent archive admission: lifetime', () => {
   it('stops answering once the runtime fiber is disposed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(AgentRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    const fiber = await ctx.plugin(SubagentRuntime)
+    const fiber = await ctx.use(SubagentRuntime)
     const parent = ctx.sessions.create(SessionId('watched'))
     await liveAgent(ctx, parent, 'idle')
     const child = await liveAgent(ctx, childOf(ctx, 'watched-child', parent.id), 'running')

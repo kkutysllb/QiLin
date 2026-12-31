@@ -80,7 +80,7 @@ beforeEach(async () => {
   acquisition.chromiumCloseError = undefined
   ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(BrowserUseRegistry)
+  await ctx.use(BrowserUseRegistry)
   ctx.llm.registerAdapter(['fixture'], new IndependentSessionModel())
   const harness = await mountAgentLoopTestHarness(ctx)
   first = await harness.create(SessionId('stagehand-first'), { provider: 'fixture', model: 'structured' })
@@ -94,7 +94,7 @@ function execute(agent: Agent, suffix: string, args: unknown, signal = new Abort
 }
 
 it('lazily launches distinct browsers and preserves each Session tab state', async () => {
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch', executablePath: '/fixture/chromium', headless: false })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'launch', executablePath: '/fixture/chromium', headless: false })
   await provider
   expect(fixture.browsers).toEqual([])
   const schemas = ctx.tools.schemas()
@@ -116,7 +116,7 @@ it('lazily launches distinct browsers and preserves each Session tab state', asy
 })
 
 it('reserves an attached browser for one live owner and rejects model connection overrides', async () => {
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://localhost:9222', extensionId: 'fixture-extension' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://localhost:9222', extensionId: 'fixture-extension' })
   expect((await execute(first, 'tabs', { action: 'list' })).isError).toBe(false)
   expect((await execute(second, 'tabs', { action: 'list' })).isError).toBe(true)
   expect(fixture.browsers).toHaveLength(1)
@@ -126,7 +126,7 @@ it('reserves an attached browser for one live owner and rejects model connection
 })
 
 it('uses its independent model for actions, observations, and a caller-selected extraction schema', async () => {
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   expect((await execute(first, 'act', { instruction: 'Click the fixture button' })).isError).toBe(false)
   expect((await execute(first, 'observe', { instruction: 'Find the fixture heading' })).isError).toBe(false)
   fixture.result = { heading: 'Fixture heading' }
@@ -146,7 +146,7 @@ it('uses its independent model for actions, observations, and a caller-selected 
 })
 
 it('refuses unavailable tabs and calls without an exact live Agent', async () => {
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   expect((await execute(first, 'navigate', { url: 'https://example.com', pageId: 'missing' })).isError).toBe(true)
   expect((await ctx.tools.execute({ name: 'stagehand_tabs', arguments: { action: 'list' }, callId: ToolCallId('agentless'), signal: new AbortController().signal })).isError).toBe(true)
   ctx.tools.register({ name: 'unrelated', description: 'An independent tool.', parameters: { type: 'object' }, output: { schema: { type: 'boolean' }, render: () => [{ type: 'text', text: 'independent' }] }, execute: async () => true })
@@ -156,7 +156,7 @@ it('refuses unavailable tabs and calls without an exact live Agent', async () =>
 
 it('rolls back the native browser after initialization fails', async () => {
   fixture.createError = new Error('Stagehand extension failed')
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   expect((await execute(first, 'tabs', { action: 'list' })).isError).toBe(true)
   expect(fixture.browsers[0]?.closed).toBe(true)
   delete fixture.createError
@@ -165,7 +165,7 @@ it('rolls back the native browser after initialization fails', async () => {
 })
 
 it('connects to a WebSocket endpoint without a configured extension id', async () => {
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'ws://127.0.0.1:9222/devtools/browser/fixture' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'ws://127.0.0.1:9222/devtools/browser/fixture' })
   expect((await execute(first, 'tabs', { action: 'list' })).isError).toBe(false)
   expect(fixture.browsers[0]?.options).toEqual({ cdpUrl: 'ws://127.0.0.1:9222/devtools/browser/fixture' })
 })
@@ -174,7 +174,7 @@ it('holds the provider reservation until browser cleanup settles', async () => {
   const started: PromiseWithResolvers<void> = Promise.withResolvers()
   const settle: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.browserClose = async () => { started.resolve(); await settle.promise }
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   await provider
   await execute(first, 'tabs', { action: 'list' })
   const closing = provider.dispose()
@@ -193,7 +193,7 @@ it('cancels queued work without navigating while an earlier call settles', async
   const started: PromiseWithResolvers<void> = Promise.withResolvers()
   const settle: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.navigate = async () => { started.resolve(); await settle.promise }
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   const pending = execute(first, 'navigate', { url: 'https://first.example' })
   await started.promise
   const controller = new AbortController()
@@ -212,7 +212,7 @@ it.each([
   { model: nativeModel, mode: 'launch', cdpEndpoint: 'http://localhost:9222' },
   { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://localhost:9222', executablePath: '/chrome' },
 ] satisfies Provider.Config[])('rejects inconsistent connection configuration %j before acquiring a browser', async (config) => {
-  await expect(ctx.plugin(Provider, config)).rejects.toThrow()
+  await expect(ctx.use(Provider, config)).rejects.toThrow()
   expect(fixture.browsers).toEqual([])
 })
 
@@ -222,7 +222,7 @@ it.each(['cancel', 'dispose'] as const)('drains native inference before completi
   const closeStarted: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.inference = async () => { started.resolve(); await release.promise }
   fixture.stagehandClose = () => { closeStarted.resolve() }
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
   await provider
   const controller = new AbortController()
   const operation = execute(first, 'extract', { instruction: 'Read the heading' }, controller.signal)
@@ -258,7 +258,7 @@ it('releases an attachment whose initialization completes after provider disposa
   const release: PromiseWithResolvers<void> = Promise.withResolvers()
   const aborted: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.create = async () => { started.resolve(); await release.promise }
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
   await provider
   const operation = execute(first, 'tabs', { action: 'list' })
   await started.promise
@@ -290,7 +290,7 @@ it.each([false, true])('disposes a real AgentHandle while its screenshot waits, 
     }
   }
   ctx.llm.registerAdapter(['screenshot'], new ScreenshotModel())
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   const owner = await ctx.agents.create({ sessionId: SessionId('screenshot-disposal'), agentOptions: { provider: 'screenshot', model: 'fixture' } })
   try {
     owner.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Take a screenshot.' }], source: { kind: 'user' } }))
@@ -312,7 +312,7 @@ it.each([false, true])('disposes a real AgentHandle while its screenshot waits, 
 it('releases the provider after a terminated connection reports an SDK cleanup warning', async () => {
   const warning = vi.spyOn(ctx.logger, 'warn')
   acquisition.warning = 'Stagehand SDK cleanup did not finish: deadline'
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   await provider
   await execute(first, 'tabs', { action: 'list' })
   await provider.dispose()
@@ -323,7 +323,7 @@ it('releases the provider after a terminated connection reports an SDK cleanup w
 
 it('closes owned Chromium but retains the reservation if its Worker fails to terminate', async () => {
   acquisition.closeError = new Error('Worker failed to terminate')
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   await provider
   await execute(first, 'tabs', { action: 'list' })
   await provider.dispose()
@@ -336,7 +336,7 @@ it('reconnects after cancellation while preserving the owned browser and its tab
   const entered: PromiseWithResolvers<void> = Promise.withResolvers()
   const stopped: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.screenshot = async () => { entered.resolve(); await stopped.promise }
-  await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  await ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   await execute(first, 'navigate', { url: 'https://kept.example/' })
   const controller = new AbortController()
   const screenshot = execute(first, 'screenshot', {}, controller.signal)
@@ -363,13 +363,13 @@ it.each([
   { modelName: 'deepseek/deepseek-chat', apiKey: 'fixture' },
   { modelName: 'openai/gpt-5.4-mini', apiKey: 'fixture', baseURL: 'https://fixture' },
 ])('rejects unsupported native model configuration before browser acquisition: %j', async (model) => {
-  await expect(ctx.plugin(Provider, { mode: 'launch', model } as Provider.Config)).rejects.toThrow()
+  await expect(ctx.use(Provider, { mode: 'launch', model } as Provider.Config)).rejects.toThrow()
   expect(fixture.browsers).toEqual([])
 })
 
 it('forwards explicit native model headers without changing the Session model', async () => {
   const model = { ...nativeModel, headers: { 'x-fixture': 'configured' } }
-  await ctx.plugin(Provider, { mode: 'launch', model })
+  await ctx.use(Provider, { mode: 'launch', model })
   expect((await execute(first, 'extract', { instruction: 'Read the heading' })).isError).toBe(false)
   expect(fixture.models).toEqual([model])
   expect(first.options).toMatchObject({ provider: 'fixture', model: 'structured' })
@@ -377,7 +377,7 @@ it('forwards explicit native model headers without changing the Session model', 
 
 it.each(['launch', 'attach'] as const)('releases an undrained extension only after owned Chromium has stopped (%s)', async (mode) => {
   acquisition.closeError = new StagehandDrainError('Extension request did not drain')
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode, ...mode === 'attach' ? { cdpEndpoint: 'http://fixture' } : {} })
+  const provider = ctx.use(Provider, { model: nativeModel, mode, ...mode === 'attach' ? { cdpEndpoint: 'http://fixture' } : {} })
   await provider
   await execute(first, 'tabs', { action: 'list' })
   await provider.dispose()
@@ -388,7 +388,7 @@ it.each(['launch', 'attach'] as const)('releases an undrained extension only aft
 it('retains ownership when both SDK drainage and owned Chromium cleanup fail', async () => {
   acquisition.closeError = new StagehandDrainError('Extension request did not drain')
   acquisition.chromiumCloseError = new Error('Chromium profile cleanup failed')
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'launch' })
   await provider
   await execute(first, 'tabs', { action: 'list' })
   await provider.dispose()
@@ -401,7 +401,7 @@ it('blocks reconnection and another owner after canceled native work fails to dr
   const release: PromiseWithResolvers<void> = Promise.withResolvers()
   fixture.inference = async () => { entered.resolve(); await release.promise }
   acquisition.closeError = new StagehandDrainError('Extension request did not drain')
-  const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
+  const provider = ctx.use(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'http://fixture' })
   await provider
   const controller = new AbortController()
   const operation = execute(first, 'extract', { instruction: 'Read the page' }, controller.signal)

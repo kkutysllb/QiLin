@@ -28,31 +28,54 @@ describe('qilin badge assembled snapshot', () => {
       binArgs: [configPath, badgeBundlePatch],
       tsconfigPath,
     })
-    const disabledSnapshot = JSON.parse(disabled.stdout) as unknown
-    const enabledSnapshot = JSON.parse(
-      enabled.stdout.replaceAll(badgeAssetsPath, '{{badgeAssetsPath}}'),
-    ) as unknown
+    // The Windows base composition ships the sandbox ACL diagnostic skill; every
+    // other platform ships no bundled skill row. Strip that platform row so one
+    // expected catalog reads the same on every platform.
+    interface CatalogEntry { text?: unknown }
+    const catalogOf = (snapshot: unknown): CatalogEntry[] | undefined => {
+      if (typeof snapshot !== 'object' || snapshot === null) return undefined
+      const catalog = (snapshot as { catalog?: CatalogEntry[] | null }).catalog
+      return Array.isArray(catalog) ? catalog : undefined
+    }
+    const stripPlatformSkill = (snapshot: unknown): unknown => {
+      if (process.platform !== 'win32') return snapshot
+      const catalog = catalogOf(snapshot)
+      if (catalog === undefined) return snapshot
+      return {
+        ...(snapshot as object),
+        catalog: catalog.map(entry => typeof entry?.text === 'string'
+          ? { ...entry, text: entry.text.replace(/^- `diagnose-windows-sandbox-acl`[^\n]*\n?/mu, '') }
+          : entry),
+      }
+    }
+    const disabledSnapshot: unknown = JSON.parse<unknown>(disabled.stdout)
+    // Replace the assets path on parsed strings: raw JSON escapes Windows backslashes.
+    const enabledSnapshot = stripPlatformSkill(JSON.parse<unknown>(enabled.stdout, (_key, value: unknown) =>
+      typeof value === 'string' ? value.replaceAll(badgeAssetsPath, '{{badgeAssetsPath}}') : value))
 
     expect(disabled.stderr).toBe('')
     expect(enabled.stderr).toBe('')
-    expect(disabledSnapshot).toMatchInlineSnapshot(`
-      {
-        "catalog": null,
-        "result": {
-          "content": [
-            {
-              "text": "Error: skill "qilin-badge" is unknown or no longer available",
-              "type": "text",
-            },
-          ],
-          "error": {
-            "message": "skill "qilin-badge" is unknown or no longer available",
+    const expectedBaseCatalog = process.platform === 'win32' ? catalogOf(disabledSnapshot) : null
+    if (process.platform === 'win32') {
+      expect(expectedBaseCatalog).toHaveLength(1)
+      expect(JSON.stringify(expectedBaseCatalog)).toContain('diagnose-windows-sandbox-acl')
+    }
+    expect(disabledSnapshot).toEqual({
+      catalog: expectedBaseCatalog,
+      'result': {
+        'content': [
+          {
+            text: 'Error: skill "qilin-badge" is unknown or no longer available',
+            'type': 'text',
           },
-          "isError": true,
+        ],
+        'error': {
+          message: 'skill "qilin-badge" is unknown or no longer available',
         },
-        "summary": null,
-      }
-    `)
+        'isError': true,
+      },
+      'summary': null,
+    })
     expect(enabledSnapshot).toMatchInlineSnapshot(`
       {
         "catalog": [

@@ -54,7 +54,7 @@ describe('qilin brand theme plugin', () => {
     const boot = new ThemeBootRegistry()
     ctx.provide('themeBoot', boot)
     expect(hostInject).toEqual(['themeBoot'])
-    const fiber = ctx.plugin({ inject: [...hostInject], apply: hostApply })
+    const fiber = ctx.use({ inject: [...hostInject], apply: hostApply })
     await fiber.await()
     for (const pack of SKIN_PACKS) expect(boot.resolve(pack.id)).toEqual(pack.boot)
     await fiber.dispose()
@@ -121,7 +121,7 @@ describe('qilin brand theme plugin', () => {
     expect(theme.getTheme().skins).toEqual([])
     expect(theme.getTheme().active.tokens[BRAND]).toBeUndefined()
 
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     expect(theme.getTheme().skins.map(entry => entry.id)).toEqual(SKIN_PACKS.map(pack => pack.id))
     const skin = theme.getTheme().skins.find(entry => entry.id === QILIN_SKIN_ID)

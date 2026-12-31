@@ -39,13 +39,13 @@
 }
 
 /* The brand stays in the sidebar; fixed caption controls survive zero-width collapse. */
-:global([data-windows-titlebar]) .root .logoRow {
+.root.windowsTitlebar .logoRow {
   height: 40px;
   margin: 0;
   padding: 0;
 }
 
-:global([data-windows-titlebar]) .toggle {
+.windowsTitlebar .toggle {
   position: fixed;
   top: calc((var(--qilin-windows-titlebar-height, var(--dsh-windows-titlebar-height, 40px)) - 28px) / 2);
   left: 12px;
@@ -53,38 +53,38 @@
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) .root.collapsed .logoRow {
+.root.windowsTitlebar.collapsed .logoRow {
   height: 0;
 }
 
-:global([data-windows-titlebar]) .root:not(.collapsed) .brand {
+.root.windowsTitlebar:not(.collapsed) .brand {
   padding-left: 8px;
 }
 
-:global([data-windows-titlebar]) .brandIdentity {
+.windowsTitlebar .brandIdentity {
   transform: translateY(1px);
 }
 
-:global([data-windows-titlebar]) .brandMark {
+.windowsTitlebar .brandMark {
   transform: translateX(1px);
 }
 
-:global([data-windows-titlebar]) .brandName {
+.windowsTitlebar .brandName {
   font-weight: 400;
 }
 
-:global([data-windows-titlebar]) .root.collapsed {
+.root.windowsTitlebar.collapsed {
   padding: 0;
 }
 
-:global([data-windows-titlebar]) .root:not(.collapsed) .newSession {
+.root.windowsTitlebar:not(.collapsed) .newSession {
   margin-top: 6px;
   margin-left: calc(var(--qilin-sidebar-paint-inset) + 1px);
 }
 
-:global([data-windows-titlebar]) .collapsed .panelList,
-:global([data-windows-titlebar]) .collapsed .regionArea,
-:global([data-windows-titlebar]) .collapsed .footArea {
+.windowsTitlebar.collapsed .panelList,
+.windowsTitlebar.collapsed .regionArea,
+.windowsTitlebar.collapsed .footArea {
   display: none;
 }
 
@@ -94,11 +94,7 @@
   --qilin-windows-menu-start: 48px;
 }
 
-:global(html[data-windows-titlebar]:has([data-sidebar-collapsed='true'])) {
-  --qilin-windows-menu-start: 84px;
-}
-
-:global([data-windows-titlebar]) .collapsed .newSession {
+.windowsTitlebar.collapsed .newSession {
   position: fixed;
   top: calc((var(--qilin-windows-titlebar-height, var(--dsh-windows-titlebar-height, 40px)) - 28px) / 2);
   left: 48px;
@@ -109,20 +105,20 @@
   -webkit-app-region: no-drag;
 }
 
-:global([data-windows-titlebar]) .railIn .iconButton,
-:global([data-windows-titlebar]) .railIn .newSession {
+.windowsTitlebar.railIn .iconButton,
+.windowsTitlebar.railIn .newSession {
   animation: none;
 }
 
-:global([data-windows-titlebar]) .collapsed .toggle,
-:global([data-windows-titlebar]) .collapsed .newSession {
+.windowsTitlebar.collapsed .toggle,
+.windowsTitlebar.collapsed .newSession {
   width: 28px;
   height: 28px;
   border-radius: var(--qilin-radius-sm);
   color: var(--qilin-alias-label-secondary);
 }
 
-:global([data-windows-titlebar]) .collapsed .toggle .panelIcon {
+.windowsTitlebar.collapsed .toggle .panelIcon {
   display: inline;
 }
 
@@ -395,7 +391,7 @@
   margin: 0 calc(var(--qilin-sidebar-paint-inset) + 1px) 10px;
   box-sizing: border-box;
   border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: var(--qilin-radius-panel);
+  border-radius: 999px;
   background: var(--qilin-alias-button-elevated-fill);
   color: var(--qilin-alias-label-primary);
   font-size: 14px;
@@ -403,6 +399,7 @@
   line-height: 22px;
   cursor: pointer;
   overflow: hidden;
+  corner-shape: round;
 }
 
 @media (hover: hover) {

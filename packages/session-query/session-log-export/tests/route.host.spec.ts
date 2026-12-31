@@ -53,7 +53,7 @@ async function mounted(withServices: boolean): Promise<{
     } as never)
   }
   const connection = new HostConnectionService(ctx, [], {} as BrowserAuth)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber
   return { connection, dispose: () => fiber.dispose() }
 }

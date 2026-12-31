@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session/session-format-v8-to-v9/README.md
+/:
+  en: 1626778970a0754d
+  zh: f21d63b21c96ab00
+/session-format-v8-to-v9:
+  en: ae396f5b1fbea1b7
+  zh: 60c0cedcfbfadc3d
+/session-format-v8-to-v9/summary:
+  en: 51493af0e7166cc8
+  zh: 10e73454f16384b4
+/session-format-v8-to-v9/table-of-contents:
+  en: f54de905abda1476
+  zh: 615056934ef40dd4
+/session-format-v8-to-v9/use-this-package:
+  en: b3a5da0603080f66
+  zh: 0b6fb8529146570a
+/session-format-v8-to-v9/understand-the-implementation:
+  en: 2991f5c4512ec008
+  zh: 5f553388c7fa1bed
+/session-format-v8-to-v9/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/session-format-v8-to-v9/model-experience/historical-restoration:
+  en: e63dd8ef6de7cf7c
+  zh: f1e356f01b601079
+/session-format-v8-to-v9/model-experience/historical-restoration/what-the-model-sees:
+  en: ef0827cf4be1f8ff
+  zh: 2dbe670c23c1000e
+/session-format-v8-to-v9/model-experience/historical-restoration/token-effect:
+  en: 774860f9839cf72f
+  zh: e9ca767a0d72ed3e
+/session-format-v8-to-v9/model-experience/historical-restoration/kv-cache-effect:
+  en: 2b9adf2b0462ae05
+  zh: d3ff63ffbd318939
+/session-format-v8-to-v9/known-limitations-and-deferred-work:
+  en: 1129a56010969282
+  zh: 5515cce8d2dc5803
+/session-format-v8-to-v9/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

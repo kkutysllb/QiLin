@@ -26,7 +26,7 @@ import { HISTORY_MS, MAX_ANNOTATIONS, MINUTE_MS } from '../src/policy.ts'
  */
 async function memoryContext(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(Sessions)
+  await ctx.use(Sessions)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
 }
@@ -209,9 +209,9 @@ describe('durable plugin projection', () => {
   it('copies the selected forest at the fork point without carrying pending requests or write receipts', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(Sessions)
-      await ctx.plugin(Jsonl, { root: await mkdtemp(join(tmpdir(), 'timeline-projection-')), compression: 'none' })
-      await ctx.plugin(Projections)
+      await ctx.use(Sessions)
+      await ctx.use(Jsonl, { root: await mkdtemp(join(tmpdir(), 'timeline-projection-')), compression: 'none' })
+      await ctx.use(Projections)
       const reader = await registerProjection(ctx)
       const source = await createLiveSession(ctx, { id: SessionId('fork-source') })
       const base = { version: 1 as const, sessionId: source.id }
@@ -301,9 +301,9 @@ describe('durable plugin projection', () => {
   })
   it('replays task plans and limits the live report view without deleting log history', async () => {
     const ctx = new Context()
-    await ctx.plugin(Sessions)
-    await ctx.plugin(Jsonl, { root: await mkdtemp(join(tmpdir(), 'timeline-projection-')), compression: 'none' })
-    const registry = await ctx.plugin(Projections)
+    await ctx.use(Sessions)
+    await ctx.use(Jsonl, { root: await mkdtemp(join(tmpdir(), 'timeline-projection-')), compression: 'none' })
+    const registry = await ctx.use(Projections)
     const reader = await registerProjection(ctx)
     const session = await createLiveSession(ctx, { id: SessionId('replay'), meta: { cwd: process.cwd() } })
     const events: SessionEvent[] = []
@@ -357,7 +357,7 @@ describe('durable plugin projection', () => {
     expect(events.filter(event => pluginRecordOf(event)?.type === 'plugin:timeline/report')).toHaveLength(2)
     expect(events.filter(event => pluginRecordOf(event)?.type === 'plugin:timeline/annotation')).toHaveLength(1)
     await registry.dispose()
-    await ctx.plugin(Projections)
+    await ctx.use(Projections)
     const resumed = await registerProjection(ctx)
     expect(resumed.stateOf(session).view.trees).toEqual([tree])
     expect(resumed.stateOf(session).view.reports.map(item => item.id)).toEqual(['two'])

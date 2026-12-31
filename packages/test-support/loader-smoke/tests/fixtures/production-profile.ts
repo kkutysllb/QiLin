@@ -98,7 +98,7 @@ export async function bootProductionProfile(options: ProductionProfileOptions): 
       ...overlays.flat(),
     ],
     async (ctx) => {
-      await ctx.plugin(PluginPackages, {})
+      await ctx.use(PluginPackages, {})
       await options.prepare?.(ctx)
     },
   )

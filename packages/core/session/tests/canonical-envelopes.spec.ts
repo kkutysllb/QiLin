@@ -184,7 +184,7 @@ describe('canonical event payload acceptance', () => {
 
   it.each(['detached', 'shared-frozen'] as const)('prepares owned restored events without publication (%s)', async (eventState) => {
     const ctx = new Context()
-    const fiber = ctx.plugin(SessionStore)
+    const fiber = ctx.use(SessionStore)
     await fiber
     try {
       const event = requestEvent({ header: { config }, reason: 'initial' })
@@ -210,7 +210,7 @@ describe('canonical event payload acceptance', () => {
 
   it('does not publish rejected appends or seeds or change derived state', async () => {
     const ctx = new Context()
-    const fiber = ctx.plugin(SessionStore)
+    const fiber = ctx.use(SessionStore)
     await fiber
     try {
       const session = ctx.sessions.create(id)

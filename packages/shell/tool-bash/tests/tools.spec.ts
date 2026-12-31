@@ -37,30 +37,30 @@ afterAll(() => {
 /** Foreground-only harness: no job runtime (backgrounding fails loud here). */
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-  await ctx.plugin(ToolBash)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
+  await ctx.use(ToolBash)
   return ctx
 }
 
 /** Full harness: the generic job runtime + its controller, then the bash tool. */
 async function setupWithJobs() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry)
+  await ctx.use(ToolJobs)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-  await ctx.plugin(ToolBash)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
+  await ctx.use(ToolBash)
   return ctx
 }
 
@@ -69,7 +69,7 @@ async function setupWithJobs() {
  * dedicated lifecycle fiber for `Agent.ctx`, and register it in `ctx.agents`.
  */
 async function registerFakeAgent(ctx: Context, sessionId: string, inject: (...args: unknown[]) => void = () => {}): Promise<Agent> {
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const id = SessionId(sessionId)
   const agent = {
     id,
@@ -205,18 +205,18 @@ class RecordingJobRegistry extends LocalJobRegistry {
 
 async function setupSandboxed(withApproval = false) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry)
-  await ctx.plugin(ToolJobs)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry)
+  await ctx.use(ToolJobs)
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  await ctx.plugin(SandboxPolicyService, {})
-  await ctx.plugin(RecordingSandboxExecutor)
-  if (withApproval) await ctx.plugin(ApprovalService)
-  await ctx.plugin(BashEnvPlugin)
-  await ctx.plugin(ToolBash)
+  await ctx.use(SandboxPolicyService, {})
+  await ctx.use(RecordingSandboxExecutor)
+  if (withApproval) await ctx.use(ApprovalService)
+  await ctx.use(BashEnvPlugin)
+  await ctx.use(ToolBash)
   return { ctx, bash: ctx.shell as RecordingSandboxExecutor }
 }
 
@@ -230,7 +230,7 @@ function sandboxAgent(
   const id = SessionId('sandbox-session')
   return {
     id,
-    ...ctx === undefined ? {} : { ctx: ctx.plugin(() => {}).ctx },
+    ...ctx === undefined ? {} : { ctx: ctx.use(() => {}).ctx },
     session: {
       id,
       header: { version: 0, id, createdAt: 0 },
@@ -244,7 +244,7 @@ function sandboxAgent(
         return event
       },
     },
-  } as unknown as Agent
+  } as never
 }
 
 describe('bash tool', () => {
@@ -306,13 +306,13 @@ describe('bash tool', () => {
 
   it('reports truncation with the spill path', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    await ctx.plugin(LocalBashExecutor, { maxOutputBytes: 100, graceMs: 200 })
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(ToolBash)
+    await ctx.use(LocalBashExecutor, { maxOutputBytes: 100, graceMs: 200 })
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(ToolBash)
     const result = await call(ctx, 'bash', { command: 'for i in $(seq 1 100); do printf "line-%04d\\n" $i; done', description: 'test command' })
     expect(text(result)).toContain('[output truncated; full output: ')
     expect(text(result)).toContain('line-0100')
@@ -435,12 +435,12 @@ describe('bash tool', () => {
 
   it('unregisters everything when the plugin fiber is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(LocalBashExecutor, {})
-    await ctx.plugin(BashEnvPlugin)
-    const fiber = await ctx.plugin(ToolBash)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(LocalBashExecutor, {})
+    await ctx.use(BashEnvPlugin)
+    const fiber = await ctx.use(ToolBash)
     expect(ctx.tools.schemas()).toHaveLength(1)
     expect((await ctx.systemPrompt.assemble()).sections.map(s => s.name)).toEqual(['harness:identity', 'deployment:persona-prefix', 'tool:bash', 'deployment:persona-suffix'])
     await fiber.dispose()
@@ -451,14 +451,14 @@ describe('bash tool', () => {
 
   it('tools depend on the executor: no registration without ctx.shell', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     // inject: ['tools', 'bash'] keeps the plugin pending until bash exists.
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(ToolBash)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(ToolBash)
     expect(ctx.tools.schemas()).toHaveLength(0)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(LocalBashExecutor, {})
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(LocalBashExecutor, {})
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(ctx.tools.schemas()).toHaveLength(1)
   })
@@ -467,10 +467,10 @@ describe('bash tool', () => {
     // Bypasses the schemastery defaults on purpose: apply() must stand on its
     // own `?? true` fallback when embedded programmatically without the schema.
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(LocalBashExecutor, {})
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(LocalBashExecutor, {})
     ToolBash.apply(ctx, {})
     const schema = ctx.tools.schemas()[0]!
     expect(Object.keys(schema.parameters.properties as Record<string, unknown>))
@@ -533,16 +533,16 @@ describe('background execution through the job runtime', () => {
 
   it('forwards the model call identity as the job toolCall on background start', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
-    await ctx.plugin(RecordingJobRegistry)
-    await ctx.plugin(ToolJobs)
-    await ctx.plugin(ToolBash)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(LocalBashExecutor, { timeoutMs: 10_000, graceMs: 200 })
+    await ctx.use(RecordingJobRegistry)
+    await ctx.use(ToolJobs)
+    await ctx.use(ToolBash)
     const registry = ctx.jobs as RecordingJobRegistry
     const result = await ctx.tools.execute({
       signal: testToolSignal,
@@ -567,14 +567,14 @@ describe('background execution through the job runtime', () => {
 
   it('a pre-aborted call is skipped before the process starts', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(ToolJobs)
-    await ctx.plugin(CountingStartExecutor)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(ToolBash)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(ToolJobs)
+    await ctx.use(CountingStartExecutor)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(ToolBash)
 
     const controller = new AbortController()
     controller.abort()
@@ -596,13 +596,13 @@ describe('background execution through the job runtime', () => {
   it('never spawns the process when tasks.start preflight throws (no orphan, by construction)', async () => {
     // With no job controller, preflight fails before the executor can spawn.
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(CountingStartExecutor)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(ToolBash)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(CountingStartExecutor)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(ToolBash)
 
     const result = await call(ctx, 'bash', { command: 'sleep 60', description: 'test command', run_in_background: true })
     expect(result.isError).toBe(true)
@@ -613,12 +613,12 @@ describe('background execution through the job runtime', () => {
 
   it('enableRunInBackground: false removes the parameter and flips the description', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(BashEnvPlugin)
-    await ctx.plugin(LocalBashExecutor, {})
-    await ctx.plugin(ToolBash, { enableRunInBackground: false })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(BashEnvPlugin)
+    await ctx.use(LocalBashExecutor, {})
+    await ctx.use(ToolBash, { enableRunInBackground: false })
 
     const schema = ctx.tools.schemas().find(s => s.name === 'bash')!
     expect(Object.keys(schema.parameters.properties as Record<string, unknown>))
@@ -648,11 +648,11 @@ describe('sandbox escalation through the generic task producer', () => {
 
   it('fails load when a confining executor has no shared sandbox-policy resolver', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(RecordingSandboxExecutor)
-    await ctx.plugin(BashEnvPlugin)
-    await expect(ctx.plugin(ToolBash)).rejects.toThrow('tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing')
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(RecordingSandboxExecutor)
+    await ctx.use(BashEnvPlugin)
+    await expect(ctx.use(ToolBash)).rejects.toThrow('tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing')
   })
 
   it('advertises the sandbox fields and validates their pairing', async () => {
@@ -1240,14 +1240,14 @@ describe('the model-facing bash tool builds its request from named args only (no
 
   async function setupRecording() {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(ToolJobs)
-    await ctx.plugin(BashEnvPlugin, { qilinHome: recordingQilinHome })
-    await ctx.plugin(RecordingBashExecutor)
-    await ctx.plugin(ToolBash)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(ToolJobs)
+    await ctx.use(BashEnvPlugin, { qilinHome: recordingQilinHome })
+    await ctx.use(RecordingBashExecutor)
+    await ctx.use(ToolBash)
     return { ctx, bash: ctx.shell as RecordingBashExecutor }
   }
 

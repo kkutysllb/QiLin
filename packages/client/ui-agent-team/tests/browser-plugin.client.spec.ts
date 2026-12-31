@@ -99,7 +99,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const activityRemoved = vi.fn()
   const registerActivity = vi.fn<SessionPanelActivities['register']>(() => activityRemoved)
   ctx.provide('sessionPanelActivities', { register: registerActivity } as never)
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const collapseHeader = ctx.slots.register({
     name: 'root',
     children: {
@@ -140,7 +140,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
       configFormsGet,
     }
   }
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber
   await vi.waitFor(() => { expect(registerActivity).toHaveBeenCalledOnce() })
   const activity = () => registerActivity.mock.calls[0]![0]

@@ -785,7 +785,7 @@ describe('producedFileMentions resolver', () => {
 describe('plugin registration', () => {
   it('registers the tail entry and fiber disposal removes it', async () => {
     const ctx = new Context()
-    await ctx.plugin(SlotRegistry).await()
+    await ctx.use(SlotRegistry).await()
     new UiConversation(ctx, { binding: () => undefined } as never, 3)
     // The owning view's child declaration, stood up by a bench root entry.
     ctx.slots.register({
@@ -812,9 +812,9 @@ describe('plugin registration', () => {
     } as never)
     ctx.provide('remote:session', session as never)
     ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
-    await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
+    await ctx.use({ inject: localeInject, apply: applyLocale }).await()
 
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     const [entry] = ctx.slots.entries('conversation.chat.turnTail')
     expect(entry).toBeDefined()

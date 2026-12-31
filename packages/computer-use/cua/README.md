@@ -25,7 +25,7 @@ Inspect applications, retain window objects across coding calls, and send action
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the [macOS provider](../cua-macos/README.md) to enable native operations. This library is opt-in: no shipped bundle or preset mounts it, and it has no platform implementation of its own. External coding hosts import `connectCua` from `@qilin-agent/cua/bridge` and supply the current `tools.cua` binding. Source compositions and native preparation belong to the provider.
+Mount the [macOS provider](../cua-macos/README.md) to enable native operations. This library is opt-in: no shipped bundle or preset mounts it, and it has no platform implementation of its own. Add [`tool-cua`](../tool-cua/README.md) to a preset to enable Computer use there; omitting or disabling that row removes the tool, guidance and packaged skill together. Agents without a preset receive `cua_run_code` while the standalone program runtime is enabled; `agentPreset: false` limits the provider to the raw `cua` tool and skips that runtime. External coding hosts import `connectCua` from `@qilin-agent/cua/bridge` and supply the current `tools.cua` binding. Source compositions and native preparation belong to the provider.
 
 Use App methods for a single-window task. `getApp` reads initial accessibility state; `getWindows` and `getWindow` select an explicit window when needed. Re-reading one app/window scope replaces its element indices without invalidating another window's snapshot. Keyboard input follows the application's focus. Invalid request arguments reject before dispatch with a readable method, parameter and requirement.
 
@@ -68,7 +68,7 @@ The provider calls [installCua](src/index.ts) with its prepared helper, connecti
 
 #### What the model sees
 
-Platform providers mount the shared `cua` tool and supply operating instructions. Calls and observations use the same app/window interface and enter normal Session history. Platform guidance is documented by the [macOS provider](../cua-macos/README.md#model-experience).
+Presets mount [`tool-cua`](../tool-cua/README.md) to receive the selected tool (`cua` or `cua_run_code`), operating instructions, and the optional `computer-use` skill; Agents without a preset receive the default tool and instructions. Calls and observations use the same app/window interface and enter normal Session history. Platform guidance is documented by the [macOS provider](../cua-macos/README.md#model-experience).
 
 #### Token effect
 

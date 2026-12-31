@@ -7,6 +7,13 @@ internal static class HeldInputChecks
 {
     internal static void Run(Action<bool, string> check, Action<Action, string> refuses)
     {
+        static Task OnDesktop(Action action, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            action();
+            return Task.CompletedTask;
+        }
+
         var a = Guid.NewGuid();
         var b = Guid.NewGuid();
         var target = new HeldInputs.Target("app", 72);
@@ -121,7 +128,7 @@ internal static class HeldInputChecks
             "The reminder still reports only the helper's W down");
         var count = events.Count;
         using var desktopQueue = new SemaphoreSlim(1, 1);
-        inputs.ReleaseOnDisconnect(a, desktopQueue, 1000).GetAwaiter().GetResult();
+        inputs.ReleaseOnDisconnect(a, desktopQueue, 1000, OnDesktop).GetAwaiter().GetResult();
         check(inputs.Get(a).Length == 0 && events.Skip(count).SequenceEqual(["87:up"]),
             "Disconnect retries the helper's W release and leaves D alone");
 
@@ -131,7 +138,7 @@ internal static class HeldInputChecks
             Key(a, 87, "w");
             if (occupied) desktopQueue.Wait();
             blocked = !occupied;
-            inputs.ReleaseOnDisconnect(a, desktopQueue, occupied ? 0 : 1000).GetAwaiter().GetResult();
+            inputs.ReleaseOnDisconnect(a, desktopQueue, occupied ? 0 : 1000, OnDesktop).GetAwaiter().GetResult();
             blocked = false;
             check(inputs.Get(a).Length == 0 && inputs.Get(b).Length == 1,
                 "Refused or expired disconnect cleanup drops only the disconnected owner's records");

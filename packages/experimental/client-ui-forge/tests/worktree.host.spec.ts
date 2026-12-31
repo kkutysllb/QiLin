@@ -37,8 +37,8 @@ const EMPTY: ForgeWorktreeState = { request: null, created: null, locked: false,
 async function folded(): Promise<{ ctx: Context; session: Session; state: () => ForgeWorktreeState }> {
   const ctx = new Context()
   cleanups.push(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   const states = await ctx.sessionProjections.register(forgeWorktreeProjection)
   const session = ctx.sessions.create(brandString<SessionId>('forge-worktree-projection'))
   return { ctx, session, state: () => states.stateOf(session) }

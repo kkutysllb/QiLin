@@ -35,7 +35,7 @@ it.skipIf(!hasFullOfficeSkillSet)('loads Desktop Office CLI paths and removes th
     await mkdir(nodeDirectory, { recursive: true })
     await cp(process.execPath, join(nodeDirectory, process.platform === 'win32' ? 'node.exe' : 'node'))
     ctx.baseUrl = pathToFileURL(root).href + '/'
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     ctx.loader.builtins.include = Include
     expect('default' in desktopOffice).toBe(false)
     expect(ctx.loader.unwrapExports(desktopOffice)).toBe(desktopOffice)

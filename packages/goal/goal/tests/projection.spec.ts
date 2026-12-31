@@ -61,10 +61,10 @@ async function liveAgent(ctx: Context, session: Session): Promise<Agent> {
 
 async function harness(withGoal: boolean): Promise<Bench> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
-  if (withGoal) await ctx.plugin(GoalService)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjectionRegistry)
+  if (withGoal) await ctx.use(GoalService)
   const session = ctx.sessions.create()
   const agent = await liveAgent(ctx, session)
   return {
@@ -256,7 +256,7 @@ describe('goal projection unit', () => {
   it('drops the key when the goal fiber unloads (HMR safety)', async () => {
     const bench = await harness(false)
     seedMessage(bench.session)
-    const fiber = await bench.ctx.plugin(GoalService)
+    const fiber = await bench.ctx.use(GoalService)
     expect(bench.tailValues().goal).toBeNull()
     await fiber.dispose()
     expect('goal' in (bench.tailValues() ?? {})).toBe(false)

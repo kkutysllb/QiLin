@@ -201,7 +201,11 @@ export class ExecHostRegistry extends Service implements ExecHostBindingStore {
   }
 }
 
-/** Brand a string as an `ExecHostId`. Callers pass wire ids through this gate before any registry read. */
+/**
+ * Brand a string as an `ExecHostId`. Callers pass wire ids through this gate before any registry read.
+ * @param id - wire execution host id string.
+ * @returns the branded execution host id.
+ */
 export function ExecHostId(id: string): ExecHostId {
   return brandString<ExecHostId>(id)
 }

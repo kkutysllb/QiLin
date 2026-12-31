@@ -7,7 +7,7 @@ import type {
 import type {
   ConversationLocationDataSource, ConversationLocationDataStore, ConversationTurnDataMap, TurnLocation,
 } from '@qilin-agent/client-ui-conversation/client'
-import { SessionSeq } from '@qilin-agent/session/types'
+import { SessionSeq, type TurnEndReason } from '@qilin-agent/session/types'
 import type { TurnTokenUsage } from '../src/client/contract/chat-nodes.ts'
 import {
   sameTurnNavigationItem, turnNavigationItem,
@@ -307,6 +307,8 @@ export interface ChatFixtureInput {
   readonly turnTimings?: ReadonlyMap<number, { readonly startTime: number; readonly endTime?: number }>
   /** Recorded ends exist without starts; missing end times follow the fixture's seq × 1000 convention. */
   readonly turnEnds?: ReadonlyMap<number, number>
+  /** Recorded end reasons; turns without one end as completed. */
+  readonly turnEndReasons?: ReadonlyMap<number, TurnEndReason>
   /** Per-turn usage buckets; production derives these from session events. */
   readonly turnUsages?: ReadonlyMap<number, TurnTokenUsage> | undefined
 }
@@ -318,7 +320,7 @@ export interface ChatFixtureInput {
  * @returns The updated Chat target.
  */
 export function chatSnapshotFixture(input: ChatFixtureInput = {}, previous?: ChatSnapshot): ChatSnapshot {
-  const { nodes: messages = EMPTY, partial = null, runningCalls = EMPTY, turnTimings, turnEnds } = input
+  const { nodes: messages = EMPTY, partial = null, runningCalls = EMPTY, turnTimings, turnEnds, turnEndReasons } = input
   const turnNumbers = new Set([...(turnTimings?.keys() ?? EMPTY), ...(turnEnds?.keys() ?? EMPTY)])
   for (const node of messages) {
     if ('turn' in node && typeof node.turn === 'number') turnNumbers.add(node.turn)
@@ -340,7 +342,7 @@ export function chatSnapshotFixture(input: ChatFixtureInput = {}, previous?: Cha
       },
       end: endSeq === undefined ? undefined : {
         type: 'turn/end', seq: SessionSeq(endSeq), time: timing?.endTime ?? endSeq * 1000,
-        data: { turn, reason: { kind: 'completed' } },
+        data: { turn, reason: turnEndReasons?.get(turn) ?? { kind: 'completed' } },
       },
       status: endSeq === undefined ? 'open' : 'closed',
       steps: EMPTY,
@@ -493,20 +495,13 @@ export function chatSnapshotFixture(input: ChatFixtureInput = {}, previous?: Cha
         && candidate.blocks.some(block => block.kind === 'text' && block.text.trim() !== ''))
       .map(assistantData)
       .at(-1) ?? null
-    const preceding = nodes.findLast((candidate) => {
-      const location = candidate.location
-      return (location.kind === 'turn' || location.kind === 'step')
-        && location.turn.turn === turnNumber
-    })
     const tokenUsage = input.turnUsages?.get(turnNumber)
     const tailData = {
       turn: turnNumber,
       seq: endSeq,
       time: turn.end?.time ?? 0,
       closing,
-      branchUnavailable: closing === null
-        || preceding?.kind !== 'assistant-step'
-        || (preceding.data as ReturnType<typeof assistantData>).finalNode.seq !== closing.finalNode.seq,
+      branchUnavailable: closing === null || turn.end?.data.reason.kind === 'interrupted',
       ...tokenUsage === undefined ? {} : { tokenUsage },
     }
     dataStore.set('turn-tail', tailData)

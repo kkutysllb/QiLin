@@ -35,7 +35,7 @@ describe('allowAllAccess', () => {
 describe('StaticRemoteAccess', () => {
   it('answers every action once and installs an allowed effect in the caller fiber', async () => {
     const ctx = new Context()
-    await ctx.plugin(StaticRemoteAccess)
+    await ctx.use(StaticRemoteAccess)
     const source = ctx.remoteAccess.source('static-access-probe', 'p1', 'static-access/probe')
     expect(source.getSnapshot()).toBe(true)
     // The fixed answer installs no subscription work.
@@ -63,7 +63,7 @@ describe('StaticRemoteAccess', () => {
 
   it('answers a refused action false and never installs its effects', async () => {
     const ctx = new Context()
-    await ctx.plugin(StaticRemoteAccess, (action: string) => action !== 'static-access/probe')
+    await ctx.use(StaticRemoteAccess, (action: string) => action !== 'static-access/probe')
     const source = ctx.remoteAccess.source('static-access-probe', 'p2', 'static-access/probe')
     expect(source.getSnapshot()).toBe(false)
     const listener = vi.fn()

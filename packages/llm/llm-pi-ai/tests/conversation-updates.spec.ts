@@ -55,7 +55,7 @@ afterEach(closeMockServers)
 async function send(provider: string, modelId: string, options: Omit<GenerateOptions, 'provider' | 'model'>, apiKey = 'fixture-key') {
   const server = await mockServer([{ status: 401, body: JSON.stringify({ error: { message: 'fixture rejection' } }) }])
   const ctx = new Context()
-  const runtime = ctx.plugin(LlmRuntime)
+  const runtime = ctx.use(LlmRuntime)
   try {
     await runtime
     // The serializer requires an API key even though the local server does not authenticate.

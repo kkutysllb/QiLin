@@ -28,7 +28,7 @@ const HOLES = [
  */
 async function bench(declare = true) {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   const declareHoles = () => slots.register({
     name: 'root',
@@ -85,7 +85,7 @@ describe('qilin brand plugin', () => {
 
   it('fills every hole and removes every occupant on teardown', async () => {
     const before = await bench()
-    const fiber = before.ctx.plugin({ inject: [...inject], apply })
+    const fiber = before.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(1)
 
@@ -95,7 +95,7 @@ describe('qilin brand plugin', () => {
 
   it('waits for every declaration before occupying any hole', async () => {
     const after = await bench(false)
-    const fiber = after.ctx.plugin({ inject: [...inject], apply })
+    const fiber = after.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(0)
     after.declareHoles()

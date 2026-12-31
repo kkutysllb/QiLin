@@ -78,7 +78,7 @@ function packagesOn(
 ): (ctx: Context) => Promise<void> {
   return async (ctx) => {
     ctx.provide('probe', probe)
-    await ctx.plugin(PluginPackages, { generation, recompute })
+    await ctx.use(PluginPackages, { generation, recompute })
   }
 }
 
@@ -153,7 +153,7 @@ describe('profile recomposition', () => {
       modules: { 'plug.mjs': RECORDER },
       prepare: async (host) => {
         host.provide('probe', { applied: () => events.push('apply'), disposed: () => events.push('dispose') })
-        await host.plugin(PluginPackages, {
+        await host.use(PluginPackages, {
           generation,
           recompute: async () => {
             events.push('publish')
@@ -252,7 +252,7 @@ describe('profile recomposition', () => {
 
     await stopRow(ctx, entry)
     await expect(recomposeProfile(ctx, held(), NAME, { running: [entry] })).resolves.toEqual({ warnings: [] })
-    expect(entry.fiber?.uid).not.toBeNull()
+    expect(entry.fiber?.isDisposed).toBe(false)
     expect(events).toEqual(['apply', 'apply'])
 
     await stopRow(ctx, entry)
@@ -273,7 +273,7 @@ describe('profile recomposition', () => {
     file(join(dir, 'late.mjs'), 'export function apply() {}\n')
     await expect(recomposeProfile(ctx, late(), NAME)).resolves.toEqual({ warnings: [] })
     const entry = [...ctx.loader.entries()].find(row => row.options.id === 'late')
-    expect(entry?.fiber?.uid).not.toBeNull()
+    expect(entry?.fiber?.isDisposed).toBe(false)
   })
 
   it('reports an entry waiting for a service as a warning, and rejects it when required', async () => {
@@ -306,7 +306,7 @@ describe('profile recomposition', () => {
       modules: { 'plug.mjs': RECORDER },
       prepare: async (ctx) => {
         ctx.provide('probe', probe)
-        await ctx.plugin(PluginPackages)
+        await ctx.use(PluginPackages)
       },
     })
     await expect(recomposeProfile(service.ctx, [], NAME)).resolves.toEqual({ warnings: [] })
@@ -361,7 +361,7 @@ describe('profile recomposition', () => {
           if (breaking && row.options.id === 'held') throw new Error('patch context failed')
           void next()
         })
-        await host.plugin(PluginPackages, { generation, recompute: async () => moved })
+        await host.use(PluginPackages, { generation, recompute: async () => moved })
       },
     })
     const warn = vi.spyOn(ctx.logger, 'warn')

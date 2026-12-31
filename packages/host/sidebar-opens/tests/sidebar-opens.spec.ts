@@ -60,7 +60,7 @@ async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
     whenIdle: async () => {},
     runMaintenance: task => task(new AbortController().signal),
   }
-  await ctx.plugin(AgentRegistry).await()
+  await ctx.use(AgentRegistry).await()
   ctx.agents.register(value)
   return value
 }
@@ -68,10 +68,10 @@ async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
 async function boot(cwd: string | undefined, config: Partial<SidebarOpens.Config> = {}) {
   const ctx = new Context()
   cleanups.push(() => ctx.fiber.dispose())
-  await ctx.plugin(LocalFileSystem, cwd === undefined ? {} : { cwd })
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SidebarOpens, { maxQueued: config.maxQueued ?? 2 })
+  await ctx.use(LocalFileSystem, cwd === undefined ? {} : { cwd })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(SidebarOpens, { maxQueued: config.maxQueued ?? 2 })
   const owner = await agent(ctx, cwd)
   const call = async (args: Record<string, unknown>, signal = new AbortController().signal) =>
     await ctx.tools.execute({ agent: owner, callId: ToolCallId('call-1'), name: 'sidebar_open', arguments: args, signal })
@@ -131,10 +131,10 @@ describe('sidebar_open tool', () => {
   it('requires an initiating agent', async () => {
     const ctx = new Context()
     cleanups.push(() => ctx.fiber.dispose())
-    await ctx.plugin(LocalFileSystem, {})
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(SidebarOpens, { maxQueued: 2 })
+    await ctx.use(LocalFileSystem, {})
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(SidebarOpens, { maxQueued: 2 })
     const result = await ctx.tools.execute({
       callId: ToolCallId('call-1'), name: 'sidebar_open', arguments: { url: 'https://example.test' },
       signal: new AbortController().signal,
@@ -252,10 +252,10 @@ describe('sidebar open delivery', () => {
   it('refuses a queue bound that is not a positive integer', async () => {
     const ctx = new Context()
     cleanups.push(() => ctx.fiber.dispose())
-    await ctx.plugin(LocalFileSystem, {})
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await expect(ctx.plugin(SidebarOpens, { maxQueued: 0 })).rejects.toThrow('positive integer maxQueued')
+    await ctx.use(LocalFileSystem, {})
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await expect(ctx.use(SidebarOpens, { maxQueued: 0 })).rejects.toThrow('positive integer maxQueued')
   })
 })
 

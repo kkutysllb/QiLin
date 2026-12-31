@@ -39,9 +39,10 @@
       name: '@qilin-agent/tool-subagent/model-selection-settings'
       config:
         enabled: true
-        allowedModels:
-          - provider: mock
-            model: mock-routed
+        allowParentModel: false
+        defaultModel:
+          provider: mock
+          model: mock-routed
 
     - id: tool-subagent-qilin-sdk
       name: '../../../packages/subagent/subagent-qilin-sdk/tests/fixtures/loader/scoped-tool-subagent.ts'

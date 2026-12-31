@@ -136,7 +136,7 @@ export function apply(ctx: ClientContext): void {
 
   // QiLin's resolver still owns its composer-block reason copy; read at raise
   // time so a locale change reaches the next publish.
-  ctx.plugin(ModelDirectoryResolver, { blockReason: () => t('blocked.composer') })
+  ctx.use(ModelDirectoryResolver, { blockReason: () => t('blocked.composer') })
 
   // The workspace model manager opens as its own main panel, not as the
   // settings section. Cards read the shared Host catalog and write the same

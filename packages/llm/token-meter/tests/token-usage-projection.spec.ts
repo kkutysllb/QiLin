@@ -27,12 +27,12 @@ const ZERO: TokenUsageProjection = {
 async function harness(): Promise<{
   ctx: Context
   session: Session
-  meterFiber: Awaited<ReturnType<Context['plugin']>>
+  meterFiber: Awaited<ReturnType<Context['use']>>
 }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  const meterFiber = await ctx.plugin(TokenMeter)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  const meterFiber = await ctx.use(TokenMeter)
   return { ctx, session: ctx.sessions.create(), meterFiber }
 }
 
@@ -309,7 +309,7 @@ describe('tokenUsage session projection', () => {
     await meterFiber.dispose()
     expect(ctx.sessionProjections.snapshot(session).values).not.toHaveProperty('tokenUsage')
 
-    await ctx.plugin(TokenMeter)
+    await ctx.use(TokenMeter)
     expect(ctx.sessionProjections.viewCheckpoint(checkpoint).tokenUsage).toEqual({
       uncachedInputTokens: 8,
       outputTokens: 2,
@@ -455,7 +455,7 @@ describe('contextPressure session projection', () => {
     await meterFiber.dispose()
     expect(ctx.sessionProjections.snapshot(session).values).not.toHaveProperty('contextPressure')
 
-    await ctx.plugin(TokenMeter)
+    await ctx.use(TokenMeter)
     expect(ctx.sessionProjections.viewCheckpoint(checkpoint).contextPressure).toEqual({
       pressureTokens: 42,
       projectedTokens: 42,

@@ -9,8 +9,8 @@
   en: dd81e27c4521158a
   zh: 01417e2b5c61928a
 /tool-schema-catalog/tool-package-map:
-  en: 6c5856fd036a0a12
-  zh: 670d3b16186d78dd
+  en: cdb0f739a9d2ed62
+  zh: 5ac86470e8845fae
 /tool-schema-catalog/qilin-agent-plugin-manager:
   en: 45c8b03d92db06ad
   zh: 45c8b03d92db06ad
@@ -339,8 +339,14 @@
   en: 520432d371ed364b
   zh: 520432d371ed364b
 /tool-schema-catalog/qilin-agent-tool-workspace-dependencies/load-workspace-dependencies:
-  en: aa1430e2420bf178
-  zh: 90a2912be8a44670
+  en: a2117ba4e1f72639
+  zh: f78442baff587ef1
+/tool-schema-catalog/qilin-agent-tool-cua:
+  en: 1df113e266de418c
+  zh: 1df113e266de418c
+/tool-schema-catalog/qilin-agent-tool-cua/cua-run-code:
+  en: 806de866f53f9907
+  zh: fb000b7417ffe687
 /tool-schema-catalog/qilin-agent-tool-office-read:
   en: f64758228125a057
   zh: f64758228125a057

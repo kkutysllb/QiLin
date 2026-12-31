@@ -410,6 +410,7 @@ export class SessionCommandController {
     }
     const hasImage = request.content.some(part => part.type === 'image')
     const admit = async (): Promise<SessionPromptValue> => {
+      let admitted = false
       try {
         if (hasImage) {
           const current = this.agents.selectionFor(agent).current
@@ -438,6 +439,8 @@ export class SessionCommandController {
         using binding = this.ctx.fileUploads.bindPrompt(agent, admission.receiptIds, request.requestId)
         if (request.mode === 'steer') agent.steer(message)
         else agent.followup(message)
+        admitted = !agent.inbox.nextTurn.some(queued => queued.id === message.id)
+          && !agent.inbox.nextStep.some(queued => queued.id === message.id)
         binding.commit()
       } catch (error) {
         if (remoteErrorOf(error) !== undefined) throw error
@@ -446,7 +449,7 @@ export class SessionCommandController {
         }
         throw new RemoteError('session/agent-busy', 'prompt rejected', { reason: String(error) })
       }
-      return { accepted: true }
+      return admitted ? { accepted: true, admitted: true } : { accepted: true }
     }
     return hasImage ? this.agents.serializeImageAdmission(agent, admit) : admit()
   }

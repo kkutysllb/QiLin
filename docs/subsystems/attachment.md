@@ -240,7 +240,9 @@ abstract saveImage(input: SaveImageAttachment): Promise<ImageAttachmentRef>
 
 /**
  * Read one image and verify that bytes still match the recorded reference.
- * @param ref - durable reference from the session log; the optional `name`, `originalDimensions`, and `coordinateSpace` fields are returned unchanged without object verification.
+ * @param ref - durable reference from the session log; the optional `name`,
+ *   `originalDimensions`, and `coordinateSpace` fields are returned unchanged
+ *   without object verification.
  * @param signal - optional cancellation for backend read and verification work.
  * @returns the verified bytes and normalized attachment reference.
  * @throws the signal reason when aborted, or a storage error when verification fails.

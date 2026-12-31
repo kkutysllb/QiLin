@@ -49,8 +49,8 @@ function appendExtension(session: Session, type: string, data: unknown): Session
 
 async function harness(): Promise<{ ctx: Context }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   installSessionReadTestServices(ctx)
   return { ctx }
 }

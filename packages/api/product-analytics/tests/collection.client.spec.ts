@@ -38,9 +38,9 @@ async function setup(enabled = true) {
     constructor(serviceCtx: Context) { super(serviceCtx, 'remote') }
     $stream = remote.$stream
   }
-  await ctx.plugin(TracedRemote)
-  await ctx.plugin({ apply(child: Context) { child.provide('remote:productAnalytics', remote.productAnalytics as never) } })
-  await ctx.plugin(Analytics)
+  await ctx.use(TracedRemote)
+  await ctx.use({ apply(child: Context) { child.provide('remote:productAnalytics', remote.productAnalytics as never) } })
+  await ctx.use(Analytics)
   if ('qilinDesktop' in globalThis) await vi.waitFor(() => { expect(ctx.productAnalytics.enabled).toBe(enabled) })
   return {
     ctx,
@@ -121,7 +121,7 @@ it('reports from a consumer without granting it the analytics Remote namespace',
   vi.stubGlobal('qilinDesktop', {})
   const b = await setup()
   let click!: () => void
-  await b.ctx.plugin({
+  await b.ctx.use({
     inject: ['remote'],
     apply(consumerCtx: Context) {
       click = () => {

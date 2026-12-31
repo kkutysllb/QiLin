@@ -75,7 +75,7 @@ This section explains the design of the executor and points at the code that rea
 
 ### Design concept
 
-The executor is the sandboxing Service Provider for the `ctx.shell` seam: it inherits `qilin-bash-local`'s process mechanics and awaits confinement of each command's exact `['bash', '-c', command]` argv through `ctx.sandbox.confine()`, spawning the returned argv directly. Foreground preparation uses the local executor’s shared command deadline; timeout before spawn carries no enforcement claim. Background preparation follows only the caller signal. Both paths recheck cancellation before spawn. Which platform runner confines the command — and whether one is usable at all — is the provider's concern; this package owns the bash side only: the selected mode, enforcement completeness, and denial classification on results.
+The executor is the sandboxing Service Provider for the `ctx.shell` seam: it inherits `qilin-bash-local`'s process mechanics and awaits confinement of each command's exact `['bash', '-c', command]` argv through `ctx.sandbox.confine()`, spawning the returned argv directly. In [`shell-local`](../shell-local/README.md), `executeArgv()` rechecks cancellation before spawning with the arguments returned by the sandbox in the foreground, and `startArgv()` does the same for a background handle. Foreground preparation uses the shared command deadline; timeout before spawn carries no enforcement claim. Background preparation follows only the caller signal. The sandbox executor overrides `onProcessDone()` to record the mode, enforcement level, and denial decision at settlement. Which platform runner confines the command — and whether one is usable at all — is the provider's concern; this package owns the bash side only: the selected mode, enforcement completeness, and denial classification on results.
 
 ### Source map
 
@@ -107,6 +107,7 @@ Read these pages when the executor contract is not enough. They move from the se
 
 - [shell seam](../shell/README.md) — the executor contract this provider implements, including the request/spec split.
 - [bash-local](../bash-local/README.md) — the process mechanics this executor inherits.
+ - [shell-local](../shell-local/README.md) — shared deadlines, output reads, and process settlement.
 - [sandbox seam](../../sandbox/sandbox/README.md) — the confinement capability, its modes, and its fail-closed contract.
 - [sandbox-policy](../../sandbox/sandbox-policy/README.md) — the per-session mode and workspace root this executor honors.
 - [sandbox-local](../../sandbox/sandbox-local/README.md) — the shipped runner backends: bwrap, Landlock, and Seatbelt.

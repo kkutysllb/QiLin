@@ -214,12 +214,12 @@ describe('observeJobOutput', () => {
 describe('JobController', () => {
   async function controllerHarness() {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(TypertRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(AgentRegistry)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(TypertRegistry)
     ctx.jobs.attachController('job-controller-test')
-    await ctx.plugin(JobController, {})
+    await ctx.use(JobController, {})
     return ctx
   }
 
@@ -248,10 +248,10 @@ describe('JobController', () => {
 
   it('waits for the job registry instead of serving without one', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(TypertRegistry)
-    ctx.plugin(JobController, {})
+    await ctx.use(SessionStore)
+    await ctx.use(AgentRegistry)
+    await ctx.use(TypertRegistry)
+    ctx.use(JobController, {})
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(ctx.get('jobController')).toBeUndefined()
   })

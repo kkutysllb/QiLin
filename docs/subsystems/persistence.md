@@ -141,6 +141,9 @@ Per-session metadata travels **separately** from the event log: the header carri
 Source: [`packages/core/session/src/types.ts`](../../packages/core/session/src/types.ts)
 
 ```ts type-equiv
+/**
+ * Immutable validated storage metadata, kept outside the conversation event log.
+ */
 interface SessionHeader {
   /**
    * Current logical format version, stamped from {@link SESSION_FORMAT_VERSION}.

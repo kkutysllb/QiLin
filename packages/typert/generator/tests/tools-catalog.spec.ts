@@ -36,7 +36,7 @@ describe('model-driven qilin-tools generation', () => {
     }
 
     const ctx = new Context()
-    await ctx.plugin(TypertRegistry)
+    await ctx.use(TypertRegistry)
     const dispose = ctx.typert.register(generated.TYPERT)
     const record = ctx.typert.getPackage('@qilin-agent/tools', 'host')
     const service = record?.model.services.find(candidate => candidate.key === 'tools')

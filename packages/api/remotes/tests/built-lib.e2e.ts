@@ -83,13 +83,13 @@ describe.skipIf(!requiredArtifacts)('Goal Remote built LIB chain', () => {
           return next ?? current
         },
       })
-      await host.plugin({ inject: connectionHost.inject, apply: connectionHost.apply })
-      await host.plugin(TypertRegistry)
-      await host.plugin(AgentRegistry)
-      await host.plugin(RemoteAccessService)
-      await host.plugin(TypertRemoteService)
-      await host.plugin(SessionProjectionRegistry)
-      await host.plugin(GoalService)
+      await host.use({ inject: connectionHost.inject, apply: connectionHost.apply })
+      await host.use(TypertRegistry)
+      await host.use(AgentRegistry)
+      await host.use(RemoteAccessService)
+      await host.use(TypertRemoteService)
+      await host.use(SessionProjectionRegistry)
+      await host.use(GoalService)
       host.typert.register(TYPERT)
 
       const makeAgent = rawId => {
@@ -203,7 +203,7 @@ describe.skipIf(!requiredArtifacts)('Goal Remote built LIB chain', () => {
         '@qilin-agent/api-remotes',
       ]) {
         const plugin = instantiate(id)
-        await client.plugin({ inject: plugin.inject, apply: plugin.apply })
+        await client.use({ inject: plugin.inject, apply: plugin.apply })
       }
       // Probe before reading: a Context without this marker has no such
       // property declared, and reading an undeclared property through an

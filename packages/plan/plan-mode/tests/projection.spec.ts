@@ -21,13 +21,13 @@ interface Bench {
 
 async function harness(withPlanMode: boolean): Promise<Bench> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(UserQuestionService)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
-  if (withPlanMode) await ctx.plugin(PlanModeController, { section: 'plan policy' })
+  await ctx.use(SessionStore)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(ToolRuntime)
+  await ctx.use(UserQuestionService)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjectionRegistry)
+  if (withPlanMode) await ctx.use(PlanModeController, { section: 'plan policy' })
   const session = ctx.sessions.create()
   await ctx.agents.register({ id: session.id, session, status: 'idle', ctx } as Agent)
   return {
@@ -143,7 +143,7 @@ describe('plan projection unit', () => {
 
   it('drops the key when the plan-mode fiber unloads (HMR safety)', async () => {
     const bench = await harness(false)
-    const fiber = await bench.ctx.plugin(PlanModeController, { section: 'plan policy' })
+    const fiber = await bench.ctx.use(PlanModeController, { section: 'plan policy' })
     expect(bench.values().plan).toEqual({ active: false, pending: false })
     await fiber.dispose()
     expect('plan' in bench.values()).toBe(false)

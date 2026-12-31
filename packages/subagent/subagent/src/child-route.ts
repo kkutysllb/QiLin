@@ -19,7 +19,7 @@ import type { AllowedModelRoute, ChildRouteDefaults, SubagentProvider } from './
 export type ChildRoutePreference = () => AllowedModelRoute | undefined
 
 /** Supplies the current live allowlist to the seam, or undefined when selection is disabled. */
-export type ChildRoutePolicyProvider = () => readonly AllowedModelRoute[] | undefined
+export type ChildRoutePolicyProvider = (parent: Agent) => readonly AllowedModelRoute[] | undefined
 
 /**
  * Exact route identity used for equality checks.

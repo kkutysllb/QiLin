@@ -21,7 +21,7 @@ const ptyServiceDisposers = new WeakMap<Context, () => Promise<void>>()
 
 function stubAgent(ctx: Context, rawId: string): Agent {
   const id = SessionId(rawId)
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const session = Session.create(id)
   const agent: Agent = {
     wake: () => {},
@@ -122,8 +122,8 @@ function backend(type = 'stub') {
 
 async function harness() {
   const ctx = new Context()
-  await ctx.plugin(AgentRegistry)
-  const fiber = await ctx.plugin(TerminalSessionService)
+  await ctx.use(AgentRegistry)
+  const fiber = await ctx.use(TerminalSessionService)
   ptyServiceDisposers.set(ctx, async () => { await fiber.dispose() })
   return ctx
 }

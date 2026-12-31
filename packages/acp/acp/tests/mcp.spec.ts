@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Context } from '@qilin-agent/kylin'
+import { Context } from '@qilin-agent/kylin'
 import type { McpServer } from '@agentclientprotocol/sdk'
 import type { Config as McpClientConfig } from '@qilin-agent/mcp-client'
 import { mountAcpMcpServers } from '../src/mcp.ts'
@@ -7,11 +7,12 @@ import { mountAcpMcpServers } from '../src/mcp.ts'
 /** Context stand-in that captures validated MCP configs without opening transports. */
 function captureContext(): { ctx: Context; configs: McpClientConfig[] } {
   const configs: McpClientConfig[] = []
-  const plugin = vi.fn((_plugin: unknown, config: McpClientConfig) => {
+  const ctx = new Context()
+  vi.spyOn(ctx, 'use').mockImplementation(((_plugin: unknown, config: McpClientConfig) => {
     configs.push(config)
     return Promise.resolve(undefined)
-  })
-  return { ctx: { plugin } as unknown as Context, configs }
+  }) as never)
+  return { ctx, configs }
 }
 
 describe('ACP MCP declaration mapping', () => {

@@ -1,14 +1,15 @@
 /** Recorded npm evidence stays intact while authored files and exact edits remain checked. */
 
 import { describe, expect, it } from 'vitest'
-import { exactEditState, isRescopeExcluded } from './rescope-vendor.ts'
+import { exactEditState, isRescopeExcluded, patterns, rewriteLine } from './rescope-vendor.ts'
 
 const ANCHOR = '\n## Sync procedure'
 const INSERTED = `\n15. **rescope**: one log entry.\n${ANCHOR}`
 
 describe('rescope file selection', () => {
-  it('preserves the recorded npm resolution', () => {
+  it('preserves the recorded npm resolution and its generated projection', () => {
     expect(isRescopeExcluded('scripts/dependency-catalog/package-lock.json')).toBe(true)
+    expect(isRescopeExcluded('docs/dependency-catalog.json')).toBe(true)
   })
 
   it.each([
@@ -19,6 +20,32 @@ describe('rescope file selection', () => {
     'packages/example/package.json',
   ])('keeps %s subject to upstream package-name checks', (file) => {
     expect(isRescopeExcluded(file)).toBe(false)
+  })
+})
+
+describe('DSH-snapshot aliases', () => {
+  it('rewrites @deepseek-ai spellings onto the scoped name in the forward pass only', () => {
+    const forward = patterns(false)
+    expect(forward.find(pattern => pattern.from === '@deepseek-ai/cordis')?.to).toBe('@qilin-agent/kylin')
+    expect(forward.find(pattern => pattern.from === '@deepseek-ai/cordis-plugin-loader')?.to).toBe('@qilin-agent/kylin-plugin-loader')
+    const reverse = patterns(true)
+    expect(reverse.some(pattern => pattern.from === '@deepseek-ai/cordis')).toBe(false)
+    expect(reverse.find(pattern => pattern.from === '@qilin-agent/kylin')?.to).toBe('cordis')
+  })
+
+  it('rewrites an alias token in a vendor file and leaves an unvendored DSH package alone', () => {
+    const all = patterns(false)
+    expect(rewriteLine("import { Context } from '@deepseek-ai/cordis'", 'vendor/cordis/src/fiber.ts', all)).toBe("import { Context } from '@qilin-agent/kylin'")
+    expect(rewriteLine("import loader from '@deepseek-ai/cordis-plugin-loader'", 'vendor/loader/src/index.ts', all)).toBe("import loader from '@qilin-agent/kylin-plugin-loader'")
+    // fetch-file is not vendored, so its DSH spelling names another package.
+    expect(rewriteLine("import x from '@deepseek-ai/cordis-fetch-file'", 'vendor/cordis/src/index.ts', all)).toBe("import x from '@deepseek-ai/cordis-fetch-file'")
+  })
+
+  it('keeps a skip keyed by the primary name while rewriting a DSH alias elsewhere', () => {
+    const all = patterns(false)
+    // The alias table's keys are upstream spellings it maps itself.
+    expect(rewriteLine("export const X = { '@deepseek-ai/cordis': '@qilin-agent/kylin' }", 'packages/util/dsh-compat/src/aliases.ts', all))
+      .toBe("export const X = { '@deepseek-ai/cordis': '@qilin-agent/kylin' }")
   })
 })
 

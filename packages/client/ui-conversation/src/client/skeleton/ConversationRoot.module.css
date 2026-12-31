@@ -246,8 +246,9 @@
   bottom: -1px;
   left: 0;
   height: 2px;
-  border-radius: var(--qilin-radius-2xs);
+  border-radius: var(--qilin-radius-pill);
   background: transparent;
+  corner-shape: round;
 }
 
 /* Selected tab is blue, not ink: brand-primary resolves to neutral black in

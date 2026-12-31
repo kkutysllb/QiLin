@@ -28,14 +28,14 @@ let ctx: Context
 async function boot(confining = false): Promise<void> {
   dir = await mkdtemp(join(tmpdir(), 'qilin-apply-patch-schema-'))
   ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   if (confining) {
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: dir })
-    await ctx.plugin(SandboxedFileSystem, { cwd: dir })
-  } else await ctx.plugin(LocalFileSystem, { cwd: dir })
-  await ctx.plugin(ToolFs, { applyPatch: true })
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: dir })
+    await ctx.use(SandboxedFileSystem, { cwd: dir })
+  } else await ctx.use(LocalFileSystem, { cwd: dir })
+  await ctx.use(ToolFs, { applyPatch: true })
 }
 
 afterEach(async () => {
@@ -59,7 +59,7 @@ describe('apply_patch registration', () => {
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain(GUIDANCE)
     const key = {}
     let scope!: Scope
-    await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) },
+    await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) },
       { inject: ['tools', 'systemPrompt'] }))
     // A preset that keeps only reading hides the patch tool from one agent alone.
     const release = scope.ctx.tools.restrict({ allow: ['read'] })

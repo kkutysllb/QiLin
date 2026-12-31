@@ -95,7 +95,11 @@ export class ClientModuleSystem implements ClientModuleLoader {
   readonly loadCache = new Map<string, ClientModuleRecord>()
 
   private readonly seed: Map<string, unknown>
-  private readonly factories = new Map<string, { factory: ClientBundleRegistration['factory']; rev: string | undefined }>()
+  private readonly factories = new Map<string, {
+    factory: ClientBundleRegistration['factory']
+    rev: string | undefined
+    requires: readonly string[]
+  }>()
   private readonly bootstrapIds = new Set<string>()
   /** In-flight script transport per URL; every row in one batch shares it. */
   private readonly pendingArrival = new Map<string, Promise<void>>()
@@ -161,9 +165,16 @@ export class ClientModuleSystem implements ClientModuleLoader {
       const registrationName = registration.chunk === undefined ? registration.id : id
       throw new Error(`client-modules: duplicate factory registration for "${registrationName}" (bundle executed twice without invalidate?)`)
     }
+    const requires = registration.requires ?? []
+    for (const specifier of requires) {
+      if (!specifier.startsWith('./') || !CLIENT_CHUNK.test(specifier.slice(2))) {
+        throw new Error(`client-modules: invalid sibling chunk require ${JSON.stringify(specifier)} on "${id}"`)
+      }
+    }
     this.factories.set(id, {
       factory: registration.factory,
       rev: this.reloadTargets.get(ownerId)?.rev ?? this.graphRows.get(ownerId)?.rev,
+      requires,
     })
   }
 
@@ -249,6 +260,16 @@ export class ClientModuleSystem implements ClientModuleLoader {
   private makeRequire(ownerId: string, edges: Set<string>): ClientBundleRequire {
     const require = (spec: string): unknown => {
       edges.add(spec)
+      if (spec.startsWith('./')) {
+        const fileName = spec.slice(2)
+        if (CLIENT_CHUNK.test(fileName)) {
+          const siblingId = chunkId(ownerId, fileName)
+          const loaded = this.loadCache.get(siblingId)
+          if (loaded !== undefined) return loaded.exports
+          if (this.factories.has(siblingId)) return this.materialize(siblingId, ownerId).exports
+          throw new Error(`client-modules: chunk require(${JSON.stringify(spec)}) reached sibling "${siblingId}" before its dependency arrived`)
+        }
+      }
       const canonical = dshCompatModuleId(spec)
       if (this.seed.has(spec)) return this.seed.get(spec)
       if (this.seed.has(canonical)) return this.seed.get(canonical)
@@ -273,33 +294,52 @@ export class ClientModuleSystem implements ClientModuleLoader {
     return require
   }
 
-  /** Load, register, and materialize one package-local dynamic chunk. */
-  private async importChunk(ownerId: string, fileName: string): Promise<unknown> {
+  /** Register one package-local chunk script, loading it when no factory is present. */
+  private async arriveChunk(ownerId: string, fileName: string): Promise<void> {
+    const id = chunkId(ownerId, fileName)
+    if (this.loadCache.has(id) || this.factories.has(id)) return
+    const generation = this.generations.get(ownerId) ?? 0
+    const row = this.graphRows.get(ownerId)
+    if (row === undefined) throw new Error(`client-modules: chunk owner "${ownerId}" is not a boot graph entry`)
+    /* v8 ignore next -- the final fallback needs an impossible graph-owned factory with no recorded revision. */
+    const revision = this.factories.get(ownerId)?.rev ?? this.reloadTargets.get(ownerId)?.rev ?? row.rev
+    const url = chunkUrl(row, fileName, revision)
+    let transport = this.pendingArrival.get(url)
+    if (transport === undefined) {
+      transport = this.loadBundle(url).finally(() => { this.pendingArrival.delete(url) })
+      this.pendingArrival.set(url, transport)
+    }
+    await transport
+    if ((this.generations.get(ownerId) ?? 0) !== generation) {
+      this.factories.delete(id)
+      this.loadCache.delete(id)
+      await this.arriveChunk(ownerId, fileName)
+      return
+    }
+    if (!this.factories.has(id)) {
+      throw new Error(`client-modules: bundle ${url} loaded without registering "${id}" via __ModuleLoader__.load`)
+    }
+  }
+
+  /** Load, register, and materialize one package-local dynamic chunk after its declared siblings. */
+  private async importChunk(
+    ownerId: string,
+    fileName: string,
+    chain: ReadonlySet<string> = new Set(),
+  ): Promise<unknown> {
     const id = chunkId(ownerId, fileName)
     const existing = this.loadCache.get(id)
     if (existing !== undefined) return existing.exports
-    if (!this.factories.has(id)) {
-      const generation = this.generations.get(ownerId) ?? 0
-      const row = this.graphRows.get(ownerId)
-      if (row === undefined) throw new Error(`client-modules: chunk owner "${ownerId}" is not a boot graph entry`)
-      /* v8 ignore next -- the final fallback needs an impossible graph-owned factory with no recorded revision. */
-      const revision = this.factories.get(ownerId)?.rev ?? this.reloadTargets.get(ownerId)?.rev ?? row.rev
-      const url = chunkUrl(row, fileName, revision)
-      let transport = this.pendingArrival.get(url)
-      if (transport === undefined) {
-        transport = this.loadBundle(url).finally(() => { this.pendingArrival.delete(url) })
-        this.pendingArrival.set(url, transport)
-      }
-      await transport
-      if ((this.generations.get(ownerId) ?? 0) !== generation) {
-        this.factories.delete(id)
-        this.loadCache.delete(id)
-        return await this.importChunk(ownerId, fileName)
-      }
-      if (!this.factories.has(id)) {
-        throw new Error(`client-modules: bundle ${url} loaded without registering "${id}" via __ModuleLoader__.load`)
-      }
+    if (chain.has(id)) throw new Error(`client-modules: chunk dependency cycle involving "${id}"`)
+    await this.arriveChunk(ownerId, fileName)
+    const registered = this.factories.get(id)
+    if (registered === undefined) return await this.importChunk(ownerId, fileName, chain)
+    const dependencyChain = new Set(chain).add(id)
+    for (const specifier of registered.requires) {
+      await this.importChunk(ownerId, specifier.slice(2), dependencyChain)
     }
+    const current = this.loadCache.get(id)
+    if (current !== undefined) return current.exports
     return this.materialize(id, ownerId).exports
   }
 

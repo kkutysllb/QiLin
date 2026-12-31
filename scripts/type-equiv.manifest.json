@@ -285,6 +285,21 @@
     },
     {
       "doc": "docs/subsystems/core.md",
+      "symbol": "InboxSettlement",
+      "source": "packages/core/agent/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/core.md",
+      "symbol": "AdmittingState",
+      "source": "packages/core/agent/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/core.md",
+      "symbol": "AdmittingWireState",
+      "source": "packages/core/agent/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/core.md",
       "symbol": "AgentHandle",
       "source": "packages/core/agent/src/index.ts"
     },
@@ -597,6 +612,11 @@
       "doc": "docs/subsystems/filesystem.md",
       "symbol": "FsWriteIntent",
       "source": "packages/fs/fs/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/filesystem.md",
+      "symbol": "FsWriteOptions",
+      "source": "packages/fs/fs/src/write-options.ts"
     },
     {
       "doc": "docs/subsystems/filesystem.md",
@@ -2490,6 +2510,11 @@
     },
     {
       "doc": "docs/subsystems/tools.md",
+      "symbol": "ToolGuardDenial",
+      "source": "packages/core/tools/src/index.ts"
+    },
+    {
+      "doc": "docs/subsystems/tools.md",
       "symbol": "ToolOutputDefinition",
       "source": "packages/core/tools/src/index.ts"
     },
@@ -2662,6 +2687,11 @@
       "doc": "docs/subsystems/user-questions.md",
       "symbol": "UserQuestionError",
       "source": "packages/interaction/user-questions/src/index.ts"
+    },
+    {
+      "doc": "docs/subsystems/web-client.md",
+      "symbol": "InboxDisplay",
+      "source": "packages/api/session-controller/src/client/contract/snapshot.ts"
     },
     {
       "doc": "docs/subsystems/web-server.md",

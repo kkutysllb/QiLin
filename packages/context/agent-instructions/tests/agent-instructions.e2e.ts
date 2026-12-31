@@ -37,11 +37,11 @@ async function harness(): Promise<{ ctx: Context; agent: Agent }> {
   await mountAgentLoopTestDependencies(ctx, {
     systemPrompt: { personaPrefix: 'Answer the user exactly and concisely.' },
   })
-  await ctx.plugin(LocalFileSystem, { cwd: '/' })
-  await ctx.plugin(ToolFs)
-  await ctx.plugin(AgentInstructions, { maxBytes: 65536 })
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(LlmDeepSeek, { models: [{ id: 'deepseek-flash' }] })
+  await ctx.use(LocalFileSystem, { cwd: '/' })
+  await ctx.use(ToolFs)
+  await ctx.use(AgentInstructions, { maxBytes: 65536 })
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(LlmDeepSeek, { models: [{ id: 'deepseek-flash' }] })
   const handle = await ctx.agents.create({
     sessionId: SessionId('workspace-context-e2e-session'),
     meta: { cwd: workdir },

@@ -14,11 +14,12 @@ import { releasedV4SessionFormatCodec, sessionFormatV3ToV4 } from '@qilin-agent/
 import { releasedV5SessionFormatCodec, sessionFormatV4ToV5 } from '@qilin-agent/session-format-v4-to-v5'
 import { releasedV6SessionFormatCodec, sessionFormatV5ToV6 } from '@qilin-agent/session-format-v5-to-v6'
 import { releasedV7SessionFormatCodec, sessionFormatV6ToV7 } from '@qilin-agent/session-format-v6-to-v7'
-import { assertReleasedV8Header, releasedV8SessionFormatCodec, restoreReleasedV8Artifact, sessionFormatV7ToV8 } from '@qilin-agent/session-format-v7-to-v8'
+import { releasedV8SessionFormatCodec, sessionFormatV7ToV8 } from '@qilin-agent/session-format-v7-to-v8'
+import { assertReleasedV9Header, releasedV9SessionFormatCodec, restoreReleasedV9Artifact, sessionFormatV8ToV9 } from '@qilin-agent/session-format-v8-to-v9'
 
 /** Static assembly shared by current reads and parent-specific historical restoration. */
 export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
-  currentVersion: 8,
+  currentVersion: 9,
   codecs: [
     releasedV0SessionFormatCodec,
     releasedV1SessionFormatCodec,
@@ -29,8 +30,9 @@ export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
     releasedV6SessionFormatCodec,
     releasedV7SessionFormatCodec,
     releasedV8SessionFormatCodec,
+    releasedV9SessionFormatCodec,
   ],
-  currentEncoder: releasedV8SessionFormatCodec,
+  currentEncoder: releasedV9SessionFormatCodec,
   migrations: [
     sessionFormatV0ToV1,
     sessionFormatV1ToV2,
@@ -40,17 +42,18 @@ export const sessionFormatCatalogOptions: SessionFormatCatalogOptions = {
     sessionFormatV5ToV6,
     sessionFormatV6ToV7,
     sessionFormatV7ToV8,
+    sessionFormatV8ToV9,
   ],
   restoreCurrent(artifact) {
-    const restored = restoreReleasedV8Artifact(artifact, KNOWN_SESSION_EVENT_TYPES)
+    const restored = restoreReleasedV9Artifact(artifact, KNOWN_SESSION_EVENT_TYPES)
     validateInstalledCurrentSessionArtifact(restored)
     return restored
   },
   restoreTransformedCurrent(artifact) {
-    return restoreReleasedV8Artifact(artifact, KNOWN_SESSION_EVENT_TYPES)
+    return restoreReleasedV9Artifact(artifact, KNOWN_SESSION_EVENT_TYPES)
   },
   restoreCurrentHeader(header) {
-    assertReleasedV8Header(header)
+    assertReleasedV9Header(header)
     validateInstalledCurrentSessionHeader(header)
     return header
   },

@@ -14,10 +14,10 @@ describe('MCP result callback adaptation', () => {
   it('preserves the exact execution, arguments and canonical structured results', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionProjectionRegistry)
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(NativeToolRegistry)
+      await ctx.use(SessionProjectionRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(NativeToolRegistry)
       let execution: ToolExecution | undefined
       ctx.on('tools/execute', (exec, next) => {
         execution = exec
@@ -52,10 +52,10 @@ describe('MCP result callback adaptation', () => {
     'rejects invalid external results before exposing content (%j)', async (invalid) => {
       const ctx = new Context()
       try {
-        await ctx.plugin(SessionProjectionRegistry)
-        await ctx.plugin(SystemPrompt)
-        await ctx.plugin(ToolRuntime)
-        await ctx.plugin(NativeToolRegistry)
+        await ctx.use(SessionProjectionRegistry)
+        await ctx.use(SystemPrompt)
+        await ctx.use(ToolRuntime)
+        await ctx.use(NativeToolRegistry)
         ctx.tools.register(createMcpToolDefinition(ctx, {
           name: 'invalid_result', rawName: 'invalid', description: 'External result fixture.',
           inputSchema: { type: 'object' }, call: async () => invalid,
@@ -81,10 +81,10 @@ describe('MCP result callback adaptation', () => {
   ] as const)('classifies %s as an McpToolError', async (_label, raw, taskRequired, message, code) => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionProjectionRegistry)
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(NativeToolRegistry)
+      await ctx.use(SessionProjectionRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(NativeToolRegistry)
       const call = vi.fn(async () => raw)
       ctx.tools.register(createMcpToolDefinition(ctx, {
         name: 'native_window', rawName: 'window', description: 'Read the selected window.',

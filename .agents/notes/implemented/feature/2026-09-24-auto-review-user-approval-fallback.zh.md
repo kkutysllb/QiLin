@@ -8,6 +8,8 @@ Status: implemented
 
 [Auto review](2026-08-28-auto-review.zh.md) 把每次 reviewer 拒绝都当作最终结果，并把每次 reviewer 失败也报告为同样的拒绝。旁观 Session 的人无法让被拒绝的调用继续执行，即使 reviewer 误判了此人想要的动作；唯一的补救是把整个 Session 切换到 Full access。Reviewer 响应不合法、provider 出错或 Session 事实缺失时，模型与用户看到的都是 `Auto review rejected tool "<name>"`，因此两者都无法区分策略决定与技术失败，也无法针对原因采取行动。
 
+[按回复统一审查的决定](../architecture/2026-12-31-auto-review-per-response.zh.md)取代了这套回退设计，并拥有当前行为。
+
 ## Decision
 
 当 Session 的审批策略为 `ask` 时，reviewer 拒绝返回 tools 流水线既有的 `ask` 决定。`ToolRuntime` 通过审批服务发送该请求，理由为 `Auto review denied tool "<name>"`；reviewer 给出理由时再追加 `: <reviewer reason>`。`allowed-once` 执行调用；`rejected`、`cancelled` 与 `unavailable` 通过审批服务的普通消息拒绝调用，body 不执行。只有后续 `tools/pre-execute` listener 放行调用后，listener 才请求审批，因此下游拒绝或取消优先且不弹出审批。

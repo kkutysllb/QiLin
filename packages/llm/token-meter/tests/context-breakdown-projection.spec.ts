@@ -44,9 +44,9 @@ const SYSTEM_SOURCE = { kind: 'system-prompt' } as const
 async function harness(): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(TokenMeter)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(TokenMeter)
   return { ctx, session: ctx.sessions.create() }
 }
 
@@ -400,13 +400,13 @@ describe('contextBreakdown session projection', () => {
   it('replays late registration, resumes a compact checkpoint, and discards scalar version 2', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     const session = ctx.sessions.create()
     appendSystem(session, 'head')
     const first = appendUser(session, 'question')
     const last = appendSystem(session, 'x'.repeat(4000))
-    await ctx.plugin(TokenMeter)
+    await ctx.use(TokenMeter)
     expect(projected(ctx, session)).toMatchObject({ systemTokens: 1004, messageTokens: 15 })
     const checkpoint = JSON.parse(JSON.stringify(
       ctx.sessionProjections.checkpoint(session),
@@ -474,9 +474,9 @@ describe('contextBreakdown session projection', () => {
   it('restores from a JSON checkpoint and unregisters with the token-meter fiber', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    const meterFiber = await ctx.plugin(TokenMeter)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    const meterFiber = await ctx.use(TokenMeter)
     const session = ctx.sessions.create()
     appendSystem(session, 'You are terse.')
     appendUser(session, 'abcd')
@@ -487,7 +487,7 @@ describe('contextBreakdown session projection', () => {
     await meterFiber.dispose()
     expect(ctx.sessionProjections.snapshot(session).values).not.toHaveProperty('contextBreakdown')
 
-    await ctx.plugin(TokenMeter)
+    await ctx.use(TokenMeter)
     expect(ctx.sessionProjections.viewCheckpoint(checkpoint).contextBreakdown).toEqual({
       systemTokens: 8,
       toolsTokens: 0,

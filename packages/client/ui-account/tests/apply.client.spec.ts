@@ -30,7 +30,7 @@ function declareFooter(slots: SlotRegistry): () => void {
  */
 async function bench(declare = true, settingsShell = true) {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const slots = ctx.get('slots') as SlotRegistry
   ctx.provide('locale', new LocaleRuntime(ctx))
   const theme = {
@@ -48,7 +48,7 @@ async function bench(declare = true, settingsShell = true) {
   const openPanel = vi.fn()
   if (settingsShell) ctx.provide('settingsShell', { open: openPanel } as never)
   const disposeSeat = declare ? declareFooter(slots) : undefined
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, slots, fiber, theme, openPanel, disposeSeat, declareFooter: () => declareFooter(slots) }
 }

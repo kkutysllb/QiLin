@@ -11,7 +11,7 @@
 import { useEffect } from 'react'
 import type { SnapshotStore } from '@qilin-agent/client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
-import { IconAgentPresetOutlineRegular } from '@qilin-agent/client-ui-primitives'
+import { IconAgentPresetOutlineRegular, Tooltip } from '@qilin-agent/client-ui-primitives'
 // Type-only: pulls the ui-conversation SlotMap merge (the header actions).
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/agent-presets/types'
@@ -59,10 +59,14 @@ export function AgentPresetLabel({
 
   const option = options.find(entry => entry.id === preset)
   const text = option === undefined ? undefined : presetDisplayText(option, t)
+  const name = text?.name ?? preset
   return (
-    <span className={css.label} title={text?.description ?? t('headerHint')}>
-      <IconAgentPresetOutlineRegular size={14} className={css.icon} />
-      {text?.name ?? preset}
-    </span>
+    // The label is no control, so a tap pins the bubble: touch has no hover to read it by.
+    <Tooltip label={`${name}\n${text?.description ?? t('headerHint')}`} side="bottom" delayMs={500} maxWidth={300} portal openOnClick>
+      <span className={css.label}>
+        <IconAgentPresetOutlineRegular size={14} className={css.icon} />
+        <span className={css.name}>{name}</span>
+      </span>
+    </Tooltip>
   )
 }

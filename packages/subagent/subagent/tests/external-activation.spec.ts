@@ -17,11 +17,11 @@ const capabilities: SubagentCapabilities = {
 
 async function setup(start: (request: SubagentStartRequest) => Promise<SubagentRun>) {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const parent = await externalTestParent(ctx)
-  await ctx.plugin(TestSessionQuery)
+  await ctx.use(TestSessionQuery)
   ctx.subagents.registerProvider({ name: 'external', capabilities, inheritsParentContext: false, start })
   const controller = new AbortController()
   return {

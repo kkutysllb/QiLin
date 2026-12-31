@@ -426,6 +426,8 @@ describe('installFailLoud', () => {
         options: { id: name, name },
         fiber: {
           state: 3,
+          isReady: false,
+          isDisposed: false,
           inject: {},
           ctx: { get: () => undefined },
           await: async () => { throw error },
@@ -517,6 +519,8 @@ describe('auditStartupEntries', () => {
   interface FakeEntry {
     fiber?: {
       state: number
+      isReady: boolean
+      isDisposed: boolean
       inject: Record<string, unknown>
       ctx: { get(name: string): unknown }
       await(): Promise<unknown>
@@ -535,6 +539,9 @@ describe('auditStartupEntries', () => {
     services: string[] = [],
   ): NonNullable<FakeEntry['fiber']> => ({
     state,
+    // Numeric values mirror Cordis's ACTIVE and DISPOSED states.
+    isReady: state === 2,
+    isDisposed: state === 4,
     inject,
     ctx: { get: name => services.includes(name) ? {} : undefined },
     await: error === undefined ? async () => undefined : async () => { throw error },
@@ -1223,7 +1230,7 @@ describe('addHarnessSourceSection', () => {
   it('distinguishes the source path from the current workdir after reusable instructions', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SystemPrompt, { personaPrefix: 'You are a coding agent.' })
+      await ctx.use(SystemPrompt, { personaPrefix: 'You are a coding agent.' })
       ctx.systemPrompt.section({
         name: 'tools:sdk', order: ctx.systemPrompt.getSectionOrder('TOOLS_SDK'), text: 'Reusable tool SDK.',
       })
@@ -1260,7 +1267,7 @@ describe('addHarnessSourceSection', () => {
   it('disposes the section it added, so a systemPrompt reload leaves no residue', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SystemPrompt, {})
+      await ctx.use(SystemPrompt, {})
       const systemPrompt = ctx.get('systemPrompt')!
       const dispose = addHarnessSourceSection(ctx, SOURCE_ROOT)!
       const present = await systemPrompt.assemble()

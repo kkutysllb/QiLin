@@ -45,6 +45,36 @@ Connection 拥有 request correlation、`/api` carrier、trust check、精确 Fe
 
 持久 event 路径打开 `follow()`，其首帧包含当前 header、tail page、cursor 与完整 projection baseline。历史 record 带有显式 `event` 或 `chunks` 判别字段和字段对齐的内部 `event`；journal 先校验每条 record 的逻辑 seq 闭区间，Client 再直接把这些 record 保留为 `SessionEventLikeEntry`，无需逐 record 转换。每个物理 generation 都根据该 snapshot 原子替换保留窗口，随后按 seq append 标准实时 event。`page()` 只用于更早历史与 gap repair。瞬态 control stream 每代以完整 baseline 开始，随后应用 queue、job 与 projection update。
 
+`SessionSnapshot.inbox` 是未结算输入的核对后 `InboxDisplay`。[`inbox-display.ts`](../../packages/api/session-controller/src/client/sessions/inbox-display.ts) 把本地提交回显、Host 的 `inbox` 与 `admitting` 投影（并解决跨投影序号偏斜）以及持久的 `user/message` 历史合并为 `queue`、`admitting`、`steering`、`latestLocalChat`、`steeringId` 与 `hasUnsettled`；`PendingSubmissionPlacement` 为 `'queued' | 'steering'`。该展示只存在于客户端内存，重载后从持久事件重建。
+
+```ts type-equiv
+/**
+ * Reconciled client-side display of unsettled inputs across QueueDock and Chat,
+ * derived from local submissions, the Host `inbox` projection, and durable
+ * `user/message` history in the Session event window.
+ */
+interface InboxDisplay {
+  /** QueueDock rows: Host `next-turn` messages followed by accepted local `queued` echoes not yet in Host Inbox. */
+  readonly queue: readonly InboxDisplayItem[]
+  /** Chat rows claimed by `preStep()` (plus retained `committed` rows awaiting durable `user/message`), rendered above `RunningStatus`. */
+  readonly admitting: readonly InboxDisplayItem[]
+  /**
+   * Chat pending steering rows (`next-step` user messages plus accepted local
+   * `steering` echoes not yet in Host Inbox), rendered below `RunningStatus`.
+   */
+  readonly steering: readonly InboxDisplayItem[]
+  /** Latest local submission currently rendered in Chat (`admitting` or `steering`), for own-input scroll follow. */
+  readonly latestLocalChat: {
+    readonly requestId: SessionRequestId
+    readonly steers: boolean
+  } | null
+  /** Stable identity of the latest Host-projected `steering` row, for remote steering scroll follow. */
+  readonly steeringId: string | null
+  /** Whether any unsettled human or queued input is active (`queue`, `admitting`, or `steering`). */
+  readonly hasUnsettled: boolean
+}
+```
+
 ### Workspaces
 
 [`api/workspace-controller`](../../packages/api/workspace-controller/README.zh.md)把 Workspace mutation policy 与权威 follow feed 留在 Host。`ClientWorkspaceModel` 拥有浏览器侧 row、order、archived Session id、command echo，以及 stream/unary 竞态合并。每代 stream 先给出完整 baseline，再给出 `upsert`、`remove`、`order` 和 `archived` increment；重连时以新 baseline 替换 model。`WorkspaceController` 把该 model 作为 `ctx.workspaces` 公开，而 `ui-workspace` 向 UI 提供 `useWorkspaces` 与 navigation callback。archived Session id 过滤每一个分组视图，并驱动「已归档会话」设置页；该页把该集合与已加载的 Session summary 合并，为每行提供一个取消归档操作。恢复会调用 `workspace.unarchiveSession` Remote，返回的完整集合则经 `archived` increment 到达每个 Client。

@@ -11,7 +11,7 @@ import type { DiscoverFace } from '../src/client/market-store.ts'
 it('contributes Discover to the Plugins page, follows Host changes, and withdraws with its fiber', async () => {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   ctx.provide('locale', new LocaleRuntime(ctx))
   const market = {
     listIndexes: vi.fn(() => Promise.resolve({ ok: true as const, value: [] })),
@@ -21,7 +21,7 @@ it('contributes Discover to the Plugins page, follows Host changes, and withdraw
   const remote = new TestRemote(ctx, { pluginMarket: market })
   const slots = ctx.get('slots') as SlotRegistry
   slots.register({ name: 'root', children: { 'plugins.tab': { kind: 'list', scope: 'root' } } } as never, () => null)
-  const fiber = await ctx.plugin({ inject: [...inject], apply }).await()
+  const fiber = await ctx.use({ inject: [...inject], apply }).await()
   const [entry] = slots.entries('plugins.tab')
   expect(entry?.options.id).toBe('discover')
   expect(resolveSlotLabel(entry?.options.label)).toBe('Discover')

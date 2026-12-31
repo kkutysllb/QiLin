@@ -296,13 +296,16 @@ export function apply(ctx: Context, config: Config): void {
           }
 
           const modelRequest = args as DelegationModelRequest
+          const parentOptions = parentDelegationOptions(parent)
+          const parentSelection = parentOptions.provider === undefined || parentOptions.model === undefined
+            ? undefined
+            : { provider: parentOptions.provider, model: parentOptions.model }
           const routes = modelSelectionEnabled && hasDelegationModelRequest(modelRequest)
-            ? runtimeCtx.get('subagentModelSelection')?.allowedRoutes()
+            ? runtimeCtx.get('subagentModelSelection')?.allowedRoutes(parentSelection)
             : undefined
           const modelSelectionPolicy: ModelSelectionPolicy | undefined = routes === undefined
             ? undefined
             : { routes }
-          const parentOptions = parentDelegationOptions(parent)
           const requiresRoutePreflight = hasDelegationModelRequest(modelRequest)
             || hasConfiguredLlmSelection(config.agentOptions)
           const configuredChildAgentOptions = requiresRoutePreflight && providerRouteDefaults !== undefined

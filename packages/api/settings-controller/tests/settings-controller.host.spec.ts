@@ -7,7 +7,7 @@ import { configurationFixture } from '../../../settings/settings/tests/configura
 
 async function boot() {
   const fixture = await configurationFixture()
-  await fixture.ctx.plugin(SettingsController)
+  await fixture.ctx.use(SettingsController)
   return { ...fixture, controller: fixture.ctx.settingsController }
 }
 

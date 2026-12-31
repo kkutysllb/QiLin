@@ -8,7 +8,7 @@ import { MessageImages } from '../src/client/MessageImages.tsx'
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',
     children: {
@@ -19,7 +19,7 @@ async function bench() {
       'tool.call.images': { kind: 'single', scope: 'session' },
     },
   } as never, () => null)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, fiber }
 }

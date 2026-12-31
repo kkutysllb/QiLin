@@ -55,7 +55,7 @@ async function v3Fixture(): Promise<{ readonly root: string; readonly path: stri
 async function mount(root: string, verification?: 'inline'): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(JsonlSessionPersistence, {
+  await ctx.use(JsonlSessionPersistence, {
     root,
     compression: 'none',
     ...(verification === undefined ? {} : { verification }),

@@ -40,10 +40,10 @@ describe('subagent timing projection', () => {
 
   it('registers with the optional session projection registry', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    const serviceFiber = await ctx.plugin(SubagentRuntime)
+    const serviceFiber = await ctx.use(SubagentRuntime)
 
     const before = ctx.sessionProjections.snapshot(ctx.sessions.create()).values
     expect(before.subagentTiming).toEqual({ settledMs: 0 })

@@ -54,12 +54,12 @@ async function writeSkill(root: string, name: string, description: string, body:
 async function setup(home: string, config: toolSkill.Config = {}): Promise<Context> {
   const ctx = new Context()
   provideWorkingDirectoryFixture(ctx, home)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SkillRegistry)
-  await ctx.plugin(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
-  await ctx.plugin(toolSkill, config)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SkillRegistry)
+  await ctx.use(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
+  await ctx.use(toolSkill, config)
   return ctx
 }
 
@@ -184,7 +184,7 @@ async function composePrefixForAgent(ctx: Context, agent: Agent, signal = new Ab
 async function mintAgentScope(ctx: Context, subject: string | Agent): Promise<{ agent: Agent; scope: Scope }> {
   const agent = typeof subject === 'string' ? agentForCwd(subject) : subject
   let scope!: Scope
-  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, agent) }, {
+  await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, agent) }, {
     inject: ['tools'],
   }))
   return { agent, scope }
@@ -194,15 +194,15 @@ describe('qilin-tool-skill', () => {
   it('registers the skill tool schema and removes it on dispose', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
     const home = await tempDir('tool-schema')
-    await ctx.plugin(SkillRegistry)
-    await ctx.plugin(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
+    await ctx.use(SkillRegistry)
+    await ctx.use(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
     ctx.skills.register({ name: 'lifecycle-skill', description: 'Lifecycle', source: 'runtime', content: 'body' })
 
-    const fiber = await ctx.plugin(toolSkill)
+    const fiber = await ctx.use(toolSkill)
     expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['skill'])
     expect(await composePrefix(ctx, '/workspace')).toHaveLength(1)
     expect(ctx.tools.get('skill')?.presentCall?.({ name: 'project-skill' })).toEqual({
@@ -796,13 +796,13 @@ describe('qilin-tool-skill', () => {
     const home = await tempDir('tool-invalid-catalog-cap')
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx, home)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SkillRegistry)
-    await ctx.plugin(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SkillRegistry)
+    await ctx.use(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
 
-    await expect(ctx.plugin(toolSkill, { catalogDescriptionMaxLength: 2 })).rejects.toThrow('greater than or equal to 3')
+    await expect(ctx.use(toolSkill, { catalogDescriptionMaxLength: 2 })).rejects.toThrow('greater than or equal to 3')
   })
 
   it('loads a skill for the calling agent cwd', async () => {

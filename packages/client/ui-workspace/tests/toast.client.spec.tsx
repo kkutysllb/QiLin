@@ -100,7 +100,7 @@ describe('registerToasts', () => {
   /** A registry with the keyed notice slot declared, as the overlay entry declares it. */
   async function bench() {
     const ctx = new Context()
-    await ctx.plugin(SlotRegistry).await()
+    await ctx.use(SlotRegistry).await()
     const slots = ctx.get('slots') as SlotRegistry
     slots.register({ name: 'root', children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } } } as never, () => null)
     return { ctx, slots }

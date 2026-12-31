@@ -6,7 +6,7 @@
  */
 import type { Volatile } from '@qilin-agent/cosmokit'
 
-import { Context, FiberState, Service } from '@qilin-agent/kylin'
+import { Context, Service } from '@qilin-agent/kylin'
 import { randomUUID } from 'node:crypto'
 import z from '@qilin-agent/schemastery'
 import { z as zod } from 'zod'
@@ -34,16 +34,9 @@ import type { ProjectionDefinition } from '@qilin-agent/session-projection'
 import { SessionPersistenceNotFoundError } from '@qilin-agent/session-persistence'
 import type { SessionHandle, SessionPersistence } from '@qilin-agent/session-persistence'
 import { ReactLoopAgent } from './agent.ts'
-import { inboxProjectionDefinition } from './inbox.ts'
+import { admittingProjectionDefinition, inboxProjectionDefinition } from './inbox.ts'
 import { DEFAULT_MAX_PARALLEL_TOOL_CALLS } from './constants.ts'
 import type {} from './runtime-context.ts'
-
-/** Fiber states that cannot own or serve a new lifecycle. */
-const INACTIVE_STATES: ReadonlySet<FiberState> = new Set([
-  FiberState.UNLOADING,
-  FiberState.DISPOSED,
-  FiberState.FAILED,
-])
 
 const turnBoundaryProjectionSchema: zod.ZodType<TurnBoundaryProjection> = zod.object({
   openTurnStartSeq: zod.number().int().nonnegative().transform(SessionSeq).nullable(),
@@ -118,7 +111,7 @@ class FactoryOwnership {
   }
 
   isActive(): boolean {
-    return this.accepting && !INACTIVE_STATES.has(this.fiber.state)
+    return this.accepting && this.fiber.isLive
   }
 
   /** Track one live agent's shared teardown until it has run. */
@@ -379,6 +372,7 @@ export class AgentLoop extends Service implements AgentFactory {
     // rejected constructor leaves no projection unit behind.
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
     ctx.sessionProjections.register(inboxProjectionDefinition)
+    ctx.sessionProjections.register(admittingProjectionDefinition)
     this.ownership = new FactoryOwnership(ctx.fiber)
     this.runtime = { ctx }
     ctx.effect(() => () => this.ownership.dispose(), 'agentLoop.transactions()')
@@ -550,7 +544,7 @@ export class AgentLoop extends Service implements AgentFactory {
     parentAgent?: Agent,
   ): PreparedAgent {
     assertAgentOptions(options)
-    ownerCtx.fiber.assertActive()
+    ownerCtx.fiber.assertLive()
     // Every caller reaches prepare() synchronously from a service method
     // whose Cordis dispatch already requires the live factory fiber, or
     // re-checks ownership itself after its awaits (resume's load barrier).
@@ -658,7 +652,7 @@ export class AgentLoop extends Service implements AgentFactory {
           return teardown(true)
         }
       }, `agentLoop.lifecycle(${id})`)
-      /* v8 ignore start -- ctx.effect throws only on an inactive fiber, which assertActive() above already rejected */
+      /* v8 ignore start -- ctx.effect throws only on an inactive fiber, which assertLive() above already rejected */
     } catch (error: unknown) {
       machineReady.resolve()
       untrack()
@@ -953,7 +947,7 @@ export class AgentLoop extends Service implements AgentFactory {
         } finally {
           await unfollowOwner()
         }
-        ownerCtx.fiber.assertActive()
+        ownerCtx.fiber.assertLive()
         if (!this.ownership.isActive()) throw new Error('agent loop is not active')
         const owned = stored
         handle = undefined // ownership passes to setupAndPublish/prepare

@@ -91,7 +91,7 @@ function isKylinInjectHostObject(node: ts.ObjectLiteralExpression, source: ts.So
   const parent = node.parent
   if (ts.isCallExpression(parent)) {
     const callee = parent.expression.getText(source)
-    return /(?:^|\.)(?:plugin|create|update|mount|mountEntry)$/u.test(callee)
+    return /(?:^|\.)(?:use|plugin|create|update|mount|mountEntry)$/u.test(callee)
   }
   return false
 }

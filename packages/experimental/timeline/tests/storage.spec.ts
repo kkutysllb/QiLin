@@ -25,7 +25,7 @@ afterEach(async () => {
  */
 async function memoryContext(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
 }

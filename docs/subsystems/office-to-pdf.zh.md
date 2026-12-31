@@ -128,14 +128,15 @@ releaseOutputs(owner: string): Promise<void>
 convert(request: OfficeToPdfRequest, signal?: AbortSignal): Promise<OfficeToPdfResult>
 
 /**
- * Read and convert one Office file using the Session's ordinary filesystem authorization.
- * @param workspaceFileScope - Session header lookup shared with workspaceFiles.
- * @param path - absolute or workspace-relative Office path.
+ * Read and convert one Office file using the Session's authorized execution-host roots.
+ * Remote authorization and the admitted source read each have a timeout independent of conversion.
+ * @param workspaceFileScope - authorized Session roots resolved at the lookup gate.
+ * @param location - target host and absolute Office path.
  * @param priority - foreground preview or speculative background work.
  * @param signal - Remote cancellation; disposal also cancels outstanding reads and conversions.
  * @returns complete base64 PDF with original source identity and missing font families.
  */
-@Remote async render( workspaceFileScope: WorkspaceFileScope, path: string, priority: OfficeToPdfPriority, signal: AbortSignal, ): Promise<RenderedDocumentBytes>
+@Remote async render( workspaceFileScope: WorkspaceFileScope, location: WorkspaceLocation, priority: OfficeToPdfPriority, signal: AbortSignal, ): Promise<RenderedDocumentBytes>
 
 /**
  * Read the current rendering generation before reusing a Client PDF.

@@ -14,7 +14,7 @@
   padding: 0 8px;
   box-sizing: border-box;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   background: transparent;
   color: var(--qilin-alias-label-primary);
   font-family: inherit;
@@ -33,7 +33,7 @@
   justify-content: center;
   gap: 0;
   border-radius: 50%;
-  /* Full-round radius: state the arc back against the universal superellipse. */
+  /* Full-round radius: state the arc back against the universal superellipse. */;
   corner-shape: round;
 }
 

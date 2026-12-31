@@ -119,6 +119,20 @@ export function resolveDesktopTargetBuildPaths(
 }
 
 /**
+ * Locate Electron in the extracted distribution used by preparation and runtime smoke tests.
+ * @param {string} directory Extracted Electron directory.
+ * @param {'darwin' | 'linux' | 'win32'} platform Target operating system.
+ * @returns {string} Electron executable path.
+ */
+export function preparedElectronExecutable(directory, platform) {
+  return join(directory, {
+    darwin: 'Electron.app/Contents/MacOS/Electron',
+    linux: 'electron',
+    win32: 'electron.exe',
+  }[platform])
+}
+
+/**
  * Resolve the primary-runtime directory an unpackaged development launch uses.
  * The build target fixes Windows to x64, so the shell cannot derive this directory from
  * the architecture of the process that launched it.

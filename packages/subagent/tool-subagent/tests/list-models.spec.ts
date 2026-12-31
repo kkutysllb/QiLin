@@ -69,19 +69,19 @@ async function setupListTool(routes = [
   { provider: 'beta', model: 'plain' },
 ], enabled = true) {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SubagentModelSelectionConfig, { enabled, allowedModels: routes })
+  await ctx.use(LlmRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(SubagentModelSelectionConfig, { enabled, allowedModels: routes })
   registerListSubagentModels(ctx)
   return ctx
 }
 
 async function setupLiveListTool(routes: { provider: string; model: string }[]) {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   const config = await liveConfig(ctx, SubagentModelSelectionConfig, {
     enabled: true,
     allowedModels: routes,
@@ -92,10 +92,10 @@ async function setupLiveListTool(routes: { provider: string; model: string }[]) 
 
 async function setupAllowedListTool() {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SubagentModelSelectionConfig, {
+  await ctx.use(LlmRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(SubagentModelSelectionConfig, {
     enabled: true,
     allowedModels: [
       { provider: 'alpha', model: 'fast' },
@@ -128,21 +128,21 @@ function call(ctx: Context, args: unknown, agent?: Agent) {
 describe('list_subagent_models', () => {
   it('is omitted unless its delegation-tool instance owns discovery', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(tool, { provider: 'unused' })
+    await ctx.use(SubagentRuntime)
+    await ctx.use(tool, { provider: 'unused' })
     expect(ctx.tools.get('list_subagent_models')).toBeUndefined()
   })
 
   it('stays registered without the optional LLM service and rejects discovery calls', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     registerListSubagentModels(ctx)
     const result = await call(ctx, {}, callingAgent())
     expect(result.isError).toBe(true)

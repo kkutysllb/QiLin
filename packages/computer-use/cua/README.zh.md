@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-挂载 [macOS 提供方](../cua-macos/README.zh.md)以启用原生操作。本库为 opt-in：随附的 bundle 与预设不会挂载它，它本身也不包含平台实现。外部 coding 宿主从 `@qilin-agent/cua/bridge` 导入 `connectCua`，并提供当前 `tools.cua` 绑定。源码组合与原生组件准备由提供方负责。
+挂载 [macOS 提供方](../cua-macos/README.zh.md)以启用原生操作。本库为 opt-in：随附的 bundle 与预设不会挂载它，它本身也不包含平台实现。在预设中加入 [`tool-cua`](../tool-cua/README.zh.md) 即可为该预设开启电脑操作；省略或禁用该条目会同时移除工具、操作指引和随包技能。未加入预设的 Agent 在独立程序运行时启用时获得 `cua_run_code`；`agentPreset: false` 让提供方只提供原始 `cua` 工具并跳过该运行时。外部 coding 宿主从 `@qilin-agent/cua/bridge` 导入 `connectCua`，并提供当前 `tools.cua` 绑定。源码组合与原生组件准备由提供方负责。
 
 单窗口任务直接使用 App 方法。`getApp` 读取初始辅助功能状态；需要指定窗口时使用 `getWindows` 和 `getWindow`。重新读取一个应用或窗口范围会替换其中的元素编号，不使其他窗口的快照失效。键盘输入跟随应用焦点。请求参数校验失败时，在分派前返回包含方法、参数和要求的可读消息。
 
@@ -69,7 +69,7 @@ kind: "package-reference"
 
 #### 模型可见内容
 
-平台提供方挂载共享的 `cua` 工具并提供操作指引。调用和观察使用同一套应用与窗口接口，进入正常 Session 历史。平台指引见 [macOS 提供方](../cua-macos/README.zh.md#model-experience)。
+预设通过挂载 [`tool-cua`](../tool-cua/README.zh.md) 获得所选工具（`cua` 或 `cua_run_code`）、操作指引和可选的 `computer-use` 技能；未加入预设的 Agent 获得默认工具和操作指引。调用和观察使用同一套应用与窗口接口，进入正常 Session 历史。平台指引见 [macOS 提供方](../cua-macos/README.zh.md#model-experience)。
 
 #### Token 影响
 

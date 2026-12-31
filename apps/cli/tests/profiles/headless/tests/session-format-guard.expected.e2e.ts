@@ -50,7 +50,7 @@ async function seedSession(root: string, cwd: string, version: number, events: S
     return path
   }
   const ctx = new Context()
-  await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+  await ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
   const meta: SessionHeader = {
     version: SESSION_FORMAT_VERSION,
     id: sessionId,
@@ -110,10 +110,12 @@ describe('session format guard through the assembled app', () => {
           version: SESSION_FORMAT_VERSION,
         })
         expect(current.trimEnd().split('\n').length).toBeGreaterThan(closedTurn().length + 1)
-        // `session.lock` is the write handle's kernel lock file, published
-        // with the first materializing write and kept across release.
+        // `session.lock` is the write handle's POSIX kernel lock file, published
+        // with the first materializing write and kept across release; Windows
+        // names its lease mutex instead of creating the file.
+        const lockFile = process.platform === 'win32' ? [] : ['session.lock']
         expect((await readdir(dirname(sourcePath))).sort())
-          .toEqual(['session.jsonl', 'session.lock', generationLogFilename(SESSION_FORMAT_VERSION, 'none')])
+          .toEqual(['session.jsonl', ...lockFile, generationLogFilename(SESSION_FORMAT_VERSION, 'none')])
       },
     })
   }, LOADER_SMOKE_TEST_TIMEOUT_MS)

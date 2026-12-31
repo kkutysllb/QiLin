@@ -45,14 +45,14 @@ declare module '@qilin-agent/llm/types' {
 
 async function mountRuntime(ctx: Context, config: NodeRuntimeConfig = {}): Promise<void> {
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  if (!ctx.get('sessions')) await ctx.plugin(SessionStore)
+  if (!ctx.get('sessions')) await ctx.use(SessionStore)
   provideWorkingDirectoryFixture(ctx)
-  if (!ctx.get('fs')) await ctx.plugin(FileSystem)
-  if (!ctx.get('subprocess')) await ctx.plugin(Subprocess)
-  if (!ctx.get('sandbox')) await ctx.plugin(Sandbox, {})
-  if (!ctx.get('sessionProjections')) await ctx.plugin(SessionProjections)
-  if (!ctx.get('sandboxPolicy')) await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })
-  await ctx.plugin(NodeRuntime, config)
+  if (!ctx.get('fs')) await ctx.use(FileSystem)
+  if (!ctx.get('subprocess')) await ctx.use(Subprocess)
+  if (!ctx.get('sandbox')) await ctx.use(Sandbox, {})
+  if (!ctx.get('sessionProjections')) await ctx.use(SessionProjections)
+  if (!ctx.get('sandboxPolicy')) await ctx.use(SandboxPolicy, { mode: 'danger-full-access' })
+  await ctx.use(NodeRuntime, config)
 }
 
 function observedAgent(ctx: Context, id: string, observe: (type: string, data: unknown) => void) {
@@ -107,17 +107,17 @@ async function setup(
   config: SpillPolicy.Config,
   withSpill = true,
   beforePolicy?: (ctx: Context) => void | Promise<void>,
-): Promise<{ ctx: Context; spill?: StubStore; fiber: Awaited<ReturnType<Context['plugin']>> }> {
+): Promise<{ ctx: Context; spill?: StubStore; fiber: Awaited<ReturnType<Context['use']>> }> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   let spill: StubStore | undefined
   if (withSpill) {
-    await ctx.plugin(StubStore)
+    await ctx.use(StubStore)
     spill = ctx.spillStore as StubStore
   }
   await beforePolicy?.(ctx)
-  const fiber = await ctx.plugin(SpillPolicy, config)
+  const fiber = await ctx.use(SpillPolicy, config)
   return { ctx, fiber, ...spill ? { spill } : {} }
 }
 
@@ -227,10 +227,10 @@ describe('oversized plain-text replacement', () => {
 describe('outer coding mode failure capture', () => {
   it('spills the bounded output-limit diagnostic through the ordinary outer-result policy', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'coding' })
-    await ctx.plugin(StubStore)
-    await ctx.plugin(SpillPolicy, { maxInlineTokens: 64 })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'coding' })
+    await ctx.use(StubStore)
+    await ctx.use(SpillPolicy, { maxInlineTokens: 64 })
     await mountRuntime(ctx, { maxOutputBytes: 500 })
     const events: unknown[] = []
     const agent = observedAgent(ctx, 'code-spill', (_type: string, data: unknown) => { events.push(data) })
@@ -271,10 +271,10 @@ describe('the durable dispatch-log arm', () => {
   /** Boot code mode + the policy + the Node runtime; run one program via the real bridge. */
   async function runCodeWith(program: string, maxInlineTokens: number, extraTools: ToolDefinition[] = []) {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'coding' })
-    await ctx.plugin(StubStore)
-    await ctx.plugin(SpillPolicy, { maxInlineTokens })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'coding' })
+    await ctx.use(StubStore)
+    await ctx.use(SpillPolicy, { maxInlineTokens })
     await mountRuntime(ctx, {})
     const events: { type: string; data: unknown }[] = []
     const agent = observedAgent(ctx, 'dispatch-spill', (type: string, data: unknown) => { events.push({ type, data }) })
@@ -340,10 +340,10 @@ describe('the durable dispatch-log arm', () => {
 
   it('a slow spill backend never delays the program value or a later dispatch slot', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'coding' })
-    await ctx.plugin(StubStore)
-    await ctx.plugin(SpillPolicy, { maxInlineTokens: 40 })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'coding' })
+    await ctx.use(StubStore)
+    await ctx.use(SpillPolicy, { maxInlineTokens: 40 })
     await mountRuntime(ctx, {})
     const saveStarted = Promise.withResolvers<undefined>()
     const saveGate = Promise.withResolvers<undefined>()
@@ -393,10 +393,10 @@ describe('the durable dispatch-log arm', () => {
 
   it('a sustained slow backend backpressures the run instead of accumulating unbounded log tasks', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'coding', maxParallelSubCalls: 1 })
-    await ctx.plugin(StubStore)
-    await ctx.plugin(SpillPolicy, { maxInlineTokens: 40 })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'coding', maxParallelSubCalls: 1 })
+    await ctx.use(StubStore)
+    await ctx.use(SpillPolicy, { maxInlineTokens: 40 })
     await mountRuntime(ctx, {})
     const secondSaveStarted = Promise.withResolvers<undefined>()
     const thirdStarted = Promise.withResolvers<undefined>()
@@ -460,10 +460,10 @@ describe('the durable dispatch-log arm', () => {
 
   it('a saveText failure keeps the complete content in the durable log (best-effort)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime, { mode: 'coding' })
-    await ctx.plugin(StubStore)
-    await ctx.plugin(SpillPolicy, { maxInlineTokens: 40 })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime, { mode: 'coding' })
+    await ctx.use(StubStore)
+    await ctx.use(SpillPolicy, { maxInlineTokens: 40 })
     await mountRuntime(ctx, {})
     ;(ctx.spillStore as StubStore).fail = true
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
@@ -698,17 +698,17 @@ describe('image results', () => {
     let attachments: StubAttachments | undefined
     const { ctx, spill } = await setup(config, true, async (target) => {
       if (options.llm !== false) {
-        await target.plugin(LlmRuntime)
+        await target.use(LlmRuntime)
         target.llm.registerAdapter([VISION_ROUTE.provider], adapter)
       }
       if (options.attachments !== false) {
-        await target.plugin(StubAttachments)
+        await target.use(StubAttachments)
         attachments = target.get('attachments') as StubAttachments
         if (options.hostPath !== undefined) attachments.hostPath = options.hostPath
       }
       if (options.fs !== false) {
         provideWorkingDirectoryFixture(target)
-        await target.plugin(FileSystem)
+        await target.use(FileSystem)
       }
     })
     return { ctx, spill: spill as StubStore, adapter, attachments }

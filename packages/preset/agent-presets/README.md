@@ -190,6 +190,6 @@ This Dev Note is working context for maintainers: open design questions and dire
 
 #### Future: reclaiming superseded generations
 
-Reclaiming a superseded standing mount needs a joined-agent count on `StandingMount`, incremented in `mount`/`composeFrom`/`recompose` and decremented when the agent's scope key dies — the `TODO` at `ensureStanding`. The subtree is not inert: `qilin-skill-filesystem` watches its roots, so an unreclaimed generation keeps a live watcher set alive until the process ends.
+Reclaiming a superseded standing mount needs a joined-agent count on `StandingMount`, incremented in `mount`/`composeFrom`/`select` and decremented when the agent's scope key dies — the `TODO` at `ensureStanding`. The subtree is not inert: `qilin-skill-filesystem` watches its roots, so an unreclaimed generation keeps a live watcher set alive until the process ends.
 
 </details>

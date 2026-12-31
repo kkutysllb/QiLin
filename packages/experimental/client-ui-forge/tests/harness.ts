@@ -160,12 +160,12 @@ export async function plainSession(cwd: string): Promise<Session> {
  */
 export async function gitContext(record: SandboxRecord, root: string, real = false): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(LocalFileSystem, { cwd: root })
-  await ctx.plugin(LocalSubprocessRuntime)
-  if (real) await ctx.plugin(LocalSandbox)
-  else await ctx.plugin(RecordingSandbox, record)
-  await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: root })
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(LocalFileSystem, { cwd: root })
+  await ctx.use(LocalSubprocessRuntime)
+  if (real) await ctx.use(LocalSandbox)
+  else await ctx.use(RecordingSandbox, record)
+  await ctx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: root })
   return ctx
 }
 
@@ -403,7 +403,7 @@ export interface TestAgent extends Agent {
  * @returns the Agent, not yet registered.
  */
 export function testAgent(ctx: Context, session: Session): TestAgent {
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const inbox = createInboxStub()
   let maintenance: Maintenance | undefined
   let wakes = 0
@@ -543,13 +543,13 @@ export interface Runtime {
   /** Data of the worktree service's creation records for the Session, in log order. */
   readonly created: unknown[]
   /** Fiber of the worktree service, or undefined when it is not mounted. */
-  readonly worktrees: ReturnType<Context['plugin']> | undefined
+  readonly worktrees: ReturnType<Context['use']> | undefined
 }
 
 /** A {@link Runtime} with the panel Remote. */
 export interface Bench extends Runtime {
   /** Fiber of the panel Remote. */
-  readonly panel: ReturnType<Context['plugin']>
+  readonly panel: ReturnType<Context['use']>
   /** Reads the `forgeWorktree` projection without holding a registration, so the panel's own registration decides its lifetime. */
   readonly worktreeStates: ProjectionHandle<ForgeWorktreeState>
   /** Every warning the composition logged, in order. */
@@ -575,21 +575,21 @@ export async function runtime(cwd: string, options: BenchOptions = {}): Promise<
   const provider = new FakeProvider()
   const sandbox = sandboxRecord()
   try {
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(LocalFileSystem, { cwd })
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(RecordingSandbox, sandbox)
-    await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: cwd })
-    await ctx.plugin(WorkingDirectoryService)
-    await ctx.plugin(ForgeService, { activeIntervalMs: 60_000, idleIntervalMs: 60_000, maxBackoffMs: 60_000, fetchTimeoutMs: 1_000 })
-    await ctx.plugin({ inject: ['forge'], apply(child: Context) { child.forge.register(provider) } })
-    await ctx.plugin(ForgeSessionService, {})
+    await ctx.use(SessionStore)
+    await ctx.use(AgentRegistry)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(LocalFileSystem, { cwd })
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(RecordingSandbox, sandbox)
+    await ctx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: cwd })
+    await ctx.use(WorkingDirectoryService)
+    await ctx.use(ForgeService, { activeIntervalMs: 60_000, idleIntervalMs: 60_000, maxBackoffMs: 60_000, fetchTimeoutMs: 1_000 })
+    await ctx.use({ inject: ['forge'], apply(child: Context) { child.forge.register(provider) } })
+    await ctx.use(ForgeSessionService, {})
     ctx.forgeSession.registerCommands(GH_COMMANDS)
     const worktrees = options.worktrees === true
-      ? ctx.plugin(WorktreeService, options.namePrefix === undefined ? {} : { namePrefix: options.namePrefix })
+      ? ctx.use(WorktreeService, options.namePrefix === undefined ? {} : { namePrefix: options.namePrefix })
       : undefined
     if (worktrees !== undefined) await worktrees
     const session = ctx.sessions.create(brandString<SessionId>(`forge-panel-${Math.random().toString(36).slice(2)}`), { meta: { cwd } })
@@ -621,7 +621,7 @@ export async function bench(cwd: string, config: Config = {}, options: BenchOpti
   const base = await runtime(cwd, options)
   const warnings: string[] = []
   vi.spyOn(base.ctx.logger, 'warn').mockImplementation((message) => { warnings.push(String(message)) })
-  const panel = base.ctx.plugin(ForgePanelController, config)
+  const panel = base.ctx.use(ForgePanelController, config)
   try {
     await panel
   } catch (error) {

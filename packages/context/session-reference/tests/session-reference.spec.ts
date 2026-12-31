@@ -46,14 +46,14 @@ class TestSessionQueryEngine extends SessionQueryEngine {
 
 async function harness(config: Config = {}): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   // The live registry and the title unit it hosts: discovery labels an
   // attached session from its projection cut, never from its log.
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   // Shipped base values: this suite only needs the unit the service registers.
-  await ctx.plugin(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
-  await ctx.plugin(TestSessionQueryEngine)
-  await ctx.plugin(SessionReferenceResolver, config)
+  await ctx.use(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 80 })
+  await ctx.use(TestSessionQueryEngine)
+  await ctx.use(SessionReferenceResolver, config)
   return ctx
 }
 
@@ -321,7 +321,7 @@ describe('session reference spill outcomes', () => {
   it('leaves intact references unchanged without saving', async () => {
     const ctx = await harness()
     try {
-      await ctx.plugin(RecordingSpill)
+      await ctx.use(RecordingSpill)
       const save = vi.spyOn(ctx.spillStore, 'saveText')
       const target = ctx.sessions.create(SessionId('target'))
       const source = ctx.sessions.create(SessionId('source'))
@@ -341,7 +341,7 @@ describe('session reference spill outcomes', () => {
   ] as const)('saves the full captured transcript for %s', async (_name, texts, budget) => {
     const ctx = await harness({ maxReferenceBytes: budget })
     try {
-      await ctx.plugin(RecordingSpill)
+      await ctx.use(RecordingSpill)
       const target = ctx.sessions.create(SessionId('target'))
       const source = ctx.sessions.create(SessionId('source'))
       for (const text of texts) appendText(source, text)
@@ -381,7 +381,7 @@ describe('session reference spill outcomes', () => {
   it('keeps per-reference locators distinct and durable beside an intact reference', async () => {
     const ctx = await harness({ maxReferenceBytes: 180 })
     try {
-      await ctx.plugin(RecordingSpill)
+      await ctx.use(RecordingSpill)
       const target = ctx.sessions.create(SessionId('target'))
       const sources = ['one', 'two', 'three'].map(id => ctx.sessions.prepare(SessionId(id)))
       const detachSources = sources.map(source => ctx.sessions.enter(source))
@@ -405,7 +405,7 @@ describe('session reference spill outcomes', () => {
   it('spills only the captured projection even when the source changes during saving', async () => {
     const ctx = await harness({ maxReferenceBytes: 240 })
     try {
-      await ctx.plugin(RecordingSpill)
+      await ctx.use(RecordingSpill)
       const target = ctx.sessions.create(SessionId('target'))
       const source = ctx.sessions.create(SessionId('source'))
       appendConversation(source)
@@ -431,7 +431,7 @@ describe('session reference spill outcomes', () => {
     const ctx = await harness({ maxReferenceBytes: 180 })
     try {
       if (mode === 'failure') {
-        await ctx.plugin(RecordingSpill)
+        await ctx.use(RecordingSpill)
         vi.spyOn(ctx.spillStore, 'saveText').mockRejectedValue(new Error('disk full'))
       }
       const target = ctx.sessions.create(SessionId('target'))
@@ -452,7 +452,7 @@ describe('session reference spill outcomes', () => {
     const finish = Promise.withResolvers<undefined>()
     const settled = Promise.withResolvers<undefined>()
     try {
-      await ctx.plugin(RecordingSpill)
+      await ctx.use(RecordingSpill)
       const target = ctx.sessions.create(SessionId('target'))
       const source = ctx.sessions.create(SessionId('source'))
       appendText(source, 'large'.repeat(500))
@@ -488,13 +488,13 @@ describe('model-relative reference budgets', () => {
   async function setup(config: Config = {}) {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(TestSessionQueryEngine)
-    const resolverFiber = ctx.plugin(SessionReferenceResolver, config)
+    await ctx.use(SessionStore)
+    await ctx.use(TestSessionQueryEngine)
+    const resolverFiber = ctx.use(SessionReferenceResolver, config)
     await resolverFiber
-    const llmFiber = ctx.plugin(LlmRuntime)
+    const llmFiber = ctx.use(LlmRuntime)
     await llmFiber
-    await ctx.plugin(SystemPrompt)
+    await ctx.use(SystemPrompt)
     const resolve = vi.spyOn(ctx.llm, 'resolveModelInfo').mockImplementation(async (provider, model) => ({
       provider, id: model, name: model, context: { contextWindow: 200_001 },
     }))
@@ -816,9 +816,9 @@ describe('session reference discovery and preparation', () => {
 
   it('labels every session by id when no projection face is composed', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(TestSessionQueryEngine)
-    await ctx.plugin(SessionReferenceResolver)
+    await ctx.use(SessionStore)
+    await ctx.use(TestSessionQueryEngine)
+    await ctx.use(SessionReferenceResolver)
     const target = ctx.sessions.create(SessionId('target'), { meta: { cwd: '/same' } })
     const other = ctx.sessions.create(SessionId('other'), { meta: { cwd: '/same' } })
     other.append('session/title', { title: 'Unreadable', messageSeqs: [], source: { kind: 'fallback' } })
@@ -1310,20 +1310,20 @@ describe('session reference discovery and preparation', () => {
 
   it('rejects direct invalid configuration before service publication', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(TestSessionQueryEngine)
+    await ctx.use(SessionStore)
+    await ctx.use(TestSessionQueryEngine)
     expect(() => new SessionReferenceResolver(ctx, { maxReferences: 0 }))
       .toThrow(expectCode('SESSION_REFERENCE_INVALID_CONFIG'))
 
     const oversizedCtx = new Context()
-    await oversizedCtx.plugin(SessionStore)
-    await oversizedCtx.plugin(TestSessionQueryEngine)
+    await oversizedCtx.use(SessionStore)
+    await oversizedCtx.use(TestSessionQueryEngine)
     expect(() => new SessionReferenceResolver(oversizedCtx, { maxReferences: 4 }))
       .toThrow(expectCode('SESSION_REFERENCE_INVALID_CONFIG'))
 
     const defaultCtx = new Context()
-    await defaultCtx.plugin(SessionStore)
-    await defaultCtx.plugin(TestSessionQueryEngine)
+    await defaultCtx.use(SessionStore)
+    await defaultCtx.use(TestSessionQueryEngine)
     expect(() => new SessionReferenceResolver(defaultCtx)).not.toThrow()
   })
 })

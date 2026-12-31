@@ -236,6 +236,30 @@ describe('AppFrame', () => {
     }
   })
 
+  it('publishes Windows menu clearance only during collapse and sidebar width only to the right column', () => {
+    const root = document.documentElement
+    root.setAttribute('data-windows-titlebar', '')
+    try {
+      const { frame, instance, unmount } = mountFrame()
+      const right = frame.querySelector<HTMLElement>('[data-rightbar-col]')!
+      const width = '--qilin-windows-sidebar-width'
+      const collapsed = () => root.hasAttribute('data-windows-sidebar-collapsed')
+      expect(frame.style.getPropertyValue(width)).toBe('')
+      expect(right.style.getPropertyValue(width)).toBe('280px')
+      expect(collapsed()).toBe(false)
+      act(() => { instance.actions.toggleSidebar() })
+      expect(right.style.getPropertyValue(width)).toBe('0px')
+      expect(collapsed()).toBe(true)
+      act(() => { instance.actions.toggleSidebar() })
+      expect(collapsed()).toBe(false)
+      act(() => { instance.actions.toggleSidebar() })
+      unmount()
+      expect(collapsed()).toBe(false)
+    } finally {
+      root.removeAttribute('data-windows-titlebar')
+    }
+  })
+
   it('keeps the closed sidebar mounted at its 56px rail without a handle', () => {
     const { frame, instance, sidebarOwner, getByTestId } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })

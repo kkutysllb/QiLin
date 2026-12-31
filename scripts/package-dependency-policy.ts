@@ -92,7 +92,7 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // codes route on this class identity, so every consumer must resolve one copy.
   '@qilin-agent/util-error': ['HarnessError'],
   '@qilin-agent/subprocess': ['SubprocessExecutableNotFoundError'],
-  '@qilin-agent/scope': ['carrierKeyOf', 'createScope', 'scopeOf', 'scopeTarget'],
+  '@qilin-agent/scope': ['carrierKeyOf', 'createScope', 'scopeOf', 'scopeParentOf', 'scopeTarget'],
   '@qilin-agent/session': ['SESSION_FORMAT_VERSION'],
   '@qilin-agent/session-persistence': ['SessionPersistenceNotFoundError'],
   // Publishes onto the Agent event map; listeners resolve through the shared

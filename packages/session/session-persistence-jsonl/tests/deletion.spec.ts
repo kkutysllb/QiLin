@@ -60,7 +60,7 @@ async function mounted(requested?: string) {
   directories.push(dir)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(JsonlSessionPersistence, { root: dir, compression: 'none' })
+  await ctx.use(JsonlSessionPersistence, { root: dir, compression: 'none' })
   return { dir, persistence: ctx.sessionPersistence, context: ctx }
 }
 

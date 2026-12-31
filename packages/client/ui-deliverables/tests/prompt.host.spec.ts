@@ -16,7 +16,7 @@ describe('ui-deliverables node plugin', () => {
   it('leaves the shared file-reference guidance to its own plugin', async () => {
     expect(inject).not.toContain('systemPrompt')
     ctx = new Context()
-    await ctx.plugin(SystemPrompt, { personaPrefix: '' })
+    await ctx.use(SystemPrompt, { personaPrefix: '' })
     ctx.provide('connection', { fetch: { register: () => () => {} } } as never)
     ctx.provide('sessionQuery', {} as never)
     ctx.provide('sessionController', {} as never)
@@ -24,7 +24,7 @@ describe('ui-deliverables node plugin', () => {
     ctx.provide('fs', {} as never)
     ctx.provide('sandboxPolicy', {} as never)
     ctx.provide('workspaceChanges', {} as never)
-    const mounted = ctx.plugin({ apply, inject })
+    const mounted = ctx.use({ apply, inject })
     await mounted.await()
 
     // The separately mounted deliverable-file-references plugin owns this section.

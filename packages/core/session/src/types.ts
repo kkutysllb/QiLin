@@ -87,14 +87,14 @@ export type OptionalSessionSeq = SessionSeq | null
  * immutable prior-generation, and current fast-path rules are recorded in
  * `.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md`.
  */
-export const SESSION_FORMAT_VERSION = 8
+export const SESSION_FORMAT_VERSION = 9
+
+/** Session creation origin: delegated subagent, side task, or rewind fork. */
+export type SessionOrigin = 'subagent' | 'side' | 'rewind'
 
 /**
  * Immutable validated storage metadata, kept outside the conversation event log.
  */
-/** Session creation origin: delegated subagent, side task, or rewind fork. */
-export type SessionOrigin = 'subagent' | 'side' | 'rewind'
-
 export interface SessionHeader {
   /**
    * Current logical format version, stamped from {@link SESSION_FORMAT_VERSION}.

@@ -34,7 +34,7 @@ import {
 async function projectedContext(): Promise<Context> {
   const ctx = ownContext(new Context())
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   return ctx
 }
 
@@ -166,11 +166,11 @@ describe('dsh-tool-subagent', () => {
     // names, so a configurable name is what makes this work.
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     await mock.mountScriptedProvider(ctx, { name: 'spawn', reply: 'from spawn' })
     await mock.mountScriptedProvider(ctx, { name: 'acp', reply: 'from acp' })
-    await ctx.plugin(tool, { provider: 'spawn', toolName: 'subagent' })
-    await ctx.plugin(tool, { provider: 'acp', toolName: 'subagent_acp' })
+    await ctx.use(tool, { provider: 'spawn', toolName: 'subagent' })
+    await ctx.use(tool, { provider: 'acp', toolName: 'subagent_acp' })
 
     const names = ctx.tools.schemas().map(s => s.name).filter(n => n.startsWith('subagent')).sort()
     expect(names).toEqual(['subagent', 'subagent_acp'])
@@ -325,7 +325,7 @@ describe('dsh-tool-subagent', () => {
     let seen: { agentOptions?: unknown } | undefined
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'bare',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
@@ -359,7 +359,7 @@ describe('dsh-tool-subagent', () => {
   it('registers when the provider appears LATER — no load-order requirement (Loader starts siblings concurrently)', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     // Tool first: no provider yet — the tool must be absent, not broken.
     // Direct apply (schema bypass): also covers the waiting-note's default
     // toolName fallback, which validated config pre-fills.
@@ -375,7 +375,7 @@ describe('dsh-tool-subagent', () => {
   it('keeps continuable guidance empty while its provider is absent', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     tool.apply(ctx, {
       provider: 'later-continuable',
       maxDepth: 'provider-managed',
@@ -389,9 +389,9 @@ describe('dsh-tool-subagent', () => {
   it('shares delegation guidance across visible tools as providers and plugin fibers change', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    const forkTool = await ctx.plugin(tool, { provider: 'fork', toolName: 'subagent_fork' })
-    const spawnTool = await ctx.plugin(tool, { provider: 'spawn' })
+    await ctx.use(SubagentRuntime)
+    const forkTool = await ctx.use(tool, { provider: 'fork', toolName: 'subagent_fork' })
+    const spawnTool = await ctx.use(tool, { provider: 'spawn' })
     expect(await delegationGuidance(ctx)).toEqual([])
 
     const forkProvider = await mock.mountScriptedProvider(ctx, { name: 'fork', inheritsParentContext: true })
@@ -418,7 +418,7 @@ describe('dsh-tool-subagent', () => {
 
   it('shares guidance only among the viewing agent\'s visible delegation definitions', async () => {
     const ctx = await setup({ provider: 'mock' })
-    await ctx.plugin(tool, { provider: 'mock', toolName: 'subagent_fork' })
+    await ctx.use(tool, { provider: 'mock', toolName: 'subagent_fork' })
     const unrelated = await setup({ provider: 'mock', toolName: 'other_delegate' })
     const parent = (await ctx.agents.create({ sessionId: SessionId('guidance-parent') })).agent
     const peer = (await ctx.agents.create({ sessionId: SessionId('guidance-peer') })).agent
@@ -434,7 +434,7 @@ describe('dsh-tool-subagent', () => {
     ])
     showSpawn()
 
-    const scoped = await parent.ctx.plugin(tool, { provider: 'mock', toolName: 'subagent' })
+    const scoped = await parent.ctx.use(tool, { provider: 'mock', toolName: 'subagent' })
     expect(await delegationGuidance(ctx, parent)).toEqual([
       'Start independent delegations with `subagent` or `subagent_fork` together in one assistant message and continue useful work while they run.',
     ])
@@ -446,9 +446,9 @@ describe('dsh-tool-subagent', () => {
   it('mirrors the provider lifecycle: gone on backend dispose, re-derived wording on re-registration', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     const backend = await mock.mountScriptedProvider(ctx, { name: 'mock' }) // fresh conversation (descriptor: false)
-    await ctx.plugin(tool, { provider: 'mock' })
+    await ctx.use(tool, { provider: 'mock' })
     expect(ctx.tools.schemas().find(s => s.name === 'subagent')!.description).toContain('works in its own context')
 
     // Backend unloads (HMR shape): the tool must not outlive its provider.
@@ -464,7 +464,7 @@ describe('dsh-tool-subagent', () => {
   it('the tool PLUGIN fiber owns its lifecycle listeners: disposal unmounts, and a disposed fiber never zombie-mounts', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
 
     // Arm 1: a mounted tool and its prompt section die with the plugin fiber;
     // the provider survives.
@@ -475,7 +475,7 @@ describe('dsh-tool-subagent', () => {
       start: async () => { throw new Error('lifecycle test does not start a child') },
       continuable: true,
     })
-    const mounted = await ctx.plugin(tool, {
+    const mounted = await ctx.use(tool, {
       provider: 'continuable',
       maxDepth: 'provider-managed',
     })
@@ -489,7 +489,7 @@ describe('dsh-tool-subagent', () => {
     // Arm 2: a fiber disposed while WAITING must not react to the provider
     // arriving later — a surviving listener would re-register a tool that no
     // live plugin owns (the zombie mount).
-    const waiting = await ctx.plugin(tool, { provider: 'later', toolName: 'subagent_later' })
+    const waiting = await ctx.use(tool, { provider: 'later', toolName: 'subagent_later' })
     await waiting.dispose()
     await mock.mountScriptedProvider(ctx, { name: 'later' })
     expect(ctx.tools.schemas().some(s => s.name === 'subagent_later')).toBe(false)
@@ -498,9 +498,9 @@ describe('dsh-tool-subagent', () => {
   it('ignores lifecycle events for OTHER providers', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     await mock.mountScriptedProvider(ctx, { name: 'mock' })
-    await ctx.plugin(tool, { provider: 'mock' })
+    await ctx.use(tool, { provider: 'mock' })
     // An unrelated provider registering (added-event with another name) and
     // unregistering (removed-event with another name) must not touch the tool.
     const other = await mock.mountScriptedProvider(ctx, { name: 'other', inheritsParentContext: true })
@@ -535,7 +535,7 @@ describe('dsh-tool-subagent', () => {
     const sawAborted = vi.fn()
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'spy',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
@@ -545,7 +545,7 @@ describe('dsh-tool-subagent', () => {
         throw new Error('start aborted')
       },
     })
-    await ctx.plugin(tool, { provider: 'spy', maxDepth: 'provider-managed' })
+    await ctx.use(tool, { provider: 'spy', maxDepth: 'provider-managed' })
 
     const controller = new AbortController()
     controller.abort() // already aborted BEFORE the tool runs
@@ -564,7 +564,7 @@ describe('dsh-tool-subagent', () => {
     // apply never runs; the tool is absent rather than half-registered.
     let booted = true
     try {
-      await ctx.plugin(tool, { provider: 'mock' })
+      await ctx.use(tool, { provider: 'mock' })
       await new Promise(r => setTimeout(r, 20))
     } catch {
       booted = false
@@ -596,7 +596,7 @@ describe('dsh-tool-subagent', () => {
     let seen: { persona?: string; toolFilter?: unknown; maxDepth?: number } | undefined
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'capture2',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: true, toolFilter: true, persona: true },
@@ -611,7 +611,7 @@ describe('dsh-tool-subagent', () => {
         }
       },
     })
-    await ctx.plugin(tool, {
+    await ctx.use(tool, {
       provider: 'capture2',
       persona: 'You are the child.',
       toolFilter: { deny: ['subagent'] },
@@ -652,7 +652,7 @@ describe('dsh-tool-subagent', () => {
     let seen: { toolFilter?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] } } | undefined
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'capture3',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: true, persona: false },
@@ -667,7 +667,7 @@ describe('dsh-tool-subagent', () => {
         }
       },
     })
-    await ctx.plugin(tool, { provider: 'capture3', toolFilter: { deny: ['subagent'] }, maxDepth: 'provider-managed' })
+    await ctx.use(tool, { provider: 'capture3', toolFilter: { deny: ['subagent'] }, maxDepth: 'provider-managed' })
     await callSubagent(ctx, { description: 'd', prompt: 'p' })
     expect(seen?.toolFilter).toEqual({ deny: ['subagent'] })
     expect(seen?.toolFilter).not.toHaveProperty('allow')
@@ -681,7 +681,7 @@ describe('dsh-tool-subagent', () => {
     let seen: { agentOptions?: unknown } | undefined
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'capture4',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
@@ -696,7 +696,7 @@ describe('dsh-tool-subagent', () => {
         }
       },
     })
-    await ctx.plugin(tool, { provider: 'capture4', maxDepth: 'provider-managed' })
+    await ctx.use(tool, { provider: 'capture4', maxDepth: 'provider-managed' })
     await callSubagent(ctx, { description: 'd', prompt: 'p' })
     expect(seen).toBeDefined()
     expect(seen).not.toHaveProperty('agentOptions')
@@ -705,14 +705,14 @@ describe('dsh-tool-subagent', () => {
   it('an explicit empty toolFilter fails at plugin load, not at first delegation', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'p',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: true, persona: false },
       inheritsParentContext: false,
       start: () => { throw new Error('unreachable') },
     })
-    const fiber = ctx.plugin(tool, { provider: 'p', toolFilter: {} })
+    const fiber = ctx.use(tool, { provider: 'p', toolFilter: {} })
     await expect(fiber).rejects.toThrow(/names neither `allow` nor `deny`/)
   })
 })
@@ -732,12 +732,12 @@ describe('dsh-tool-subagent local activation', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'dsh-tool-subagent-continuable-'))
     fixtures.push({ ctx, root })
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(JsonlSessionPersistence, { root })
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(JsonlSessionPersistence, { root })
+    await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-    await ctx.plugin(tool, { provider: 'spawn' })
+    await ctx.use(SubagentRuntime)
+    await ctx.use(SubagentSpawn, { providerName: 'spawn' })
+    await ctx.use(tool, { provider: 'spawn' })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([
       textResponse('continuable answer'),
     ]))
@@ -877,7 +877,7 @@ describe('depth budget configuration', () => {
     const requests: SubagentStartRequest[] = []
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'capture',
       capabilities: { agentOptions: false, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
@@ -892,7 +892,7 @@ describe('depth budget configuration', () => {
         }
       },
     })
-    await ctx.plugin(tool, { provider: 'capture', ...config })
+    await ctx.use(tool, { provider: 'capture', ...config })
     return { ctx, requests }
   }
 
@@ -914,14 +914,14 @@ describe('depth budget configuration', () => {
   it('rejects a numeric maxDepth on a provider without the depthLimit capability at mount', async () => {
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'no-depth',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
       inheritsParentContext: false,
       start: async () => { throw new Error('unreachable') },
     })
-    await expect(ctx.plugin(tool, { provider: 'no-depth' }))
+    await expect(ctx.use(tool, { provider: 'no-depth' }))
       .rejects.toThrow(/provider-managed/)
   })
 
@@ -929,7 +929,7 @@ describe('depth budget configuration', () => {
     const requests: SubagentStartRequest[] = []
     const ctx = await projectedContext()
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
+    await ctx.use(SubagentRuntime)
     ctx.subagents.registerProvider({
       name: 'external',
       capabilities: { agentOptions: false, outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
@@ -944,7 +944,7 @@ describe('depth budget configuration', () => {
         }
       },
     })
-    await ctx.plugin(tool, { provider: 'external', maxDepth: 'provider-managed' })
+    await ctx.use(tool, { provider: 'external', maxDepth: 'provider-managed' })
     await callSubagent(ctx, { description: 'd', prompt: 'p' })
     expect(requests[0]?.maxDepth).toBeUndefined()
     expect(requests[0]?.toolFilter).toBeUndefined()

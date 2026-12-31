@@ -29,9 +29,9 @@ function request<P>(payload: P): P {
 
 async function composed(workspaces: readonly Workspace[] = []): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(AgentRegistry)
   installSessionReadTestServices(ctx)
   ctx.provide('workspaceRegistry', { list: () => workspaces, archivedSessionIds: [] } as never)
   ctx.agents.setFactory({
@@ -99,7 +99,7 @@ describe('sessions.fork', () => {
     try {
       await mountAgentLoopTestDependencies(ctx)
       const harness = await mountAgentLoopTestHarness(ctx)
-      await ctx.plugin(TokenMeter)
+      await ctx.use(TokenMeter)
       const compact = new BasicCompactionEngine(ctx, { auto: false })
       const adapter = new MockAdapter([
         textResponse('reply'), textResponse('checkpoint'), textResponse('continued'),

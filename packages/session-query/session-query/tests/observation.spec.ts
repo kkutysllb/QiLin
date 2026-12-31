@@ -131,7 +131,7 @@ function stubPersistence(
 
 async function readerContext(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   return ctx
 }
 
@@ -165,7 +165,7 @@ describe('SessionObservationReader live path', () => {
 
   it('computes live projections when the registry is mounted and surfaces its failure raw', async () => {
     const ctx = await readerContext()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     const session = ctx.sessions.create(SessionId('live-projections'))
     const reader = new SessionObservationReader(ctx)
 
@@ -526,14 +526,14 @@ describe('SessionObservationReader cold path', () => {
 
     const ctx = await readerContext()
     const reader = new SessionObservationReader(ctx)
-    const first = await ctx.plugin(SwapPersistence)
+    const first = await ctx.use(SwapPersistence)
     {
       using observed = await reader.read(meta.id, { projectionMode: 'none' })
       void observed
     }
     expect(SwapPersistence.readCalls).toBe(1)
     await first.dispose()
-    const second = await ctx.plugin(SwapPersistence)
+    const second = await ctx.use(SwapPersistence)
     {
       using observed = await reader.read(meta.id, { projectionMode: 'none' })
       void observed
@@ -753,7 +753,7 @@ describe('SessionObservationReader cold path', () => {
 describe('SessionObservationReader cold projections', () => {
   it('hydrates prepared projections through the registry when no projection cache is mounted', async () => {
     const ctx = await readerContext()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     const meta = header('cold-registry')
     const store = new Map([[meta.id, { header: meta, events: [messageEvent(0, 'projected')], revision: 'r1' }]])
     ctx.provide('sessionPersistence', stubPersistence(store, { stat: 0, open: 0, read: 0 }))
@@ -767,7 +767,7 @@ describe('SessionObservationReader cold projections', () => {
 
   it('hydrates prepared projections through a mounted projection cache', async () => {
     const ctx = await readerContext()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     const meta = header('cold-cache')
     const store = new Map([[meta.id, { header: meta, events: [messageEvent(0, 'cached')], revision: 'r1' }]])
     ctx.provide('sessionPersistence', stubPersistence(store, { stat: 0, open: 0, read: 0 }))
@@ -784,7 +784,7 @@ describe('SessionObservationReader cold projections', () => {
 
   it('wraps a prepared projection failure as a corrupt-session failure', async () => {
     const ctx = await readerContext()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     const meta = header('cold-projection-failure')
     const store = new Map([[meta.id, { header: meta, events: [messageEvent(0, 'broken')], revision: 'r1' }]])
     ctx.provide('sessionPersistence', stubPersistence(store, { stat: 0, open: 0, read: 0 }))

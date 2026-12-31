@@ -248,7 +248,8 @@ body {
   --qilin-alias-markdown-code-block: var(--qilin-static-neutral-bluish-50);
   --qilin-alias-markdown-code-segment-selected: var(--qilin-static-neutral-bluish-00);
   --qilin-alias-markdown-code-segment-unselected: var(--qilin-static-neutral-bluish-75);
-  --qilin-alias-markdown-inline-code: var(--qilin-static-neutral-50);
+  --qilin-alias-markdown-inline-code: var(--qilin-static-neutral-150);
+  --qilin-alias-markdown-quote-bar: var(--qilin-static-neutral-bluish-300);
   --qilin-alias-markdown-placeholder: var(--qilin-static-neutral-bluish-60);
   --qilin-alias-markdown-tag: var(--qilin-static-neutral-bluish-75);
   --qilin-alias-file-diff-added-bg: rgb(230, 244, 231);
@@ -378,7 +379,8 @@ body[data-ds-dark-theme] {
   --qilin-alias-markdown-code-block: var(--qilin-static-neutral-bluish-900);
   --qilin-alias-markdown-code-segment-selected: var(--qilin-static-neutral-bluish-800);
   --qilin-alias-markdown-code-segment-unselected: var(--qilin-static-neutral-bluish-900);
-  --qilin-alias-markdown-inline-code: var(--qilin-static-neutral-800);
+  --qilin-alias-markdown-inline-code: var(--qilin-static-neutral-700);
+  --qilin-alias-markdown-quote-bar: var(--qilin-static-neutral-bluish-700);
   --qilin-alias-markdown-placeholder: var(--qilin-static-neutral-bluish-850);
   --qilin-alias-markdown-tag: var(--qilin-static-neutral-bluish-850);
   --qilin-alias-file-diff-added-bg: rgb(31, 49, 36);

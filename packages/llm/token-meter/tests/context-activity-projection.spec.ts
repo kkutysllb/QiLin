@@ -90,9 +90,9 @@ describe('contextActivity projection', () => {
 
   it('registers the view on TokenMeter and publishes it through the session projection registry', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(TokenMeter)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(TokenMeter)
     const session = ctx.sessions.create()
     const value = ctx.sessionProjections.snapshot(session).values.contextActivity as ContextActivityProjection | undefined
     expect(value).toEqual({ bucketMs: 60_000, buckets: [] })

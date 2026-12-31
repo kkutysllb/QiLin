@@ -2,17 +2,17 @@
 /** Code renderer registration lifetimes through the production document and Slot registries. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { act } from '@testing-library/react'
-import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
+import { SlotTestRuntime } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
-import { apply } from '../src/client/code/index.ts'
+import { CODE_HIGHLIGHT_EXTENSIONS } from '@qilin-agent/client-ui-primitives'
+import { apply, CODE_BODY_ID } from '../src/client/code/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
-import { CODE_EXTENSIONS } from '../src/client/code/languages.ts'
 import { DocumentPreviewRegistry } from '../src/client/document/registry.ts'
 import { documentTabInfoFactory } from '../src/client/document/contract.ts'
 
-const ID = '@qilin-agent/client-ui-sidebar-documentpreview/code'
+const ID = CODE_BODY_ID
 const SLOT = 'sidebar.right.tab.document'
-const plugin = { inject: ['slots', 'locale', 'documentPreviews', 'configForms'], apply }
+const plugin = { inject: ['slots', 'locale', 'documentPreviews'], apply }
 let runtime: SlotTestRuntime | undefined
 
 afterEach(async () => {
@@ -23,10 +23,6 @@ afterEach(async () => {
 async function boot() {
   const rt = await SlotTestRuntime.create()
   runtime = rt
-  rt.ctx.provide('configForms', {
-    get: () => stubConfigForm<{ newFilePreview: boolean }>().scope,
-    whileServed: () => () => {},
-  } as never)
   const locale = new LocaleRuntime(rt.ctx)
   rt.ctx.provide('locale', locale)
   rt.slots.installLocale(locale)
@@ -43,7 +39,7 @@ describe('code renderer registration', () => {
     const h = await boot()
     await h.rt.mount(plugin)
     expect(h.previews.getSnapshot()).toHaveLength(1)
-    expect(h.previews.getSnapshot()[0]).toMatchObject({ id: ID, extensions: CODE_EXTENSIONS, priority: 'builtin', loading: 'text-pages', wrap: true })
+    expect(h.previews.getSnapshot()[0]).toMatchObject({ id: ID, extensions: CODE_HIGHLIGHT_EXTENSIONS, priority: 'builtin', loading: 'text-pages', wrap: true })
     expect(h.rt.slots.entries(SLOT)).toEqual([])
     await h.declare()
     const entries = h.rt.slots.entries(SLOT)

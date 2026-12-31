@@ -769,7 +769,15 @@ interface ToolView {
  * @param execution - the identity-protected call after extensible pre-execute policy completed.
  * @returns a final denial reason, or `undefined` to leave the call allowed.
  */
-export type ToolGuard = (execution: Readonly<ToolExecution>) => string | undefined
+export type ToolGuard = (execution: Readonly<ToolExecution>) => string | ToolGuardDenial | undefined
+
+/** Structured monotonic guard denial: the reason shown to the model and its machine-routable identity. */
+export interface ToolGuardDenial {
+  /** Denial reason shown to the model. */
+  readonly reason: string
+  /** Optional structured error identity for the tool result. */
+  readonly info?: ToolErrorInfo
+}
 
 /** One scope's complete tool-registry contribution. */
 class ToolLayer implements ScopeLayer {
@@ -805,10 +813,10 @@ class ToolLayer implements ScopeLayer {
   }
 
   /** First monotonic denial from this layer's live guard registrations. */
-  guardReason(exec: ToolExecution): string | undefined {
+  guardReason(exec: ToolExecution): ToolGuardDenial | undefined {
     for (const guard of this.guards.values()) {
-      const reason = guard(exec)
-      if (reason !== undefined) return reason
+      const denial = guard(exec)
+      if (denial !== undefined) return typeof denial === 'string' ? { reason: denial } : denial
     }
     return undefined
   }
@@ -1259,13 +1267,13 @@ export class ToolRuntime extends Service {
   }
 
   /** First monotonic denial from the global then the scope chain's guard layers, farthest first. */
-  private guardReason(exec: ToolExecution): string | undefined {
-    const globalReason = this.layers.global.guardReason(exec)
-    if (globalReason !== undefined) return globalReason
+  private guardReason(exec: ToolExecution): ToolGuardDenial | undefined {
+    const globalDenial = this.layers.global.guardReason(exec)
+    if (globalDenial !== undefined) return globalDenial
     if (exec.agent === undefined) return undefined
     for (const layer of this.layers.chainLayers(exec.agent)) {
-      const reason = layer.guardReason(exec)
-      if (reason !== undefined) return reason
+      const denial = layer.guardReason(exec)
+      if (denial !== undefined) return denial
     }
     return undefined
   }
@@ -1642,8 +1650,9 @@ export class ToolRuntime extends Service {
       if (decision.kind === 'cancel') {
         return await next({ kind: 'post-result', exec, result: toolAbortedBeforeDispatchResult() })
       }
-      const denialReason = decision.kind === 'allow' ? this.guardReason(exec) : decision.reason
-      const denialInfo = decision.kind === 'deny' ? decision.info : undefined
+      const guardDenial = decision.kind === 'allow' ? this.guardReason(exec) : undefined
+      const denialReason = decision.kind === 'allow' ? guardDenial?.reason : decision.reason
+      const denialInfo = decision.kind === 'deny' ? decision.info : guardDenial?.info
       if (denialReason !== undefined) {
         return await next({
           kind: 'post-result',

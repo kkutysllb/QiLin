@@ -24,15 +24,15 @@ afterEach(async () => {
 async function harness(before?: (ctx: Context) => void) {
   const ctx = new Context()
   roots.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(Projections)
-  await ctx.plugin(Typert)
-  await ctx.plugin(RemoteAccess)
+  await ctx.use(SessionStore)
+  await ctx.use(Projections)
+  await ctx.use(Typert)
+  await ctx.use(RemoteAccess)
   const stat = vi.fn(async (_id: SessionId): Promise<object | undefined> => undefined)
   ctx.provide('sessionPersistence', { stat } as never)
   const allows = vi.spyOn(ctx.remoteAccess, 'allows').mockReturnValue(true)
   before?.(ctx)
-  const fiber = ctx.plugin(SessionStatusService)
+  const fiber = ctx.use(SessionStatusService)
   await fiber
   return { ctx, service: ctx.sessionStatus, allows, stat, fiber }
 }
@@ -260,7 +260,7 @@ it('discards every record when the service reloads', async () => {
   end(session, 1)
   await service.mark(session.id, { type: 'unread' })
   await fiber.dispose()
-  await ctx.plugin(SessionStatusService)
+  await ctx.use(SessionStatusService)
   expect(await baseline(ctx.sessionStatus)).toEqual([])
 })
 

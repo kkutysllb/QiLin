@@ -26,7 +26,7 @@ The session format catalog loads this package from its `qilin.sessionFormatMigra
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-`releasedV8SessionFormatCodec` frames rows through the released V7 codec and renames the version literal. `restoreReleasedV8Artifact` repeats the released V7 structural checks for V8 generation, including the active delivery watermark, and Team-mode and retry payload rules. The edge owns no vocabulary of its own: it reads V7 rows, rewrites the preset label, and validates the result.
+`releasedV8SessionFormatCodec` frames rows through the released V7 codec and renames the version literal. The edge validates the released V8 `origin` union (`subagent`, `side`, and the late `rewind` value) itself: the released V7 admission predates `side` and `rewind`, so the origin travels beside the delegated V7 framing instead of through it. `restoreReleasedV8Artifact` repeats the released V7 structural checks for V8 generation, including the active delivery watermark, and Team-mode and retry payload rules. The edge owns no vocabulary of its own: it reads V7 rows, rewrites the preset label, and validates the result.
 
 ## Model Experience
 

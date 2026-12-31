@@ -44,7 +44,7 @@ it('serves the subagent and subagent-model-selection namespaces from composed ro
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   ctx.provide('profileContext', profile)
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   Object.assign(ctx.loader.builtins, {
     editor: ConfigEditor, settings: Settings, subagent: SubagentRuntime,
     'subagent-model-selection': SubagentModelSelection,

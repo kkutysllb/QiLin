@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-binary-rpc-transport-deferred.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-binary-rpc-transport-deferred.md
+/agent-note-binary-rpc-transport-and-blob-results-stay-deferred:
+  en: 91501280483e4d3d
+  zh: 1322142e3abce6a4
+/agent-note-binary-rpc-transport-and-blob-results-stay-deferred/problem:
+  en: 17dadd7658c49967
+  zh: a07da437690c22bb
+/agent-note-binary-rpc-transport-and-blob-results-stay-deferred/decision:
+  en: 5719b0627186139e
+  zh: cca23b2023ce9c5b
+/agent-note-binary-rpc-transport-and-blob-results-stay-deferred/alternatives-considered:
+  en: 24488cf77598c861
+  zh: 4af652b5772120a0
+/agent-note-binary-rpc-transport-and-blob-results-stay-deferred/consequences:
+  en: 5328b2b25ef5594a
+  zh: 314a395ce4dd2c47

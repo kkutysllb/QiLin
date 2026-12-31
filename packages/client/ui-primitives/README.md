@@ -47,12 +47,12 @@ Check this table before writing a control in a feature package. A plugin cannot 
 | `PathLabel` | Single-line file path with subdued directories, a primary filename, and the full path on hover. Fitting paths align left; clipped paths preserve their suffix with a left-edge fade that updates on path and size changes. |
 | `StateDot` | Status mark: `done`, `warning`, `ongoing`, `error`, or `idle`. The `ongoing` loader's animations pin to document time zero on mount and on every animation restart, such as a list reorder, so every visible loader animates in phase. `aria-hidden`, so the render site owns the name. |
 | `ConnectionIndicator` | Inline connection-recovery control across outage, retry, and recovered states. |
-| `DisclosureRow` | 24px compact disclosure that lays title and content side by side. |
+| `DisclosureRow`, `DisclosureAccessoryProvider` | 24px compact disclosure that lays title and content side by side. A provider supplies accessory content, such as call annotations, to the seat after each outermost row's header line; a row with no provider or null content renders no empty seat, and an expanded body supplies none to its nested rows. |
 | `AnimatedRows` | Keyed list movement with 200 ms glides and 100 ms entry/exit fades. Starts after local pointer or keyboard input, honors reduced motion, and settles loading or view replacement. Mark rows with `data-row-key`, supply matching `rowKeys`, and position the parent for the inert exit overlay; `role` and `label` belong to the caller. |
 | `useRowDragPreview` | Native drag preview using an inert offscreen row copy. Supply a class for the surface background and, for a child drag handle, pass the row to `start`; `clear` and unmount remove the copy. |
 | `CommandText` | One command line, gaining a Tab stop, a group role, and its accessible name only while it overflows horizontally. |
 | `Modal` | Centered dialog over a page mask. `tone="warning"` places an amber warning icon in the title and removes the body's extra top margin. |
-| `RiskConfirmation` | Sensitive action gated behind an explicit checkbox. |
+| `RiskConfirmation` | Sensitive action gated behind an explicit checkbox; optional children render middle content and `remember` adds an opt-out checkbox that does not gate confirm. |
 | `OnboardingSurface` | First-run stage that holds the application root inert. |
 | `Tooltip` | Hover text on a cloned anchor, placed right, bottom, or top; `openOnClick` pins it for click readers, and `focusDelayMs` delays the keyboard raise. |
 | `HoverCard` | Hover preview the pointer can rest on and select from; optional copy button. Compact cards accept `side` (`end` default or `start`), `gap`, and `surface` (`dark` default or `theme` for the application surface), and their placement clamps inside the viewport. |

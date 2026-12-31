@@ -22,9 +22,9 @@ async function setup() {
   const starts: Promise<SubagentActivation>[] = []
   const pending: Promise<unknown>[] = []
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   ctx.llm.registerAdapter(['mock'], new MockAdapter(Array.from({ length: 12 }, () => textResponse('answer'))))
   ctx.subagents.registerProvider({
     name: 'local',

@@ -261,7 +261,8 @@ pi-ai 事件变成 harness 的推理、文本、工具调用、用量与 finish 
 - **图片只接受于 user 与 tool-result 消息**——system、developer 或 assistant 历史中的图片在两条转换路径上都会以 `UNSUPPORTED_CONTENT` 失败。
 - **提供方 HTTP 状态不可用**——pi-ai 错误事件不跨提供方暴露稳定 HTTP 状态。
 - **重试策略由提供方自有，而非 SDK 重试**——pi-ai SDK 重试保持禁用，因此持久 agent（智能体）步骤与 `llm/retry` 事件拥有每个可见尝试，直接 `ctx.llm.stream()` 调用仍是单次尝试。
-- **Gemini thought signature 在 tool-call 重放中保留**——安装的 pi-ai 1.11 携带 [`patches/@earendil-works__pi-ai@1.11.0.patch`](../../../patches/@earendil-works__pi-ai@1.11.0.patch)，用于保留 OpenAI 兼容 tool-call 上的 `extra_content.google.thought_signature`，Gemini 兼容端点重放时需要它。每次 pi-ai 升级都要重新应用或退役该补丁。
+- **内置聊天模型由安装的 pi-ai 目录决定**——pi-ai 从 1.11.0 升到 1.12.0 移除 22 个聊天模型条目，下调 11 个模型的上下文窗口或输出 token 上限，并把 `opencode/nemotron-3.5-super-vl-free` 改为纯文本模型。已存储的 `modelOverrides` 引用被移除的 ID 时会报告缺失，新增这些 ID 的覆盖配置会被拒绝；适配器不会自动替换为其他模型。纯文本模型会在提示词准入时拒绝新图片，并把已存在于 Session 历史中的图片替换为文本占位。发布前需向用户公告这些目录变化。
+- **Gemini thought signature 在 tool-call 重放中保留**——安装的 pi-ai 携带 [`patches/@earendil-works__pi-ai@1.12.0.patch`](../../../patches/@earendil-works__pi-ai@1.12.0.patch)，用于保留 OpenAI 兼容 tool-call 上的 `extra_content.google.thought_signature`，Gemini 兼容端点重放时需要它。每次 pi-ai 升级都要重新应用或退役该补丁。
 
 <a id="dev-note"></a>
 ### 开发备注

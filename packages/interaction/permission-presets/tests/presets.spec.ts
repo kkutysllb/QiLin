@@ -54,15 +54,15 @@ interface MountOptions {
 async function mounted(options: MountOptions = {}): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   ctx.provide('shell', (options.unconfined === true ? {} : { sandboxMode: options.sandboxMode ?? 'workspace-write' }) as never)
   if (options.approvalPolicy === 'unset') ctx.provide('approval', { config: {}, setPolicy: () => {} } as never)
-  else await ctx.plugin(ApprovalService, { policy: options.approvalPolicy ?? 'ask' })
+  else await ctx.use(ApprovalService, { policy: options.approvalPolicy ?? 'ask' })
   if (options.settings === true) {
     ctx.provide('settings', { configure: () => () => {} } as never)
   }
-  if (options.commands === true) await ctx.plugin(CommandRuntime)
+  if (options.commands === true) await ctx.use(CommandRuntime)
   for (const seeded of options.seedSessions ?? []) {
     const session = ctx.sessions.create(SessionId(seeded.id))
     for (const event of seeded.events) {
@@ -77,7 +77,7 @@ async function mounted(options: MountOptions = {}): Promise<Context> {
   }
   const config: Record<string, unknown> = { presets: options.presets ?? PRESETS }
   if (options.defaultPreset !== undefined) config['defaultPreset'] = options.defaultPreset
-  await ctx.plugin(PermissionPresetService, config)
+  await ctx.use(PermissionPresetService, config)
   return ctx
 }
 
@@ -198,13 +198,14 @@ describe('projection', () => {
   it('throws when the permissions projection unit is not registered', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     ctx.provide('sessionProjections', { register: () => () => {}, stateOf: () => undefined } as never)
     ctx.provide('shell', { sandboxMode: 'workspace-write' } as never)
-    await ctx.plugin(ApprovalService, { policy: 'ask' })
+    await ctx.use(ApprovalService, { policy: 'ask' })
     const service = new PermissionPresetService(ctx, {
       presets: PRESETS,
       defaultPreset: { get: () => undefined },
+      skipConfirmations: { get: () => [] },
     })
     expect(() => ctx.sessions.create(SessionId('no-projection')))
       .toThrow('permission: permissions session projection is not registered')
@@ -287,8 +288,11 @@ describe('Auto preset', () => {
     const dispose = ctx.permissionPresets.registerAuto(() => { admit += 1 })
     expect(changes).toHaveBeenCalledTimes(1)
     expect(ctx.permissionPresets.names).toEqual(['workspace-write', 'danger-full-access', AUTO_PRESET])
-    expect(ctx.permissionPresets.catalog().options.at(-1)).toEqual({ value: AUTO_PRESET, name: AUTO_PRESET })
-    expect(ctx.permissionPresets.optionOf(AUTO_PRESET)).toEqual({ value: AUTO_PRESET, name: AUTO_PRESET })
+    expect(ctx.permissionPresets.catalog().options.at(-1)).toEqual({ value: AUTO_PRESET, name: AUTO_PRESET, requiresConfirmation: true })
+    expect(ctx.permissionPresets.catalog().defaultOptions.at(-1)).toEqual({
+      value: AUTO_PRESET, name: AUTO_PRESET, requiresConfirmation: true,
+    })
+    expect(ctx.permissionPresets.optionOf(AUTO_PRESET)).toEqual({ value: AUTO_PRESET, name: AUTO_PRESET, requiresConfirmation: true })
     expect(() => ctx.permissionPresets.registerAuto(() => {})).toThrow('permission: preset "auto" is already registered')
     const session = ctx.sessions.create(SessionId('auto'))
     ctx.permissionPresets.set(session, AUTO_PRESET)
@@ -300,6 +304,15 @@ describe('Auto preset', () => {
     expect(ctx.permissionPresets.names).not.toContain(AUTO_PRESET)
     // The stored Auto identity now falls through to the knob match (approval never).
     expect(ctx.permissionPresets.current(session)).toBe(CUSTOM_PRESET)
+  })
+
+  it('falls back to the composed default when a stored Auto default has no live integration', async () => {
+    const ctx = await mounted({ defaultPreset: AUTO_PRESET })
+    expect(ctx.permissionPresets.defaultPreset).toBe('workspace-write')
+    expect(ctx.permissionPresets.catalog().defaultPreset).toBe('workspace-write')
+    ctx.permissionPresets.registerAuto(() => {})
+    expect(ctx.permissionPresets.defaultPreset).toBe(AUTO_PRESET)
+    expect(ctx.permissionPresets.catalog().defaultOptions.map(option => option.value)).toContain(AUTO_PRESET)
   })
 
   it('reports catalog-changed listener failures without letting them escape', async () => {
@@ -429,25 +442,27 @@ describe('load-time refusals', () => {
     const configured: unknown[] = []
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.provide('shell', { sandboxMode: 'workspace-write' } as never)
-    await ctx.plugin(ApprovalService, { policy: 'ask' })
+    await ctx.use(ApprovalService, { policy: 'ask' })
     ctx.provide('settings', { configure: (value: unknown) => { configured.push(value); return () => {} } } as never)
-    await ctx.plugin(PermissionPresetService, { presets: PRESETS })
+    await ctx.use(PermissionPresetService, { presets: PRESETS })
     expect(configured).toEqual([{ auto: false }])
   })
 
   it('revalidates a volatile default on every read and rejects an unknown later value', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.provide('shell', { sandboxMode: 'workspace-write' } as never)
-    await ctx.plugin(ApprovalService, { policy: 'ask' })
+    await ctx.use(ApprovalService, { policy: 'ask' })
     let value: string | undefined = 'workspace-write'
     const defaultPreset = { get: () => value } as Volatile<string | undefined>
-    const service = new PermissionPresetService(ctx, { presets: PRESETS, defaultPreset })
+    const service = new PermissionPresetService(ctx, {
+      presets: PRESETS, defaultPreset, skipConfirmations: { get: () => [] },
+    })
     expect(service.defaultPreset).toBe('workspace-write')
     value = 'nope'
     expect(() => service.defaultPreset).toThrow('permission: unknown default preset "nope"')

@@ -35,7 +35,7 @@ const IMAGE_REF = { attachmentId: 'att', mediaType: 'image/png', bytes: 2, width
 async function bench(live?: Record<string, { status: 'running' | 'idle' }>) {
   const ctx = new Context()
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   if (live !== undefined) {
     ctx.provide('agents', {
       get: (id: SessionId) => {

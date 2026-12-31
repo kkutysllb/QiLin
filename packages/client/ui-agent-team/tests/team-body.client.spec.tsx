@@ -157,7 +157,7 @@ async function bodyBench(options: BenchOptions = {}): Promise<Mounted> {
   const statuses = createSnapshotStore<SessionStatusSnapshot>(statusMap)
   const session = createSnapshotStore<SessionSnapshot>({
     sessionId: SESSION,
-    pendingSubmissions: [],
+    inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
     running: false,
     subagent: options.parentSessionId === undefined
       ? null

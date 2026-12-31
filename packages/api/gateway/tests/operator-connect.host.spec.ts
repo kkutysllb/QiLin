@@ -222,7 +222,7 @@ async function boot(): Promise<Host> {
   const ctx = new Context()
   ctx.baseUrl = pathToFileURL(root).href + '/'
   try {
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     Object.assign(ctx.loader.builtins, {
       include: Include,
       '@qilin-agent/credentials-local': LocalCredentials,

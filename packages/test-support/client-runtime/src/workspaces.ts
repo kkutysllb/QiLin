@@ -99,6 +99,17 @@ export class TestWorkspaces implements IWorkspaces {
   }
 
   /**
+   * Ask the fake Host whether a directory is inside its installation directory (recorded).
+   * @param path - directory to ask about.
+   * @returns false unless a test stub answers otherwise: the fake Host has no installation directory.
+   */
+  async insideInstallationDirectory(path: string): Promise<boolean> {
+    this.calls.push({ method: 'insideInstallationDirectory', args: [path] })
+    const stub = this.stubs.get('insideInstallationDirectory')
+    return stub === undefined ? false : await (stub(path) as Promise<boolean>)
+  }
+
+  /**
    * Update the workspace list state through an immer draft.
    * @param mutate - draft mutator.
    */

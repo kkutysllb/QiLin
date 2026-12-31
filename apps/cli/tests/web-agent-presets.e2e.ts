@@ -37,12 +37,16 @@ const WEB_PATCH = join(REPO_ROOT, 'packages/bundle/web-app/cordis.patch.yml')
 /** The installation anchor whose dependency surface the preset module fallback mirrors. */
 const INSTALL_ANCHOR = join(REPO_ROOT, 'apps/cli/package.json')
 const LEAN_ID = 'lane-lean'
+/** The shell tool the platform-gated preset row exposes on this host. */
+const SHELL_TOOL = process.platform === 'win32' ? 'pwsh' : 'bash'
+/** `tool-cua` contributes its program tool wherever the platform CUA provider is available. */
+const CUA_TOOLS = process.platform === 'win32' || process.platform === 'darwin' ? ['cua_run_code'] : []
 /**
  * What a Session composed from {@link LEAN_COMPOSITION} sees: its own shell
  * tool, plus the deployment's agent-independent layer — the sidebar control and
  * the working-directory tool reach every Session regardless of composition.
  */
-const LEAN_TOOLS = ['bash', 'sidebar_open', 'working_directory']
+const LEAN_TOOLS = [SHELL_TOOL, 'sidebar_open', 'working_directory']
 /**
  * The lane's second composition: one shell tool, no skills loader, no goal
  * command, no compaction. Tests that need a composition OTHER than the shipped
@@ -87,6 +91,20 @@ async function bootWeb(
     // outcome. Point it at a temp file for the same reason the roster row
     // below pins `includeUserRoot` off.
     { id: 'settings', config: { path: settingsFile, watch: false } },
+    // Credentials resolve outside the developer's own harness home, so a stored
+    // key cannot decide whether the route-gated web search tool is in the catalog.
+    { id: 'credentials', config: { qilinHome: join(dirname(settingsFile), 'credentials-home') } },
+    // Skill discovery is model-visible input; pin every global root inside this
+    // boot's own temp world so the developer's installed skills cannot change it.
+    {
+      id: 'skill-filesystem',
+      config: {
+        qilinHome: join(dirname(settingsFile), 'skills-home'),
+        agentsHome: join(dirname(settingsFile), 'agents-home'),
+        bundledSkillDir: join(dirname(settingsFile), 'bundled-skills'),
+        watch: false,
+      },
+    },
     // storage-json's root is anchored to the real $QILIN_HOME. Unpinned, this
     // file writes the developer's own `~/.qilin/storages/` — and then reads it
     // back on the next run, so a stored document from any other build decides
@@ -197,7 +215,7 @@ async function bootWeb(
       installAnchor: INSTALL_ANCHOR, home, cwd: home,
       startedBundles: profileBundles ?? ['@qilin-agent/base', '@qilin-agent/web-app'],
       overlays: overrides, telemetryDisabledEnv: '1' })
-    await bootCtx.plugin(PluginPackages, { generation: resolution })
+    await bootCtx.use(PluginPackages, { generation: resolution })
     bootCtx.provide('connection', {
       fetch: { register: () => () => {} },
       rpc: { intercept: () => () => {} },
@@ -222,7 +240,11 @@ function toolParameterNames(ctx: Context, agent: Agent, toolName: string): strin
 
 let ctx: Context
 let laneRoot: string
+let previousDeepSeekKey: string | undefined
 beforeAll(async () => {
+  // Keyless catalog lane: an ambient provider key must not decide the tool list.
+  previousDeepSeekKey = process.env.DEEPSEEK_API_KEY
+  delete process.env.DEEPSEEK_API_KEY
   laneRoot = join(await mkdtemp(join(tmpdir(), 'qilin-web-presets-lane-')), 'presets')
   await mkdir(join(laneRoot, LEAN_ID), { recursive: true })
   await writeFile(join(laneRoot, LEAN_ID, 'agent.cordis.yml'), LEAN_COMPOSITION)
@@ -238,6 +260,10 @@ beforeAll(async () => {
     },
   }])
 }, 120_000)
+afterAll(() => {
+  if (previousDeepSeekKey === undefined) delete process.env.DEEPSEEK_API_KEY
+  else process.env.DEEPSEEK_API_KEY = previousDeepSeekKey
+})
 
 describe('the shipped Web composition', () => {
   it('keeps the global tool layer to the two agent-independent controls', () => {
@@ -301,13 +327,18 @@ describe('the shipped Web composition', () => {
       // excluded for the reason the TUI composition e2e excludes them — they
       // depend on ripgrep being present on the machine.
       expect(toolNames(ctx, handle.agent).filter(name => name !== 'glob' && name !== 'grep')).toEqual([
-        'apply_patch', 'ask_user_question', 'bash', 'cordis_inspect', 'create_goal',
+        'apply_patch', 'ask_user_question',
+        ...SHELL_TOOL === 'bash' ? ['bash'] : [],
+        'cordis_inspect', 'create_goal',
+        ...CUA_TOOLS,
         'document_convert', 'document_recalculate', 'document_render',
         'edit', 'exit_plan_mode', 'get_goal', 'job_kill', 'job_list', 'job_output',
-        'list_agents', 'list_subagent_models', 'office_read', 'plugin_manager', 'present', 'read',
+        'list_agents', 'list_subagent_models', 'office_read', 'plugin_manager', 'present',
+        ...SHELL_TOOL === 'pwsh' ? ['pwsh'] : [],
+        'read',
         'read_image', 'run_code', 'schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view', 'send_message',
         'sidebar_open', 'skill', 'subagent', 'subagent_fork', 'todo_write', 'update_goal', 'web_fetch',
-        'web_search', 'working_directory', 'write',
+        'working_directory', 'write',
       ])
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
     } finally {
@@ -412,7 +443,7 @@ describe('the shipped Web composition', () => {
       for (const removed of ['cordis_define', 'cordis_run', 'cordis_stop', 'cordis_undefine', 'cordis_inspect_self']) {
         expect(tools).not.toContain(removed)
       }
-      expect(tools).toEqual(expect.arrayContaining(['bash', 'read', 'edit', 'skill']))
+      expect(tools).toEqual(expect.arrayContaining([SHELL_TOOL, 'read', 'edit', 'skill']))
       expect(tools).not.toContain('str_replace_editor')
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
 
@@ -446,12 +477,12 @@ describe('the shipped Web composition', () => {
       expect(ctx.commands.find(coded.agent, 'goal')).toBeDefined()
       const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
       expect(sdk).not.toContain('str_replace_editor')
-      expect(sdk).toContain('web_search')
+      expect(sdk).toContain('web_fetch')
 
       // The presentation is this agent's alone: the lane's lean composition
       // mounts no presentation row, and its session still sees the host's.
       const nativeAssembly = await ctx.systemPrompt.assemble({ scope: native.agent })
-      expect(nativeAssembly.tools.map(tool => tool.name)).toContain('bash')
+      expect(nativeAssembly.tools.map(tool => tool.name)).toContain(SHELL_TOOL)
       expect(nativeAssembly.tools.map(tool => tool.name)).not.toContain('run_code')
       expect(nativeAssembly.sections.some(section => section.name === 'tools:sdk')).toBe(false)
     } finally {
@@ -505,7 +536,9 @@ describe('the shipped Web composition', () => {
     try {
       // The host (global) view carries the deployment-level provider alone:
       // local discovery moved behind the presets with `skill-filesystem`.
-      expect((await ctx.skills.list({ cwd: proj })).map(skill => skill.name)).toEqual(['qilin-badge'])
+      expect((await ctx.skills.list({ cwd: proj })).map(skill => skill.name)).toEqual(
+        process.platform === 'win32' ? ['diagnose-windows-sandbox-acl', 'qilin-badge'] : ['qilin-badge'],
+      )
 
       // The composed agent's view merges the global layer with its preset's
       // own local discovery over the session cwd.
@@ -579,14 +612,13 @@ describe('a switch survives the session', () => {
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'coding').then(() => undefined),
     })
     try {
-      // The api-proxy's select does exactly this pair while the session is blank.
       expect(ctx.commands.find(handle.agent, 'goal')).toBeDefined()
-      await ctx.agentPresets.recompose(handle.agent.ctx, LEAN_ID)
-      handle.agent.session.append('agent-preset/selected', { agentPreset: LEAN_ID })
+      await ctx.agentPresets.select(handle.agent, LEAN_ID)
       expect(ctx.commands.find(handle.agent, 'goal')).toBeUndefined()
 
       // The header keeps the creation fact; the log carries what it runs.
       expect(handle.agent.session.header.agentPreset).toBe('coding')
+      expect(handle.agent.session.snapshotEvents().filter(event => event.type === 'agent-preset/selected')).toHaveLength(1)
       expect(ctx.sessionProjections.stateOf(handle.agent.session, 'agentPreset')).toBe(LEAN_ID)
     } finally {
       await handle.dispose()
@@ -646,7 +678,7 @@ describe('a delegated child', () => {
       expect(toolNames(ctx, child.agent)).toEqual(toolNames(ctx, parent.agent))
       // The shipped preset is the whole coding agent; an empty child here is
       // the defect, and equality alone would not catch it.
-      expect(toolNames(ctx, child.agent)).toContain('bash')
+      expect(toolNames(ctx, child.agent)).toContain(SHELL_TOOL)
       expect(child.agent.session.header.agentPreset).toBe('coding')
     } finally {
       await child.dispose()
@@ -660,7 +692,7 @@ describe('a delegated child', () => {
       meta: { agentPreset: 'coding' },
       setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'coding').then(() => undefined),
     })
-    await ctx.agentPresets.recompose(parent.agent.ctx, LEAN_ID)
+    await ctx.agentPresets.select(parent.agent, LEAN_ID)
     const child = await parent.agent.ctx.agents.create({
       sessionId: SessionId('preset-child-switch'),
       meta: childSessionMeta(parent.agent, 1, false),
@@ -780,8 +812,9 @@ describe('authoring a preset on the shipped composition', () => {
     expect(preset.description).toBe(source.description)
     expect(await authorCtx.agentPresets.read('my-agent')).toBe(await authorCtx.agentPresets.read('coding'))
     // Owner-only, in an owner-only directory: a composition is executable
-    // configuration on a machine that may have other users.
-    expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
+    // configuration on a machine that may have other users. Windows reports
+    // synthesized POSIX bits instead of the ACL its filesystem actually enforces.
+    if (process.platform !== 'win32') expect((await stat(preset.path)).mode & 0o777).toBe(0o600)
     const handle = await authorCtx.agents.create({
       sessionId: SessionId('preset-authored'),
       setup: agentCtx => authorCtx.agentPresets.mount(agentCtx, 'my-agent').then(() => undefined),
@@ -789,7 +822,7 @@ describe('authoring a preset on the shipped composition', () => {
     try {
       // The shipped composition's own toolset, from a directory copied through
       // the service into a root outside the installed harness.
-      expect(toolNames(authorCtx, handle.agent)).toContain('bash')
+      expect(toolNames(authorCtx, handle.agent)).toContain(SHELL_TOOL)
       expect(toolNames(authorCtx, handle.agent)).toContain('plugin_manager')
     } finally {
       await handle.dispose()

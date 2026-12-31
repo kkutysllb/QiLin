@@ -255,7 +255,7 @@ export class ForgePanelController extends TypertRemoteService {
 
   protected async [Service.init](): Promise<void> {
     const ctx = this.home
-    const stateOwner = ctx.plugin({
+    const stateOwner = ctx.use({
       name: 'forge-panel-state',
       inject: ['sessionProjections'],
       apply: async (scope: Context) => {

@@ -110,7 +110,7 @@ function entry(id: string, scheduledAt: number, options: { prompt?: string; titl
 function sessionSnapshot(openState: SessionSnapshot['openState']): SessionSnapshot {
   return {
     sessionId: SESSION,
-    pendingSubmissions: [],
+    inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
     running: false,
     subagent: null,
     removed: false,

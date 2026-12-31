@@ -75,6 +75,7 @@ function bench(
     pending?: ClientBundleRegistration[]
     defaultTransport?: boolean
     chunks?: Record<string, Factory | null>
+    chunkRequires?: Record<string, readonly string[]>
   } = {},
 ): Bench {
   const fetched: string[] = []
@@ -91,7 +92,10 @@ function bench(
       const id = sibling[1] as string
       const chunk = sibling[2] as string
       const factory = opts.chunks?.[`${id}/${chunk}`]
-      if (factory != null) win.__ModuleLoader__?.load({ id, chunk, factory })
+      if (factory != null) win.__ModuleLoader__?.load({
+        id, chunk, factory, ...opts.chunkRequires?.[`${id}/${chunk}`] === undefined
+          ? {} : { requires: opts.chunkRequires[`${id}/${chunk}`] },
+      })
       return
     }
     const batchIds = url === BOOTSTRAP_URL
@@ -292,6 +296,61 @@ describe('lazy CJS arrival', () => {
       comboUrl(['a'], 'rebuilt'),
       chunkUrl('a', 'client.terminal.js', 'rebuilt'),
     ])
+  })
+
+  it('loads declared sibling chunks before materializing a chunk that requires them', async () => {
+    const b = bench([row('a')], {
+      a: req => ({ load: () => req.async('./client.consumer.js') }),
+    }, {
+      chunks: {
+        'a/client.consumer.js': req => ({ shared: req('./client.shared.js') }),
+        'a/client.shared.js': () => ({ marker: 'shared' }),
+      },
+      chunkRequires: { 'a/client.consumer.js': ['./client.shared.js'] },
+    })
+    const entry = await b.loader.import('a', '', {}) as { load: () => Promise<{ shared: unknown }> }
+    await expect(entry.load()).resolves.toEqual({ shared: { marker: 'shared' } })
+    expect(b.fetched).toEqual([
+      APPLICATION_URL,
+      chunkUrl('a', 'client.consumer.js'),
+      chunkUrl('a', 'client.shared.js'),
+    ])
+  })
+
+  it('rejects a chunk dependency cycle', async () => {
+    const b = bench([row('a')], {
+      a: req => ({ load: () => req.async('./client.first.js') }),
+    }, {
+      chunks: {
+        'a/client.first.js': req => ({ second: req('./client.second.js') }),
+        'a/client.second.js': req => ({ first: req('./client.first.js') }),
+      },
+      chunkRequires: {
+        'a/client.first.js': ['./client.second.js'],
+        'a/client.second.js': ['./client.first.js'],
+      },
+    })
+    const entry = await b.loader.import('a', '', {}) as { load: () => Promise<unknown> }
+    await expect(entry.load()).rejects.toThrow(/chunk dependency cycle involving "a\/client.first.js"/u)
+  })
+
+  it('rejects a malformed sibling require at registration', () => {
+    expect(() => bench([], {}, {
+      pending: [{
+        id: 'a', chunk: 'client.bad.js', requires: ['../escape.js'],
+        factory: () => ({}),
+      }],
+    })).toThrow(/invalid sibling chunk require/u)
+  })
+
+  it('rejects a chunk that synchronously requires an undeclared sibling', async () => {
+    const b = bench([row('a')], {
+      a: req => ({ load: () => req.async('./client.consumer.js') }),
+    }, {
+      chunks: { 'a/client.consumer.js': req => ({ shared: req('./client.shared.js') }) },
+    })
+    const entry = await b.loader.import('a', '', {}) as { load: () => Promise<unknown> }
+    await expect(entry.load()).rejects.toThrow(/reached sibling "a\/client.shared.js" before its dependency arrived/u)
   })
 
   it('answers a bare asynchronous request through the ordinary module import path', async () => {

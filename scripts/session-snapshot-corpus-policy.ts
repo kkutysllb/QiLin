@@ -23,8 +23,9 @@ export interface SnapshotCorpusGenerationSummary {
 
 const RETAINED_BASELINE_VERSION = 3
 // One adjacent-migration role per retained historical generation, plus the fixed
-// v0 coverage set and the retired-tools pin: v1–v7 adjacent roles and six v0 roles.
-const MAX_RETAINED_ROLES = 14
+// v0 coverage set and the retired-tools pin: v1–v8 adjacent roles (v2 owns two
+// scenarios) and six v0 roles.
+const MAX_RETAINED_ROLES = 15
 const REQUIRED_V0_COVERAGE = new Set([
   'multi-hop',
   'packed-row',

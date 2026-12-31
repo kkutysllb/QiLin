@@ -23,6 +23,7 @@ import type {
   FsPathInfo,
   FsTarget,
   FsWriteIntent,
+  FsWriteOptions,
   FsWriteOutcome,
 } from '@qilin-agent/fs'
 import * as FsPolicy from '@qilin-agent/fs-observation-policy'
@@ -41,7 +42,7 @@ const testToolSignal = new AbortController().signal
 
 /** An in-memory fake provider; a test can arm a rejection on any primitive. */
 class FakeFs extends FileSystem {
-  override async writeBytes(target: FsTarget, _content: Uint8Array, _expected?: FsWriteIntent): Promise<FsWriteOutcome> {
+  override async writeBytes(target: FsTarget, _content: Uint8Array, _options: FsWriteOptions): Promise<FsWriteOutcome> {
     const existed = this.files?.has(target.targetKey) ?? false
     return { operation: existed ? 'update' : 'create', version: FsVersion('v-bytes'), before: null, after: null }
   }
@@ -94,9 +95,9 @@ class FakeFs extends FileSystem {
   override async listDir(_target: FsTarget): Promise<FsDirEntry[]> {
     return []
   }
-  override async writeText(target: FsTarget, content: string, expected?: FsWriteIntent): Promise<FsWriteOutcome> {
+  override async writeText(target: FsTarget, content: string, options: FsWriteOptions): Promise<FsWriteOutcome> {
     this.throwIfArmed()
-    this.writeIntents.push(expected)
+    this.writeIntents.push(options.expected)
     const before = this.files.get(target.targetKey) ?? null
     this.files.set(target.targetKey, content)
     return { operation: before !== null ? 'update' : 'create', version: FsVersion('v2'), before, after: content }
@@ -119,11 +120,11 @@ class FakeFs extends FileSystem {
 
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(FakeFs)
-  await ctx.plugin(FsPolicy)
-  await ctx.plugin(ToolFs, { applyPatch: false })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(FakeFs)
+  await ctx.use(FsPolicy)
+  await ctx.use(ToolFs, { applyPatch: false })
   const fs = ctx.fs as FakeFs
   return { ctx, fs }
 }
@@ -171,11 +172,11 @@ describe('session cwd resolution', () => {
 describe('registration', () => {
   const mount = async (config?: ToolFs.Config) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(FakeFs)
-    await ctx.plugin(FsPolicy)
-    await ctx.plugin(ToolFs, config)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(FakeFs)
+    await ctx.use(FsPolicy)
+    await ctx.use(ToolFs, config)
     return ctx.tools.schemas().map(schema => schema.name).sort()
   }
 
@@ -220,9 +221,9 @@ describe('registration', () => {
 
   it('stays pending until ctx.fs exists (inject)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(ToolFs) // no fs provider
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(ToolFs) // no fs provider
     expect(ctx.tools.schemas()).toHaveLength(0)
   })
 
@@ -243,11 +244,11 @@ describe('registration', () => {
 
   it('unregisters everything on fiber disposal (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(FakeFs)
-    await ctx.plugin(FsPolicy)
-    const fiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(FakeFs)
+    await ctx.use(FsPolicy)
+    const fiber = await ctx.use(ToolFs)
     // Each tool contributes BOTH a schema and a prompt section; disposal must
     // withdraw both, not just the schemas.
     expect(ctx.tools.schemas()).toHaveLength(4)
@@ -752,11 +753,11 @@ describe('result-time contextual diff (meta + presentResult)', () => {
 describe('read caps are plugin config', () => {
   async function setupWith(config: ToolFs.Config) {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(FakeFs)
-    await ctx.plugin(FsPolicy)
-    await ctx.plugin(ToolFs, config)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(FakeFs)
+    await ctx.use(FsPolicy)
+    await ctx.use(ToolFs, config)
     return { ctx, fs: ctx.fs as FakeFs }
   }
 
@@ -809,10 +810,10 @@ describe('read caps are plugin config', () => {
     ['readStreamMinSize', { readStreamMinSize: 0 }],
   ] as const)('rejects a non-positive or fractional %s at load', async (name, config) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(FakeFs)
-    await expect(ctx.plugin(ToolFs, config)).rejects.toThrow(new RegExp(`tool-fs: ${name} must be a positive integer`))
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(FakeFs)
+    await expect(ctx.use(ToolFs, config)).rejects.toThrow(new RegExp(`tool-fs: ${name} must be a positive integer`))
   })
 
   it('has no default export (namespace plugin export shape)', () => {
@@ -830,12 +831,12 @@ describe('sandbox escalation API (write/edit)', () => {
     override async writeText(
       target: FsTarget,
       content: string,
-      expected?: FsWriteIntent,
+      options: FsWriteOptions,
       _signal?: AbortSignal,
       sandboxPolicy?: SandboxExecutionPolicy,
     ): Promise<FsWriteOutcome> {
       this.stamped.push(sandboxPolicy)
-      return super.writeText(target, content, expected)
+      return super.writeText(target, content, options)
     }
     override async editText(
       target: FsTarget,
@@ -851,15 +852,15 @@ describe('sandbox escalation API (write/edit)', () => {
 
   async function setupConfining(opts: { approval?: boolean } = {}) {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write' })
-    await ctx.plugin(SandboxingFakeFs)
-    await ctx.plugin(FsPolicy)
-    if (opts.approval === true) await ctx.plugin(ApprovalService)
-    await ctx.plugin(ToolFs)
+    await ctx.use(SandboxPolicyService, { mode: 'workspace-write' })
+    await ctx.use(SandboxingFakeFs)
+    await ctx.use(FsPolicy)
+    if (opts.approval === true) await ctx.use(ApprovalService)
+    await ctx.use(ToolFs)
     return { ctx, fs: ctx.fs as SandboxingFakeFs }
   }
 
@@ -915,10 +916,10 @@ describe('sandbox escalation API (write/edit)', () => {
 
   it('fails load when a confining filesystem has no shared sandbox-policy resolver', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(SandboxingFakeFs)
-    await expect(ctx.plugin(ToolFs)).rejects.toThrow('tool-fs: the mounted filesystem confines but ctx.sandboxPolicy is missing')
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(SandboxingFakeFs)
+    await expect(ctx.use(ToolFs)).rejects.toThrow('tool-fs: the mounted filesystem confines but ctx.sandboxPolicy is missing')
   })
 
   it('advertises no escalation fields under a non-confining backend', async () => {
@@ -1050,7 +1051,7 @@ describe('sandbox escalation API (write/edit)', () => {
 async function guidanceScope(ctx: Context) {
   const key = {}
   let scope!: Scope
-  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, key) },
+  await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, key) },
     { inject: ['tools', 'systemPrompt'] }))
   return { key, scope }
 }
@@ -1123,11 +1124,11 @@ class GuidancePtcRuntime extends CodingRuntime {
 describe('scope-aware coding guidance', () => {
   it.each(['coding'] as const)('uses capability visibility in %s mode', async (mode) => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(GuidancePtcRuntime)
-    await ctx.plugin(ToolRuntime, { mode })
-    await ctx.plugin(FakeFs)
-    await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(GuidancePtcRuntime)
+    await ctx.use(ToolRuntime, { mode })
+    await ctx.use(FakeFs)
+    await ctx.use(ToolFs)
     const { key, scope } = await guidanceScope(ctx)
     try {
       const baseline = renderPrompt(await ctx.systemPrompt.assemble({ scope: key }))

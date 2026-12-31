@@ -303,7 +303,7 @@ export class SubagentRuntime extends TypertRemoteService {
    * Register the live child-route authorization provider read when a start
    * names an explicit route. The most recently registered provider wins; its
    * disposer clears the registration.
-   * @param provider - reads the current allowed routes, or undefined while selection is disabled.
+   * @param provider - reads the current allowed routes for a parent Agent, or undefined while selection is disabled.
    * @returns disposer that clears the registered provider.
    */
   setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void {
@@ -344,7 +344,7 @@ export class SubagentRuntime extends TypertRemoteService {
     const preference = this.childRoutePreference?.()
     const request = resolveChildRoute(preference ?? this.config.childRouteDefaults, provider, spec.request)
     if (explicitRoute && this.childRoutePolicyProvider !== undefined) {
-      assertChildRouteAuthorized(request.parent, request.agentOptions, this.childRoutePolicyProvider())
+      assertChildRouteAuthorized(request.parent, request.agentOptions, this.childRoutePolicyProvider(request.parent))
     }
     this.assertCapabilities(provider, { ...request, signal: spec.signal })
     const manager = this.requireManager()

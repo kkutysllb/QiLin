@@ -145,7 +145,7 @@ function historySnapshot(
 function sessionSnapshot(nodes: TrajectorySnapshot['eventNodes']): SessionSnapshot {
   return {
     sessionId: SID,
-    pendingSubmissions: [],
+    inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
     running: false,
     subagent: null,
     removed: false,

@@ -26,7 +26,7 @@ Session 格式目录从本包的 `qilin.sessionFormatMigration` 清单读取并�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
-`releasedV8SessionFormatCodec` 经已发布的 V7 编解码器分帧，只把版本字面量改名。`restoreReleasedV8Artifact` 以 V8 代重新执行已发布的 V7 结构校验，包括活动投递水位、团队模式与重试载荷规则。该边界不拥有自己的词汇：它读 V7 行、改写预置标签、校验结果。
+`releasedV8SessionFormatCodec` 经已发布的 V7 编解码器分帧，只把版本字面量改名。本边界自行校验已发布的 V8 `origin` 联合（`subagent`、`side` 与迟到的 `rewind` 取值）：已发布的 V7 准入早于 `side` 与 `rewind`，因此 origin 在旁路随 V7 分帧一起传递，而不经过它。`restoreReleasedV8Artifact` 以 V8 代重新执行已发布的 V7 结构校验，包括活动投递水位、团队模式与重试载荷规则。该边界不拥有自己的词汇：它读 V7 行、改写预置标签、校验结果。
 
 ## 模型体验
 

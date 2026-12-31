@@ -32,7 +32,7 @@ import { Context } from '@qilin-agent/kylin'
 import { LocalFileSystem } from '@qilin-agent/fs-local'
 import type { Config as LocalConfig } from '@qilin-agent/fs-local'
 import { FsError } from '@qilin-agent/fs'
-import type { FsDeleteOutcome, FsEditOutcome, FsEditRequest, FsMoveFileOutcome, FsMoveOutcome, FsRemoveOutcome, FsTarget, FsVersion, FsWriteIntent, FsWriteOutcome } from '@qilin-agent/fs'
+import type { FsDeleteOutcome, FsEditOutcome, FsEditRequest, FsMoveFileOutcome, FsMoveOutcome, FsRemoveOutcome, FsTarget, FsVersion, FsWriteOptions, FsWriteOutcome } from '@qilin-agent/fs'
 import { writableRoots } from '@qilin-agent/sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@qilin-agent/sandbox'
 import type {} from '@qilin-agent/sandbox-policy'
@@ -73,7 +73,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
    * atomic write. See {@link checkedTarget}.
    * @param target - the resolved target to write.
    * @param content - the full new file content.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param options - the new file mode and optional write guard.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root; omit to use
    *   the deployment fallback.
@@ -82,11 +82,11 @@ export class SandboxedFileSystem extends LocalFileSystem {
   override async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
-    return super.writeText(await this.checkedTarget(target, sandboxPolicy), content, expected, signal)
+    return super.writeText(await this.checkedTarget(target, sandboxPolicy), content, options, signal)
   }
 
   /**
@@ -94,7 +94,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
    * atomic write. See {@link checkedTarget}.
    * @param target - the resolved target to write.
    * @param content - the full new file content as raw bytes.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param options - the new file mode and optional write guard.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root; omit to use
    *   the deployment fallback.
@@ -103,11 +103,11 @@ export class SandboxedFileSystem extends LocalFileSystem {
   override async writeBytes(
     target: FsTarget,
     content: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
-    return super.writeBytes(await this.checkedTarget(target, sandboxPolicy), content, expected, signal)
+    return super.writeBytes(await this.checkedTarget(target, sandboxPolicy), content, options, signal)
   }
 
   /**

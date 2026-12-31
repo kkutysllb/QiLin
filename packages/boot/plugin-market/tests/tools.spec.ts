@@ -25,11 +25,11 @@ async function fixture() {
     listBundles() { return Promise.resolve([]) }
     listVersionExemptions() { return { exemptions: {}, warnings: [] } }
   }
-  await ctx.plugin(Manager)
-  await ctx.plugin(PluginMarket, { indexes: [URL_A] })
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  const fiber = await ctx.plugin(tool)
+  await ctx.use(Manager)
+  await ctx.use(PluginMarket, { indexes: [URL_A] })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  const fiber = await ctx.use(tool)
   const call = async (args: unknown, signal = new AbortController().signal) => {
     const result = await ctx.tools.execute({ name: 'plugin_market', arguments: args, callId: ToolCallId('market-call'), signal })
     return { ...result, json: typeof result.value === 'string' ? JSON.parse(result.value) as Record<string, unknown> : undefined }
@@ -162,12 +162,12 @@ it('registers the tool only while the pluginMarket service is mounted', async ()
     listBundles() { return Promise.resolve([]) }
     listVersionExemptions() { return { exemptions: {}, warnings: [] } }
   }
-  await ctx.plugin(Manager)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(tool)
+  await ctx.use(Manager)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(tool)
   expect(ctx.tools.get('plugin_market')).toBeUndefined()
-  const market = await ctx.plugin(PluginMarket, { indexes: [] })
+  const market = await ctx.use(PluginMarket, { indexes: [] })
   await vi.waitFor(() => { expect(ctx.tools.get('plugin_market')).toBeDefined() })
   await market.dispose()
   await vi.waitFor(() => { expect(ctx.tools.get('plugin_market')).toBeUndefined() })

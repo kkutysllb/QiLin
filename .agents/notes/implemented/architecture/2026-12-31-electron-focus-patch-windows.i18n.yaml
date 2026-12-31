@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-electron-focus-patch-windows.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-electron-focus-patch-windows.md
+/agent-note-electron-44-11-5-pin-and-the-focus-patch:
+  en: 99103aa299cce962
+  zh: 9385bfb95f498ea2
+/agent-note-electron-44-11-5-pin-and-the-focus-patch/problem:
+  en: 3540518af6409020
+  zh: 9cd9aa88e95e4e9e
+/agent-note-electron-44-11-5-pin-and-the-focus-patch/decision:
+  en: fecb1dce5c437fda
+  zh: 7caefa9a157da846
+/agent-note-electron-44-11-5-pin-and-the-focus-patch/alternatives-considered:
+  en: d9a32109849aac1a
+  zh: c05fa787cf457037
+/agent-note-electron-44-11-5-pin-and-the-focus-patch/consequences:
+  en: db073beea0ee6107
+  zh: 8c4d501e61c82123

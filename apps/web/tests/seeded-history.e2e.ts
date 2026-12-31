@@ -326,10 +326,9 @@ describe('web e2e: seeded history renders through cold resume', () => {
     const processBottom = await process.evaluate(element => element.getBoundingClientRect().bottom)
     const answerTop = await page.getByText('DONE', { exact: true }).evaluate(element =>
       element.getBoundingClientRect().top)
-    // The collapsed control row keeps its own 8px bottom margin. The collapsed
-    // group root between them hides with content-visibility, so that margin can
-    // no longer collapse with the answer row's 16px flow gap.
-    expect(answerTop).toBe(processBottom + 24)
+    // The collapsed control row sits 12px above its answer: the response group's
+    // 12px flow gap, with the hidden group root between them taking no space.
+    expect(answerTop).toBe(processBottom + 12)
     expect(await page.getByText('Context compacted', { exact: true }).count()).toBe(0)
     // Tool cards render from logged tool/call + tool/result alone (views are
     // host-recomputed per page; the generic card is the documented default).
@@ -367,15 +366,14 @@ describe('web e2e: seeded history renders through cold resume', () => {
         }],
       },
     }), { surfaceOp: 'append' })
-    // Ordinary Context is logged but contributes no Chat row: Chat hides every
-    // context node whose content is not a tool change (ui-chat's
-    // isVisibleChatNode). The durable log is the witness that the event landed.
+    // Logged Context keeps its disclosure row so a reader can open what the
+    // model received; the durable log remains the witness that the event landed.
     await expect.poll(
       async () => (await readPersistedEvents(scaffold, SessionId(SEED_ID)))
         .some(event => JSON.stringify(event).includes(CONTEXT_DIGEST)),
       { timeout: 10_000 },
     ).toBe(true)
-    expect(await page.getByRole('button', { name: /^Context injection/u }).count()).toBe(0)
+    await expect.poll(() => page.getByRole('button', { name: /^Context injection/u }).count()).toBe(1)
   }, 60_000)
 
   it.skipIf(MODE === 'record')('matches the historical conversation aria golden', async () => {
@@ -507,7 +505,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
       const absolutePath = join(scaffold.workspaceCwd, 'a.txt')
       await expect.poll(() => path.textContent()).toBe(absolutePath)
       expect(await path.getAttribute('title')).toBe(absolutePath)
-      await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('alpha\n')
+      await expect.poll(() => column.locator('.cm-line').first().textContent()).toBe('alpha')
       const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd)
       await compareOrRefreshGolden(FILE_PREVIEW_EXPECTED, preview, MODE)
     } finally {
@@ -775,7 +773,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     }
   }, 60_000)
 
-  it.skipIf(MODE === 'record')('logs an opaque fixture context without rendering a Chat row', async () => {
+  it.skipIf(MODE === 'record')('logs an opaque fixture context as a collapsed disclosure row', async () => {
     const agent = scaffold.ctx.agents.get(SessionId(SEED_ID))
     if (agent === undefined) throw new Error('seeded session did not attach an agent')
     agent.session.append('user/message', createUserMessage({
@@ -788,8 +786,9 @@ describe('web e2e: seeded history renders through cold resume', () => {
         .some(event => JSON.stringify(event).includes('Short injected context.')),
       { timeout: 10_000 },
     ).toBe(true)
-    // Ordinary Context is row-less, including the undeclared-form opaque body.
-    expect(await page.getByRole('button', { name: /^Context injection/u }).count()).toBe(0)
+    // Logged Context keeps its collapsed disclosure row; both the earlier instructions
+    // context and this opaque fixture context render rows, and bodies mount only when opened.
+    expect(await page.getByRole('button', { name: /^Context injection/u }).count()).toBe(2)
     expect(await page.locator('[data-context-injection-body]').count()).toBe(0)
   })
 

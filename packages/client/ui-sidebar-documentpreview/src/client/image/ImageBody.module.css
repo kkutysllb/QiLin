@@ -30,7 +30,7 @@
   max-width: none;
   height: auto;
   max-height: none;
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
   user-select: none;
 }
 

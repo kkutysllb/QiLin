@@ -37,12 +37,12 @@ function waitForIdle(ctx: Context, agent: Agent): Promise<void> {
 
 async function makeCoreContext(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(AgentRegistry)
   return ctx
 }
 
@@ -63,7 +63,7 @@ describe('config-driven session id', () => {
       fresh: { id: SessionId('launcher-fresh'), resume: false },
       resumed: { id: SessionId('launcher-resumed'), resume: true },
     })
-    await ctx.plugin(AgentLoop, {
+    await ctx.use(AgentLoop, {
       agents: [
         { id: 'fresh', sessionId: SessionId('config-fresh'), model: 'mock' },
         { id: 'resumed', sessionId: SessionId('config-resumed'), model: 'mock' },
@@ -81,7 +81,7 @@ describe('config-driven session id', () => {
 
   it('rejects an empty exact id before publishing an agent', async () => {
     const ctx = await makeCoreContext()
-    await expect(ctx.plugin(AgentLoop, {
+    await expect(ctx.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId(''), model: 'mock' }],
     })).rejects.toThrow('expected string length >= 1')
     expect(ctx.agents.get(SessionId(''))).toBeUndefined()
@@ -90,7 +90,7 @@ describe('config-driven session id', () => {
 
   it('accepts one exact fresh id and rejects it alongside a resume id', async () => {
     const exact = await makeCoreContext()
-    await exact.plugin(AgentLoop, {
+    await exact.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId('config-exact'), model: 'mock' }],
     })
     await expect.poll(() => exact.agents.get(SessionId('config-exact'))).toBeDefined()
@@ -98,7 +98,7 @@ describe('config-driven session id', () => {
     await exact.fiber.dispose()
 
     const conflicting = await makeCoreContext()
-    await expect(conflicting.plugin(AgentLoop, {
+    await expect(conflicting.use(AgentLoop, {
       agents: [{
         id: 'main',
         sessionId: SessionId('fresh'),
@@ -113,9 +113,9 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-duplicate-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
 
-    const outcome = await ctx.plugin(AgentLoop, {
+    const outcome = await ctx.use(AgentLoop, {
       agents: [
         { id: 'first', sessionId: SessionId('shared'), model: 'mock' },
         { id: 'second', sessionId: SessionId('shared'), model: 'mock' },
@@ -132,18 +132,18 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-reload-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('first'), textResponse('second')]))
     const config = { agents: [{ id: 'main', sessionId: SessionId('config-exact-reload'), provider: 'mock', model: 'mock' }] }
 
-    const firstLoop = await ctx.plugin(AgentLoop, config)
+    const firstLoop = await ctx.use(AgentLoop, config)
     await expect.poll(() => ctx.agents.get(SessionId('config-exact-reload')), { timeout: 5_000 }).toBeDefined()
     const first = ctx.agents.get(SessionId('config-exact-reload'))!
     first.followup(createUserMessage({ content: [{ type: 'text', text: 'remember me' }], source: { kind: 'user' } }))
     await waitForIdle(ctx, first)
     await firstLoop.dispose()
 
-    const secondLoop = await ctx.plugin(AgentLoop, config)
+    const secondLoop = await ctx.use(AgentLoop, config)
     await expect.poll(() => ctx.agents.get(SessionId('config-exact-reload')), { timeout: 5_000 }).toBeDefined()
     const second = ctx.agents.get(SessionId('config-exact-reload'))!
     expect(JSON.stringify(second.session.deriveMessages())).toContain('remember me')
@@ -161,11 +161,11 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-overlap-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('saved')]))
     const sessionId = SessionId('config-exact-overlap')
     const config = { agents: [{ id: 'main', sessionId, provider: 'mock', model: 'mock' }] }
-    const firstLoop = await ctx.plugin(AgentLoop, config)
+    const firstLoop = await ctx.use(AgentLoop, config)
     await expect.poll(() => ctx.agents.get(sessionId)).toBeDefined()
     const first = ctx.agents.get(sessionId) as Agent
 
@@ -187,7 +187,7 @@ describe('config-driven session id', () => {
     expect(first.status).toBe('idle')
     const failures: unknown[] = []
     ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
-    const secondLoop = await ctx.plugin(AgentLoop, config)
+    const secondLoop = await ctx.use(AgentLoop, config)
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(ctx.agents.get(sessionId)).toBe(first)
     expect(failures).toEqual([])
@@ -208,10 +208,10 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-cancel-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     const sessionId = SessionId('config-exact-cancel')
     const config = { agents: [{ id: 'main', sessionId, model: 'mock' }] }
-    const firstLoop = await ctx.plugin(AgentLoop, config)
+    const firstLoop = await ctx.use(AgentLoop, config)
     await expect.poll(() => ctx.agents.get(sessionId)).toBeDefined()
     const first = ctx.agents.get(sessionId) as Agent
 
@@ -229,7 +229,7 @@ describe('config-driven session id', () => {
     const firstDisposal = firstLoop.dispose()
     await cleanupStarted.promise
     expect(first.status).toBe('idle')
-    const secondLoop = await ctx.plugin(AgentLoop, config)
+    const secondLoop = await ctx.use(AgentLoop, config)
     await secondLoop.dispose()
     expect(ctx.agents.get(sessionId)).toBe(first)
 
@@ -247,7 +247,7 @@ describe('config-driven session id', () => {
 
     // A relative cwd fails session preparation inside the plain create path
     // (no backend mounted): the failure is reported, not crashed on.
-    await ctx.plugin(AgentLoop, {
+    await ctx.use(AgentLoop, {
       agents: [{ id: 'main', model: 'mock', cwd: 'relative' }],
     })
 
@@ -264,7 +264,7 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-failure-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     const failure = new Error('persistence index failed')
     const listenerFailure = new Error('failure observer failed')
     const asyncListenerFailure = new Error('async failure observer failed')
@@ -277,7 +277,7 @@ describe('config-driven session id', () => {
     vi.spyOn(ctx.sessionPersistence, 'open').mockRejectedValue(failure)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    await ctx.plugin(AgentLoop, {
+    await ctx.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId('config-exact-failure'), model: 'mock' }],
     })
 
@@ -300,7 +300,7 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-unrenderable-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     const unrenderable = {
       [Symbol.toPrimitive](): never {
         throw new Error('coercion escaped')
@@ -315,7 +315,7 @@ describe('config-driven session id', () => {
     vi.spyOn(ctx.sessionPersistence, 'open').mockRejectedValue(unrenderable)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    await ctx.plugin(AgentLoop, {
+    await ctx.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId('config-exact-unrenderable'), model: 'mock' }],
     })
 
@@ -338,7 +338,7 @@ describe('config-driven session id', () => {
       const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-exact-dispose-'))
       dirs.push(root)
       const ctx = await makeCoreContext()
-      await ctx.plugin(JsonlSessionPersistence, { root })
+      await ctx.use(JsonlSessionPersistence, { root })
       const opening = Promise.withResolvers<SessionHandle>()
       vi.spyOn(ctx.sessionPersistence, 'open').mockReturnValue(opening.promise)
       const closed = vi.fn(async () => {})
@@ -346,7 +346,7 @@ describe('config-driven session id', () => {
       const failures: unknown[] = []
       ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
 
-      const loop = await ctx.plugin(AgentLoop, {
+      const loop = await ctx.use(AgentLoop, {
         agents: [{ id: 'main', sessionId: SessionId('config-exact-dispose'), model: 'mock' }],
       })
       await loop.dispose()
@@ -368,24 +368,24 @@ describe('config-driven session id', () => {
 
   it('identity-nests the deferred resume fiber under its labeled owner effect', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    const loopFiber = await ctx.plugin(AgentLoop, {
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    const loopFiber = await ctx.use(AgentLoop, {
       agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('deferred') }],
     })
 
     const resumeEffect = loopFiber.getEffects().find(effect => effect.label === 'agentLoop.resume(main)')
-    expect(resumeEffect?.children.map(child => child.label)).toEqual(['ctx.plugin()'])
+    expect(resumeEffect?.children.map(child => child.label)).toEqual(['ctx.use()'])
     // The settings section contributes its own pending `ctx.plugin()` effect; the
     // resume injection must still be owned by its labeled effect instead of
     // sitting at the loop fiber's level.
     const resumeInject = resumeEffect?.children[0]
     expect(loopFiber.getEffects()
-      .filter(effect => effect.label === 'ctx.plugin()')
+      .filter(effect => effect.label === 'ctx.use()')
       .flatMap(effect => effect.children)).not.toContain(resumeInject)
 
     await loopFiber.dispose()
@@ -397,14 +397,14 @@ describe('config-driven session id', () => {
     const idPattern = /^cfg-session-[0-9a-f-]{36}$/
     // Run 1: a config agent persists a turn under a generated session id.
     const ctx1 = new Context()
-    await ctx1.plugin(LlmRuntime)
-    await ctx1.plugin(SessionStore)
-    await ctx1.plugin(SessionProjectionRegistry)
-    await ctx1.plugin(SystemPrompt)
-    await ctx1.plugin(ToolRuntime)
-    await ctx1.plugin(AgentRegistry)
-    await ctx1.plugin(JsonlSessionPersistence, { root })
-    await ctx1.plugin(AgentLoop, { agents: [{ id: SessionId('cfg'), provider: 'mock', model: 'mock' }] })
+    await ctx1.use(LlmRuntime)
+    await ctx1.use(SessionStore)
+    await ctx1.use(SessionProjectionRegistry)
+    await ctx1.use(SystemPrompt)
+    await ctx1.use(ToolRuntime)
+    await ctx1.use(AgentRegistry)
+    await ctx1.use(JsonlSessionPersistence, { root })
+    await ctx1.use(AgentLoop, { agents: [{ id: SessionId('cfg'), provider: 'mock', model: 'mock' }] })
     ctx1.llm.registerAdapter(['mock'], new MockAdapter([textResponse('cfg')]))
     await expect.poll(() => ctx1.agents.list().length).toBe(1)
     const a1 = ctx1.agents.list()[0] as Agent
@@ -420,14 +420,14 @@ describe('config-driven session id', () => {
     // Run 2 over the SAME root: a fresh id means no on-disk collision (a fixed
     // ${id}-session would crash here with "already exists").
     const ctx2 = new Context()
-    await ctx2.plugin(LlmRuntime)
-    await ctx2.plugin(SessionStore)
-    await ctx2.plugin(SessionProjectionRegistry)
-    await ctx2.plugin(SystemPrompt)
-    await ctx2.plugin(ToolRuntime)
-    await ctx2.plugin(AgentRegistry)
-    await ctx2.plugin(JsonlSessionPersistence, { root })
-    await ctx2.plugin(AgentLoop, { agents: [{ id: SessionId('cfg'), provider: 'mock', model: 'mock' }] })
+    await ctx2.use(LlmRuntime)
+    await ctx2.use(SessionStore)
+    await ctx2.use(SessionProjectionRegistry)
+    await ctx2.use(SystemPrompt)
+    await ctx2.use(ToolRuntime)
+    await ctx2.use(AgentRegistry)
+    await ctx2.use(JsonlSessionPersistence, { root })
+    await ctx2.use(AgentLoop, { agents: [{ id: SessionId('cfg'), provider: 'mock', model: 'mock' }] })
     ctx2.llm.registerAdapter(['mock'], new MockAdapter([textResponse('cfg2')]))
     await expect.poll(() => ctx2.agents.list().length).toBe(1)
     const a2 = ctx2.agents.list()[0] as Agent
@@ -446,14 +446,14 @@ describe('config-driven session id', () => {
     // Run 1: a programmatically-created agent on a KNOWN session id persists a
     // completed turn, so run 2 has a concrete id to resume.
     const ctx1 = new Context()
-    await ctx1.plugin(LlmRuntime)
-    await ctx1.plugin(SessionStore)
-    await ctx1.plugin(SessionProjectionRegistry)
-    await ctx1.plugin(SystemPrompt)
-    await ctx1.plugin(ToolRuntime)
-    await ctx1.plugin(AgentRegistry)
-    await ctx1.plugin(JsonlSessionPersistence, { root })
-    await ctx1.plugin(AgentLoop, { agents: [] })
+    await ctx1.use(LlmRuntime)
+    await ctx1.use(SessionStore)
+    await ctx1.use(SessionProjectionRegistry)
+    await ctx1.use(SystemPrompt)
+    await ctx1.use(ToolRuntime)
+    await ctx1.use(AgentRegistry)
+    await ctx1.use(JsonlSessionPersistence, { root })
+    await ctx1.use(AgentLoop, { agents: [] })
     ctx1.llm.registerAdapter(['mock'], new MockAdapter([textResponse('first')]))
     const h1 = await ctx1.agents.create({ sessionId: SessionId('sticky-1'), agentOptions: { provider: 'mock', model: 'mock' } })
     h1.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'remember me' }], source: { kind: 'user' } }))
@@ -464,14 +464,14 @@ describe('config-driven session id', () => {
     // Resume waits for the injected persistence service, so poll until the
     // config-created agent appears with its stored history.
     const ctx2 = new Context()
-    await ctx2.plugin(LlmRuntime)
-    await ctx2.plugin(SessionStore)
-    await ctx2.plugin(SessionProjectionRegistry)
-    await ctx2.plugin(SystemPrompt)
-    await ctx2.plugin(ToolRuntime)
-    await ctx2.plugin(AgentRegistry)
-    await ctx2.plugin(AgentLoop, { agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('sticky-1') }] })
-    await ctx2.plugin(JsonlSessionPersistence, { root })
+    await ctx2.use(LlmRuntime)
+    await ctx2.use(SessionStore)
+    await ctx2.use(SessionProjectionRegistry)
+    await ctx2.use(SystemPrompt)
+    await ctx2.use(ToolRuntime)
+    await ctx2.use(AgentRegistry)
+    await ctx2.use(AgentLoop, { agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('sticky-1') }] })
+    await ctx2.use(JsonlSessionPersistence, { root })
     ctx2.llm.registerAdapter(['mock'], new MockAdapter([textResponse('second')]))
 
     // The deferred resume runs after the backend is available.
@@ -490,16 +490,16 @@ describe('config-driven session id', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-resume-miss-'))
     dirs.push(root)
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(AgentRegistry)
-    await ctx.plugin(AgentLoop, { agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('does-not-exist') }] })
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(AgentRegistry)
+    await ctx.use(AgentLoop, { agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('does-not-exist') }] })
     const warn = vi.spyOn((ctx.agentLoop as unknown as { ctx: { logger: { warn: (...a: unknown[]) => void } } }).ctx.logger, 'warn')
       .mockImplementation(() => undefined)
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('x')]))
 
     // The deferred resume fails (no such session on disk). It must be contained:
@@ -518,7 +518,7 @@ describe('startup reporting after factory teardown', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-cfg-disposed-report-'))
     dirs.push(root)
     const ctx = await makeCoreContext()
-    await ctx.plugin(JsonlSessionPersistence, { root })
+    await ctx.use(JsonlSessionPersistence, { root })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('x')]))
 
     // A restore open that hangs until after the loop is gone: the eventual
@@ -531,7 +531,7 @@ describe('startup reporting after factory teardown', () => {
     ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    const loop = await ctx.plugin(AgentLoop, {
+    const loop = await ctx.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId('config-disposed-report'), model: 'mock' }],
     })
     const disposal = loop.dispose()

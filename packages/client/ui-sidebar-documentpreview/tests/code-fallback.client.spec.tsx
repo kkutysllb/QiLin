@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-/** CodeBody delegates to the `code.viewer` Factory while the new preview is on, falling back to plain text on absence or failure. */
+/** CodeBody delegates to the `code.viewer` Factory and reports an unavailable viewer on absence or load failure. */
 import { createElement } from 'react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
-import { SlotTestRuntime, stubConfigForm } from '@qilin-agent/client-test-runtime'
+import { SlotTestRuntime } from '@qilin-agent/client-test-runtime'
 import { LocaleRuntime } from '@qilin-agent/client-locale/client'
 import type { TranslateNS } from '@qilin-agent/client-locale/client'
 import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
@@ -12,8 +12,6 @@ import { sessionFileAddress } from '@qilin-agent/util-workspace-path'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
 import type { DocumentContent } from '../src/client/document/contract.ts'
-import type { ConfigFormSnapshot } from '@qilin-agent/client-ui-settings/client'
-import type { NewFilePreviewSettings } from '../src/client/code/SettingsRow.tsx'
 import { en, zh } from '../src/client/code/locales.ts'
 import { harness } from './fixtures.client.ts'
 
@@ -36,20 +34,6 @@ async function boot(): Promise<TranslateNS<'sidebarCodePreview'>> {
   return locale.bind('sidebarCodePreview')
 }
 
-type Stub = ReturnType<typeof stubConfigForm<NewFilePreviewSettings>>
-
-/** Selector-bound stub of the renderer's framework hook over the stub form. */
-function useSection(form: Stub): CodeBodyProps['useNewFilePreview'] {
-  return <S,>(selector: (snapshot: ConfigFormSnapshot<NewFilePreviewSettings>) => S): S =>
-    selector(form.scope.getSnapshot())
-}
-
-function enabledForm(enabled: boolean): Stub {
-  const form = stubConfigForm<NewFilePreviewSettings>()
-  form.publish({ status: 'ready', value: { newFilePreview: enabled }, writable: true, revision: 1 })
-  return form
-}
-
 function contents(text: string, eof = false): DocumentContent {
   return { kind: 'text', text, eof, pages: [{ offset: 1, text, lines: text.split('\n').length }] }
 }
@@ -68,7 +52,6 @@ interface StubCall {
   fallback?: unknown
 }
 
-
 function stubFactory(options: { failPaths?: ReadonlySet<string> } = {}) {
   const calls: StubCall[] = []
   const failures = options.failPaths ?? new Set<string>()
@@ -86,7 +69,7 @@ function props(
   content: DocumentContent,
   stub: ReturnType<typeof stubFactory>,
   t: TranslateNS<'sidebarCodePreview'>,
-  options: { enabled?: boolean; resourceAddress?: string; wrap?: boolean } = {},
+  options: { resourceAddress?: string; wrap?: boolean } = {},
   overrides: Partial<CodeBodyProps> = {},
 ): CodeBodyProps {
   // The text-preview harness carries the toolbar's tab-aware resource writers;
@@ -101,14 +84,13 @@ function props(
     wrap: options.wrap ?? false,
     scrollportRef: stub.scrollportRef,
     renderFactorySlot: stub.renderFactorySlot,
-    useNewFilePreview: useSection(enabledForm(options.enabled ?? true)),
     t,
     ...overrides,
   }
   return bodyProps
 }
 
-describe('CodeBody delegation and fallback while the new preview is enabled', () => {
+describe('CodeBody delegation and failure reporting', () => {
   it('rejects malformed file addresses and renders nothing for non-text content', async () => {
     const t = await boot()
     const stub = stubFactory()
@@ -135,23 +117,25 @@ describe('CodeBody delegation and fallback while the new preview is enabled', ()
     expect(stub.calls[0]?.partial).toBe(true)
   })
 
-  it('renders the factory fallback body when the factory slot is unregistered', async () => {
+  it('reports a missing code.viewer Factory without offering retry', async () => {
     const t = await boot()
     const stub = stubFactory()
     stub.renderFactorySlot = (_name, _input, opts) => (opts?.fallback as never)
     const view = render(CodeBody(props(contents(text, true), stub, t)))
-    expect(view.container.querySelector('[data-textpreview-plain]')).not.toBeNull()
-    expect(view.container.textContent).toContain(text)
+    expect(view.getByRole('alert').textContent).toBe(t('failed'))
+    expect(view.container.textContent).not.toContain(text)
+    expect(view.queryByRole('button')).toBeNull()
     view.unmount()
   })
 
-  it('switches to plain text on onLoadFailure, releases the scrollport, and resets on the next file', async () => {
+  it('reports a load failure only for the affected file', async () => {
     const t = await boot()
     const stub = stubFactory({ failPaths: new Set(['source.ts']) })
     const view = render(CodeBody(props(contents(text, true), stub, t)))
-    expect(view.container.querySelector('[data-textpreview-plain]')).not.toBeNull()
+    expect(view.getByRole('alert').textContent).toBe(t('failed'))
     expect(view.container.querySelector('[data-stub-code-viewer]')).toBeNull()
-    expect(stub.scrollportRef).toHaveBeenCalledWith(null)
+    expect(view.container.textContent).not.toContain(text)
+    expect(stub.scrollportRef).not.toHaveBeenCalledWith(null)
     view.unmount()
     const next = stubFactory({ failPaths: new Set(['source.ts']) })
     const second = render(CodeBody(props(contents(text, true), next, t, { resourceAddress: sessionFileAddress(SESSION, 'next.ts') })))

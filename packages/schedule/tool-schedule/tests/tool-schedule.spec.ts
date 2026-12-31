@@ -146,7 +146,7 @@ describe('Schedule model tools', () => {
     await mountToolSchedule(test.ctx, later)
     expect(test.ctx.tools.schemas(later)).toEqual([])
     expect(renderPrompt(await test.ctx.systemPrompt.assemble({ scope: later }))).not.toContain(AUTHORIZATION)
-    await test.ctx.plugin(ScheduleService)
+    await test.ctx.use(ScheduleService)
     for (const agent of [test.agent, later]) {
       expect(test.ctx.tools.schemas(agent).map(schema => schema.name).sort()).toEqual(TOOL_NAMES)
       expect(renderPrompt(await test.ctx.systemPrompt.assemble({ scope: agent })).split(AUTHORIZATION)).toHaveLength(2)
@@ -180,7 +180,7 @@ describe('Schedule model tools', () => {
     const agent = agentFor(test.ctx, 'restricted')
     const scope = createScope(test.ctx, agent, { parent: test.agent })
     try {
-      const restriction = await scope.ctx.plugin(Object.assign((ctx: Context) => { ctx.tools.restrict({ allow }) },
+      const restriction = await scope.ctx.use(Object.assign((ctx: Context) => { ctx.tools.restrict({ allow }) },
         { inject: ['tools'] }))
       const assembly = await test.ctx.systemPrompt.assemble({ scope: agent })
       expect(assembly.tools.map(tool => tool.name)).toEqual(allow)
@@ -196,7 +196,7 @@ describe('Schedule model tools', () => {
 
   it('refuses every call dispatched without a caller Agent', async () => {
     const test = await harness(); tests.push(test)
-    await test.ctx.plugin(ToolSchedule)
+    await test.ctx.use(ToolSchedule)
     for (const [name, args] of CALLS) {
       const result = await executeFixture(test.ctx, {
         callId: ToolCallId('agentless-call'), signal: new AbortController().signal, name, arguments: args,

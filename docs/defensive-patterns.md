@@ -31,3 +31,7 @@ Spawned commands get a scrubbed env (drop `*KEY*`/`*SECRET*`/`*TOKEN*`/`*PASSWOR
 ## Unlink link-shaped paths
 
 A path that may be a symlink or Windows junction is removed with `lstatSync().isSymbolicLink()` then `unlinkSync`: unlink deletes only the link and refuses a real directory, so it never follows the link into its target. Windows `rmSync(link)` throws `ERR_FS_EISDIR` on a junction; recursive deletion may descend through one into its target. Reserve recursive `rmSync` for known real directories.
+
+## Read fiber liveness through getters, not the state enum
+
+Cordis may add lifecycle states, so branching on `fiber.state` or `FiberState` misses a new state. Decide through `fiber.isLive`, `fiber.isReady`, and `fiber.isDisposed`; raw state reads are limited to the display and diagnostics files allowlisted in `scripts/fiber-state.baseline.json`, and `verify-fiber-state` rejects any new one.

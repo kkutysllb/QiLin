@@ -64,6 +64,7 @@ button.rowBody::after {
   inset: 0;
   border-radius: inherit;
   content: '';
+  corner-shape: inherit;
 }
 
 button.rowBody:focus-visible {

@@ -13,6 +13,8 @@
 
 | 记录 | 所属包 | 用途 | 载荷与源码 |
 |---|---|---|---|
+| `plugin:auto-review/compaction` | `@qilin-agent/experimental-auto-review` | One durable Auto mode compaction summary of trusted user instructions; never model-visible. | <code>AutoReviewCompactionRecord</code> · [`packages/experimental/auto-review/src/types.ts`](../packages/experimental/auto-review/src/types.ts) |
+| `plugin:auto-review/review` | `@qilin-agent/experimental-auto-review` | One Auto mode fact about a model response; never model-visible. | <code>AutoReviewRecord</code> · [`packages/experimental/auto-review/src/types.ts`](../packages/experimental/auto-review/src/types.ts) |
 | `plugin:client-ui-forge/worktree` | `@qilin-agent/experimental-client-ui-forge` | A request, withdrawal, or creation of the worktree a Session starts in. | <code>WorktreeRecord</code> · [`packages/experimental/client-ui-forge/src/types.ts`](../packages/experimental/client-ui-forge/src/types.ts) |
 | `plugin:forge-session/binding` | `@qilin-agent/experimental-forge-session` | A caller or discovery action that binds, restores, or hides one change request. | <code>BindingRecord</code> · [`packages/experimental/forge-session/src/types.ts`](../packages/experimental/forge-session/src/types.ts) |
 | `plugin:timeline/annotation` | `@qilin-agent/experimental-timeline` | Record a discussion or control request from the user. | <code>{ version: 1; sessionId: SessionId; annotation: Annotation; }</code> · [`packages/experimental/timeline/src/records.ts`](../packages/experimental/timeline/src/records.ts) |

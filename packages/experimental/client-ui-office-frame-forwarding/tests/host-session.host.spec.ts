@@ -1,10 +1,11 @@
 /** The Office Remote service opens Session files read-only and drives native documents through frame-forwarding channels. */
 import { Context } from '@qilin-agent/kylin'
 import { brandString } from '@qilin-agent/brand'
-import { remoteMethods } from '@qilin-agent/typert-protocol'
+import { RemoteError, remoteMethods } from '@qilin-agent/typert-protocol'
 import type { FrameChannel, FrameForwardingService, FrameTx } from '@qilin-agent/frame-forwarding'
 import type { FrameRxId } from '@qilin-agent/frame-forwarding/types'
 import type { EditorDocument, EditorEvent, EditorInfo, OfficeEditorRequest, OfficeToPdf, RuntimeInfo } from '@qilin-agent/office-to-pdf'
+import type { WorkspaceFileScope, WorkspaceLocation } from '@qilin-agent/api-workspace-files'
 import type { SessionId } from '@qilin-agent/session/types'
 import { afterEach, expect, test, vi } from 'vitest'
 import OfficePreview, { type Config, type OfficeClientId, type OfficeDocumentEvent, type OfficeDocumentId, type OfficeOpenRequest,
@@ -14,7 +15,10 @@ afterEach(() => { vi.restoreAllMocks() })
 
 const nativeRuntime: RuntimeInfo = { backend: 'native', version: '0.2.4', nativePreview: true, cliPath: '/kit/cli.js', nodeApiPath: '/kit' }
 
-const scope = { sessionId: brandString<SessionId>('fixture'), roots: [{ host: { kind: 'local' as const }, rootDir: '/workspace' }] }
+const scope: WorkspaceFileScope = {
+  sessionId: brandString<SessionId>('fixture'),
+  roots: [{ host: { kind: 'local' }, rootDir: '/workspace' }],
+}
 const source: OfficeOpenRequest = { address: 'qilin-resource://file/session/fixture/file.docx', owner: brandString<OfficeOpenRequest['owner']>('tab'), revision: 1, path: '/workspace/file.docx' }
 const info = { documentType: 'text', renderBackend: 'ganesh', width: 100, height: 100, part: 0,
   rectangles: '0,0,100,100', parts: [{ index: 0, name: 'Page' }] } as const
@@ -54,17 +58,19 @@ function documentMock(close: () => Promise<void>, initialInfo: EditorDocument['i
 type FrameSupport = 'unsupported' | 'unsupported-without-reason' | 'unavailable' | 'unavailable-non-error' | 'absent'
 async function fixture(options: {
   capabilities?: FrameSupport
+  workspaceFiles?: 'absent'
   officeToPdf?: 'absent' | { readonly runtime?: RuntimeInfo | undefined }
   config?: Partial<Config>
   documentInfo?: EditorDocument['initialInfo']
 } = {}) {
   const ctx = new Context()
-  const fs = {
-    resolve: vi.fn(async (path: string) => ({ targetKey: path, displayPath: path })),
-    processPath: (target: { targetKey: string }) => target.targetKey,
-    processPathFromHostPath: vi.fn((path: string): string | undefined => path),
-    stat: vi.fn(async (): Promise<{ type: string; version: string } | undefined> => ({ type: 'file', version: 'v1' })),
-    readBytes: vi.fn(async () => Uint8Array.of(1)),
+  const files = {
+    stat: vi.fn(async (_scope: WorkspaceFileScope, location: WorkspaceLocation, _signal?: AbortSignal) => ({
+      absolutePath: location.path, version: 'v1', bytes: 1,
+    })),
+    readFileBytes: vi.fn(async (_scope: WorkspaceFileScope, location: WorkspaceLocation, _maxBytes: number, _signal?: AbortSignal) => ({
+      absolutePath: location.path, version: 'v1', data: Uint8Array.of(1),
+    })),
   }
   // Open channels; deleting one models Desktop invalidating it.
   const channels = new Set<FrameRxId>()
@@ -96,8 +102,7 @@ async function fixture(options: {
     ? options.officeToPdf.runtime : nativeRuntime
   const discoverRuntime = vi.fn(async (): Promise<RuntimeInfo | undefined> => runtime)
   const officeToPdf = { discoverRuntime, openDocument } satisfies Pick<OfficeToPdf, 'discoverRuntime' | 'openDocument'>
-  ctx.provide('fs', fs as never)
-  ctx.provide('sandboxPolicy', { workspaceRoot: '/workspace' } as never)
+  if (options.workspaceFiles !== 'absent') ctx.provide('workspaceFiles', files as never)
   if (options.officeToPdf !== 'absent') ctx.provide('officeToPdf', officeToPdf as never)
   if (options.capabilities !== 'absent') ctx.provide('frameForwarding', frameForwarding)
   /** Arrange the next engine the service opens before it is used. */
@@ -110,11 +115,11 @@ async function fixture(options: {
     })
   }
   const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-  await ctx.plugin(OfficePreview, OfficePreview.Config(options.config ?? {})).await()
+  await ctx.use(OfficePreview, OfficePreview.Config(options.config ?? {})).await()
   const service = ctx.get('officePreview') as OfficePreview
-  const open = async (request: OfficeOpenRequest = source, signal = new AbortController().signal) => {
+  const open = async (request: OfficeOpenRequest = source, signal = new AbortController().signal, target: WorkspaceFileScope = scope) => {
     const stages: string[] = []
-    for await (const item of service.open(scope, request, signal)) {
+    for await (const item of service.open(target, request, signal)) {
       if (item.kind === 'stage') stages.push(item.stage)
       else return { stages, document: item.document }
     }
@@ -122,7 +127,8 @@ async function fixture(options: {
   }
   const dispose = async () => { await ctx.fiber.dispose() }
   return {
-    ctx, service, fs, frameForwarding, officeToPdf, channels, closed, documents, next, warn, open, dispose, [Symbol.asyncDispose]: dispose,
+    ctx, service, files, frameForwarding, officeToPdf, channels, closed, documents, next, warn, open, dispose,
+    [Symbol.asyncDispose]: dispose,
   }
 }
 
@@ -187,13 +193,12 @@ test('document operations are published under the officePreview Remote namespace
   ])
 })
 
-test('availability reports local rendering only for a local workspace filesystem with frame forwarding', async () => {
-  const f = await fixture()
-  try {
-    await expect(f.service.availability()).resolves.toEqual({ local: true })
-    f.fs.processPathFromHostPath.mockReturnValueOnce(undefined)
-    await expect(f.service.availability()).resolves.toEqual({ local: false })
-  } finally { await f.dispose() }
+test('availability reports native rendering without workspace file services', async () => {
+  await using f = await fixture({ workspaceFiles: 'absent' })
+  await expect(f.service.availability()).resolves.toEqual({ local: true })
+})
+
+test('unsupported or failed frame forwarding disables native preview', async () => {
   for (const [capabilities, reason] of [
     ['unsupported', 'unsupported-platform'], ['unsupported-without-reason', 'frame forwarding is unsupported'],
     ['unavailable', 'Desktop frame forwarding is unavailable'], ['unavailable-non-error', 'channel closed'],
@@ -260,7 +265,8 @@ test('opening reports loading stages, resolves the path in the Session workspace
     rendering: { operationTimeoutMs: 30000, overscanViewports: 0.5, reanchorHysteresis: 0.25, zoomSettleMs: 120, creditRetryLimit: 3,
       maxPagePreviewBytes: 32 * 1024 * 1024 },
   } satisfies OfficeOpenedDocument)
-  expect(f.fs.resolve).toHaveBeenCalledWith('/workspace/file.docx')
+  expect(f.files.stat).toHaveBeenCalledWith(scope, { path: '/workspace/file.docx' }, expect.any(AbortSignal))
+  expect(f.files.readFileBytes).toHaveBeenCalledWith(scope, { path: '/workspace/file.docx' }, expect.any(Number), expect.any(AbortSignal))
   expect(f.officeToPdf.openDocument.mock.calls[0]![0]).toMatchObject({ bytes: Uint8Array.of(1), format: 'docx',
     renderBackend: 'ganesh' })
   expect(f.frameForwarding.channel).toHaveBeenCalledExactlyOnceWith()
@@ -328,17 +334,15 @@ test.each([
   ['equal to', 1000], ['longer than', 1001],
 ] as const)('a channel connect deadline %s the operation deadline fails the plugin load', async (_name, channelConnectTimeoutMs) => {
   const ctx = new Context()
-  ctx.provide('fs', {} as never)
-  ctx.provide('sandboxPolicy', {} as never)
   vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
   try {
-    await expect(ctx.plugin(OfficePreview, OfficePreview.Config({ operationTimeoutMs: 1000, channelConnectTimeoutMs })).await())
+    await expect(ctx.use(OfficePreview, OfficePreview.Config({ operationTimeoutMs: 1000, channelConnectTimeoutMs })).await())
       .rejects.toThrow('Office channelConnectTimeoutMs must be shorter than operationTimeoutMs.')
   } finally { await ctx.fiber.dispose() }
 })
 
 test('every engine connects to the document channel within the configured connect deadline', async () => {
-  await using f = await fixture({ config: { operationTimeoutMs: 1000, channelConnectTimeoutMs: 999 } })
+  await using f = await fixture({ config: { operationTimeoutMs: 2000, channelConnectTimeoutMs: 999 } })
   await f.open()
   expect(f.documents[0]!.mock.attachSurfaceTransport.mock.calls).toEqual([connect(1, 999)])
 })
@@ -364,23 +368,47 @@ test('a Kit document that did not use the GPU rejects open and closes before cre
 test.each([
   ['a negative revision', { ...source, revision: -1 }, 'coordinate'],
   ['an unsafe revision', { ...source, revision: Number.MAX_SAFE_INTEGER + 1 }, 'coordinate'],
-  ['an empty path', { ...source, path: '' }, 'explicit session file and view identity'],
   ['an empty address', { ...source, address: '' }, 'explicit session file and view identity'],
   ['an empty owner', { ...source, owner: brandString<OfficeOpenRequest['owner']>('') }, 'explicit session file and view identity'],
   ['an unsupported format', { ...source, path: '/workspace/file.txt' }, 'Unsupported native Office format.'],
 ] as const)('opening rejects %s before reading the file', async (_name, request, message) => {
   await using f = await fixture()
   await expect(f.open(request)).rejects.toThrow(message)
-  expect(f.fs.readBytes).not.toHaveBeenCalled()
+  expect(f.files.readFileBytes).not.toHaveBeenCalled()
 })
 
-test('file admission rejects remote paths, missing files and changing versions', async () => {
+test.each([
+  ['an empty path', ''],
+  ['a relative path', 'relative/file.docx'],
+  ['a path containing NUL', '/workspace/bad\0.docx'],
+] as const)('opening rejects %s with gateway/bad-request before file access or native discovery', async (_name, path) => {
+  await using f = await fixture({ officeToPdf: 'absent' })
+  await expect(f.open({ ...source, path })).rejects.toMatchObject({ code: 'gateway/bad-request' })
+  expect(f.officeToPdf.discoverRuntime).not.toHaveBeenCalled()
+  expect(f.frameForwarding.capabilities).not.toHaveBeenCalled()
+  expect(f.files.stat).not.toHaveBeenCalled()
+  expect(f.files.readFileBytes).not.toHaveBeenCalled()
+})
+
+test('opening without workspaceFiles fails before engine startup', async () => {
+  await using f = await fixture({ workspaceFiles: 'absent' })
+  await expect(f.open()).rejects.toThrow('Native Office preview requires workspaceFiles.')
+  expect(f.officeToPdf.openDocument).not.toHaveBeenCalled()
+})
+
+test('file admission rejects missing files, read failures, stale chunks, and changing versions', async () => {
   await using f = await fixture()
-  f.fs.processPathFromHostPath.mockReturnValueOnce(undefined)
-  await expect(f.open()).rejects.toThrow('Native Office requires a local filesystem.')
-  f.fs.stat.mockResolvedValueOnce(undefined)
+  f.files.stat.mockRejectedValueOnce(new Error('Office file is missing or is not a regular file.'))
   await expect(f.open()).rejects.toThrow('Office file is missing or is not a regular file.')
-  f.fs.stat.mockResolvedValueOnce({ type: 'file', version: 'v1' }).mockResolvedValueOnce({ type: 'file', version: 'v2' })
+  const denied = new Error('read denied')
+  f.files.readFileBytes.mockRejectedValueOnce(denied)
+  await expect(f.open()).rejects.toBe(denied)
+  f.files.readFileBytes.mockRejectedValueOnce(new RemoteError('workspace-file/changed', '"/workspace/file.docx" changed while reading', { path: '/workspace/file.docx' }))
+  await expect(f.open()).rejects.toThrow('Office file changed while opening.')
+  f.files.readFileBytes.mockResolvedValueOnce({ absolutePath: '/workspace/file.docx', version: 'v2', data: Uint8Array.of(1) })
+  await expect(f.open()).rejects.toThrow('Office file changed while opening.')
+  f.files.stat.mockResolvedValueOnce({ absolutePath: '/workspace/file.docx', version: 'v1', bytes: 1 })
+    .mockResolvedValueOnce({ absolutePath: '/workspace/file.docx', version: 'v2', bytes: 1 })
   await expect(f.open()).rejects.toThrow('Office file changed while opening.')
   expect(f.officeToPdf.openDocument).not.toHaveBeenCalled()
 })
@@ -476,12 +504,13 @@ test('plugin disposal waits for a timed-out open to finish closing its late docu
   }
 })
 
-test('a cancelled open stream still completes its admitted document for the same view', async () => {
+test('a cancelled open stream opens no document for the view', async () => {
   await using f = await fixture()
   const controller = new AbortController()
   controller.abort()
   expect(await f.open(source, controller.signal)).toEqual({ stages: [], document: undefined })
-  await vi.waitFor(() => { expect(f.documents).toHaveLength(1) })
+  expect(f.documents).toHaveLength(0)
+  expect(f.officeToPdf.openDocument).not.toHaveBeenCalled()
   expect((await f.open()).document?.documentId).toBeDefined()
   expect(f.documents).toHaveLength(1)
 })

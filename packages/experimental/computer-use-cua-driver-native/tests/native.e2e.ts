@@ -14,10 +14,10 @@ it.skipIf(process.env.QILIN_COMPUTER_USE_NATIVE_E2E !== '1')(
   async ({ signal }) => {
     const ctx = new Context()
     try {
-      await ctx.plugin(ComputerUseRegistry)
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      const provider = ctx.plugin(NativeProvider)
+      await ctx.use(ComputerUseRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      const provider = ctx.use(NativeProvider)
       await provider
       expect(ctx.computerUse.providerName).toBe('cua-driver-native')
       const names = ctx.tools.schemas().map(tool => tool.name)

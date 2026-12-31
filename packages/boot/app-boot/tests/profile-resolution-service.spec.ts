@@ -89,7 +89,7 @@ describe('profile package metadata service', () => {
     const ctx = new Context()
     contexts.push(ctx)
     ctx.baseUrl = pathToFileURL(profileDir).href + '/'
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       generation: generation(profilesDir, profileDir, first, firstAnchor, '1.0.0'),
     })
 
@@ -124,7 +124,7 @@ describe('profile package metadata service', () => {
     file(join(packageDir, 'locale', 'zh.json'), '{"meta":{"title":"本地插件"}}')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages)
+    await ctx.use(PluginPackages)
     const parent = pathToFileURL(join(root, 'entry.mjs')).href
 
     expect(ctx.pluginPackages.metaOf('localized/private', parent)).toEqual({ title: { en: 'Local plugin', zh: '本地插件' } })
@@ -142,7 +142,7 @@ describe('profile package metadata service', () => {
     const parentURL = pathToFileURL(join(root, 'entry.mjs')).href
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages)
+    await ctx.use(PluginPackages)
     // Native lookup keeps no published generation: disk changes already move every answer.
     expect(ctx.pluginPackages.resolution).toBeUndefined()
 
@@ -163,7 +163,7 @@ describe('profile package metadata service', () => {
     file(join(anonymous, 'package.json'), '{}')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages)
+    await ctx.use(PluginPackages)
     const parentURL = pathToFileURL(join(root, 'entry.mjs')).href
     expect(ctx.pluginPackages.packageOf('missing', parentURL)).toBeUndefined()
     expect(ctx.pluginPackages.packageOf('anonymous', parentURL)).toMatchObject({
@@ -181,7 +181,7 @@ describe('profile package metadata service', () => {
     const missing = join(root, 'missing')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       generation: generation(profilesDir, profileDir, missing, join(root, 'owner.json'), '1.0.0'),
     })
     expect(ctx.pluginPackages.packageOf(
@@ -197,7 +197,7 @@ describe('profile package metadata service', () => {
     pkg(join(profilesDir, 'node_modules', 'stale-metadata'), '0.9.0', 'stale-metadata')
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       generation: { profilesDir, profileDir, localPackageNames: [], entries: [], linkedRoots: [] },
     })
 
@@ -224,7 +224,7 @@ describe('profile package metadata service', () => {
     const previous = getEnvironmentData(key)
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages, { generation: initial, behavior: 'verify' })
+    await ctx.use(PluginPackages, { generation: initial, behavior: 'verify' })
     expect(ctx.pluginPackages.resolution).toBe(initial)
     const initialWorkerData = getEnvironmentData(key) as {
       generation: RuntimeResolution
@@ -291,19 +291,19 @@ describe('profile package metadata service', () => {
     // A service without runtime resolution answers through native lookup, which disk changes already move.
     const native = new Context()
     contexts.push(native)
-    await native.plugin(PluginPackages)
+    await native.use(PluginPackages)
     await expect(native.pluginPackages.refresh()).resolves.toBeUndefined()
 
     const stale = new Context()
     contexts.push(stale)
-    await stale.plugin(PluginPackages, { generation: withProfileEntry() })
+    await stale.use(PluginPackages, { generation: withProfileEntry() })
     await expect(stale.pluginPackages.refresh()).rejects.toThrow(/cannot be recomputed/u)
 
     const initial = withProfileEntry()
     const recomputed = afterRemoval()
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(PluginPackages, { generation: initial, recompute: async () => recomputed })
+    await ctx.use(PluginPackages, { generation: initial, recompute: async () => recomputed })
     expect(ctx.pluginPackages.resolution).toBe(initial)
     expect(ctx.pluginPackages.packageOf('removed-lib', parentURL)).toMatchObject({ name: 'removed-lib', dir: removed })
     await ctx.pluginPackages.refresh()

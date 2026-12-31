@@ -141,7 +141,7 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
             }
             return next()
           })
-          await scope.ctx.plugin(McpClient, McpClient.Config({
+          await scope.ctx.use(McpClient, McpClient.Config({
             transport: 'stdio',
             serverName: options.name,
             command: options.command,

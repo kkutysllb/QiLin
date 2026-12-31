@@ -56,43 +56,43 @@ afterEach(async () => {
 
 async function ptcModeHarness(cwd: string): Promise<Context> {
   const harness = new Context()
-  await harness.plugin(LlmRuntime)
-  await harness.plugin(SessionStore)
-  await harness.plugin(SessionProjectionRegistry)
-  await harness.plugin(SystemPrompt, { personaPrefix: PERSONA })
-  await harness.plugin(ToolRuntime, { mode: 'coding' })
-  await harness.plugin(AgentRegistry)
-  await harness.plugin(AgentLoop, { agents: [] })
-  await harness.plugin(LlmDeepSeek)
-  if (harness.get('subprocess') === undefined) await harness.plugin(LocalSubprocessRuntime)
-  await harness.plugin(BashEnvPlugin)
-  await harness.plugin(LocalBashExecutor, { cwd, timeoutMs: 30_000 })
-  await harness.plugin(ToolBash)
-  await harness.plugin(LocalFileSystem, { cwd })
+  await harness.use(LlmRuntime)
+  await harness.use(SessionStore)
+  await harness.use(SessionProjectionRegistry)
+  await harness.use(SystemPrompt, { personaPrefix: PERSONA })
+  await harness.use(ToolRuntime, { mode: 'coding' })
+  await harness.use(AgentRegistry)
+  await harness.use(AgentLoop, { agents: [] })
+  await harness.use(LlmDeepSeek)
+  if (harness.get('subprocess') === undefined) await harness.use(LocalSubprocessRuntime)
+  await harness.use(BashEnvPlugin)
+  await harness.use(LocalBashExecutor, { cwd, timeoutMs: 30_000 })
+  await harness.use(ToolBash)
+  await harness.use(LocalFileSystem, { cwd })
   await mountRuntime(harness)
   // An agent-owned `run_code` program resolves its execution directory through
   // this service; a composition that passes an Agent must mount it.
-  await harness.plugin(WorkingDirectory, { defaultDirectory: cwd })
+  await harness.use(WorkingDirectory, { defaultDirectory: cwd })
   return harness
 }
 
 async function workspacePtcModeHarness(cwd: string): Promise<Context> {
   const harness = new Context()
-  await harness.plugin(LlmRuntime)
-  await harness.plugin(SessionStore)
-  await harness.plugin(SessionProjectionRegistry)
-  await harness.plugin(SystemPrompt, { personaPrefix: PERSONA })
-  await harness.plugin(ToolRuntime, { mode: 'coding' })
-  await harness.plugin(AgentRegistry)
-  await harness.plugin(LocalFileSystem, { cwd: '/' })
-  await harness.plugin(ToolFs)
-  await harness.plugin(AgentInstructions, { maxBytes: 65536 })
-  await harness.plugin(AgentLoop, { agents: [] })
-  await harness.plugin(LlmDeepSeek, { models: [{ id: 'deepseek-flash' }] })
+  await harness.use(LlmRuntime)
+  await harness.use(SessionStore)
+  await harness.use(SessionProjectionRegistry)
+  await harness.use(SystemPrompt, { personaPrefix: PERSONA })
+  await harness.use(ToolRuntime, { mode: 'coding' })
+  await harness.use(AgentRegistry)
+  await harness.use(LocalFileSystem, { cwd: '/' })
+  await harness.use(ToolFs)
+  await harness.use(AgentInstructions, { maxBytes: 65536 })
+  await harness.use(AgentLoop, { agents: [] })
+  await harness.use(LlmDeepSeek, { models: [{ id: 'deepseek-flash' }] })
   await mountRuntime(harness)
   // Same requirement as the bash harness: an agent-owned program needs the
   // working-directory service.
-  await harness.plugin(WorkingDirectory, { defaultDirectory: cwd })
+  await harness.use(WorkingDirectory, { defaultDirectory: cwd })
   return harness
 }
 
@@ -127,39 +127,39 @@ function completion(result: ToolExecutionResult): unknown {
 
 async function mountRuntime(harness: Context): Promise<void> {
   onTestFinished(async () => { await harness.fiber.dispose() })
-  if (!harness.get('sessions')) await harness.plugin(SessionStore)
-  if (!harness.get('fs')) await harness.plugin(LocalFileSystem)
-  if (!harness.get('subprocess')) await harness.plugin(LocalSubprocessRuntime)
-  if (!harness.get('sandbox')) await harness.plugin(Sandbox, {})
-  if (!harness.get('sessionProjections')) await harness.plugin(SessionProjectionRegistry)
-  if (!harness.get('sandboxPolicy')) await harness.plugin(SandboxPolicy, { mode: 'danger-full-access' })
-  await harness.plugin(NodeRuntime, {})
+  if (!harness.get('sessions')) await harness.use(SessionStore)
+  if (!harness.get('fs')) await harness.use(LocalFileSystem)
+  if (!harness.get('subprocess')) await harness.use(LocalSubprocessRuntime)
+  if (!harness.get('sandbox')) await harness.use(Sandbox, {})
+  if (!harness.get('sessionProjections')) await harness.use(SessionProjectionRegistry)
+  if (!harness.get('sandboxPolicy')) await harness.use(SandboxPolicy, { mode: 'danger-full-access' })
+  await harness.use(NodeRuntime, {})
 }
 
 /** Keyless real-process harness for direct typed-binding acceptance tests. */
 async function typedPtcModeHarness(): Promise<Context> {
   const harness = new Context()
-  await harness.plugin(SystemPrompt)
-  await harness.plugin(ToolRuntime, { mode: 'coding' })
-  await harness.plugin(LlmRuntime)
-  await harness.plugin(AgentRegistry)
-  await harness.plugin(AgentLoop, { agents: [] })
+  await harness.use(SystemPrompt)
+  await harness.use(ToolRuntime, { mode: 'coding' })
+  await harness.use(LlmRuntime)
+  await harness.use(AgentRegistry)
+  await harness.use(AgentLoop, { agents: [] })
   await mountRuntime(harness)
   // An agent-owned `run_code` program resolves its execution directory through
   // this service; a composition that passes an Agent must mount it.
-  await harness.plugin(WorkingDirectory, { defaultDirectory: process.cwd() })
+  await harness.use(WorkingDirectory, { defaultDirectory: process.cwd() })
   return harness
 }
 
 /** Keyless real-process harness with the task-owned bash lifecycle. */
 async function backgroundPtcModeHarness(cwd: string): Promise<Context> {
   const harness = await typedPtcModeHarness()
-  await harness.plugin(LocalJobRegistry)
-  await harness.plugin(ToolJobs, {})
-  if (harness.get('subprocess') === undefined) await harness.plugin(LocalSubprocessRuntime)
-  await harness.plugin(BashEnvPlugin)
-  await harness.plugin(LocalBashExecutor, { cwd, timeoutMs: 30_000 })
-  await harness.plugin(ToolBash)
+  await harness.use(LocalJobRegistry)
+  await harness.use(ToolJobs, {})
+  if (harness.get('subprocess') === undefined) await harness.use(LocalSubprocessRuntime)
+  await harness.use(BashEnvPlugin)
+  await harness.use(LocalBashExecutor, { cwd, timeoutMs: 30_000 })
+  await harness.use(ToolBash)
   return harness
 }
 
@@ -308,10 +308,10 @@ describe('coding mode typed values: keyless real-process contracts', () => {
 
   it('uses runtime inspection results directly through coding', async () => {
     ctx = await typedPtcModeHarness()
-    await ctx.plugin(CordisHostRunnerModule.default)
+    await ctx.use(CordisHostRunnerModule.default)
     // The inspect providers are a host row; the tools read that shared registry.
-    await ctx.plugin(ToolCordisHost)
-    await ctx.plugin(ToolCordis)
+    await ctx.use(ToolCordisHost)
+    await ctx.use(ToolCordis)
     // Directory resolution asserts the caller's context is live, so the caller is
     // a published Agent rather than a subset double.
     const agent = await ctx.agentLoop.create(SessionId('ptc-cordis'), {}, { cwd: process.cwd() })

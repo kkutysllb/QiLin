@@ -103,9 +103,9 @@ async function mockCollector(
 
 async function boot(url: string) {
   const ctx = new Context()
-  ctx.plugin(OTel)
-  await ctx.plugin(SessionStore)
-  const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+  ctx.use(OTel)
+  await ctx.use(SessionStore)
+  const fiber = await ctx.use(OpenTelemetrySessionBackend, {
     mode: SessionTelemetryMode.FEEDBACK_ONLY,
     exporter: { url, headers: { authorization: 'Bearer test-token' } },
   })
@@ -212,9 +212,9 @@ describe('OpenTelemetrySessionBackend wire', () => {
       }
     })
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
       processor: { scheduledDelayMillis: 10 },
@@ -248,9 +248,9 @@ describe('OpenTelemetrySessionBackend wire', () => {
       }
     })
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url, timeoutMillis: 60_000 },
       processor: { scheduledDelayMillis: 10, exportTimeoutMillis: 60_000 },
@@ -279,12 +279,12 @@ describe('OpenTelemetrySessionBackend wire', () => {
   it('passes exporter options beyond url and headers through to the SDK exporter', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     // `compression` is a documented SDK exporter option; the advertised
     // verbatim passthrough must hand it (and every other field) to the
     // exporter rather than silently rebuilding url/headers only.
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url, compression: 'gzip' },
     } as Config)
@@ -321,9 +321,9 @@ describe('OpenTelemetrySessionBackend wire', () => {
   it('replays each session suffix only at the next feedback event', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
     })
@@ -358,10 +358,10 @@ describe('OpenTelemetrySessionBackend wire', () => {
   it('ignores direct emits and non-canonical feedback in feedback-only mode', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
     })
@@ -388,10 +388,10 @@ describe('OpenTelemetrySessionBackend wire', () => {
   it('constructs no disabled transport even when exporter options are present', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.DISABLED,
       exporter: { url },
       processor: { maxExportBatchSize: 0 },
@@ -423,25 +423,25 @@ describe('OpenTelemetrySessionBackend wire', () => {
 
     const gatedCtx = new Context()
 
-    gatedCtx.plugin(OTel)
-    await gatedCtx.plugin(SessionStore)
-    const gated = await gatedCtx.plugin(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    gatedCtx.use(OTel)
+    await gatedCtx.use(SessionStore)
+    const gated = await gatedCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
     expect(gatedCtx.sessionTelemetry.sharing).toBe('feedback-only')
     await gated.dispose()
 
     const disabledCtx = new Context()
 
-    disabledCtx.plugin(OTel)
-    await disabledCtx.plugin(SessionStore)
-    const disabled = await disabledCtx.plugin(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.DISABLED })
+    disabledCtx.use(OTel)
+    await disabledCtx.use(SessionStore)
+    const disabled = await disabledCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.DISABLED })
     expect(disabledCtx.sessionTelemetry.sharing).toBe('disabled')
     await disabled.dispose()
 
     const defaultCtx = new Context()
 
-    defaultCtx.plugin(OTel)
-    await defaultCtx.plugin(SessionStore)
-    const defaulted = await defaultCtx.plugin(OpenTelemetrySessionBackend, { exporter: { url } })
+    defaultCtx.use(OTel)
+    await defaultCtx.use(SessionStore)
+    const defaulted = await defaultCtx.use(OpenTelemetrySessionBackend, { exporter: { url } })
     expect(defaultCtx.sessionTelemetry.sharing).toBe('feedback-only')
     await defaulted.dispose()
 
@@ -452,9 +452,9 @@ describe('OpenTelemetrySessionBackend wire', () => {
   it('defaults direct construction to feedback-only delivery', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
+    ctx.use(OTel)
     try {
-      await ctx.plugin(SessionStore)
+      await ctx.use(SessionStore)
       new OpenTelemetrySessionBackend(ctx, {
         exporter: { url },
         processor: { scheduledDelayMillis: 1 },
@@ -479,10 +479,10 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
   it.each(['deepseek-official', 'mock', undefined])('uploads new text feedback for %s while the host stays alive', async (provider) => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
+    ctx.use(OTel)
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(OpenTelemetrySessionBackend, {
+      await ctx.use(SessionStore)
+      await ctx.use(OpenTelemetrySessionBackend, {
         mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url }, processor: { scheduledDelayMillis: 1 },
       })
       const session = ctx.sessions.create(SessionId('text-feedback'))
@@ -504,13 +504,13 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
   it('does not upload ordinary events, inherited feedback, new/open/resume/fork or HMR', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     const donor = Session.create(SessionId('stored-feedback'))
     recordFeedback(donor, { text: 'old feedback is not a submission' })
     const restored = ctx.sessions.create(donor.id, { seed: donor.snapshotEvents(), meta: donor.header })
     try {
-      const first = await ctx.plugin(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+      const first = await ctx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
       const session = ctx.sessions.create(SessionId('ordinary'))
       session.append('turn/start', { turn: 1 })
       for (const provider of ['mock', 'deepseek-official']) {
@@ -523,7 +523,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
       const opened = ctx.sessions.create(SessionId('opened'), { seed: donor.snapshotEvents() })
       ctx.emit('session/created', opened)
       await first.dispose()
-      await ctx.plugin(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+      await ctx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
     } finally {
       await ctx.fiber.dispose()
     }
@@ -534,12 +534,12 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     const { url, captures } = await mockCollector()
     const root = mkdtempSync(join(tmpdir(), 'dsh-otel-live-'))
     const ctx = new Context()
-    ctx.plugin(OTel)
+    ctx.use(OTel)
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(JsonlPersistence, { root, compression: 'none' })
-      await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 1024 })
-      await ctx.plugin(OpenTelemetrySessionBackend, {
+      await ctx.use(SessionStore)
+      await ctx.use(JsonlPersistence, { root, compression: 'none' })
+      await ctx.use(MessageFeedbackService, { maxNoteBytes: 1024 })
+      await ctx.use(OpenTelemetrySessionBackend, {
         mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url }, processor: { scheduledDelayMillis: 1 },
       })
       const session = ctx.sessions.create(SessionId('live-ratings'))
@@ -611,12 +611,12 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     const { url, captures } = await mockCollector()
     const root = mkdtempSync(join(tmpdir(), 'dsh-otel-cold-fork-'))
     const ctx = new Context()
-    ctx.plugin(OTel)
+    ctx.use(OTel)
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(JsonlPersistence, { root, compression: 'none' })
-      await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 1024 })
-      await ctx.plugin(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
+      await ctx.use(SessionStore)
+      await ctx.use(JsonlPersistence, { root, compression: 'none' })
+      await ctx.use(MessageFeedbackService, { maxNoteBytes: 1024 })
+      await ctx.use(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
       const parent = Session.create(SessionId('cold-parent'))
       parent.append('turn/start', { turn: 1 })
       parent.append('step/start', { turn: 1, step: 1 })
@@ -667,13 +667,13 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     const { url, captures } = await mockCollector()
     const root = mkdtempSync(join(tmpdir(), 'dsh-otel-cold-'))
     const ctx = new Context()
-    ctx.plugin(OTel)
+    ctx.use(OTel)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(JsonlPersistence, { root, compression: 'none' })
-      await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 1024 })
-      await ctx.plugin(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
+      await ctx.use(SessionStore)
+      await ctx.use(JsonlPersistence, { root, compression: 'none' })
+      await ctx.use(MessageFeedbackService, { maxNoteBytes: 1024 })
+      await ctx.use(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
       const session = Session.create(SessionId('cold-feedback'))
       session.append('turn/start', { turn: 1 })
       session.append('step/start', { turn: 1, step: 1 })
@@ -751,15 +751,15 @@ describe('OpenTelemetrySessionBackend config fails loud', () => {
     [{ mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url: 'http://c/v1/logs' }, shutdownTimeoutMillis: Number.POSITIVE_INFINITY }, /shutdownTimeoutMillis/],
   ])('rejects %j at plugin load', async (config, message) => {
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
-    await expect(ctx.plugin(OpenTelemetrySessionBackend, config as Config)).rejects.toThrow(message)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
+    await expect(ctx.use(OpenTelemetrySessionBackend, config as Config)).rejects.toThrow(message)
   })
 
   it.each(['INVALID', 'FULL'])('rejects direct mode %s before reading transport config', async (mode) => {
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     let exporterRead = false
     const config = {
       mode,
@@ -775,8 +775,8 @@ describe('OpenTelemetrySessionBackend config fails loud', () => {
 
   it('does not read any transport setting in disabled mode', async () => {
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
     const transportRead = vi.fn(() => {
       throw new Error('transport config was read')
     })
@@ -813,11 +813,11 @@ describe('dsh-session-telemetry-otel real-load-path guard', () => {
     const { url } = await mockCollector()
     const module = await import('../src/index.ts')
     const loader = Object.create(Loader.prototype) as Loader
-    const unwrapped = loader.unwrapExports(module) as Parameters<Context['plugin']>[0]
+    const unwrapped = loader.unwrapExports(module) as Parameters<Context['use']>[0]
     const ctx = new Context()
-    ctx.plugin(OTel)
-    await ctx.plugin(SessionStore)
-    const fiber = await ctx.plugin(unwrapped, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    ctx.use(OTel)
+    await ctx.use(SessionStore)
+    const fiber = await ctx.use(unwrapped, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
     expect(ctx.sessionTelemetry).toBeInstanceOf(OpenTelemetrySessionBackend)
     await fiber.dispose()
   })
@@ -826,11 +826,11 @@ describe('dsh-session-telemetry-otel real-load-path guard', () => {
 it('reports oversized records without failing feedback or exporting their contents', async () => {
   const { url, captures } = await mockCollector()
   const ctx = new Context()
-  ctx.plugin(OTel)
+  ctx.use(OTel)
   try {
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn')
-    const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url }, maxRequestBytes: 1,
     })
     const session = ctx.sessions.create(SessionId('oversized'))

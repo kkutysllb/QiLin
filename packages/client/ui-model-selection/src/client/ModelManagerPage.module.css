@@ -57,7 +57,7 @@
   margin-bottom: 16px;
   padding: 10px 12px;
   border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 12px;
+  border-radius: var(--qilin-radius-md);
   font-size: 13px;
   color: var(--qilin-alias-text-2);
 }
@@ -113,7 +113,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 16px;
+  border-radius: var(--qilin-radius-lg);
   background: var(--qilin-alias-bg-layer-1);
 }
 

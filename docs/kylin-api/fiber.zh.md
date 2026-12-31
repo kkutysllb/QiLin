@@ -5,7 +5,7 @@
 
 [English](fiber.md) | 中文
 
-fiber 是一个已加载的插件实例，包含其生命周期状态、经过校验的配置以及已注册的作用。`ctx.fiber` 是当前 fiber，`ctx.effect()` 会将调用委托给它。
+fiber 是一个已加载的插件实例，包含其生命周期状态、经过校验的配置以及已注册的作用。`ctx.fiber` 是当前 fiber，`ctx.effect()` 会将调用委托给它。违反生命周期约束时抛出 `FiberError`；`CordisError` 在一个兼容窗口内保留为指向它的已废弃值别名。
 
 ### ctx.effect(execute, label?)
 
@@ -16,8 +16,8 @@ fiber 是一个已加载的插件实例，包含其生命周期状态、经过�
  * `execute` runs immediately; the disposers it produces are collected and
  * run (in reverse order) either when the returned disposer is called or
  * when the fiber unloads, whichever comes first. Calling the disposer twice
- * is a no-op. Throws `CordisError('INACTIVE_EFFECT')` if the fiber is
- * already disposed, and `TypeError` if `execute` returns an invalid shape.
+ * is a no-op. Throws `FiberError('NOT_LIVE')` if the fiber is
+ * not live, and `TypeError` if `execute` returns an invalid shape.
  *
  * @param execute — the effect body; see {@link Effect} for accepted shapes.
  * @param label — effect label shown in `getEffects()` diagnostics.
@@ -29,14 +29,14 @@ effect(execute: () => Effect, label?: string): AsyncDisposable<Promise<void>>
 
 在此 fiber 上注册一个支持清理的作用。
 
-`execute` 会立即运行；它产生的清理函数将被收集，并在调用返回的清理函数或卸载 fiber 时按相反顺序运行，以先发生者为准。重复调用清理函数不会产生任何效果。如果 fiber 已经 dispose（资源释放），则抛出 `CordisError('INACTIVE_EFFECT')`；如果结构无效，则抛出 `TypeError`，表示 `execute` 返回了不受支持的结果。
+`execute` 会立即运行；它产生的清理函数将被收集，并在调用返回的清理函数或卸载 fiber 时按相反顺序运行，以先发生者为准。重复调用清理函数不会产生任何效果。如果 fiber 不处于活动状态，则抛出 `FiberError('NOT_LIVE')`；如果结构无效，则抛出 `TypeError`，表示 `execute` 返回了不受支持的结果。
 
 - `execute`：作用主体；可接受的结构见 `Effect`。
 - `label`：在 `getEffects()` 诊断信息中显示的作用标签。
 
 **返回**一个用于撤销该作用的清理函数，并在清理完成后结算。
 
-[源码](../../vendor/cordis/src/fiber.ts#L479)
+[源码](../../vendor/cordis/src/fiber.ts#L512)
 
 ### ctx.fiber
 
@@ -53,20 +53,20 @@ fiber: Fiber
 
 单次插件应用的运行时实例。
 
-fiber 会跟踪 `ctx.plugin()` 返回的插件上下文所对应的依赖状态、原始配置与有效配置、生命周期作用和清理操作。
+fiber 会跟踪 `ctx.use()` 返回的插件上下文所对应的依赖状态、原始配置与有效配置、生命周期作用和清理操作。
 
-[源码](../../vendor/cordis/src/fiber.ts#L219)
+[源码](../../vendor/cordis/src/fiber.ts#L242)
 
-### fiber.uid
+### fiber.id
 
 ```ts cordis-catalog
-/** Unique id within the registry; 0 for the root fiber, `null` once disposed. */
-public uid: number | null
+/** Unique registry id preserved across restarts and disposal; 0 for the root fiber. */
+public readonly id: number
 ```
 
-在注册表中的唯一 id；根 fiber 的 id 为 0，dispose 后为 `null`。
+在注册表中跨重启与 dispose（资源释放）保持不变且唯一的 id；根 fiber 的 id 为 0。
 
-[源码](../../vendor/cordis/src/fiber.ts#L221)
+[源码](../../vendor/cordis/src/fiber.ts#L244)
 
 ### fiber.ctx
 
@@ -77,7 +77,7 @@ public readonly ctx: Context
 
 此 fiber 的插件运行所在的上下文（扩展自父上下文）。
 
-[源码](../../vendor/cordis/src/fiber.ts#L223)
+[源码](../../vendor/cordis/src/fiber.ts#L246)
 
 ### fiber.config
 
@@ -88,7 +88,7 @@ public config: any
 
 为下次激活保留的原始插件输入。
 
-[源码](../../vendor/cordis/src/fiber.ts#L225)
+[源码](../../vendor/cordis/src/fiber.ts#L248)
 
 ### fiber.state
 
@@ -99,7 +99,7 @@ public state
 
 当前生命周期状态；状态转换会发出 `internal/status`。
 
-[源码](../../vendor/cordis/src/fiber.ts#L227)
+[源码](../../vendor/cordis/src/fiber.ts#L250)
 
 ### fiber.dispose
 
@@ -110,7 +110,7 @@ public readonly dispose: () => Promise<void>
 
 dispose 此 fiber：卸载插件，并在清理完成后结算。
 
-[源码](../../vendor/cordis/src/fiber.ts#L229)
+[源码](../../vendor/cordis/src/fiber.ts#L252)
 
 ### fiber.committed
 
@@ -121,7 +121,7 @@ public committed: Readonly<Dict<Impl>> | undefined
 
 在依赖方清理完成前保留的所需服务实现。
 
-[源码](../../vendor/cordis/src/fiber.ts#L231)
+[源码](../../vendor/cordis/src/fiber.ts#L254)
 
 ### fiber.provisions
 
@@ -132,7 +132,7 @@ public readonly provisions: Set<Impl>
 
 此 fiber 拥有的服务实现，包括隔离域中的服务。
 
-[源码](../../vendor/cordis/src/fiber.ts#L233)
+[源码](../../vendor/cordis/src/fiber.ts#L256)
 
 ### fiber.inertia
 
@@ -143,7 +143,7 @@ public inertia: Promise<void> | undefined
 
 当前正在进行的加载或卸载转换；如果没有此类转换，则为 undefined。
 
-[源码](../../vendor/cordis/src/fiber.ts#L235)
+[源码](../../vendor/cordis/src/fiber.ts#L258)
 
 ### fiber.name
 
@@ -154,38 +154,97 @@ get name()
 
 插件的显示名称，继承自最近的具名祖先；如果不存在，则为 `'root'`。
 
-[源码](../../vendor/cordis/src/fiber.ts#L370)
+[源码](../../vendor/cordis/src/fiber.ts#L379)
+
+### fiber.isLive
+
+```ts cordis-catalog
+/** Whether this fiber accepts new effects and tasks (LOADING or ACTIVE). */
+get isLive()
+```
+
+此 fiber 是否接受新的作用和任务（处于 LOADING 或 ACTIVE）。
+
+[源码](../../vendor/cordis/src/fiber.ts#L389)
+
+### fiber.isReady
+
+```ts cordis-catalog
+/** Whether this fiber provides its services (ACTIVE). */
+get isReady()
+```
+
+此 fiber 是否提供其服务（处于 ACTIVE）。
+
+[源码](../../vendor/cordis/src/fiber.ts#L394)
+
+### fiber.isDisposed
+
+```ts cordis-catalog
+/** Set as soon as permanent disposal starts, even while the fiber is still live. */
+get isDisposed()
+```
+
+一旦开始永久 dispose 即置位，即使 fiber 此时仍处于活动状态。
+
+[源码](../../vendor/cordis/src/fiber.ts#L399)
+
+### fiber.uid
+
+```ts cordis-catalog
+/**
+ * `null` once permanent disposal starts, otherwise {@link Fiber.id}.
+ * @deprecated Use `id` for identity and `isDisposed` for disposal.
+ */
+get uid(): number | null
+```
+
+永久 dispose 开始后为 `null`，否则为 Fiber.id。
+
+[源码](../../vendor/cordis/src/fiber.ts#L407)
+
+### fiber.assertLive()
+
+```ts cordis-catalog
+/** Throw `FiberError('NOT_LIVE')` if this fiber is not live. */
+assertLive(): void
+```
+
+如果此 fiber 不处于活动状态，则抛出 `FiberError('NOT_LIVE')`。
+
+[源码](../../vendor/cordis/src/fiber.ts#L412)
 
 ### fiber.assertActive()
 
 ```ts cordis-catalog
 /**
- * Throw if the fiber has already been disposed.
- *
- * @returns nothing when the fiber is still active.
- * @throws {CordisError} `INACTIVE_EFFECT` when the fiber's uid has been cleared.
+ * Same as {@link Fiber.assertLive}.
+ * @deprecated Use `assertLive()`.
  */
-assertActive()
+assertActive(): void
 ```
 
-如果 fiber 已经 dispose，则抛出异常。
+与 Fiber.assertLive 相同。
 
-**返回**：fiber 仍处于活动状态时不返回任何内容。
-
-[源码](../../vendor/cordis/src/fiber.ts#L385)
+[源码](../../vendor/cordis/src/fiber.ts#L420)
 
 ### fiber.signal
 
 ```ts cordis-catalog
 /**
- * Abort signal for this fiber, aborted when the fiber starts unloading.
+ * Abort signal for the current execution of this fiber, or an already-aborted signal when not live.
+ *
+ * It aborts synchronously when the fiber starts unloading.
+ * Abort listeners must not change the fiber's state.
  */
 get signal(): AbortSignal
 ```
 
-此 fiber 的中止信号；fiber 开始卸载时触发中止。
+此 fiber 当前执行的中止信号；fiber 不处于活动状态时返回已中止的信号。
 
-[源码](../../vendor/cordis/src/fiber.ts#L397)
+fiber 开始卸载时会同步触发中止。中止监听器不得改变 fiber 的状态。
+
+[源码](../../vendor/cordis/src/fiber.ts#L430)
 
 ### fiber.task(callback)
 
@@ -195,7 +254,7 @@ get signal(): AbortSignal
  *
  * @param callback — the task body, invoked immediately.
  * @returns a promise for the task's result.
- * @throws {CordisError} `INACTIVE_EFFECT` when the fiber is not running.
+ * @throws {FiberError} `NOT_LIVE` when the fiber is not live.
  */
 task<T>(callback: () => Awaitable<T>): Promise<T>
 ```
@@ -206,7 +265,7 @@ task<T>(callback: () => Awaitable<T>): Promise<T>
 
 **返回**一个用于获取任务结果的 promise。
 
-[源码](../../vendor/cordis/src/fiber.ts#L411)
+[源码](../../vendor/cordis/src/fiber.ts#L444)
 
 ### fiber.effect(execute, label?)
 
@@ -217,8 +276,8 @@ task<T>(callback: () => Awaitable<T>): Promise<T>
  * `execute` runs immediately; the disposers it produces are collected and
  * run (in reverse order) either when the returned disposer is called or
  * when the fiber unloads, whichever comes first. Calling the disposer twice
- * is a no-op. Throws `CordisError('INACTIVE_EFFECT')` if the fiber is
- * already disposed, and `TypeError` if `execute` returns an invalid shape.
+ * is a no-op. Throws `FiberError('NOT_LIVE')` if the fiber is
+ * not live, and `TypeError` if `execute` returns an invalid shape.
  *
  * @param execute — the effect body; see {@link Effect} for accepted shapes.
  * @param label — effect label shown in `getEffects()` diagnostics.
@@ -230,14 +289,14 @@ effect(execute: () => Effect, label?: string): AsyncDisposable<Promise<void>>
 
 在此 fiber 上注册一个支持清理的作用。
 
-`execute` 会立即运行；它产生的清理函数将被收集，并在调用返回的清理函数或卸载 fiber 时按相反顺序运行，以先发生者为准。重复调用清理函数不会产生任何效果。如果 fiber 已经 dispose，则抛出 `CordisError('INACTIVE_EFFECT')`；如果结构无效，则抛出 `TypeError`，表示 `execute` 返回了不受支持的结果。
+`execute` 会立即运行；它产生的清理函数将被收集，并在调用返回的清理函数或卸载 fiber 时按相反顺序运行，以先发生者为准。重复调用清理函数不会产生任何效果。如果 fiber 不处于活动状态，则抛出 `FiberError('NOT_LIVE')`；如果结构无效，则抛出 `TypeError`，表示 `execute` 返回了不受支持的结果。
 
 - `execute`：作用主体；可接受的结构见 `Effect`。
 - `label`：在 `getEffects()` 诊断信息中显示的作用标签。
 
 **返回**一个用于撤销该作用的清理函数，并在清理完成后结算。
 
-[源码](../../vendor/cordis/src/fiber.ts#L479)
+[源码](../../vendor/cordis/src/fiber.ts#L512)
 
 ### fiber.getEffects()
 
@@ -254,7 +313,7 @@ getEffects()
 
 **返回**：每个带标签的活动作用对应一棵 `EffectMeta` 树。
 
-[源码](../../vendor/cordis/src/fiber.ts#L632)
+[源码](../../vendor/cordis/src/fiber.ts#L662)
 
 ### fiber.rawConfig
 
@@ -263,10 +322,9 @@ getEffects()
 get rawConfig(): unknown
 ```
 
-
 保留供下次激活使用的原始输入，不执行表达式求值或验证。
 
-[源码](../../vendor/cordis/src/fiber.ts#L707)
+[源码](../../vendor/cordis/src/fiber.ts#L739)
 
 ### fiber.effectiveConfig
 
@@ -281,7 +339,7 @@ get effectiveConfig(): unknown
 
 传给插件激活过程或最近一次成功保留实例的更新的对象。候选配置求值不发布结果；volatile 更新保留其中的引用。激活前为 undefined，卸载后仍可读取；需要运行中实例的调用方还应检查 `state`。
 
-[源码](../../vendor/cordis/src/fiber.ts#L722)
+[源码](../../vendor/cordis/src/fiber.ts#L754)
 
 ### fiber.resolveConfig(config)
 
@@ -297,14 +355,13 @@ get effectiveConfig(): unknown
 resolveConfig(config: unknown): unknown
 ```
 
-
 通过此 fiber 的 `internal/config` 钩子和运行时 schema 对候选值求值并验证。此操作不发布结果、不替换原始输入，也不提交运行中的 volatile 引用。钩子访问的注入服务必须已经可用。
 
 - `config`：原始候选输入。
 
 **返回**候选配置的解析结果，保留 schema 返回对象的身份。
 
-[源码](../../vendor/cordis/src/fiber.ts#L734)
+[源码](../../vendor/cordis/src/fiber.ts#L766)
 
 ### fiber.await()
 
@@ -322,7 +379,7 @@ async await()
 
 **返回**：进入稳定状态后的此 fiber。
 
-[源码](../../vendor/cordis/src/fiber.ts#L822)
+[源码](../../vendor/cordis/src/fiber.ts#L852)
 
 ### fiber.restart()
 
@@ -331,7 +388,7 @@ async await()
  * Dispose and immediately reload this plugin with its current config.
  *
  * @returns a promise resolving once the reload settled.
- * @throws {CordisError} `INACTIVE_EFFECT` when the fiber is already disposed.
+ * @throws {FiberError} `DISPOSED` when the fiber is already disposed.
  */
 async restart()
 ```
@@ -340,7 +397,7 @@ dispose 此插件，并立即使用其当前配置重新加载。
 
 **返回**一个在重新加载完成后兑现的 promise。
 
-[源码](../../vendor/cordis/src/fiber.ts#L836)
+[源码](../../vendor/cordis/src/fiber.ts#L866)
 
 ### fiber.update(config, noSave?)
 
@@ -362,7 +419,7 @@ update(config: any, noSave = false): Awaitable<void>
 
 **返回** 可等待的更新或重启结果；同步监听器处理更新时为 undefined。
 
-[源码](../../vendor/cordis/src/fiber.ts#L851)
+[源码](../../vendor/cordis/src/fiber.ts#L881)
 
 ## Effect
 
@@ -419,31 +476,35 @@ interface EffectMeta {
 
 [源码](../../vendor/cordis/src/fiber.ts#L126)
 
-## CordisError
+## FiberError
 
-具有稳定机器可读错误码的框架错误。
+操作无法在 fiber 的当前生命周期状态下完成。
 
 ```ts cordis-catalog
-/** Framework error with a stable machine-readable code. */
-class CordisError extends Error {
+/** An operation cannot complete in the fiber's current lifecycle state. */
+class FiberError extends Error {
+  /** Test whether `error` is a `FiberError`, including across separate copies of Cordis. */
+  static readonly is = defineError(this.prototype, 'FiberError')
+
   /**
-   * @param code — the stable error code; also the default message.
+   * @param code — the stable error code.
    * @param message — optional human-readable override.
    */
-  constructor(public code: CordisError.Code, message?: string)
+  constructor(public code: FiberError.Code, message = FiberError.messages[code])
 }
 
-/** Cordis error code definitions. */
-namespace CordisError {
-  export type Code = keyof typeof Code
+/** Fiber error code definitions. */
+namespace FiberError {
+  export type Code = keyof typeof messages
 
-  export const Code = {
-    INACTIVE_EFFECT: 'cannot create effect on inactive context',
-  } as const
+  export const messages = {
+    NOT_LIVE: 'fiber is not live',
+    DISPOSED: 'fiber has been disposed',
+  }
 }
 ```
 
-[源码](../../vendor/cordis/src/fiber.ts#L192)
+[源码](../../vendor/cordis/src/fiber.ts#L201)
 
 ## ValidationError
 

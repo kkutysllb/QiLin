@@ -242,6 +242,8 @@ declare module '@qilin-agent/typert-protocol' {
     'workspace-file/outside-workspace': { readonly path: string }
     /** The requested page or the text being written exceeds the configured byte cap; nothing is returned or written. */
     'workspace-file/too-large': { readonly path: string; readonly limit: number }
+    /** The file changed, moved, or disappeared while being read. */
+    'workspace-file/changed': { readonly path: string }
     /** The file on disk is no longer at the caller's `baseVersion`; nothing is written. */
     'workspace-file/stale': { readonly path: string }
     /** The content read so far is not decodable UTF-8 text, or the page carries NUL bytes. */

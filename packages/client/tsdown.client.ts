@@ -497,6 +497,47 @@ function asyncChunkRequirePlugin(): TsdownPlugin {
       }
       return transformed.hasChanged() ? transformed : null
     },
+    generateBundle(_outputOptions, bundle) {
+      const runtime = Object.values(bundle).find(output => (
+        output.type === 'chunk' && !output.isEntry && output.moduleIds.length === 1 && output.moduleIds[0] === '\0rolldown/runtime.js'
+      ))
+      if (runtime !== undefined && runtime.type === 'chunk') {
+        const match = /var module = \{ exports: \{\} \};\s*var exports = module\.exports;\s*([\s\S]*?)\s*return module\.exports;/u.exec(runtime.code)
+        if (match === null) {
+          if (runtime.code.includes('module.exports')) {
+            throw new Error('client bundle compiler: compiler runtime chunk has no factory body to inline')
+          }
+          // A consumer that generates the bundle in another output format (the
+          // third-party notices walk) emits the runtime without the CommonJS
+          // factory wrapper; nothing is inlined and the chunk stays as emitted.
+          return
+        }
+        const inline = `(() => {\n\t\tvar module = { exports: {} };\n\t\tvar exports = module.exports;\n${match[1]!}\n\t\treturn module.exports;\n\t})()`
+        const request = new RegExp(`require\\((['"])\\.\\/${escapeSpecifier(runtime.fileName)}\\1\\)`, 'gu')
+        for (const [fileName, output] of Object.entries(bundle)) {
+          if (output.type !== 'chunk' || fileName === runtime.fileName) continue
+          output.code = output.code.replace(request, () => inline)
+          output.imports = output.imports.filter(specifier => !/(?:^|\/)client\.rolldown-runtime\.js$/u.test(specifier))
+        }
+        delete bundle[runtime.fileName]
+        delete bundle[`${runtime.fileName}.map`]
+      }
+      // Declare each chunk's synchronous sibling dependencies on its registration so the module
+      // loader can fetch them before running a factory whose require receives a real exports table.
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk' || output.isEntry) continue
+        const requires = output.imports
+          .filter(specifier => /^(?:\.\/)?client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/u.test(specifier))
+          .map(specifier => specifier.startsWith('./') ? specifier : `./${specifier}`)
+          .filter(specifier => !specifier.endsWith('/client.rolldown-runtime.js'))
+        if (requires.length === 0) continue
+        const anchor = `chunk: ${JSON.stringify(output.fileName)},`
+        if (!output.code.includes(anchor)) {
+          throw new Error(`client bundle compiler: ${output.fileName} has no chunk registration header for its sibling requires`)
+        }
+        output.code = output.code.replace(anchor, `${anchor}\n\trequires: ${JSON.stringify(requires)},`)
+      }
+    },
     async writeBundle(outputOptions, bundle) {
       const entry = Object.values(bundle).find(output => output.type === 'chunk' && output.isEntry)
       if (entry === undefined || outputOptions.dir === undefined) return

@@ -38,13 +38,14 @@
   height: 36px;
   padding: 0 var(--qilin-space-4);
   border: none;
-  border-radius: var(--qilin-radius-xl);
+  border-radius: var(--qilin-radius-pill);
   background: var(--qilin-alias-bg-module-platform);
   font: inherit;
   font-size: var(--qilin-text-md);
   line-height: 22px;
   color: var(--qilin-alias-label-primary);
   cursor: pointer;
+  corner-shape: round;
 }
 
 .selector:hover {

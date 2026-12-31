@@ -31,7 +31,7 @@ const remove = (path: string) => `*** Delete File: ${path}`
 async function boot(): Promise<void> {
   dir = await mkdtemp(join(tmpdir(), 'qilin-patch-commit-'))
   ctx = new Context()
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
+  await ctx.use(LocalFileSystem, { cwd: dir })
 }
 
 const seed = (path: string, content = 'old\n') => writeFile(join(dir, path), content)

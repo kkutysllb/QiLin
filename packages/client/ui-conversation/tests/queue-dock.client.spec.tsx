@@ -7,8 +7,12 @@ import type { GlobalStandardProps } from '@qilin-agent/client-ui-slots'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
-import type {
-  SessionListState, SessionSnapshot, UseProjection,
+import {
+  EMPTY_INBOX_DISPLAY,
+  type InboxDisplayItem,
+  type SessionListState,
+  type SessionSnapshot,
+  type UseProjection,
 } from '@qilin-agent/api-session-controller/client'
 import type { InboxState } from '@qilin-agent/agent/types'
 import type { UserMessage } from '@qilin-agent/llm/types'
@@ -46,22 +50,27 @@ function row(id: string, text: string | null, preview = text ?? '[image]'): User
   }
 }
 
-interface TestSnapshot extends SessionSnapshot {
-  readonly testInbox: InboxState
-}
-
-function snapshotWith(queue: UserMessage[], nextStep: UserMessage[] = []): TestSnapshot {
+function snapshotWith(
+  queue: readonly InboxDisplayItem[],
+  steering: readonly InboxDisplayItem[] = [],
+  admitting: readonly InboxDisplayItem[] = [],
+): SessionSnapshot {
   return {
     sessionId: SID, running: true, removed: false, openState: 'open', openError: null,
     hasMore: false, historyWasPartial: false, historyLoadStatus: 'idle', loadingOlder: false, promptError: null, blank: false, subagent: null,
-    pendingSubmissions: [],
+    inbox: {
+      ...EMPTY_INBOX_DISPLAY,
+      queue,
+      admitting,
+      steering,
+      hasUnsettled: queue.length > 0 || admitting.length > 0 || steering.length > 0,
+    },
     lastAgentError: null, promptAttempted: true, awaitingFirstTurn: false,
-    testInbox: { 'next-turn': queue, 'next-step': nextStep },
   }
 }
 
 /** Minimal live source backing the Session and Inbox projection hooks. */
-function liveSession(initial: TestSnapshot) {
+function liveSession(initial: SessionSnapshot) {
   let snapshot = initial
   const listeners = new Set<() => void>()
   const useSession: SnapshotSelectorHook<SessionSnapshot> = selector =>
@@ -73,19 +82,13 @@ function liveSession(initial: TestSnapshot) {
       () => selector(snapshot),
     )
   const useProjection = ((
-    key: string,
+    _key: string,
     selector: (value: InboxState | undefined) => unknown = value => value,
-  ) => useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => selector(key === 'inbox' ? snapshot.testInbox : undefined),
-  )) as UseProjection
+  ) => selector(undefined)) as UseProjection
   return {
     useSession,
     useProjection,
-    push(next: TestSnapshot): void {
+    push(next: SessionSnapshot): void {
       snapshot = next
       for (const listener of [...listeners]) listener()
     },
@@ -155,29 +158,26 @@ describe('QueueDock', () => {
   })
 
   it('renders a queued local echo in the dock and hands off by rpcId', () => {
-    const pending = {
-      ...snapshotWith([]),
-      pendingSubmissions: [{
-        requestId: 'req-local-queue' as never,
-        placement: 'queued' as const,
-        time: 1,
-        text: '等待上传',
-        attachments: [
-          {
-            type: 'image' as const,
-            value: { previewUrl: 'blob:queue-preview', name: 'queue.png' },
+    const pending = snapshotWith([{
+      requestId: 'req-local-queue' as never,
+      placement: 'queued' as const,
+      time: 1,
+      text: '等待上传',
+      attachments: [
+        {
+          type: 'image' as const,
+          value: { previewUrl: 'blob:queue-preview', name: 'queue.png' },
+        },
+        {
+          type: 'file' as const,
+          value: {
+            attachmentId: 'file-local' as never,
+            name: 'notes.txt',
+            bytes: 2447 * 1024 * 1024,
           },
-          {
-            type: 'file' as const,
-            value: {
-              attachmentId: 'file-local' as never,
-              name: 'notes.txt',
-              bytes: 2447 * 1024 * 1024,
-            },
-          },
-        ],
-      }],
-    }
+        },
+      ],
+    }])
     const source = liveSession(pending)
     const props = kitFor(pending)
     const view = render(<QueueDock {...props} useSession={source.useSession} useProjection={source.useProjection} />)
@@ -194,10 +194,7 @@ describe('QueueDock', () => {
     expect(view.queryByRole('textbox')).toBeNull()
 
     act(() => {
-      source.push({
-        ...pending,
-        testInbox: { 'next-turn': [{ ...row('accepted', '等待上传'), source: { kind: 'user', rpcId: 'req-local-queue' as never } }], 'next-step': [] },
-      })
+      source.push(snapshotWith([{ ...row('accepted', '等待上传'), source: { kind: 'user', rpcId: 'req-local-queue' as never } }]))
     })
     expect(view.getAllByText('等待上传')).toHaveLength(1)
     expect(view.container.querySelector('[data-submission-echo]')).toBeNull()
@@ -209,17 +206,35 @@ describe('QueueDock', () => {
     expect((view.getByRole('textbox') as HTMLInputElement).value).toBe('等待上传')
   })
 
+  it('renders Host next-turn rows alongside local queued echoes while ignoring admitting rows', () => {
+    const claimed = { ...row('claimed', '已进入准备'), source: { kind: 'user' as const, rpcId: 'claimed-request' as never } }
+    const older = row('older', '原有排队')
+    const initial = snapshotWith([older], [], [claimed])
+    const source = liveSession(initial)
+    const view = render(<QueueDock {...kitFor(initial)} useSession={source.useSession} useProjection={source.useProjection} />)
+    expect(view.queryByText('已进入准备')).toBeNull()
+    expect(view.getByText('原有排队')).toBeTruthy()
+    expect(view.queryByRole('button', { name: /\d+ 条排队消息/ })).toBeNull()
+    expect((view.getByRole('button', { name: '编辑排队消息' }) as HTMLButtonElement).disabled).toBe(false)
+    act(() => {
+      source.push(snapshotWith([older, {
+        requestId: 'queued-request' as never, placement: 'queued', time: 2, text: '新排队回显', attachments: [],
+      }], [], [claimed]))
+    })
+    expect(view.queryByText('已进入准备')).toBeNull()
+    fireEvent.click(view.getByRole('button', { name: /2 条排队消息\s*发送中…/ }))
+    expect(view.getByText('原有排队')).toBeTruthy()
+    expect(view.getByText('新排队回显').closest('[data-submission-echo]')).not.toBeNull()
+  })
+
   it('loads the durable thumbnail after replacing a local image echo', async () => {
-    const pending: TestSnapshot = {
-      ...snapshotWith([]),
-      pendingSubmissions: [{
-        requestId: 'req-image' as never, placement: 'queued', time: 1,
-        text: 'queued image',
-        attachments: [{
-          type: 'image', value: { previewUrl: 'blob:local-preview', name: 'queue.png' },
-        }],
+    const pending = snapshotWith([{
+      requestId: 'req-image' as never, placement: 'queued', time: 1,
+      text: 'queued image',
+      attachments: [{
+        type: 'image', value: { previewUrl: 'blob:local-preview', name: 'queue.png' },
       }],
-    }
+    }])
     const image = Promise.withResolvers<string>()
     const loadImage = vi.fn(() => image.promise)
     const source = liveSession(pending)
@@ -230,10 +245,7 @@ describe('QueueDock', () => {
     expect(loadImage).not.toHaveBeenCalled()
 
     act(() => {
-      source.push({
-        ...pending,
-        testInbox: { 'next-turn': [{ ...imageRow('accepted-image', 'durable-image', 'queued image'), source: { kind: 'user', rpcId: 'req-image' as never } }], 'next-step': [] },
-      })
+      source.push(snapshotWith([{ ...imageRow('accepted-image', 'durable-image', 'queued image'), source: { kind: 'user', rpcId: 'req-image' as never } }]))
     })
     expect(view.container.querySelector('[data-submission-echo]')).toBeNull()
     expect(view.getByText('queued image')).toBeTruthy()
@@ -248,13 +260,10 @@ describe('QueueDock', () => {
   })
 
   it('keeps sending status visible while a queue containing local submissions is collapsed', () => {
-    const pending: TestSnapshot = {
-      ...snapshotWith([row('accepted', '已排队')]),
-      pendingSubmissions: [{
-        requestId: 'req-waiting' as never, placement: 'queued', time: 1,
-        text: '等待发送', attachments: [],
-      }],
-    }
+    const pending = snapshotWith([row('accepted', '已排队'), {
+      requestId: 'req-waiting' as never, placement: 'queued', time: 1,
+      text: '等待发送', attachments: [],
+    }])
     const source = liveSession(pending)
     const view = render(<QueueDock {...kitFor(pending)} useSession={source.useSession} useProjection={source.useProjection} />)
     expect(view.getByRole('status').textContent).toBe('发送中…')

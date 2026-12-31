@@ -35,7 +35,8 @@
   color: var(--qilin-alias-state-error-primary);
 }
 
-.acknowledgement {
+.acknowledgement,
+.remember {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -46,7 +47,12 @@
   cursor: pointer;
 }
 
-.acknowledgement input {
+.remember {
+  margin-top: 10px;
+}
+
+.acknowledgement input,
+.remember input {
   flex: none;
   width: 16px;
   height: 16px;
@@ -55,12 +61,14 @@
   cursor: pointer;
 }
 
-.acknowledgement input:focus-visible {
+.acknowledgement input:focus-visible,
+.remember input:focus-visible {
   outline: var(--qilin-focus-ring-width) solid var(--qilin-focus-ring-color, var(--qilin-alias-state-business-primary));
   outline-offset: 2px;
 }
 
-.acknowledgement input:disabled {
+.acknowledgement input:disabled,
+.remember input:disabled {
   cursor: default;
 }
 

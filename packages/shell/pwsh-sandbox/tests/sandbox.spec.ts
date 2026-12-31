@@ -14,7 +14,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@qilin-agent/kylin'
 import { SandboxProvider, SandboxUnavailableError } from '@qilin-agent/sandbox'
 import type { ConfinedArgv, RunnerFailureRule, SandboxExecutionPolicy, SandboxPolicy } from '@qilin-agent/sandbox'
-import { resolvePwshPath } from '@qilin-agent/pwsh-local'
+import { PwshLocalExecutor, resolvePwshPath } from '@qilin-agent/pwsh-local'
 import SessionProjectionRegistry from '@qilin-agent/session-projection'
 import { SandboxPolicyService } from '@qilin-agent/sandbox-policy'
 import LocalSubprocessRuntime from '@qilin-agent/subprocess-local'
@@ -65,16 +65,20 @@ async function setup(
     }
   }
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(FakeSandboxProvider)
-  await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: spillDir })
-  await ctx.plugin(subprocess)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(FakeSandboxProvider)
+  await ctx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: spillDir })
+  await ctx.use(subprocess)
   if (ctx.subprocess instanceof LocalSubprocessRuntime) {
     ctx.subprocess.internals = { spillDir }
   }
-  await ctx.plugin(SandboxPwshExecutor, { graceMs: 200 })
+  await ctx.use(SandboxPwshExecutor, { graceMs: 200 })
   return { ctx, executor: ctx.shell as SandboxPwshExecutor, calls }
 }
+
+it('declares every service required by the local pwsh provider', () => {
+  expect(SandboxPwshExecutor.inject).toEqual(expect.arrayContaining(PwshLocalExecutor.inject))
+})
 
 describe('helpers (pure)', () => {
   const workdir = mkdtempSync(join(tmpdir(), 'qilin-pwsh-sandbox-helpers-'))
@@ -172,7 +176,7 @@ describe('SandboxPwshExecutor asynchronous confinement', () => {
     } finally { await Promise.all(contexts.map(ctx => ctx.fiber.dispose())) }
   })
 
-  it('preserves cancellation when a pending subprocess launch later rejects', async () => {
+  it('reports caller cancellation as the aborted result when a pending subprocess launch later rejects', async () => {
     const entered = Promise.withResolvers<undefined>()
     const completion = Promise.withResolvers<never>()
     const controller = new AbortController()
@@ -190,12 +194,12 @@ describe('SandboxPwshExecutor asynchronous confinement', () => {
     }
     const { ctx, executor } = await setup(() => passthrough(['node']), Subprocess)
     const pending = executor.run(executor.resolve({ command: 'Write-Output ready', signal: controller.signal }))
-    const rejected = expect(pending).rejects.toBe(reason)
+    const settled = expect(pending).resolves.toMatchObject({ aborted: true, timedOut: false })
     try {
       await entered.promise
       controller.abort(reason)
       completion.reject(Object.assign(new Error('launch refused'), { code: 'ENOENT', syscall: 'spawn node', path: 'node' }))
-      await rejected
+      await settled
     } finally { completion.reject(reason); await pending.catch(() => {}); await ctx.fiber.dispose() }
   })
 

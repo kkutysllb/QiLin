@@ -135,10 +135,10 @@ interface SetupOptions {
 
 async function setup(options?: SetupOptions) {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   await mountPtcRuntime(ctx)
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const provider = new StubProvider(
     'stub',
     options?.manual ? undefined : options?.reply ?? (() => text('stub reply')),
@@ -151,7 +151,7 @@ async function setup(options?: SetupOptions) {
   // A fixed concurrency ceiling: the auto-resolved default is machine-derived
   // (cores - 2, floored at 1), so tests that expect N children in flight
   // would wedge on small CI runners.
-  const engineFiber = await ctx.plugin(CodingWorkflowEngine, { provider: 'stub', maxConcurrentAgents: 8, ...options?.config })
+  const engineFiber = await ctx.use(CodingWorkflowEngine, { provider: 'stub', maxConcurrentAgents: 8, ...options?.config })
   return { ctx, provider, parent: await fakeParent(ctx), engineFiber }
 }
 
@@ -461,10 +461,10 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
 
     it('a child result REJECTION crosses back as a fatal AGENT_RESULT error (a broken provider is not a failed child)', async () => {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'rejecting',
         capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
@@ -477,7 +477,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
         }),
       }
       ctx.subagents.registerProvider(provider)
-      await ctx.plugin(CodingWorkflowEngine, { provider: 'rejecting', maxConcurrentAgents: 2 })
+      await ctx.use(CodingWorkflowEngine, { provider: 'rejecting', maxConcurrentAgents: 2 })
       const result = await run(ctx, await fakeParent(ctx), scripted(`
         try { await agent('p'); return 'unreachable' } catch (e) { return { name: e.name, code: e.code, fatal: e.fatal, message: e.message } }
       `))
@@ -523,10 +523,10 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
 
     it('a child whose dispose() throws synchronously cannot wedge the script (the host acks anyway)', async () => {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'bad-dispose',
         capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
@@ -540,7 +540,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
         }),
       }
       ctx.subagents.registerProvider(provider)
-      await ctx.plugin(CodingWorkflowEngine, { provider: 'bad-dispose', maxConcurrentAgents: 2 })
+      await ctx.use(CodingWorkflowEngine, { provider: 'bad-dispose', maxConcurrentAgents: 2 })
       const result = await run(ctx, await fakeParent(ctx), scripted("return await agent('p')"))
       expect(result.stopReason).toBe('completed')
       expect(result.value).toBe('fine')
@@ -548,10 +548,10 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
 
     it('a child dispose() rejecting an UNRENDERABLE value still acks — the containment warn is total', async () => {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'coercion-trap-dispose',
         capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
@@ -566,7 +566,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
         }),
       }
       ctx.subagents.registerProvider(provider)
-      await ctx.plugin(CodingWorkflowEngine, { provider: 'coercion-trap-dispose', maxConcurrentAgents: 2 })
+      await ctx.use(CodingWorkflowEngine, { provider: 'coercion-trap-dispose', maxConcurrentAgents: 2 })
       const result = await run(ctx, await fakeParent(ctx), scripted("return await agent('p')"))
       expect(result.stopReason).toBe('completed')
       expect(result.value).toBe('fine')
@@ -766,10 +766,10 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
 
     it('the settle-reap fires the request signal too: a provider honoring ONLY the signal winds its stray down promptly', async () => {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       let aborted = false
       const provider: SubagentProvider = {
         name: 'signal-only',
@@ -791,7 +791,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
         },
       }
       ctx.subagents.registerProvider(provider)
-      await ctx.plugin(CodingWorkflowEngine, { provider: 'signal-only', maxConcurrentAgents: 2 })
+      await ctx.use(CodingWorkflowEngine, { provider: 'signal-only', maxConcurrentAgents: 2 })
       const handle = ctx.workflowEngine.start({
         ...scripted(`
           agent('stray, never awaited')
@@ -885,7 +885,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
       const ctx = new Context()
       const { root } = await mountPtcRuntime(ctx, 'read-only')
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       const requested = Promise.withResolvers<SubagentStartRequest>()
       const release = Promise.withResolvers<undefined>()
       const resource = join(root, 'provider-resource.txt')
@@ -906,7 +906,7 @@ describe('dsh-workflow-coding', { timeout: 120_000 }, () => {
           }
         },
       })
-      await ctx.plugin(CodingWorkflowEngine, { provider: 'late-publication' })
+      await ctx.use(CodingWorkflowEngine, { provider: 'late-publication' })
       const lifecycle: string[] = []
       ctx.on('workflow/agent-start', () => { lifecycle.push('start') })
       ctx.on('workflow/agent-end', () => { lifecycle.push('end') })
@@ -988,11 +988,11 @@ await new Promise(() => {})`))
 
     it('unregisters ctx.workflowEngine when the engine fiber is disposed (HMR safety)', async () => {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
-      const fiber = await ctx.plugin(CodingWorkflowEngine, {})
+      await ctx.use(SubagentRuntime)
+      const fiber = await ctx.use(CodingWorkflowEngine, {})
       expect(ctx.get('workflowEngine')).toBeDefined()
       await fiber.dispose()
       expect(ctx.get('workflowEngine')).toBeUndefined()
@@ -1001,7 +1001,7 @@ await new Promise(() => {})`))
     it('keeps a holder-owned run usable when the engine unloads before its child starts', async () => {
       const { ctx, parent, provider, engineFiber } = await setup({ reply: () => text('survived reload') })
       let handle!: ReturnType<typeof ctx.workflowEngine.start>
-      const holder = await ctx.plugin(Object.assign((inner: Context) => {
+      const holder = await ctx.use(Object.assign((inner: Context) => {
         handle = inner.workflowEngine.start({ ...scripted("return await agent('after reload')"), parent })
       }, { inject: ['workflowEngine'] }))
 

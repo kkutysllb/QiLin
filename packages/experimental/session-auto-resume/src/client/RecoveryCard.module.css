@@ -205,8 +205,9 @@
 .track {
   height: 4px;
   overflow: hidden;
-  border-radius: var(--qilin-radius-xs);
+  border-radius: 999px;
   background: var(--qilin-alias-border-l1);
+  corner-shape: round;
 }
 
 .fill {
@@ -214,6 +215,7 @@
   border-radius: inherit;
   background: var(--qilin-alias-brand-primary);
   transition: width 200ms ease-out;
+  corner-shape: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {

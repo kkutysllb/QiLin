@@ -1,6 +1,7 @@
 import type { Context } from '@qilin-agent/kylin'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@qilin-agent/attachment'
+import type { InboxDisplayItem, PendingSubmission } from '@qilin-agent/api-session-controller/client'
 import type { PropsLocale, PropsRuntime } from '@qilin-agent/client-ui-slots'
 import type { SessionId } from '@qilin-agent/session/types'
 import {
@@ -8,16 +9,19 @@ import {
   FileTypeIcon, fileSizeText, IconEdit, InlineEditor, IconQueue, IconSend,
   IconTrash, projectUserText, Tooltip,
 } from '@qilin-agent/client-ui-primitives'
-import type { InboxState } from '@qilin-agent/agent/types'
 import type { QueueAction } from '@qilin-agent/api-session-controller/types'
 import type { MessageId } from '@qilin-agent/llm/brand'
+import type { UserMessage } from '@qilin-agent/llm/types'
 import { NS } from '../locales.ts'
 import css from './QueueDock.module.css'
 
-const EMPTY_QUEUE = [] as const
 const QUEUE_PREVIEW_CHARS = 200
 
-function previewOf(content: InboxState['next-turn'][number]['content']): string {
+function isLocalSubmission(row: InboxDisplayItem): row is PendingSubmission {
+  return 'requestId' in row
+}
+
+function previewOf(content: UserMessage['content']): string {
   const flat = content
     .filter(block => block.type !== 'image' && block.type !== 'file')
     .map(block => (block.type === 'text' ? block.text : `[${block.type}]`))
@@ -26,7 +30,7 @@ function previewOf(content: InboxState['next-turn'][number]['content']): string 
   return chars.length > QUEUE_PREVIEW_CHARS ? `${chars.slice(0, QUEUE_PREVIEW_CHARS).join('')}…` : flat
 }
 
-function textOf(content: InboxState['next-turn'][number]['content']): string | null {
+function textOf(content: UserMessage['content']): string | null {
   if (!content.every(block => block.type === 'text')) return null
   return content.map(block => block.text).join('')
 }
@@ -51,7 +55,7 @@ export interface QueueDockInjected {
  * @param content - the row's wire content blocks.
  * @returns the row's durable image references in block order.
  */
-function queueAttachments(content: InboxState['next-turn'][number]['content']): Array<
+function queueAttachments(content: UserMessage['content']): Array<
   | { readonly type: 'image'; readonly attachment: ImageAttachmentRef }
   | { readonly type: 'file'; readonly attachment: FileAttachmentRef }
 > {
@@ -112,20 +116,15 @@ export type QueueDockProps = PropsRuntime<'conversation.input.dock'> & QueueDock
  * show sending status and disabled actions until their Host queue rows arrive.
  */
 export function QueueDock({
-  useSession, useProjection, updateQueue, notify, loadImage, appendToDraft, t,
+  useSession, updateQueue, notify, loadImage, appendToDraft, t,
 }: QueueDockProps) {
-  const inbox = useProjection('inbox') as unknown as InboxState | undefined
-  const queue = inbox?.['next-turn'] ?? EMPTY_QUEUE
-  const pendingSubmissions = useSession(s => s.pendingSubmissions)
-  const pendingQueue = useMemo(() => {
-    const admitted = new Set(queue.flatMap(({ source }) => (
-      source.kind === 'user' && 'rpcId' in source ? [source.rpcId] : []
-    )))
-    return pendingSubmissions.filter(submission => (
-      submission.placement === 'queued' && !admitted.has(submission.requestId)
-    ))
-  }, [pendingSubmissions, queue])
-  const rowCount = queue.length + pendingQueue.length
+  const queueRows = useSession(s => s.inbox.queue)
+  const queue = useMemo(
+    () => queueRows.filter((row): row is UserMessage => !isLocalSubmission(row)),
+    [queueRows],
+  )
+  const pendingQueue = useMemo(() => queueRows.filter(isLocalSubmission), [queueRows])
+  const rowCount = queueRows.length
   const running = useSession(s => s.running)
   const queueMutable = useSession(s => s.subagent === null || s.subagent.address.mode === 'continuable')
   const [editing, setEditing] = useState<{ id: MessageId; text: string; original: string } | null>(null)

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-cordis-fiber-lifecycle-and-cordis-error-alias.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-cordis-fiber-lifecycle-and-cordis-error-alias.md
+/agent-note-cordis-fiber-lifecycle-api-and-the-cordiserror-compatibility-alias:
+  en: a371aae121fcbe4e
+  zh: 17aa25ed2b3ff2b1
+/agent-note-cordis-fiber-lifecycle-api-and-the-cordiserror-compatibility-alias/problem:
+  en: 80bdc7a7e623345e
+  zh: bba2c750436a3aae
+/agent-note-cordis-fiber-lifecycle-api-and-the-cordiserror-compatibility-alias/decision:
+  en: 6e94943ade213700
+  zh: a04ebec844f3d812
+/agent-note-cordis-fiber-lifecycle-api-and-the-cordiserror-compatibility-alias/alternatives-considered:
+  en: e3edc0f2416eafdb
+  zh: 9c200f6cb0223fc2
+/agent-note-cordis-fiber-lifecycle-api-and-the-cordiserror-compatibility-alias/consequences:
+  en: 909e81ef3a184351
+  zh: bb6de0f447ad5497

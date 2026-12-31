@@ -38,8 +38,8 @@ const move = (source: string, destination: string, before = 'old', after = 'move
 async function boot(policy = false): Promise<void> {
   dir = await mkdtemp(join(tmpdir(), 'qilin-patch-preflight-'))
   ctx = new Context()
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
-  if (policy) await ctx.plugin(FsPolicy)
+  await ctx.use(LocalFileSystem, { cwd: dir })
+  if (policy) await ctx.use(FsPolicy)
 }
 
 const seed = (path: string, content = 'old\n') => writeFile(join(dir, path), content)

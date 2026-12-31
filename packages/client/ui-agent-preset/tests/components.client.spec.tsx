@@ -197,15 +197,23 @@ describe('the session-header label', () => {
     await waitFor(() => { expect(load).toHaveBeenCalledTimes(1) })
     // A control here would promise a switch the host refuses outright.
     expect(screen.queryByRole('button')).toBeNull()
-    const label = screen.getByTitle(en.presetCodingDescription)
-    expect(label.textContent).toBe(en.presetCodingName)
-    expect(label.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+    const name = screen.getByText(en.presetCodingName)
+    expect(name.parentElement?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('names the preset and what it is for in a bubble that a tap pins', () => {
+    renderLabel({ blank: false, projectionValues: { agentPreset: 'coding' } })
+
+    // A narrow title row shows the glyph alone, and touch has no hover to read the name by.
+    fireEvent.click(screen.getByText(en.presetCodingName))
+    expect(screen.getByRole('tooltip').textContent).toBe(`${en.presetCodingName}\n${en.presetCodingDescription}`)
   })
 
   it('falls back to the id, and to the generic hint, when metadata is absent', () => {
     renderLabel({ blank: true, projectionValues: { agentPreset: 'mine' } })
 
-    expect(screen.getByTitle(en.headerHint).textContent).toBe('mine')
+    fireEvent.click(screen.getByText('mine'))
+    expect(screen.getByRole('tooltip').textContent).toBe(`mine\n${en.headerHint}`)
   })
 
   it('shows the id until the roster resolves it', () => {
@@ -216,7 +224,8 @@ describe('the session-header label', () => {
 
     // The session's own summary is the authority on which preset it runs; the
     // roster only supplies the display name, and its arrival is a later frame.
-    expect(screen.getByTitle(en.headerHint).textContent).toBe('coding')
+    fireEvent.click(screen.getByText('coding'))
+    expect(screen.getByRole('tooltip').textContent).toBe(`coding\n${en.headerHint}`)
   })
 
   it('renders nothing, and reads no roster, when the session records no preset', async () => {

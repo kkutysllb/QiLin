@@ -58,6 +58,7 @@
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/settings": "workspace:*",
+    "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/user-approval": "workspace:*",
     "@qilin-agent/kylin": "workspace:~"
@@ -74,6 +75,7 @@
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/settings": "workspace:*",
+    "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/typert-protocol": "workspace:*",
     "@qilin-agent/user-approval": "workspace:*",
     "@qilin-agent/kylin": "workspace:~"

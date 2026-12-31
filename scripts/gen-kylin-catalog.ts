@@ -96,6 +96,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   computerUse: 'computer-use.md',
   cuaAccess: 'computer-use.md',
   cuaPrograms: 'computer-use.md',
+  cuaTools: 'computer-use.md',
   cuaCompanionLauncher: 'computer-use.md',
   appCastOverlays: 'computer-use.md',
   claudeCodeMods: 'claude-code-mods.md',
@@ -201,6 +202,7 @@ export const SERVICE_PAGE: Record<string, string> = {
  * to a model as `cordis_runtime_inspect what:"client"`).
  */
 export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
+  permissionModes: 'client-face permission mode UI registry — packages/client/ui-permission-presets/README.md owns it',
   cuaEnabled: 'profile activation for native providers and preview services — packages/computer-use/cua/README.md',
   cuaInputPreference: 'profile setting for native Computer Use — packages/computer-use/cua/README.md owns its storage and precedence',
   cuaPreviewPreference: 'profile setting for native Computer Use — packages/computer-use/cua/README.md owns its storage and the plugins it stops',
@@ -688,6 +690,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   FsTarget: 'filesystem.md',
   FsVersion: 'filesystem.md',
   FsWriteIntent: 'filesystem.md',
+  FsWriteOptions: 'filesystem.md',
+  FsCreateMode: 'filesystem.md',
   FsWriteOutcome: 'filesystem.md',
   CreateGoalRequest: 'goal.md',
   EditGoalRequest: 'goal.md',

@@ -20,16 +20,16 @@ it.each([false, true])('keeps concurrent physical spill files private while reta
       roots.push(root)
       if (index === 1) secondAllocated.resolve(undefined)
       const ctx = new Context()
-      const storeFiber = ctx.plugin(LocalSpillStore, { root, cleanupPeriodDays: 0 })
+      const storeFiber = ctx.use(LocalSpillStore, { root, cleanupPeriodDays: 0 })
       disposers.push(() => storeFiber.dispose())
       await storeFiber
-      const fsFiber = ctx.plugin(LocalFileSystem, { cwd: root })
+      const fsFiber = ctx.use(LocalFileSystem, { cwd: root })
       disposers.push(() => fsFiber.dispose())
       await fsFiber
 
 
       const locatorRoot = resolve('/tmp/qilin-acp-snap-123456789')
-      const fork = ctx.plugin(locators, { root, locatorRoot })
+      const fork = ctx.use(locators, { root, locatorRoot })
       disposers.push(() => fork.dispose())
       await fork
       const content = `physical UTF-8 内容 ${index}`

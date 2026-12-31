@@ -46,9 +46,9 @@ describe('session title normalization', () => {
 describe('SessionTitleService', () => {
   it('logs and folds an immediate fallback after the first eligible human text message', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('fresh'))
     session.append('turn/start', {
       turn: 1,
@@ -83,9 +83,9 @@ describe('SessionTitleService', () => {
 
   it('derives a fallback title from the direct prompt instead of injected context', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('prefixed-title'))
     session.append('user/message', createUserMessage({
       content: [{ type: 'text', text: 'Referenced session snapshot' }],
@@ -111,9 +111,9 @@ describe('SessionTitleService', () => {
 
   it('waits through synthetic, empty, and non-text messages, then keeps the first fallback', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, CONFIG)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, CONFIG)
     const session = ctx.sessions.create(SessionId('eligibility'))
     session.append('turn/start', {
       turn: 1,

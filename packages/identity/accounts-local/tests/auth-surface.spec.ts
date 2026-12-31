@@ -122,7 +122,7 @@ async function boot(options: {
   contexts.push(ctx)
   ctx.baseUrl = pathToFileURL(root).href + '/'
   ctx.provide('qilinHomePath', () => home)
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/credentials-local', LocalCredentials],

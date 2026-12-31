@@ -211,10 +211,10 @@ async function bench(script: Script, options: BenchOptions = {}): Promise<{
     return agent
   }
 
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(AgentDefaultModelConfig, { provider: 'test-provider', model: 'test-model' })
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
+  await ctx.use(AgentDefaultModelConfig, { provider: 'test-provider', model: 'test-model' })
   ctx.agents.setFactory({
     async start(ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> {
       if (request.kind === 'create') {
@@ -1069,7 +1069,7 @@ describe('headless runner', () => {
     internals.stdout = { write: () => true }
     internals.stderr = { write: () => true }
     ctx.provide('appExit', () => { exited = true })
-    const services = ctx.plugin((child: Context) => {
+    const services = ctx.use((child: Context) => {
       child.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'p', model: 'm' }) } as never)
       child.provide('sessions', {} as never)
       child.provide('agents', {} as never)

@@ -154,6 +154,7 @@
     "open": "^11.0.0",
     "@qilin-agent/computer-use": "workspace:*",
     "@qilin-agent/cua": "workspace:*",
+    "@qilin-agent/tool-cua": "workspace:*",
     "@qilin-agent/frame-forwarding": "workspace:*",
     "@qilin-agent/app-cast": "workspace:*",
     "@qilin-agent/cua-animations": "workspace:*",

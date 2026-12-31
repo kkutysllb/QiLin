@@ -79,4 +79,4 @@ class DesktopAnalytics extends Service {
 export const inject = ['remote', 'remote:productAnalytics']
 
 /** @param ctx - browser application context. */
-export function apply(ctx: Context): void { ctx.plugin(DesktopAnalytics) }
+export function apply(ctx: Context): void { ctx.use(DesktopAnalytics) }

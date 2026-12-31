@@ -35,13 +35,13 @@ async function setupPresetHost(): Promise<{ ctx: Context; adapter: MockAdapter; 
   const ctx = new Context()
   contexts.push(ctx)
   ctx.baseUrl = pathToFileURL(FIXTURES).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   await mountAgentLoopTestDependencies(ctx)
   await mountLocalActivations(ctx)
-  await ctx.plugin(SubagentRuntime)
-  await ctx.plugin(AgentLoop, { agents: [] })
-  await ctx.plugin(AgentPresets, {
+  await ctx.use(SubagentRuntime)
+  await ctx.use(AgentLoop, { agents: [] })
+  await ctx.use(AgentPresets, {
     default: 'coding',
     roots: [{ path: join(FIXTURES, 'presets'), trust: 'user' }],
     includeShippedRoot: false,
@@ -124,7 +124,7 @@ describe('a child agent composed in-process', () => {
     // A DIFFERENT preset, so the assertion below distinguishes reading the
     // parent's live scope chain from reading its creation header — re-linking
     // to the same id would pass either way.
-    await ctx.agentPresets.recompose(parent.ctx, 'reviewing')
+    await ctx.agentPresets.select(parent, 'reviewing')
 
     const run = await startPreparedActivation(spawnRequest(parent), {})
     await run.result

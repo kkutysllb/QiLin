@@ -1,12 +1,11 @@
 // Sessions remain resident after creation so their open Remote sources keep running off-screen.
 
 import type { Context } from '@qilin-agent/kylin'
-import type { InboxState } from '@qilin-agent/agent/types'
+import type { AdmittingState, InboxState } from '@qilin-agent/agent/types'
 import { randomUUID } from '@qilin-agent/util-crypto'
-import type { AttachmentIdType, FileAttachmentRef, ImageAttachmentRef } from '@qilin-agent/attachment'
+import type { AttachmentIdType, ImageAttachmentRef } from '@qilin-agent/attachment'
 import type { SubagentAddress } from '@qilin-agent/subagent/client'
 import type { MessageId } from '@qilin-agent/llm/brand'
-import type { UserMessage } from '@qilin-agent/llm/types'
 import { SessionLogOffset, SessionSeq, type SessionId } from '@qilin-agent/session/types'
 import { SessionEventStream } from '../transport.ts'
 import type { SessionJournalChange } from '../transport.ts'
@@ -16,18 +15,31 @@ import type {
   SessionAddress,
   SessionAssistantStreamBaseline,
   SessionProjectionBaseline,
+  SessionPromptValue,
   SessionRequestId,
 } from '../../types.ts'
 import type {
   BeginSubmissionInput, PendingSubmissionRetirement, SessionFace, SubmissionHandle,
 } from '../contract/session.ts'
-import type {
-  OpenState, PendingSubmission, PromptError, SessionSnapshot,
+import {
+  EMPTY_INBOX_DISPLAY,
+  type InboxDisplay,
+  type OpenState,
+  type PendingSubmission,
+  type PromptError,
+  type SessionSnapshot,
 } from '../contract/snapshot.ts'
 import { MutableSessionEventSource } from '../contract/events.ts'
 import type {
-  SessionEventLike, SessionEventLikeEntry, SessionLiveEventEntry,
+  SessionEventLikeEntry, SessionLiveEventEntry,
 } from '../contract/events.ts'
+import {
+  EMPTY_DURABLE_USER_INDEX,
+  indexDurableUsers,
+  reconcileInboxDisplay,
+  type DurableUserIndex,
+  type LocalSubmissionRecord,
+} from './inbox-display.ts'
 import { Notifier } from './notifier.ts'
 import { isRemoteFailure } from '@qilin-agent/api-gateway/client'
 import { RemoteError } from '@qilin-agent/typert-protocol'
@@ -126,24 +138,19 @@ export class Session implements SessionFace {
   private removed = false
   private promptError: PromptError | null = null
   private lastAgentError: string | null = null
-  /** Local submission echoes, insertion-ordered (see SessionSnapshot.pendingSubmissions). */
-  private pendingSubmissions: readonly PendingSubmission[] = []
-  /** Per-echo settlement state; `retiring` latches the first observation so a
-   *  Inbox projection and its durable event cannot both retire one echo. */
-  private readonly submissionSettlements = new Map<SessionRequestId, {
-    readonly placement: PendingSubmission['placement']
-    /** Latest received next-step position; null means claimed but not yet admitted. */
-    receipt?: {
-      readonly seq: number
-      readonly index: number | null
-      readonly attachments: readonly (ImageAttachmentRef | FileAttachmentRef)[]
-    }
-    /** Whether the Host accepted the prompt; one acceptance per echo. */
-    accepted: boolean
+  /** Unsettled local submission echoes reconciled by {@link reconcileInboxDisplay}. */
+  private localSubmissions = new Map<SessionRequestId, LocalSubmissionRecord>()
+  /** Durable `user/message` identities currently in the `session/follow` event window. */
+  private durableUsers: DurableUserIndex = EMPTY_DURABLE_USER_INDEX
+  /** Current reconciled Inbox display published on {@link SessionSnapshot.inbox}. */
+  private inboxDisplay: InboxDisplay = EMPTY_INBOX_DISPLAY
+  /** Per-submission lifecycle callbacks owned by the Session shell. */
+  private readonly submissionCallbacks = new Map<SessionRequestId, {
     readonly onAccept?: (() => void) | undefined
     readonly onRetire?: ((retirement: PendingSubmissionRetirement) => void) | undefined
-    retiring: boolean
   }>()
+  /** Submission identities whose Host acceptance already engaged the Session. */
+  private readonly acceptedPromptIds = new Set<SessionRequestId>()
   /** Owns the addressed page/follow lifecycle while this Session is open. */
   private events: SessionEventStream | undefined
 
@@ -191,10 +198,20 @@ export class Session implements SessionFace {
     this.notifier = new Notifier(() => {
       this.snapshotCache = this.buildSnapshot()
     })
+    if (this.projections.get('inbox') !== undefined || this.projections.get('admitting') !== undefined) {
+      this.reconcileInbox(undefined, false)
+    }
     this.snapshotCache = this.buildSnapshot()
-    this.stopObservingInbox = this.projections.faceOf('inbox').subscribe(() => {
-      this.observeSubmissionInbox()
+    const stopInbox = this.projections.faceOf('inbox').subscribe(() => {
+      this.reconcileInbox()
     })
+    const stopAdmitting = this.projections.faceOf('admitting').subscribe(() => {
+      this.reconcileInbox()
+    })
+    this.stopObservingInbox = () => {
+      stopInbox()
+      stopAdmitting()
+    }
   }
 
   /**
@@ -226,22 +243,23 @@ export class Session implements SessionFace {
    */
   beginSubmission(input: BeginSubmissionInput): SubmissionHandle {
     const requestId = randomUUID() as SessionRequestId
-    const placement = this.running ? input.mode === 'steer' ? 'steering' : 'queued' : 'transcript'
-    this.pendingSubmissions = [...this.pendingSubmissions, {
-      requestId,
-      placement,
-      time: Date.now(),
-      text: input.text,
-      attachments: input.attachments,
-    }]
-    this.submissionSettlements.set(requestId, {
-      placement, accepted: false, onAccept: input.onAccept, onRetire: input.onRetire, retiring: false,
+    const placement: PendingSubmission['placement'] = input.mode === 'steer' ? 'steering' : 'queued'
+    const idleAtStart = !this.running && !this.inboxDisplay.hasUnsettled
+    if (input.onAccept !== undefined || input.onRetire !== undefined) {
+      this.submissionCallbacks.set(requestId, { onAccept: input.onAccept, onRetire: input.onRetire })
+    }
+    this.localSubmissions.set(requestId, {
+      echo: {
+        requestId,
+        placement,
+        time: Date.now(),
+        text: input.text,
+        attachments: input.attachments,
+      },
+      accepted: false,
+      ...(idleAtStart ? { idleAtStart: true } : {}),
     })
-    // The blank → engaging edge flips here, ahead of prompt(): the composer
-    // docks and the echo renders on the click's own frame.
-    this.promptAttempted = true
-    this.notifier.markDirty()
-    return { requestId, abandon: () => { this.retireFailedSubmission(requestId) } }
+    return { requestId, abandon: () => { this.failSubmission(requestId) } }
   }
 
   /**
@@ -257,7 +275,7 @@ export class Session implements SessionFace {
     mode: 'queue' | 'steer',
     signal?: AbortSignal,
     requestId?: SessionRequestId,
-  ): Promise<RemoteResult<{ accepted: true }>> {
+  ): Promise<RemoteResult<SessionPromptValue>> {
     this.promptError = null
     this.lastAgentError = null
     // Synchronous, before the first await: the blank → engaging edge must be
@@ -266,7 +284,7 @@ export class Session implements SessionFace {
     this.promptAttempted = true
     if (this.blankBit) this.firstPromptPendingTurn = true
     this.notifier.markDirty()
-    let result: RemoteResult<{ accepted: true }>
+    let result: RemoteResult<SessionPromptValue>
     if (this.address === undefined) {
       const clientTimeZone = resolvedClientTimeZone()
       result = await this.remote.session.prompt({
@@ -301,9 +319,9 @@ export class Session implements SessionFace {
       result = routed.ok ? { ok: true, value: { accepted: true } } : routed
     }
     if (!result.ok) {
-      if (requestId !== undefined) this.retireFailedSubmission(requestId)
       this.promptError = { op: 'send', error: result.error }
       this.notifier.markDirty()
+      if (requestId !== undefined) this.failSubmission(requestId)
       return result
     }
     // Rejection must leave a first prompt blank and eligible for workspace reuse.
@@ -311,15 +329,43 @@ export class Session implements SessionFace {
       this.blankBit = false
       this.notifier.markDirty()
     }
-    if (requestId !== undefined) {
-      const settlement = this.submissionSettlements.get(requestId)
-      if (settlement !== undefined && !settlement.accepted) {
-        settlement.accepted = true
-        settlement.onAccept?.()
+    if (requestId === undefined) {
+      this.markPromptAccepted()
+    } else {
+      const record = this.localSubmissions.get(requestId)
+      const alreadyAccepted = this.acceptedPromptIds.has(requestId)
+      if (record !== undefined && (!record.accepted || (result.value.admitted === true && !record.admitted))) {
+        const wasAccepted = record.accepted
+        this.localSubmissions.set(requestId, {
+          ...record,
+          accepted: true,
+          ...(result.value.admitted === true ? { admitted: true } : {}),
+        })
+        this.reconcileInbox(undefined, true, wasAccepted ? undefined : requestId)
+        if (wasAccepted && !alreadyAccepted) this.markPromptAccepted(requestId)
+      } else if (!alreadyAccepted) {
+        this.markPromptAccepted(requestId)
       }
     }
-    this.options.onEngaged?.(this)
     return result
+  }
+
+  /**
+   * Apply the Host's acceptance of one prompt: move a blank Session to engaging
+   * and notify the submitter.
+   * @param requestId - identity from {@link beginSubmission}; absent for a prompt sent without an echo.
+   */
+  private markPromptAccepted(requestId?: SessionRequestId): void {
+    if (requestId !== undefined) {
+      if (this.acceptedPromptIds.has(requestId)) return
+      this.acceptedPromptIds.add(requestId)
+    }
+    const callbacks = requestId === undefined ? undefined : this.submissionCallbacks.get(requestId)
+    this.promptAttempted = true
+    this.blankBit = false
+    this.notifier.markDirty()
+    this.options.onEngaged?.(this)
+    callbacks?.onAccept?.()
   }
 
   /**
@@ -638,12 +684,16 @@ export class Session implements SessionFace {
    */
   async dispose(): Promise<void> {
     this.stopObservingInbox()
-    // Unsettled echoes retire as failed so their owners can restore or
-    // release browser resources; echoes already scheduled as observed keep
-    // that settlement.
-    for (const requestId of [...this.submissionSettlements.keys()]) {
-      this.retireFailedSubmission(requestId)
+    // Unsettled echoes retire as failed so their owners can restore or release browser resources.
+    const unsettled = [...this.localSubmissions.keys()]
+    this.localSubmissions.clear()
+    this.acceptedPromptIds.clear()
+    this.durableUsers = EMPTY_DURABLE_USER_INDEX
+    if (this.inboxDisplay !== EMPTY_INBOX_DISPLAY) {
+      this.inboxDisplay = EMPTY_INBOX_DISPLAY
+      this.snapshotCache = this.buildSnapshot()
     }
+    for (const requestId of unsettled) this.fireRetirement(requestId, { reason: 'failed' })
     this.openGeneration++
     const events = this.events
     this.events = undefined
@@ -725,21 +775,9 @@ export class Session implements SessionFace {
     }
     if (visible.some(entry => entry.event.type === 'turn/start')) this.firstPromptPendingTurn = false
     if (projections !== undefined) this.projections.seed(projections)
+    this.durableUsers = indexDurableUsers(visible)
+    this.reconcileInbox(projections?.asOfSeq)
     this.eventSource.replace(visible, hasMore)
-    // A new follow baseline replaces optimistic steering with Host-owned rows.
-    // Receipt-backed inputs are accepted, not failed, even if their history is outside this window.
-    if (projections !== undefined) {
-      for (const [requestId, { receipt }] of this.submissionSettlements) {
-        if (receipt !== undefined && receipt.seq <= projections.asOfSeq) {
-          this.scheduleObservedRetirement(requestId, receipt.attachments)
-        }
-      }
-    }
-    for (const entry of visible) this.observeSubmissionEvent(entry.event)
-    if (projections !== undefined) {
-      const inbox = projections.values.inbox as InboxState | undefined
-      this.observeSteeringInsertions(inbox?.['next-step'] ?? [], 0, projections.asOfSeq)
-    }
     this.notifier.markDirty()
   }
 
@@ -753,7 +791,6 @@ export class Session implements SessionFace {
     }
     if (result?.type === 'settlement') {
       this.eventSource.settleAssistant(result.attemptId, result.entry)
-      this.observeSubmissionEvent(result.entry.event)
       this.notifier.markDirty()
       return
     }
@@ -784,6 +821,8 @@ export class Session implements SessionFace {
     this.baseSeq = entries[0] === undefined ? this.baseSeq : SessionLogOffset(entries[0].event.seq)
     this.hasMore = hasMore
     this.historyWasPartial ||= hasMore
+    this.durableUsers = indexDurableUsers(entries, this.durableUsers)
+    this.reconcileInbox()
     this.eventSource.prepend(entries, hasMore)
   }
 
@@ -792,103 +831,50 @@ export class Session implements SessionFace {
     const event = entry.event
     const awaitingFirstTurn = this.firstPromptPendingTurn
     if (event.type === 'turn/start') this.firstPromptPendingTurn = false
+    // Reconcile before the feed append so image preview seeding and inbox display
+    // updates are ready before the synchronous Conversation flush runs.
+    let inboxChanged = false
+    if (event.type === 'user/message') {
+      this.durableUsers = indexDurableUsers([entry], this.durableUsers)
+      inboxChanged = this.reconcileInbox()
+    }
     this.eventSource.append(entry)
-    // After the feed append: the conversation assembly's animation frame is
-    // registered by the feed subscribers above, so the echo-retirement frame
-    // scheduled here always runs after the durable node became renderable.
-    this.observeSubmissionEvent(event)
-    return awaitingFirstTurn !== this.firstPromptPendingTurn
+    return inboxChanged || awaitingFirstTurn !== this.firstPromptPendingTurn
   }
 
-  /** Observe durable acceptance even when insertion and claim share one projection notification. */
-  private observeSubmissionEvent(event: SessionEventLike): void {
-    if (this.submissionSettlements.size === 0) return
-    if (event.type === 'agent/inbox/spliced') {
-      const { target, start, removedCount = 0, inserted, outcome } = event.data
-      if (target === 'next-step') {
-        for (const [requestId, settlement] of this.submissionSettlements) {
-          const receipt = settlement.receipt
-          if (receipt === undefined || receipt.index === null || receipt.seq >= event.seq) continue
-          const removed = receipt.index >= start && receipt.index < start + removedCount
-          if (removed && outcome === 'canceled') this.retireFailedSubmission(requestId)
-          else settlement.receipt = {
-            ...receipt,
-            seq: event.seq,
-            index: removed ? null : receipt.index < start ? receipt.index : receipt.index + inserted.length - removedCount,
-          }
-        }
-        this.observeSteeringInsertions(inserted, start, event.seq)
-      }
-      for (const message of inserted) this.observeSubmissionMessage(message, false)
-      return
-    }
-    if (event.type === 'request/context' || event.type === 'turn/end') {
-      for (const [requestId, settlement] of this.submissionSettlements) {
-        if (settlement.receipt?.index === null && settlement.receipt.seq < event.seq) this.retireFailedSubmission(requestId)
-      }
-      return
-    }
-    if (event.type === 'user/message') this.observeSubmissionMessage(event.data, true)
+  /** Recompute `inboxDisplay` from local submissions, Host `inbox`/`admitting` projections, and durable window. */
+  private reconcileInbox(baselineSeq?: number, notify = true, newlyAccepted?: SessionRequestId): boolean {
+    const result = reconcileInboxDisplay(this.inboxDisplay, {
+      local: this.localSubmissions,
+      inbox: this.projections.get('inbox') as InboxState | undefined,
+      inboxSeq: this.projections.seqOf('inbox'),
+      admitting: this.projections.get('admitting') as AdmittingState | undefined,
+      admittingSeq: this.projections.seqOf('admitting'),
+      durable: this.durableUsers,
+      baselineSeq,
+    })
+    this.localSubmissions = result.local
+    this.inboxDisplay = result.display
+    if (result.changed && notify) this.notifier.markDirty()
+    if (newlyAccepted !== undefined) this.markPromptAccepted(newlyAccepted)
+    for (const requestId of result.accepted) this.markPromptAccepted(requestId)
+    for (const { requestId, retirement } of result.retired) this.fireRetirement(requestId, retirement)
+    return result.changed || newlyAccepted !== undefined || result.accepted.length > 0
   }
 
-  private observeSteeringInsertions(messages: readonly UserMessage[], start: number, seq: number): void {
-    for (const [index, message] of messages.entries()) {
-      const source = message.source
-      if (source.kind !== 'user' || !('rpcId' in source)) continue
-      const settlement = this.submissionSettlements.get(source.rpcId)
-      if (settlement?.placement !== 'steering' || settlement.retiring || (settlement.receipt?.seq ?? -1) > seq) continue
-      settlement.receipt = { seq, index: start + index, attachments: attachmentRefsIn(message.content) }
-    }
+  /** Remove one unaccepted local submission on failure or caller abandonment and notify its owner. */
+  private failSubmission(requestId: SessionRequestId): void {
+    const record = this.localSubmissions.get(requestId)
+    if (record === undefined || record.accepted) return
+    this.localSubmissions.delete(requestId)
+    this.reconcileInbox()
+    this.fireRetirement(requestId, { reason: 'failed' })
   }
 
-  private observeSubmissionMessage(message: UserMessage, admitted: boolean): void {
-    const source = message.source
-    if (source.kind !== 'user' || !('rpcId' in source)) return
-    if (!admitted && this.submissionSettlements.get(source.rpcId)?.placement === 'steering') return
-    this.scheduleObservedRetirement(source.rpcId, attachmentRefsIn(message.content))
-  }
-
-  /** Retire non-steering echoes when the Inbox accepts their queue occurrences. */
-  private observeSubmissionInbox(): void {
-    if (this.submissionSettlements.size === 0) return
-    const inbox = this.projections.get('inbox') as InboxState | undefined
-    if (inbox === undefined) return
-    for (const message of [...inbox['next-turn'], ...inbox['next-step']]) this.observeSubmissionMessage(message, false)
-  }
-
-  /**
-   * Latch one observed settlement and remove the echo an animation frame
-   * later. The delay keeps the echo in the snapshot until the frame in which
-   * the durable node (whose assembly frame was registered first) is
-   * renderable; the render-time rpcId dedupe hides the one-frame overlap.
-   */
-  private scheduleObservedRetirement(
-    requestId: SessionRequestId,
-    attachments: readonly (ImageAttachmentRef | FileAttachmentRef)[],
-  ): void {
-    const settlement = this.submissionSettlements.get(requestId)
-    if (settlement === undefined || settlement.retiring) return
-    settlement.retiring = true
-    scheduleFrame(() => { this.finishSubmission(requestId, { reason: 'observed', attachments }) })
-  }
-
-  /** Remove one unsettled echo immediately (prompt rejection, abort, or disposal). */
-  private retireFailedSubmission(requestId: SessionRequestId): void {
-    const settlement = this.submissionSettlements.get(requestId)
-    if (settlement === undefined || settlement.retiring) return
-    settlement.retiring = true
-    this.finishSubmission(requestId, { reason: 'failed' })
-  }
-
-  /** Single removal point: drop the echo, publish, then notify the owner. */
-  private finishSubmission(requestId: SessionRequestId, retirement: PendingSubmissionRetirement): void {
-    const settlement = this.submissionSettlements.get(requestId)
-    /* v8 ignore next -- retiring latches before every schedule, so one settlement never finishes twice. */
-    if (settlement === undefined) return
-    this.submissionSettlements.delete(requestId)
-    this.pendingSubmissions = this.pendingSubmissions.filter(echo => echo.requestId !== requestId)
-    this.notifier.markDirty()
-    settlement.onRetire?.(retirement)
+  private fireRetirement(requestId: SessionRequestId, retirement: PendingSubmissionRetirement): void {
+    const callbacks = this.submissionCallbacks.get(requestId)
+    this.submissionCallbacks.delete(requestId)
+    callbacks?.onRetire?.(retirement)
   }
 
   /** Publish a terminal background failure only while this stream still owns the Session. */
@@ -908,7 +894,7 @@ export class Session implements SessionFace {
     const identity = this.projections.values().subagent
     return {
       sessionId: this.sessionId,
-      pendingSubmissions: this.pendingSubmissions,
+      inbox: this.inboxDisplay,
       running: this.running,
       subagent: this.address === undefined
         ? null
@@ -938,25 +924,4 @@ export class Session implements SessionFace {
       ? { kind: 'session', sessionId: this.sessionId }
       : { kind: 'subagent', ...this.address }
   }
-}
-
-/** Run one callback on the next animation frame, or a macrotask where no frame clock exists. */
-function scheduleFrame(fn: () => void): void {
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { fn() })
-  else setTimeout(fn, 0)
-}
-
-/** Attachment references in one structurally-read content block list, in block order. */
-function attachmentRefsIn(content: unknown): readonly (ImageAttachmentRef | FileAttachmentRef)[] {
-  if (!Array.isArray(content)) return []
-  const refs: Array<ImageAttachmentRef | FileAttachmentRef> = []
-  for (const block of content) {
-    if (typeof block !== 'object' || block === null) continue
-    const candidate = block as { readonly type?: unknown; readonly attachment?: unknown }
-    if ((candidate.type === 'image' || candidate.type === 'file')
-      && typeof candidate.attachment === 'object' && candidate.attachment !== null) {
-      refs.push(candidate.attachment as ImageAttachmentRef | FileAttachmentRef)
-    }
-  }
-  return refs
 }

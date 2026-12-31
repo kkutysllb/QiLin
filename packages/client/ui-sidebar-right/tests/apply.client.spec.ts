@@ -88,7 +88,7 @@ async function boot(shortcuts: Partial<Shortcuts> = {}) {
   ctx.provide('resources', resources as never)
   ctx.provide('sessions', { retain: vi.fn(() => ({ ready: Promise.resolve(), release: vi.fn() })) } as never)
   ctx.provide('uiSession', { adapter: { current } } as never)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   const seat = (name: string): Recorded => {
     const entry = registered.find(candidate => candidate.name === name)
@@ -367,7 +367,7 @@ describe('ui-sidebar-right apply', () => {
     expect(ctx.get('sidebarRightTabs')).toBeUndefined()
     expect(registered).toEqual([])
     expect(dictionaries.size).toBe(0)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
     expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
     expect(registered).toHaveLength(7)
   })

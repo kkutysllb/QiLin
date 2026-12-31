@@ -39,8 +39,8 @@ async function commandHarness(
   wake: ReturnType<typeof vi.fn>
 }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   installSessionReadTestServices(ctx)
   ctx.sessionProjections.register(subagentIdentityProjectionDefinition)
   const sessionId = SessionId('commands-session')
@@ -132,8 +132,8 @@ async function expectFailure(operation: Promise<unknown>, code: string): Promise
 describe('Session queue commands', () => {
   it('preserves the cold Agent resolver rejection', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(AgentRegistry)
+    await ctx.use(SessionStore)
+    await ctx.use(AgentRegistry)
     const error = new RemoteError('session/agent-busy', 'owned by a child', { reason: 'subagent-owned' })
     const controller = new SessionCommandController(ctx, {
       resolveAgent: () => Promise.resolve({ error }),
@@ -362,7 +362,7 @@ async function persistedController(
   readImage: (ref: ImageAttachmentRef) => Promise<{ ref: ImageAttachmentRef; data: Uint8Array }>,
 ): Promise<{ ctx: Context; controller: SessionCommandController; sessionId: SessionId }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   const sessionId = SessionId('cold-attachment')
   const meta: SessionHeader = {
     version: SESSION_FORMAT_VERSION,
@@ -537,7 +537,7 @@ describe('Session attachment authorization', () => {
 
   it('maps missing persistence identities and attachment backend failures', async () => {
     const noPersistence = new Context()
-    await noPersistence.plugin(SessionStore)
+    await noPersistence.use(SessionStore)
     installSessionReadTestServices(noPersistence)
     const noPersistenceController = new SessionCommandController(
       noPersistence,
@@ -549,7 +549,7 @@ describe('Session attachment authorization', () => {
     }), 'session/not-found')
 
     const missing = new Context()
-    await missing.plugin(SessionStore)
+    await missing.use(SessionStore)
     missing.provide('sessionPersistence', testSessionPersistence(missing, {
       list: () => Promise.resolve([]),
       inspect: vi.fn(),
@@ -583,7 +583,7 @@ describe('Session attachment authorization', () => {
 
   it('maps a cold observation failure to an internal authorization error', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     installSessionReadTestServices(ctx)
     vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValue(new Error('storage offline'))
     const controller = new SessionCommandController(

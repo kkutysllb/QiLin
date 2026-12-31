@@ -111,10 +111,10 @@ export class ChatViewport {
     }
   }
 
-  /** Disconnect DOM resources and clear observations for the detached view. */
   /** The attached scroll container: the enclosing Conversation scrollport, or Chat's own list without one. */
   get scroller(): HTMLElement | null { return this.elements?.scroller ?? null }
 
+  /** Disconnect DOM resources and clear observations for the detached view. */
   detach(): void {
     this.stopPreserving()
     this.motion.clear()

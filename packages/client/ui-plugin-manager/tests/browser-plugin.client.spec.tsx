@@ -20,7 +20,7 @@ afterEach(cleanup)
 async function bench() {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
   class LocaleHolder extends Service {
@@ -43,7 +43,7 @@ async function bench() {
       registries: vi.fn(() => Promise.resolve({ ok: true as const, value: { registry: null, fallbackRegistries: [], resolved: null } })),
     },
   })
-  await ctx.plugin(settings).await()
+  await ctx.use(settings).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, list, remote, selectPanel }
 }
 
@@ -62,7 +62,7 @@ describe('ui-plugin-manager browser plugin', () => {
   it('opens the main panel on its list or one bundle and releases its navigation provider with the registration', async () => {
     const b = await bench()
     const removeRoot = declare(b.slots)
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const entry = b.slots.entries('main')[0]!
     assert(entry.store && 'create' in entry.store)
     const navigation = entry.store.create()
@@ -82,7 +82,7 @@ describe('ui-plugin-manager browser plugin', () => {
 
   it('shares refresh failures with the overlay after navigation and releases both registrations across reloads', async () => {
     const b = await bench()
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
     const removeRoot = declare(b.slots)
@@ -107,7 +107,7 @@ describe('ui-plugin-manager browser plugin', () => {
     await fiber.dispose()
     expect(b.slots.entries('shell.overlay')).toHaveLength(0)
     expect(b.slots.entries('main')).toHaveLength(0)
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const reloadedInjected: object = b.slots.entries('shell.overlay')[0]!.inject!()
     expect((reloadedInjected as PluginRefreshToastFace).hooks.pluginManager).not.toBe(face.hooks.pluginManager)
     expect((reloadedInjected as PluginRefreshToastFace).hooks.pluginManager.getSnapshot().notice).toBeNull()
@@ -120,7 +120,7 @@ describe('ui-plugin-manager browser plugin', () => {
   it('registers the main panel and its page, which reads the Host only once rendered and follows Host changes', async () => {
     const b = await bench()
     declare(b.slots)
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
 
     b.ctx.pluginNavigation.openBundle('dsh-navigation-test')

@@ -79,12 +79,12 @@ it('activates the actual default Client registry without experimental packages',
               const cordis = options.staticModules['@qilin-agent/kylin'] as { RegistryService: typeof RegistryService }
               const prototype = cordis.RegistryService.prototype
               // eslint-disable-next-line @typescript-eslint/unbound-method -- apply() preserves the runtime registry receiver.
-              const plugin = prototype.plugin
+              const use = prototype.use
               // Capture the first real root and immediately restore the registry method.
-              prototype.plugin = function (...args: Parameters<RegistryService['plugin']>) {
-                prototype.plugin = plugin
+              prototype.use = function (...args: Parameters<RegistryService['use']>) {
+                prototype.use = use
                 observation.ctx = this.ctx[Context.root]
-                return plugin.apply(this, args)
+                return use.apply(this, args)
               }
               const modules = create(options)
               observation.modules = modules

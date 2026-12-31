@@ -25,14 +25,19 @@
   --ds-transition-duration-fast: 0.1s;
   --ds-transition-duration-slow: 0.3s;
   /* Paper scale with the v1 softening: controls keep crisp edges while
-     floating surfaces read as rounded sheets. */
+     floating surfaces read as rounded sheets. Radius tokens are the ordinary
+     circular corner sizes. Engines that render corner-shape raise
+     --qilin-corner-radius-scale in corner-shape.css so the superellipse keeps
+     the visible size of the written circular radius; everywhere else the
+     scale stays 1. Drawing details of 3px or less keep raw pixels. */
+  --qilin-corner-radius-scale: 1;
   --qilin-radius-2xs: 2px;
-  --qilin-radius-xs: 4px;
-  --qilin-radius-sm: 6px;
-  --qilin-radius-md: 10px;
-  --qilin-radius-lg: 14px;
-  --qilin-radius-xl: 18px;
-  --qilin-radius-panel: 20px;
+  --qilin-radius-xs: calc(3px * var(--qilin-corner-radius-scale));
+  --qilin-radius-sm: calc(4px * var(--qilin-corner-radius-scale));
+  --qilin-radius-md: calc(7px * var(--qilin-corner-radius-scale));
+  --qilin-radius-lg: calc(10px * var(--qilin-corner-radius-scale));
+  --qilin-radius-xl: calc(13px * var(--qilin-corner-radius-scale));
+  --qilin-radius-panel: calc(14px * var(--qilin-corner-radius-scale));
   --qilin-radius-pill: 999px;
   /* Spacing scale. Components that adopted v1 reference these instead of
      literal pixels; unmigrated packages keep their literals until their batch. */

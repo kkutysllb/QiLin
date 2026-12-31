@@ -40,12 +40,12 @@ async function bench(over: {
   readonly activePanelId?: string | null
 } = {}): Promise<{
   ctx: Context
-  fiber: ReturnType<Context['plugin']>
+  fiber: ReturnType<Context['use']>
   commands: RegisteredCommand[]
   menus: unknown[]
 }> {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   ctx.slots.register({
     name: 'root',
     children: {
@@ -91,7 +91,7 @@ async function bench(over: {
     open: vi.fn(), close: vi.fn(), resolve: vi.fn(), notify: vi.fn(),
   } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, fiber, commands, menus }
 }

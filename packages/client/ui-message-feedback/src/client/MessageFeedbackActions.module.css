@@ -9,7 +9,7 @@
   height: calc(28px + var(--qilin-content-font-delta, 0px));
   padding: 6px;
   border: none;
-  border-radius: 28px;
+  border-radius: calc(20px * var(--qilin-corner-radius-scale, 1));
   background: transparent;
   color: var(--qilin-alias-label-tertiary);
   cursor: pointer;

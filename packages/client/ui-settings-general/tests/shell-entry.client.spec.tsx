@@ -28,7 +28,7 @@ interface RegisteredCommand {
 
 async function bench(isLoopback = true) {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('en')
   ctx.provide('locale', locale)
@@ -59,7 +59,7 @@ async function bench(isLoopback = true) {
       releaseChange: { getSnapshot: () => undefined, subscribe: () => () => {} },
     },
   } as never)
-  await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
   const slots = ctx.get('slots') as SlotRegistry
   // Only the sidebar hole is declared here: the shell occupant declares its
   // own children, the way ui-sidebar owns the hole in the assembled app.
@@ -67,7 +67,7 @@ async function bench(isLoopback = true) {
     name: 'root',
     children: { 'sidebar.settings': { kind: 'single', scope: 'root' }, 'shell.overlay': { kind: 'single', scope: 'root' } },
   } as never, () => null)
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, slots, commands, fiber }
 }

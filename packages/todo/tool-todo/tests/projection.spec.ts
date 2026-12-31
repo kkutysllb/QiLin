@@ -29,13 +29,13 @@ interface Bench {
 
 async function harness(withTodoTool: boolean): Promise<Bench> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt, { personaPrefix: '' })
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(UserQuestionService)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(SessionProjectionRegistry)
-  if (withTodoTool) await ctx.plugin(ToolTodo, { allowParallelInProgress: true })
+  await ctx.use(SessionStore)
+  await ctx.use(SystemPrompt, { personaPrefix: '' })
+  await ctx.use(ToolRuntime)
+  await ctx.use(UserQuestionService)
+  await ctx.use(AgentRegistry)
+  await ctx.use(SessionProjectionRegistry)
+  if (withTodoTool) await ctx.use(ToolTodo, { allowParallelInProgress: true })
   const session = ctx.sessions.create()
   await ctx.agents.register({ id: session.id, session, status: 'idle', ctx } as Agent)
   return {
@@ -108,7 +108,7 @@ describe('todos projection provider', () => {
   it('drops the key when the tool-todo fiber unloads (HMR safety)', async () => {
     const bench = await harness(false)
     seedMessage(bench.session)
-    const fiber = await bench.ctx.plugin(ToolTodo, { allowParallelInProgress: true })
+    const fiber = await bench.ctx.use(ToolTodo, { allowParallelInProgress: true })
     expect((await bench.tailProjections())?.values.todos).toBeNull()
     await fiber.dispose()
     expect('todos' in ((await bench.tailProjections())?.values ?? {})).toBe(false)

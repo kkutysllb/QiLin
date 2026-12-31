@@ -212,7 +212,7 @@
 /* QiLin-specific line wash: a hovered source line reads its own hover fill, kept from
    the previous generation because the conversation code block keeps per-line hover. */
 .block :where(pre) code > :global(.line) {
-  border-radius: 4px;
+  border-radius: var(--qilin-radius-xs);
   transition: background-color 120ms ease;
 }
 

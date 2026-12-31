@@ -221,6 +221,17 @@ describe('SubagentHeaderLineage', () => {
     expect(document.querySelector('[data-subagent-section-header]')).toBeNull()
   })
 
+  it('anchors the portaled switcher menu to its trigger by name', () => {
+    render(<HeaderCatalog {...props(catalog(), {}, { [CHILD]: { ...summary(CHILD, 1), parentId: PARENT, origin: 'subagent' } })}
+      sessionId={CHILD} lineageSessionId={CHILD} />)
+    const trigger = screen.getByRole('button', { name: '切换子代理：worker' })
+    // The menu is portaled under `document.body`; an implicit anchor would resolve
+    // against the viewport and park the menu at the window's top-left corner.
+    expect(trigger.style.anchorName).toMatch(/^--qilin-subagents-/)
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog').style.positionAnchor).toBe(trigger.style.anchorName)
+  })
+
   it.each([undefined, ''])('keeps a single ID line when the creation description is %s', (label) => {
     const input = props(catalog({
       entries: [{ id: CHILD, mode: 'one-shot', ...label === undefined ? {} : { label }, activity: 'running' }],

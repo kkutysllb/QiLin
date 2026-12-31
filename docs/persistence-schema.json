@@ -4,7 +4,7 @@
     {
       "key": "SessionHeader",
       "kind": "header",
-      "digest": "3d519a45811697eb4df1d388c1a7b00fe8b44fcfbf3b34ca3d5fd40b2130123d",
+      "digest": "2447b951191c7e85949df51cfffd5d2db9f971f51d65f1658d1872d731681ae8",
       "schema": {
         "root": 0,
         "nodes": [
@@ -93,7 +93,7 @@
           },
           {
             "kind": "literal",
-            "value": 8
+            "value": 9
           }
         ]
       }
@@ -23516,7 +23516,7 @@
         "packages/core/agent/src/types.ts#InboxTarget"
       ],
       "sources": [
-        "packages/core/agent/src/types.ts:39"
+        "packages/core/agent/src/types.ts:41"
       ]
     },
     {
@@ -24018,7 +24018,7 @@
         "packages/workflow/workflow/src/types.ts#WorkflowRunId"
       ],
       "sources": [
-        "packages/api/session-controller/src/types.ts:573",
+        "packages/api/session-controller/src/types.ts:575",
         "packages/attachment/attachment/src/brand.ts:6",
         "packages/compaction/compaction/src/brand.ts:4",
         "packages/core/session/src/types.ts:21",
@@ -24176,6 +24176,15 @@
       "digest": "2409782573f4e5d8bf97b3f65da05a2214e1b73a67f3ac5d1a2291ccfbcf6ecf",
       "names": [],
       "sources": []
+    },
+    {
+      "digest": "2447b951191c7e85949df51cfffd5d2db9f971f51d65f1658d1872d731681ae8",
+      "names": [
+        "packages/core/session/src/types.ts#SessionHeader"
+      ],
+      "sources": [
+        "packages/core/session/src/types.ts:98"
+      ]
     },
     {
       "digest": "25447ad698837314d4804d16d0c06b6deb40b6efa660cfc1e97f7ddb7f64a8c5",
@@ -24412,7 +24421,7 @@
       "digest": "35d718b1e14112b4704622a1e83de84611ee3bf2743c2300ff7a75d9fa8b7708",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:582"
+        "packages/api/session-controller/src/types.ts:584"
       ]
     },
     {
@@ -24510,15 +24519,6 @@
       "digest": "3d4bdecf68a77398fa430d654277d488a3a450c163358135e02e69cd7548a750",
       "names": [],
       "sources": []
-    },
-    {
-      "digest": "3d519a45811697eb4df1d388c1a7b00fe8b44fcfbf3b34ca3d5fd40b2130123d",
-      "names": [
-        "packages/core/session/src/types.ts#SessionHeader"
-      ],
-      "sources": [
-        "packages/core/session/src/types.ts:98"
-      ]
     },
     {
       "digest": "3e14d9423f8aa620214986301079ff4d0f59f30bde9af67e102aa35ed1eed50a",
@@ -25289,7 +25289,7 @@
       "digest": "714905c6f613750fcfabdd2b89a94eb2a8a78ba78e0ca984e8645dfc9c0c4477",
       "names": [],
       "sources": [
-        "packages/core/agent/src/types.ts:96"
+        "packages/core/agent/src/types.ts:123"
       ]
     },
     {
@@ -25628,6 +25628,11 @@
     },
     {
       "digest": "86197ec41a212a2564fb1a83229dcac456d2aea243e9cdb47b8fc4704f8f6e6c",
+      "names": [],
+      "sources": []
+    },
+    {
+      "digest": "873e3ee814b84810e51795806a2e2169e2e9b0adeb1d1df5c8f9216ad28c8fe2",
       "names": [],
       "sources": []
     },
@@ -26454,7 +26459,7 @@
       "digest": "b86b9954d3223c21c3218a44c780760e80d235faa3e102f0bbfd11c2108fbae3",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:589"
+        "packages/api/session-controller/src/types.ts:591"
       ]
     },
     {
@@ -26883,11 +26888,6 @@
       "sources": []
     },
     {
-      "digest": "d8ff2d2a7c00a14f0a4febfc2cb74e2696cd847a8451c99fedfc2975d5b95a58",
-      "names": [],
-      "sources": []
-    },
-    {
       "digest": "d95ea9713ba9e73fcf688d031ce14b5c4d0c5b5a56287e734718a5fda6f24a1f",
       "names": [],
       "sources": []
@@ -27077,7 +27077,7 @@
       "digest": "e8e808e75323248fc4c7f2b41970561850914419e7480be2c712d28a2ed21f6e",
       "names": [],
       "sources": [
-        "packages/interaction/permission-presets/src/index.ts:57"
+        "packages/interaction/permission-presets/src/index.ts:58"
       ]
     },
     {

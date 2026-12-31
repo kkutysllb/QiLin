@@ -57,7 +57,7 @@ describe('subagent catalog projection', () => {
   it('records an external child once with its label and creation time', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionStore)
+      await ctx.use(SessionStore)
       const parent = ctx.sessions.create(header.id)
       const before = Date.now()
       establishExternalCatalogChild(parent, SessionId('external'), 'External work')
@@ -79,7 +79,7 @@ describe('subagent catalog projection', () => {
   it('records catalog v3 names and rejects an invalid segment when projecting', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionStore)
+      await ctx.use(SessionStore)
       const parent = ctx.sessions.create(header.id)
       const childHeader: SessionHeader = {
         version: SESSION_FORMAT_VERSION,
@@ -121,8 +121,8 @@ describe('subagent catalog projection', () => {
   it('publishes detached catalog views and changes only for new own facts', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionStore)
+      await ctx.use(SessionProjectionRegistry)
       ctx.sessionProjections.register(subagentCatalogProjectionDefinition)
       const parent = ctx.sessions.create(header.id)
       const changes = vi.fn()
@@ -238,8 +238,8 @@ describe('subagent catalog projection', () => {
   ])('refuses to restore a catalog containing an invalid fact: %j', async (data) => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionStore)
+      await ctx.use(SessionProjectionRegistry)
       ctx.sessionProjections.register(subagentCatalogProjectionDefinition)
       const events = [
         fact(0, 'valid-child', 0, { mode: 'one-shot' }),

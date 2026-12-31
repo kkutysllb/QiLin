@@ -23,6 +23,8 @@ export interface ChatScrollInput extends ChatNavigationInput {
   readonly lastIsUser: boolean
   readonly steeringId: string | null
   readonly submissionId: string | null
+  /** The latest visible submission steers the running Turn instead of opening a new one. */
+  readonly submissionSteers: boolean
   readonly running: boolean
   /** Enable the browser-local delayed-fold experiment and its input reveal animation. */
   readonly deferCompletedTurns: boolean
@@ -50,7 +52,7 @@ interface ChatScrollState extends ChatReadingState {
  */
 export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   const {
-    ready, order, firstSeq, lastKey, lastIsUser, steeringId, submissionId, running, deferCompletedTurns,
+    ready, order, firstSeq, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, running, deferCompletedTurns,
     loadedTurns, chatScroll, hasMore, loadingOlder, loadOlder, loadThrough, transcriptView,
   } = input
   const { viewport, listRef, columnRef } = useChatViewport()
@@ -101,7 +103,8 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     if (ownInput) {
       navigation.cancel()
       if (current.deferCompletedTurns && reading.followInputFold()) return
-      reading.followTail(current.deferCompletedTurns ? 'smooth' : 'instant')
+      const steers = current.submissionSteers && current.submissionId !== previous?.submissionId
+      reading.followTail(current.deferCompletedTurns && !steers ? 'smooth' : 'instant')
       return
     }
     if (navigation.contentCommitted()) {
@@ -172,7 +175,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
   useLayoutEffect(() => {
     const previous = content.current.input
     content.current.input = {
-      ready, order, lastKey, lastIsUser, steeringId, submissionId, running, loadedTurns, chatScroll,
+      ready, order, lastKey, lastIsUser, steeringId, submissionId, submissionSteers, running, loadedTurns, chatScroll,
       deferCompletedTurns, transcriptView, ...navigationInput,
     }
     if (!deferCompletedTurns) {
@@ -187,7 +190,7 @@ export function useChatScroll(input: ChatScrollInput): ChatScrollState {
     if (layoutChanged && content.current.opened) reading.refreshActiveTurn()
   }, [
     viewport, reading, processContent, navigationInput, ready, order, lastKey, lastIsUser,
-    steeringId, submissionId, running, loadedTurns, chatScroll, deferCompletedTurns, transcriptView, cancelPendingFollow,
+    steeringId, submissionId, submissionSteers, running, loadedTurns, chatScroll, deferCompletedTurns, transcriptView, cancelPendingFollow,
   ])
 
   const previousView = useRef(transcriptView)

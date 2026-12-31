@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-explicit-file-creation-mode.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-explicit-file-creation-mode.md
+/agent-note-explicit-file-creation-mode-on-full-file-writes:
+  en: c6a237eda2908548
+  zh: 8aa3bb97a40ac17f
+/agent-note-explicit-file-creation-mode-on-full-file-writes/problem:
+  en: f2f0c7faf580fc05
+  zh: 25749e48f645a4e2
+/agent-note-explicit-file-creation-mode-on-full-file-writes/decision:
+  en: 82186ad8c8a26524
+  zh: 254ec6eab3169021
+/agent-note-explicit-file-creation-mode-on-full-file-writes/alternatives-considered:
+  en: 99608e8f00b8b81c
+  zh: c31d3ae7a242f43e
+/agent-note-explicit-file-creation-mode-on-full-file-writes/consequences:
+  en: 9d6fb3832d9ed937
+  zh: 117d2caa6ee2f184

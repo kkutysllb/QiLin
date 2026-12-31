@@ -19,11 +19,13 @@ import { releasedV4SessionFormatCodec } from '@qilin-agent/session-format-v3-to-
 import { releasedV5SessionFormatCodec } from '@qilin-agent/session-format-v4-to-v5'
 import { releasedV6SessionFormatCodec } from '@qilin-agent/session-format-v5-to-v6'
 import { releasedV7SessionFormatCodec } from '@qilin-agent/session-format-v6-to-v7'
+import { releasedV8SessionFormatCodec } from '@qilin-agent/session-format-v7-to-v8'
 
 const historicalCodecs: readonly SessionFormatCodec[] = [
   releasedV0SessionFormatCodec, releasedV1SessionFormatCodec, releasedV2SessionFormatCodec,
   releasedV3SessionFormatCodec, releasedV4SessionFormatCodec, releasedV5SessionFormatCodec,
   releasedV6SessionFormatCodec, releasedV7SessionFormatCodec,
+  releasedV8SessionFormatCodec,
 ]
 
 /** Physical persistence artifacts validated by the WebWorker runtime fixture spec. */

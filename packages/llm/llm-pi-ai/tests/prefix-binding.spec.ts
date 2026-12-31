@@ -48,8 +48,8 @@ async function setup(api: 'anthropic-messages' | 'openai-completions', script: P
   const server = await mockServer(script)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(LlmPiAi, { providers: {
+  await ctx.use(LlmRuntime)
+  await ctx.use(LlmPiAi, { providers: {
     route: { api, baseURL: server.url, apiKeyEnv: 'PREFIX_BINDING_KEY', cacheRetention: 'none', models: [{ id: 'model', ...manual ? { reasoningEfforts: { high: 'high' } } : {} }],
       ...manual ? { reasoning: 'high' as const } : {},
       ...api === 'anthropic-messages' ? { compat: { forceAdaptiveThinking: adaptive } } : {} },

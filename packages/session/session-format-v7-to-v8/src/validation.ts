@@ -17,15 +17,26 @@ import {
 /** Team mode carried by a Session before and after one `team/mode` event. */
 type TeamMode = 'off' | 'on'
 
+/** Origin values the released V8 writer published. */
+const RELEASED_V8_ORIGINS = new Set(['subagent', 'side', 'rewind'])
+
 /**
  * Validate the exact native V8 logical header.
  * The header fields are the released V7 set; the version literal moved and the
- * coding preset is spelled `coding` instead of the retired `ptc`.
+ * coding preset is spelled `coding` instead of the retired `ptc`. The
+ * `origin` union is the one the released V8 writer actually published
+ * (`subagent`, `side`, and the late `rewind` value), which the released V7
+ * admission predates; the edge validates it itself instead of delegating it to
+ * the narrower released V7 union.
  * @param header - decoded or otherwise untrusted V8 Session header candidate.
  */
 export function assertReleasedV8Header(header: unknown): void {
   if (!isSessionFormatJsonObject(header) || header['version'] !== 8) throw new SessionFormatError('expected format v8 header')
-  assertReleasedV7Header({ ...header, version: 7 })
+  const { origin, ...releasedV7Fields } = header
+  assertReleasedV7Header({ ...releasedV7Fields, version: 7 })
+  if (origin !== undefined && !RELEASED_V8_ORIGINS.has(origin as string)) {
+    throw new SessionFormatError('format v8 header origin must be "subagent", "side", or "rewind"')
+  }
 }
 
 function validateTeamMode(event: SessionFormatEvent, current: TeamMode): TeamMode {

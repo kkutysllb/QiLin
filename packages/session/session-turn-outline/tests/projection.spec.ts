@@ -29,9 +29,9 @@ declare module '@qilin-agent/llm/types' {
 
 async function harness(withOutlinePlugin: boolean): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  if (withOutlinePlugin) await ctx.plugin(SessionTurnOutlinePlugin)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  if (withOutlinePlugin) await ctx.use(SessionTurnOutlinePlugin)
   return { ctx, session: ctx.sessions.create(SessionId('outlined')) }
 }
 
@@ -229,14 +229,14 @@ describe('turn outline projection unit', () => {
     const { ctx, session } = await harness(false)
     session.append('turn/start', { turn: 1 })
     appendPrompt(session, 'pre-mount prompt')
-    await ctx.plugin(SessionTurnOutlinePlugin)
+    await ctx.use(SessionTurnOutlinePlugin)
     expect(outlineOf(ctx, session)).toEqual([{ turn: 1, seq: 0, prompt: 'pre-mount prompt', response: '' }])
   })
 
   it('has no key without the plugin and drops it when the plugin unloads (HMR safety)', async () => {
     const { ctx, session } = await harness(false)
     expect('turnOutline' in ctx.sessionProjections.snapshot(session).values).toBe(false)
-    const fiber = await ctx.plugin(SessionTurnOutlinePlugin)
+    const fiber = await ctx.use(SessionTurnOutlinePlugin)
     session.append('turn/start', { turn: 1 })
     expect('turnOutline' in ctx.sessionProjections.snapshot(session).values).toBe(true)
     await fiber.dispose()
@@ -307,7 +307,7 @@ describe('turn stats projection unit', () => {
   it('serves the key only while the plugin is mounted', async () => {
     const { ctx, session } = await harness(false)
     expect('turnStats' in ctx.sessionProjections.snapshot(session).values).toBe(false)
-    const fiber = await ctx.plugin(SessionTurnOutlinePlugin)
+    const fiber = await ctx.use(SessionTurnOutlinePlugin)
     expect('turnStats' in ctx.sessionProjections.snapshot(session).values).toBe(true)
     await fiber.dispose()
     expect('turnStats' in ctx.sessionProjections.snapshot(session).values).toBe(false)

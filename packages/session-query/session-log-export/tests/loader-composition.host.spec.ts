@@ -37,7 +37,7 @@ describe('session-log-download real Loader composition', () => {
     context.provide('connection', {
       fetch: { register: () => () => Promise.resolve() },
     } as never)
-    await context.plugin(Loader)
+    await context.use(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
       ['@qilin-agent/session', SessionStore],

@@ -7,7 +7,7 @@ import type { Config, PromptAssembly } from '@qilin-agent/system-prompt'
 
 async function mount(config: Config = {}): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt, config)
+  await ctx.use(SystemPrompt, config)
   return ctx
 }
 
@@ -15,7 +15,7 @@ async function mintScope(ctx: Context, name: string): Promise<Scope> {
   let scope!: Scope
   // The scoped context resolves services through the MINTING plugin's
   // dependency chain — the minter must inject what scope holders will reach.
-  await ctx.plugin(Object.assign((inner: Context) => { scope = createScope(inner, { name }) },
+  await ctx.use(Object.assign((inner: Context) => { scope = createScope(inner, { name }) },
     { inject: ['systemPrompt'] }))
   return scope
 }

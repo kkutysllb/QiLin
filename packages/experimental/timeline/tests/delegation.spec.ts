@@ -237,7 +237,7 @@ describe('manager-owned delegated planning', () => {
       // tools alongside the inherited globals, so the program entry is a
       // scope-registered tool instead.
       const preset = {}
-      await f.ctx.plugin(Object.assign((inner: typeof f.ctx) => {
+      await f.ctx.use(Object.assign((inner: typeof f.ctx) => {
         createScope(inner, preset).ctx.tools.register(program)
       }, { inject: ['tools'] }))
       const todo = defineTool({

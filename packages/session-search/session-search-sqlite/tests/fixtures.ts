@@ -134,7 +134,7 @@ export const sqliteStore = jsonlStore
 
 async function sessionStore() {
   const root = await mkdtemp(join(tmpdir(), 'qilin-session-search-jsonl-'))
-  const persist = (context: Context) => context.plugin(JsonlPersistence, { root: join(root, 'sessions'), compression: 'none' })
+  const persist = (context: Context) => context.use(JsonlPersistence, { root: join(root, 'sessions'), compression: 'none' })
   const contexts: Context[] = []
   onTestFinished(async () => {
     try {
@@ -196,7 +196,7 @@ async function sessionStore() {
     // Specs about results wait for the whole index; specs about partial results lower the wait themselves.
     // Each provider gets its own service scope, as in its own process.
     const scope = context.isolate('sessionSearch')
-    await scope.plugin(SqliteSessionSearch, { indexPath: join(root, 'index.sqlite'), warmup: false, queryWaitMs: 60_000, buildSessions: 8, ...config })
+    await scope.use(SqliteSessionSearch, { indexPath: join(root, 'index.sqlite'), warmup: false, queryWaitMs: 60_000, buildSessions: 8, ...config })
     return scope.sessionSearch as SqliteSessionSearch
   }
 

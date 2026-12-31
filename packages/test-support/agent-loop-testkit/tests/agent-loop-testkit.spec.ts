@@ -39,7 +39,7 @@ describe('qilin-agent-loop-testkit', () => {
 
   it('reuses a pre-mounted filesystem when working-directory support is requested', async () => {
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: process.cwd() })
+    await ctx.use(LocalFileSystem, { cwd: process.cwd() })
     await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
     expect(ctx.get('fs')).toBeDefined()
     expect(ctx.get('workingDirectory')).toBeDefined()

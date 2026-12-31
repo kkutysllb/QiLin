@@ -28,7 +28,10 @@ import type {
   FsWriteIntent,
   FsWriteOutcome,
 } from './types.ts'
+import type { FsWriteOptions } from './write-options.ts'
 
+export type { FsCreateMode } from './create-mode.ts'
+export { isFsCreateMode, type FsWriteOptions } from './write-options.ts'
 export {
   FS_ERROR_CODES,
   FsError,
@@ -60,7 +63,8 @@ declare module '@qilin-agent/kylin' {
 
   interface Events {
     /**
-     * Single-slot decision for the next {@link FileSystem.writeText}. Calling
+     * Select only the optional write guard for {@link FileSystem.writeText}.
+     * The caller chooses the creation mode independently. Calling
      * `next()` yields the bare provider's unconditional write; the first listener
      * that returns an intent owns the decision rather than composing with peers.
      * @param target - the resolved target about to be written.
@@ -273,11 +277,10 @@ export abstract class FileSystem extends Service {
   abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>
 
   /**
-   * Atomically create or replace UTF-8 text. `expected` guards intent and
-   * staleness; omission allows unconditional overwrite.
+   * Atomically create or replace UTF-8 text.
    * @param target - the resolved target to write.
    * @param content - the full new file content.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param options - the new file mode and optional write guard.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root this write
    *   runs under; a sandboxing backend fences the write by it, the bare backend
@@ -287,7 +290,7 @@ export abstract class FileSystem extends Service {
   abstract writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome>
@@ -298,7 +301,7 @@ export abstract class FileSystem extends Service {
    * caller owns the content encoding.
    * @param target - the resolved target to write.
    * @param content - the full new file content as raw bytes.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param options - the new file mode and optional write guard.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root this write
    *   runs under; a sandboxing backend fences the write by it, the bare backend
@@ -308,7 +311,7 @@ export abstract class FileSystem extends Service {
   abstract writeBytes(
     target: FsTarget,
     content: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome>

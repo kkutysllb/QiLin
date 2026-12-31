@@ -30,15 +30,15 @@ class RecordingAdapter extends LlmAdapter {
 /** Mount the service and this provider over one scripted adapter. */
 async function harness(script: readonly StreamChunk[] = TITLE_SCRIPT): Promise<{ ctx: Context; adapter: RecordingAdapter }> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+  await ctx.use(SessionTitleService, TITLE_CONFIG)
   const adapter = new RecordingAdapter(script)
   ctx.llm.registerAdapter(['title-route'], adapter)
   await pinTitleRoute(ctx)
-  await ctx.plugin(providerPlugin, LLM_CONFIG)
+  await ctx.use(providerPlugin, LLM_CONFIG)
   onTestFinished(() => ctx.fiber.dispose())
   return { ctx, adapter }
 }
@@ -61,7 +61,7 @@ const LLM_CONFIG = {
 
 /** Pin the title task to the scripted route through its preference row. */
 async function pinTitleRoute(ctx: Context): Promise<void> {
-  await ctx.plugin(AuxiliaryModel)
+  await ctx.use(AuxiliaryModel)
   await liveConfig(ctx, { ...ModelSlot, name: 'auxiliary-model-session-title' }, {
     model: { provider: 'title-route', model: 'title-model' },
   })
@@ -74,11 +74,11 @@ async function settle(): Promise<void> {
 describe('first-prompt LLM title provider', () => {
   it('rejects an impossible empty provider request at its own boundary', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+    await ctx.use(SessionTitleService, TITLE_CONFIG)
     let registered: SessionTitleProvider | undefined
     vi.spyOn(ctx.sessionTitle, 'register').mockImplementation((provider) => {
       registered = provider
@@ -95,15 +95,15 @@ describe('first-prompt LLM title provider', () => {
 
   it('always selects only the first eligible human message, including explicit refresh', async () => {
     const ctx = new Context()
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
     ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-    await ctx.plugin(SessionTitleService, TITLE_CONFIG)
+    await ctx.use(SessionTitleService, TITLE_CONFIG)
     const adapter = new RecordingAdapter()
     ctx.llm.registerAdapter(['title-route'], adapter)
     await pinTitleRoute(ctx)
-    await ctx.plugin(providerPlugin, LLM_CONFIG)
+    await ctx.use(providerPlugin, LLM_CONFIG)
     onTestFinished(() => ctx.fiber.dispose())
     const session = ctx.sessions.create(SessionId('first-plugin'))
     session.append('turn/start', { turn: 1 })

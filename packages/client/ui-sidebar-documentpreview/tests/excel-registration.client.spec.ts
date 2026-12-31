@@ -19,7 +19,7 @@ it('registers complete binary reads and removes the slot and locale on disposal'
   ctx.provide('locale', { register: registerLocale, bind: () => makeTranslate(en) } as never)
   ctx.provide('slots', { inject: (_name: string, callback: () => () => void) => callback(), register } as never)
   const limits = Config({}).excel
-  const fiber = ctx.plugin({ apply: (scope) => { apply(scope, limits) } })
+  const fiber = ctx.use({ apply: (scope) => { apply(scope, limits) } })
   try {
     await fiber.await()
     for (const path of ['budget.XLSX', 'legacy.xls', 'table.CSV', 'table.tsv']) {

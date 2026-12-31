@@ -74,7 +74,7 @@ function deferred<T>(): Deferred<T> {
 
 async function setup(): Promise<{ ctx: Context; transport: SessionHistoryController }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   installSessionReadTestServices(ctx)
   ctx.sessionProjections.register(subagentIdentityProjectionDefinition)
   const transport = new SessionHistoryController(ctx, (observation) => { observation[Symbol.dispose]() })
@@ -111,10 +111,10 @@ describe('SessionHistoryController', () => {
 
   it('ends active followers when the owning Controller unloads', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     installSessionReadTestServices(ctx)
     let transport!: SessionHistoryController
-    const owner = ctx.plugin(Object.assign(
+    const owner = ctx.use(Object.assign(
       (inner: Context) => {
         transport = new SessionHistoryController(inner, (observation) => { observation[Symbol.dispose]() })
       },
@@ -209,7 +209,7 @@ describe('SessionHistoryController', () => {
 
   it('buffers creation while the opening observation is unresolved', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const sessionId = SessionId('created-during-observation')
     const header: SessionHeader = {
       version: SESSION_FORMAT_VERSION,
@@ -254,17 +254,17 @@ describe('SessionHistoryController', () => {
 
   it('bridges the unpublished end-seed boundary when a cold source attaches', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     installSessionReadTestServices(ctx)
     let transport!: SessionHistoryController
     let agentCtx!: Context
-    await ctx.plugin(Object.assign(
+    await ctx.use(Object.assign(
       (inner: Context) => {
         transport = new SessionHistoryController(inner, (observation) => { observation[Symbol.dispose]() })
       },
       { inject: ['sessions', 'sessionQuery'] },
     ))
-    await ctx.plugin(Object.assign(
+    await ctx.use(Object.assign(
       (inner: Context) => { agentCtx = createScope(inner, { name: 'agent' }).ctx },
       { inject: ['sessions'] },
     ))
@@ -364,7 +364,7 @@ describe('SessionHistoryController', () => {
 
   it('publishes an empty projection baseline when the query has no registry', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const sessionId = SessionId('projectionless-follow')
     const meta: SessionHeader = {
       version: SESSION_FORMAT_VERSION,
@@ -398,7 +398,7 @@ describe('SessionHistoryController', () => {
 
   it('disposes a retained promotion when background activation rejects synchronously', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const sessionId = SessionId('promotion-failure')
     const meta = { version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: 1, cwd: '/workspace' }
     const disposePromotion = vi.fn()
@@ -653,7 +653,7 @@ describe('SessionHistoryController', () => {
 
   it('reports an unavailable descriptor when an observed child has no projection value', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const parentSessionId = SessionId('missing-projection-parent')
     const childSessionId = SessionId('missing-projection-child')
     const meta: SessionHeader = {

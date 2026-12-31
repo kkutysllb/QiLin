@@ -15,8 +15,8 @@ const testToolSignal = new AbortController().signal
 
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   return ctx
 }
 

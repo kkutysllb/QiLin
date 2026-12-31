@@ -46,8 +46,9 @@
   width: 2px;
   height: 2px;
   margin: 0 var(--qilin-space-2);
-  border-radius: var(--qilin-radius-2xs);
+  border-radius: var(--qilin-radius-pill);
   background: var(--qilin-alias-label-caption);
+  corner-shape: round;
 }
 
 .summary {

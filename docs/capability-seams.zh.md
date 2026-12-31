@@ -336,6 +336,8 @@ flowchart LR
   svc_cuaCompanionLauncher["ctx.cuaCompanionLauncher<br/>Computer Use companion launch"]
   svc_cuaPrograms["ctx.cuaPrograms<br/>Computer Use program environments"]
   pkg_cua_mcp["cua-mcp"]
+  svc_cuaTools["ctx.cuaTools<br/>Computer Use preset tools"]
+  pkg_tool_cua["tool-cua"]
   pkg_mcp_account["mcp-account"]
   svc_mcpAccounts["ctx.mcpAccounts<br/>MCP connector accounts on the Plugins page"]
   svc_mcpClientHost["ctx.mcpClientHost<br/>MCP client host for a server manager"]
@@ -400,6 +402,7 @@ flowchart LR
   pkg_cua --> svc_cuaAccess
   pkg_cua --> svc_cuaCompanionLauncher
   pkg_cua --> svc_cuaPrograms
+  pkg_cua --> svc_cuaTools
   pkg_cua_animations --> svc_appCastOverlays
   pkg_cua_macos --> svc_computerUse
   pkg_cua_macos --> svc_cuaCompanionLauncher
@@ -577,6 +580,7 @@ flowchart LR
   svc_cuaAccess --> pkg_cua
   svc_cuaCompanionLauncher --> pkg_app_cast
   svc_cuaPrograms --> pkg_cua_mcp
+  svc_cuaTools --> pkg_tool_cua
   svc_deepseekLlmApiExtensions --> pkg_llm_deepseek
   svc_directoryPicker --> pkg_api_workspace_controller
   svc_dynamicCordisRunner --> pkg_tool_kylin
@@ -831,6 +835,7 @@ flowchart LR
 | `ctx.cuaAccess` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua`](../packages/computer-use/cua) | - | 原生提供方拥有应用同意与取消；可选的 Client 页面通过其 Remote 查询并修改这些决定。 |
 | `ctx.cuaCompanionLauncher` | `seam` | [`cua`](../packages/computer-use/cua) | [`cua-macos`](../packages/computer-use/cua-macos) | [`app-cast`](../packages/computer-use/app-cast) | - | macOS 辅助应用启动其自带的 app-cast companion，让预览使用其屏幕录制授权。 |
 | `ctx.cuaPrograms` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua-mcp`](../packages/computer-use/cua-mcp) | - | 提供方拥有留存的 cua_run_code 运行时；没有模型的宿主释放一个 Agent 的环境，并通过它读取配置的截图请求目标。 |
+| `ctx.cuaTools` | `core` | [`cua`](../packages/computer-use/cua) | - | [`tool-cua`](../packages/computer-use/tool-cua) | - | Host 的 Computer use 提供方只通过预设的 tool-cua 行向 Agent 预设暴露工具、说明与可选 skill；每个挂载选择暴露的工具形态，并在提供方卸载时撤回。 |
 | `ctx.mcpAccounts` | `core` | [`mcp-account`](../packages/mcp/mcp-account) | - | - | - | 通过连接器账号注册表显示每个 MCP 连接器插件注册的 OAuth 服务器账号；页面操作经由管理器执行。 |
 | `ctx.mcpClientHost` | `core` | [`mcp-client`](../packages/mcp/mcp-client) | - | [`mcp-manager`](../packages/mcp/mcp-manager) | - | 管理器创建它来校验、挂载、探测和授权服务器，不接触其他 mcp-client 值；其服务器运行在管理器之下。 |
 | `ctx.mcpManager` | `core` | [`mcp-manager`](../packages/mcp/mcp-manager) | - | - | - | 根据其易变的 servers 配置协调 mcp-client 实例，聚合其连接状态，并向管理界面提供重启和探测。 |

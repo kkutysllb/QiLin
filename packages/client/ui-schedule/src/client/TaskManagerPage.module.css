@@ -720,8 +720,9 @@
   bottom: -1px;
   left: 0;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: transparent;
+  corner-shape: round;
 }
 
 .detailTab[aria-selected="true"] {
@@ -790,7 +791,7 @@
   height: 24px;
   padding: 5px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--qilin-radius-xs);
   background: transparent;
   color: var(--qilin-alias-label-tertiary);
   cursor: pointer;
@@ -1034,6 +1035,7 @@
   border-radius: inherit;
   font-variant-numeric: tabular-nums;
   text-align: center;
+  corner-shape: inherit;
 }
 
 /* The pill replaces the native field chrome: no spin buttons, no hover fill of

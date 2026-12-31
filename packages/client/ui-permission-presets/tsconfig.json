@@ -52,6 +52,15 @@
     },
     {
       "path": "../ui-settings"
+    },
+    {
+      "path": "../ui-model-selection"
+    },
+    {
+      "path": "../ui-plugin-manager/tsconfig.client.json"
+    },
+    {
+      "path": "../../llm/auxiliary-model"
     }
   ]
 }

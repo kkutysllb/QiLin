@@ -61,7 +61,9 @@ describe('FileBody', () => {
     expect(script.list).toHaveBeenCalledWith(SESSION, ROOT, expect.any(AbortSignal))
     expect(view.container.querySelector('[data-file-state="ready"]')).not.toBeNull()
     expect(view.container.querySelector('[data-file-host] .cm-editor')).not.toBeNull()
-    expect(view.container.querySelector('[data-file-path]')?.textContent).toBe(`${ROOT}/${PATH}`)
+    // The toolbar shortens the workspace root for display; the tooltip keeps the full path.
+    expect(view.container.querySelector('[data-file-path]')?.textContent).toBe(PATH)
+    expect(view.container.querySelector('[data-file-path]')?.getAttribute('title')).toBe(`${ROOT}/${PATH}`)
     // The tree pane lists the workspace root.
     expect(view.container.querySelector(`[data-files-path="${ROOT}/src"]`)).not.toBeNull()
   })

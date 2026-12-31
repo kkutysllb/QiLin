@@ -93,7 +93,7 @@ async function mount(clientModuleHost: FakeHost, webServer: WebServer) {
   const ctx = new Context()
   ctx.provide('clientModules', clientModuleHost)
   ctx.provide('webServer', webServer)
-  const fiber = ctx.plugin(
+  const fiber = ctx.use(
     { inject: [...inject], Config, apply },
     { pollIntervalMs: POLL_MS },
   )
@@ -233,7 +233,7 @@ describe('hmr node half', () => {
 
 it('broadcasts the desired graph without waiting for Host activation or cleanup', async () => {
   const ctx = new Context()
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   const bundle = join(dir, 'a.js')
   writeFileSync(bundle, 'a')
   const rows = new Map([['a', bundle]])
@@ -257,7 +257,7 @@ it('broadcasts the desired graph without waiting for Host activation or cleanup'
   }) } as never
   const entryId = await ctx.loader.create({ name: 'owned' })
   await starting
-  const fiber = ctx.plugin({ inject, Config, apply }, { pollIntervalMs: POLL_MS })
+  const fiber = ctx.use({ inject, Config, apply }, { pollIntervalMs: POLL_MS })
   await fiber.await()
   const route = routes[0]!
   const connect = async () => {
@@ -280,7 +280,7 @@ it('broadcasts the desired graph without waiting for Host activation or cleanup'
     release()
     const owned = ctx.loader.resolve(entryId).fiber!
     await owned.await()
-    const child = owned.ctx.plugin({ apply() {} })
+    const child = owned.ctx.use({ apply() {} })
     await child.await()
     expect(child.entry).toBe(owned.entry)
     await child.dispose()

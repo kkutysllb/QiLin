@@ -77,6 +77,7 @@
     "@qilin-agent/tool-jobs": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/user-questions": "workspace:*",
+    "@qilin-agent/util-values": "workspace:*",
     "@qilin-agent/util-workspace-path": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/react": "~19.3.4",

@@ -7,7 +7,7 @@
   box-sizing: border-box;
   height: 28px;
   border: 1px solid var(--qilin-alias-border-l4);
-  border-radius: 8px;
+  border-radius: var(--qilin-radius-sm);
   overflow: hidden;
   font-family: var(--qilin-font-family);
 }
@@ -55,7 +55,7 @@
 
 .split[data-size='large'] {
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--qilin-radius-md);
 }
 
 .split[data-size='large'] .main {

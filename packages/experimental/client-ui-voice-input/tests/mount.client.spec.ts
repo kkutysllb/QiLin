@@ -52,7 +52,7 @@ async function fixture(fail = false, navigation = true) {
   const transcribe = vi.fn(async () => ({ ok: true, value: {} }))
   ctx.provide('remote:speech', { configure, prepare, cancelPreparation, transcribe })
   ctx.provide('locale', new LocaleRuntime(ctx))
-  await ctx.plugin(SlotRegistry)
+  await ctx.use(SlotRegistry)
   ctx.slots.register({ name: 'root', children: {
     'conversation.input.activity': { kind: 'single', scope: 'session' },
     'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },
@@ -67,13 +67,13 @@ it('starts without the Plugins page navigation and follows its presence', async 
   hostApply()
   const b = await fixture(false, false)
   try {
-    await b.ctx.plugin({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
+    await b.ctx.use({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
     const entry = b.ctx.slots.entries('conversation.input.activity').find(item => item.component === VoiceInput)
     const actions = entry!.inject!()
     assertVoiceActions(actions)
     expect(actions.hooks.pluginNavigation.getSnapshot()).toBe(false)
     expect(() => { actions.openSettings() }).not.toThrow()
-    const navigation = b.ctx.plugin({ apply: (ctx: Context) => { ctx.provide('pluginNavigation', { openBundle: b.openBundle } as never) } })
+    const navigation = b.ctx.use({ apply: (ctx: Context) => { ctx.provide('pluginNavigation', { openBundle: b.openBundle } as never) } })
     await navigation
     await vi.waitFor(() => { expect(actions.hooks.pluginNavigation.getSnapshot()).toBe(true) })
     actions.openSettings()
@@ -89,7 +89,7 @@ it('withdraws its Remote, localized slot and microphone captures on disposal', a
   hostApply()
   const b = await fixture()
   try {
-    const fiber = b.ctx.plugin({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
+    const fiber = b.ctx.use({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
     await fiber
     const entry = b.ctx.slots.entries('conversation.input.activity').find(item => item.component === VoiceInput)
     expect(entry).toMatchObject({ locale: 'voice-input' })
@@ -146,7 +146,7 @@ it('joins the same audio closure when cancellation overlaps Client plugin withdr
   audio.close.mockReturnValueOnce(closing.promise)
   let cancelled: Promise<void> | undefined, removed: Promise<void> | undefined
   try {
-    const fiber = b.ctx.plugin({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
+    const fiber = b.ctx.use({ inject: [...inject], apply: ctx => mountVoiceInput(ctx, REMOTE) })
     await fiber
     const entry = b.ctx.slots.entries('conversation.input.activity').find(item => item.component === VoiceInput)!
     const actions = entry.inject!()

@@ -13,11 +13,15 @@
     "src/feed.ts",
     "src/kinds.ts",
     "src/default-workspace.ts",
-    "src/file-hosts.ts"
+    "src/file-hosts.ts",
+    "src/installation-directory.ts"
   ],
   "references": [
     {
       "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
     },
     {
       "path": "../../fs/fs"

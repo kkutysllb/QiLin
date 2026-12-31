@@ -1,16 +1,15 @@
 /** Reject new assertions to unknown while retiring the recorded existing assertions. */
 
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import ts from 'typescript'
+import { countFindings, type FingerprintBaseline, listSourceFiles, readFingerprintBaseline, syntaxFingerprint } from './fingerprint-inventory.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const baselinePath = 'scripts/no-unknown-casts.baseline.json'
 
 /** Existing assertion counts, keyed by repository path and syntax fingerprint. */
-export type UnknownCastBaseline = Record<string, Record<string, number>>
+export type UnknownCastBaseline = FingerprintBaseline
 
 /** One direct assertion to unknown in authored source. */
 export interface UnknownCast {
@@ -20,17 +19,6 @@ export interface UnknownCast {
   line: number
   /** SHA-256 of the assertion's syntax tokens, excluding comments and whitespace. */
   fingerprint: string
-}
-
-function syntaxFingerprint(node: ts.Node, source: ts.SourceFile): string {
-  const tokens: string[] = []
-  const visit = (child: ts.Node): void => {
-    if (ts.isJSDoc(child)) return
-    if (ts.isToken(child)) tokens.push(child.getText(source))
-    else child.getChildren(source).forEach(visit)
-  }
-  visit(node)
-  return createHash('sha256').update(JSON.stringify(tokens)).digest('hex')
 }
 
 function assertsUnknown(type: ts.TypeNode): boolean {
@@ -78,47 +66,12 @@ function isSource(file: string): boolean {
  * @throws if discovery omits a required source area or an eligible path is a symlink.
  */
 export function scanUnknownCasts(repoRoot: string): UnknownCast[] {
-  const files = [...new Set(execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-  }).split('\0').map(file => file.replaceAll('\\', '/')).filter(isSource))].sort()
-  const present = files.filter((file) => {
-    const stat = lstatSync(resolve(repoRoot, file), { throwIfNoEntry: false })
-    if (stat?.isSymbolicLink()) throw new Error(`verify-no-unknown-casts: source symlink is unsupported: ${file}`)
-    return stat?.isFile() === true
-  })
-  for (const area of ['packages/', 'apps/', 'scripts/', 'website/']) {
-    if (!present.some(file => file.startsWith(area))) {
-      throw new Error(`verify-no-unknown-casts: source discovery omitted ${area}`)
-    }
-  }
+  const present = listSourceFiles(repoRoot, isSource, 'verify-no-unknown-casts')
   return present.flatMap(file => findUnknownCasts(file, readFileSync(resolve(repoRoot, file), 'utf8')))
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function readBaseline(repoRoot: string): UnknownCastBaseline {
-  const value: unknown = JSON.parse(readFileSync(resolve(repoRoot, baselinePath), 'utf8'))
-  if (!isRecord(value)) throw new Error('verify-no-unknown-casts: baseline must be a file-to-counts object')
-  const baseline: UnknownCastBaseline = {}
-  for (const [file, counts] of Object.entries(value)) {
-    if (!isSource(file) || file.startsWith('/') || file.includes('\\') || file.split('/').includes('..')
-      || !isRecord(counts) || Object.keys(counts).length === 0) {
-      throw new Error(`verify-no-unknown-casts: invalid baseline file: ${file}`)
-    }
-    const parsed: Record<string, number> = {}
-    for (const [fingerprint, count] of Object.entries(counts)) {
-      if (!/^[a-f0-9]{64}$/u.test(fingerprint) || typeof count !== 'number' || !Number.isSafeInteger(count) || count <= 0) {
-        throw new Error(`verify-no-unknown-casts: invalid baseline count: ${file}:${fingerprint}`)
-      }
-      parsed[fingerprint] = count
-    }
-    baseline[file] = parsed
-  }
-  return baseline
+  return readFingerprintBaseline(repoRoot, baselinePath, isSource, 'verify-no-unknown-casts')
 }
 
 /**
@@ -126,15 +79,7 @@ function readBaseline(repoRoot: string): UnknownCastBaseline {
  * @param casts - observed assertions.
  * @returns path and fingerprint counts in stable order for comparison and pruning.
  */
-export function countUnknownCasts(casts: readonly UnknownCast[]): UnknownCastBaseline {
-  const baseline: UnknownCastBaseline = {}
-  for (const { file, fingerprint } of casts) {
-    const counts = baseline[file] ??= {}
-    counts[fingerprint] = (counts[fingerprint] ?? 0) + 1
-  }
-  return Object.fromEntries(Object.entries(baseline).sort(([a], [b]) => a.localeCompare(b))
-    .map(([file, counts]) => [file, Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)))]))
-}
+export const countUnknownCasts = countFindings
 
 /**
  * Enforce the recorded assertion inventory, optionally deleting retired allowances.

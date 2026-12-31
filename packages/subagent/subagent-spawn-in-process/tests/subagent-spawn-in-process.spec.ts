@@ -28,10 +28,10 @@ async function setup(script: Script) {
   const adapter = new MockAdapter(script)
   await mountAgentLoopTestDependencies(ctx)
   await mountLocalActivations(ctx)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
-  await ctx.plugin(spawn, { providerName: 'spawn' })
+  await ctx.use(SubagentRuntime)
+  await ctx.use(spawn, { providerName: 'spawn' })
   ctx.llm.registerAdapter(['mock'], adapter)
   const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
   return { ctx, parent, adapter }
@@ -280,11 +280,11 @@ describe('dsh-subagent-spawn-in-process', () => {
 
   it('unregisters the provider when its fiber is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(AgentRegistry)
-    const fiber = await ctx.plugin(spawn, { providerName: 'spawn' })
+    await ctx.use(SubagentRuntime)
+    await ctx.use(AgentRegistry)
+    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
     expect(ctx.subagents.list()).toEqual(['spawn'])
     await fiber.dispose()
     expect(ctx.subagents.list()).toEqual([])
@@ -312,10 +312,10 @@ describe('dsh-subagent-spawn-in-process', () => {
     const adapter = new MockAdapter(['hang'])
     await mountAgentLoopTestDependencies(ctx)
     await mountLocalActivations(ctx)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    const fiber = await ctx.plugin(spawn, { providerName: 'spawn' })
+    await ctx.use(SubagentRuntime)
+    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
     ctx.llm.registerAdapter(['mock'], adapter)
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
     const controller = new AbortController()
@@ -341,10 +341,10 @@ describe('dsh-subagent-spawn-in-process', () => {
   it('a start racing an already-unloading backend cannot begin child creation', async () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    const fiber = await ctx.plugin(spawn, { providerName: 'spawn' })
+    await ctx.use(SubagentRuntime)
+    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
     const parentEffects = parent.ctx.fiber.getEffects().length
     const published: string[] = []
@@ -434,7 +434,7 @@ describe('dsh-subagent-spawn-in-process', () => {
     })
   })
 
-  it('spawning from a DISPOSING parent fails loud with no orphaned child (INACTIVE_EFFECT teaching error)', async () => {
+  it('spawning from a DISPOSING parent fails loud with no orphaned child (lifecycle teaching error)', async () => {
     const { ctx } = await setup([])
     // A handle-owned parent we can dispose (config agents dispose with the loop fiber).
     const parentHandle = await ctx.agents.create({
@@ -481,7 +481,7 @@ describe('dsh-subagent-spawn-in-process', () => {
     // observer ever seeing the child.
     await expect(starting).rejects.toThrow(expect.objectContaining({
       errors: expect.arrayContaining([expect.objectContaining({
-        message: expect.stringMatching(/owner disposed during setup|inactive context|child lifecycle effect not found/),
+        message: expect.stringMatching(/owner disposed during setup|fiber is not live|child lifecycle effect not found/),
       })]),
     }))
     await parentHandle.dispose()

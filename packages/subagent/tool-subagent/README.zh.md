@@ -63,7 +63,9 @@ kind: "package-reference"
 
 ### 选择子级 LLM
 
-设置 `modelSelectionSettings: true` 会公开可选的 `provider`、`model` 与 `reasoning_effort` 字段，并注册共享的 `list_subagent_models` 工具。每次委派与发现调用都会读取实时的 Host `subagent-model-selection` 设置：启用时允许当前名单内的显式路由；禁用或服务未挂载时，显式选择只能使用当前父级路由。设置修改会应用于运行中、已恢复及子 Session 的下一次调用；早先版本记录了策略的 Session 会忽略该策略。启用状态下路由名单为空、格式错误或重复时，读取它的调用会以 `SubagentError` 错误码 `INVALID_MODEL_SELECTION_SETTINGS` 失败，而普通委派不会读取路由名单。不在当前设置内的显式路由以 `MODEL_ROUTE_NOT_ALLOWED` 失败。此模式要求后端声明 `agentOptions`；两个进程内后端和 QILIN SDK 支持该能力，而 ACP、Codex 与 Claude Code 会拒绝它，而不是忽略它。
+设置 `modelSelectionSettings: true` 会公开可选的 `provider`、`model` 与 `reasoning_effort` 字段，并注册共享的 `list_subagent_models` 工具。每次委派与发现调用都会读取实时的 Host `subagent-model-selection` 设置：启用时允许当前授权名单内的显式路由；禁用或服务未挂载时，显式选择只能使用当前父级路由。设置修改会应用于运行中、已恢复及子 Session 的下一次调用；早先版本记录了策略的 Session 会忽略该策略。启用后，若手动路由格式无效、重复，或旧配置的路由列表为空，读取它的调用会以 `SubagentError` 错误码 `INVALID_MODEL_SELECTION_SETTINGS` 失败，而普通委派不会读取路由名单。不在当前设置内的显式路由以 `MODEL_ROUTE_NOT_ALLOWED` 失败。此模式要求后端声明 `agentOptions`；两个进程内后端和 QILIN SDK 支持该能力，而 ACP、Codex 与 Claude Code 会拒绝它，而不是忽略它。
+
+Host 从 `allowedModels` 读取手动勾选的提供方和模型组合。配置中有 `allowParentModel` 时，Host 在每次调用时还会授权默认模型。默认模型固定时，`true` 允许额外选择父 Agent 当前的模型，`false` 关闭此选项。没有固定默认模型时，父模型就是默认项，无论该值如何都可选。重合的路由只计一次。未设置 `allowParentModel` 的旧配置保留原来的显式授权列表，直到用户在模型选择开启时保存一次。
 
 同一 Host 设置中可选的 `defaultModel` 路由会替代未指定路由字段的委派的父级继承：显式路由、工具配置的路由和提供方持有的路由默认值优先，而继承父级上下文的提供方仍使用父级路由。清除用户值会恢复部署的 `childRouteDefaults`（如已配置）。每次调用都会读取该路由，因此设置修改会应用于下一次委派。
 

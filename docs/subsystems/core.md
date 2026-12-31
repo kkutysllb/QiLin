@@ -294,6 +294,37 @@ type InboxTarget = 'next-turn' | 'next-step'
 
 Every pending occurrence is its `UserMessage`; `MessageId` is the sole identity. The structural `Inbox` methods record normalized durable `agent/inbox/spliced` mutations and reject duplicate pending ids. `replace(messageId, newMessage)` and `remove(messageId)` locate the pending message across both lists; replacement may change identity and emits the old message as discarded followed by the new message as inserted. Ordinary removals and `clear()` are cancellations. At a step boundary, qilin-agent-loop's package-internal `ReactLoopInbox` removes the proposed batch — all `next-step` input plus, at a turn boundary, one `next-turn` message — through pure deletion splices without discarded notifications, then emits per-message claimed notifications. Loop-only pending detection and claiming are not part of `Agent.inbox`. The `AgentLoop` service registers the standard `inbox` projection before publishing its factory; its cell is the sole live state, and the same fold serves cold consumers even when no Agent exists. The fold rejects unsafe or out-of-range splice coordinates and duplicate identities across both lists, identifying malformed durable history by event seq. Consumers following one message use the exact `agent/inbox/inserted`, `claimed`, and `discarded` notifications.
 
+The `AgentLoop` service also registers the `admitting` projection beside `inbox`. `AdmittingState` carries the messages admitted for an active step before their durable `user/message` commits (`admitting`) and recent Inbox settlements (`settled`); `AdmittingWireState` is its JSON-safe `session/control` form, and the projection entry is excluded from Session summaries. Step admission is therefore a projection of committed claims, not a log event or a Session format change; the `inbox` fold stays the pure `next-turn`/`next-step` queue.
+
+```ts type-equiv
+/** One recent message that left the Inbox (committed as `user/message` or canceled). */
+interface InboxSettlement {
+  readonly id: MessageId
+  /** Client prompt correlation id when the message originated from a browser prompt RPC. */
+  readonly rpcId?: string
+  readonly outcome: 'committed' | 'canceled'
+  readonly seq: SessionSeq
+}
+```
+
+```ts type-equiv
+/** Step-admitting messages awaiting durable `user/message` commits and recent Inbox settlements. */
+interface AdmittingState {
+  /** Messages admitted for an active step before their durable `user/message` lands. */
+  readonly admitting: readonly UserMessage[]
+  /** Recent messages that left the Inbox (committed or canceled), oldest first. */
+  readonly settled: readonly InboxSettlement[]
+}
+```
+
+```ts type-equiv
+/** JSON-safe wire view of {@link AdmittingState} carried on `session/control`. */
+interface AdmittingWireState {
+  readonly admitting: readonly JsonValue[]
+  readonly settled: readonly InboxSettlement[]
+}
+```
+
 Cancellation:
 
 ```ts type-equiv
@@ -559,7 +590,11 @@ async resolve(id?: string): Promise<AgentPreset>
  *
  * Call from the agent factory's `setup(agentCtx)`; a rejection there rolls
  * the agent creation back, so a broken preset never yields a half-composed
- * session.
+ * session. A second call re-links the same agent: standing mounts are shared
+ * and permanent, so the old composition stays for its other agents and the
+ * new one is ensured BEFORE the link moves. An unknown or unusable preset
+ * therefore throws with the agent exactly as it was — there is no torn-down
+ * state to restore. {@link select} owns the session lock and recording.
  * @param agentCtx - the agent's scope context.
  * @param id - the preset id, or `undefined` for {@link defaultId}.
  * @returns the preset that was composed, for the caller to record.
@@ -684,31 +719,6 @@ async remove(id: string): Promise<void>
  * @returns the agent's instance, or undefined when its preset mounts none.
  */
 serviceFor<K extends string & keyof Context>(agent: { ctx: Context }, name: K): Context[K] | undefined
-
-/**
- * Re-link one agent to a different preset's standing composition.
- *
- * Only valid while the agent has produced nothing: swapping tools mid
- * conversation would leave logged tool calls the new composition cannot
- * make. The CALLER owns that check — this method does not read session
- * history.
- *
- * The swap is a parent re-link, not an unmount: standing mounts are shared
- * and permanent, so the old composition stays for its other agents and the
- * new one is ensured BEFORE the link moves. An unknown or unusable preset
- * therefore throws with the agent exactly as it was — there is no torn-down
- * state to restore. The re-link runs through the binding this roster kept
- * from the agent's mount — qilin-scope's only re-link authority. An agent
- * that never composed one has nothing to re-link: the switch is then the
- * agent's first bind, exactly a mount. A committed re-link emits
- * `tools/change` because changing the parent scope changes the Agent's
- * resolved tool set without adding or removing registry entries.
- * @param agentCtx - the agent's scope context.
- * @param id - the preset to compose the agent from instead.
- * @returns the preset now installed.
- * @throws when the preset is unknown or its composition is unusable.
- */
-async recompose(agentCtx: Context, id: string): Promise<AgentPreset>
 
 /**
  * Compose a blank session's agent from a different preset and record it.

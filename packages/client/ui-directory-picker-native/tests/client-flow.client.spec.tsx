@@ -15,7 +15,7 @@ const HOLES = ['conversation.hero.workspace.directoryFlow', 'sidebar.workspaces.
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const pickDirectory = vi.fn(async (): Promise<string | null> => '/tmp/picked')
   ctx.provide('uiWorkspace', { pickDirectory } as never)
   const slots = ctx.get('slots') as SlotRegistry
@@ -42,7 +42,7 @@ describe('directory-picker-native client half', () => {
   it('fills all three directory-flow holes for declarations before or after apply, and leaves with its fiber', async () => {
     const before = await bench()
     before.declare()
-    const fiber = before.ctx.plugin({ inject: [...inject], apply })
+    const fiber = before.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(1)
     // Registry-contribution disposal proof: the fiber going down empties the holes.
@@ -50,7 +50,7 @@ describe('directory-picker-native client half', () => {
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(0)
 
     const after = await bench()
-    await after.ctx.plugin({ inject: [...inject], apply }).await()
+    await after.ctx.use({ inject: [...inject], apply }).await()
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(0)
     after.declare()
     await Promise.resolve()
@@ -60,8 +60,8 @@ describe('directory-picker-native client half', () => {
   it('fails loudly instead of deduplicating a duplicate package row', async () => {
     const b = await bench()
     b.declare()
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
-    const duplicate = b.ctx.plugin({ inject: [...inject], apply })
+    await b.ctx.use({ inject: [...inject], apply }).await()
+    const duplicate = b.ctx.use({ inject: [...inject], apply })
     await expect(duplicate.await()).rejects.toThrow(/already has a registration/)
     for (const hole of HOLES) expect(b.slots.entries(hole)).toHaveLength(1)
   })
@@ -82,7 +82,7 @@ describe('directory-picker-native client half', () => {
           yield b.slots.register({ name: HOLES[1] } as never, () => null)
           yield b.slots.register({ name: HOLES[2] } as never, () => null)
         })))
-      await b.ctx.plugin({ inject: [...inject], apply }).await()
+      await b.ctx.use({ inject: [...inject], apply }).await()
       b.declare()
       await new Promise(resolve => setTimeout(resolve, 20))
       // The rival keeps all three holes; this provider rolled back wholesale and
@@ -92,7 +92,7 @@ describe('directory-picker-native client half', () => {
 
       // Non-Error conflicts wrap before the loud rethrow (same channel).
       const c = await bench()
-      await c.ctx.plugin({ inject: [...inject], apply }).await()
+      await c.ctx.use({ inject: [...inject], apply }).await()
       const original = c.slots.register.bind(c.slots)
       const slotsAny = c.slots as { register: typeof original }
       slotsAny.register = ((options: never, component: never) => {
@@ -118,7 +118,7 @@ describe('directory-picker-native client half', () => {
     const onUnhandled = (reason: unknown): void => { rejections.push(reason) }
     process.on('unhandledRejection', onUnhandled)
     try {
-      const fiber = b.ctx.plugin({ inject: [...inject], apply })
+      const fiber = b.ctx.use({ inject: [...inject], apply })
       await expect(fiber.await()).rejects.toThrow(/already has a registration/)
       // A leaked first deferral would now race this probe registration and
       // throw from its orphaned subscription against the HERO hole; the
@@ -136,7 +136,7 @@ describe('directory-picker-native client half', () => {
   it('rejects a second flow occupant at load (single-kind hole)', async () => {
     const b = await bench()
     b.declare()
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     expect(() => b.slots.register({ name: HOLES[0] } as never, () => null))
       .toThrow(/already has a registration/)
   })
@@ -144,7 +144,7 @@ describe('directory-picker-native client half', () => {
   it('drives the injected pick through the hole entry and reports the picked path', async () => {
     const b = await bench()
     b.declare()
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const entry = b.slots.entries(HOLES[0])[0]!
     const injected = (entry.inject as () => { pick: () => Promise<string | null> })()
     await expect(injected.pick()).resolves.toBe('/tmp/picked')
@@ -156,7 +156,7 @@ describe('directory-picker-native client half', () => {
     vi.stubGlobal('__QILIN_DIRECTORY_PICKER__', { pick })
     const b = await bench()
     b.declare()
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     try {
       const entry = b.slots.entries(HOLES[0])[0]!

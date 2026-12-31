@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Render a browser chat from recorded Session conversations: historical images, localized actions, restored scroll position, and compact folds of completed-turn process rows that keep the final answer visible. Local transcript and steering submissions appear immediately and disappear atomically when authoritative Session records arrive; queued submissions stay outside Chat. The package does not assemble or modify model requests. File-mention providers receive the viewed Session and closing-turn owner, and file gestures resolve against the Session's live directory.
+Render a browser chat from recorded Session conversations: historical images, localized actions, restored scroll position, and compact folds of completed-turn process rows that keep the final answer visible. Local admitting and steering submissions appear once the Host accepts them and hand off atomically to authoritative Session records; queued submissions stay outside Chat, and Host-projected admitting rows render only in Chat. The package does not assemble or modify model requests. File-mention providers receive the viewed Session and closing-turn owner, and file gestures resolve against the Session's live directory.
 
 ## Table of Contents
 
@@ -55,6 +55,8 @@ Every code fence in the flow dispatches by language through the `conversation.ch
 ## Quota notice host
 
 One live quota failure (`QUOTA` or `ACCOUNT_QUOTA` on a `turn/end` error) publishes a frame-wide notice through the `shell.overlay`-mounted host, so it survives leaving the Chat panel; it publishes only while a main-view reference retains the Session, never for history replacement or paging, and a `shell.quota-notice` chain consumer can claim the notice for codes it renders itself. Dismissal clears every hold; `keepOpen` holds suppress later failures without replaying them.
+
+Every terminal Turn failure renders its inline red-dot row, whose copy [`failure-copy.ts`](src/client/chat/failure-copy.ts) selects by the stable failure code: the localized cause, then the next step. A code without its own copy reads as an internal error. When the recorded provider or runtime message adds facts, a collapsed Details control under the copy opens it with the code above the message; the messages of `AUTH` and `ACCOUNT_TOKEN_INVALID` never reach the row because a provider may echo the rejected credential in them. The automatic-retry row names the cause only, because the chain may still recover on its own.
 
 <a id="system-prompt-row"></a>
 ## Hidden Chat rows
@@ -124,7 +126,7 @@ Under completion-time folding, Chat restores semantic anchors across history pre
 
 The delayed-fold experiment pauses automatic tail following and browser scroll anchoring while process rows fade and close. Bottom space preserves the scroll range; final content and the new input move upward together. Once the rows close, remaining input is revealed with native smooth scrolling, without a fixed continuation speed. Reader gestures cancel waiting and active follow motion; unloading Chat cancels its waiting callbacks and row transitions. Reduced-motion users receive immediate visibility and positioning changes.
 
-Fold coordination is viewport-local: reservations and idle callbacks never broadcast to other Chat views. ChatView supplies its motion capability once to `conversation.chat.flow` through the render's `hookContext`. Flow binds the group and header behavior hooks, owns node and image rendering, and shares the existing Chat store and Session node sources. Layout nodes and inline reasoning receive the bound hooks without receiving the motion controller or changing content parents. Generic searchable hiding applies before paint and owns focus protection and beforematch handling; pending-input reconciliation remains in ChatView.
+Fold coordination is viewport-local: reservations and idle callbacks never broadcast to other Chat views. ChatView supplies its motion capability once to `conversation.chat.flow` through the render's `hookContext`. Flow binds the group and header behavior hooks, owns node and image rendering, and shares the existing Chat store and Session node sources. Layout nodes and inline reasoning receive the bound hooks without receiving the motion controller or changing content parents. Generic searchable hiding applies before paint and owns focus protection and beforematch handling; ChatView renders `SessionSnapshot.inbox` directly and keeps only Turn-progress selectors local.
 
 
 -----

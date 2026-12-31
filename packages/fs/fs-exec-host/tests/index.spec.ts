@@ -23,7 +23,7 @@ describe('ExecHostRegistry — declared hosts', () => {
   it('declares hosts with normalized absolute roots and lists them in order', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [
       { id: 'a', rootDir: join(dir, 'one') },
       { id: 'b', rootDir: join(dir, 'two') },
@@ -49,7 +49,7 @@ describe('ExecHostRegistry — declared hosts', () => {
   it('resolves an unattached host to the Host filesystem rooted at its declared root', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     const access = registry.resolve('a')
     expect(access.rootDir).toBe(dir)
@@ -62,7 +62,7 @@ describe('ExecHostRegistry — declared hosts', () => {
     const workspace = join(dir, 'attached')
     await mkdir(workspace)
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     const attached = new LocalFileSystem(new Context(), { cwd: workspace, diffBasisMaxBytes: 1024 * 1024 })
     const access: ExecHostAccess = { fs: attached, rootDir: workspace }
@@ -93,7 +93,7 @@ describe('ExecHostRegistry — declared hosts', () => {
   it('normalizes an availability failure into one message and leaves other failures unnamed', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:22'), { code: 'ECONNREFUSED' })
     expect(registry.unavailableMessage(refused)).toMatch(/unreachable/)
@@ -111,7 +111,7 @@ describe('ExecHostRegistry.files — byte-range text streaming', () => {
   it('streams decoded text across windows smaller than the file', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     await writeFile(join(dir, 'text.txt'), 'abcdef'.repeat(20000), 'utf8')
     const target = await registry.resolve('a').fs.resolve(join(dir, 'text.txt'))
@@ -125,7 +125,7 @@ describe('ExecHostRegistry.files — byte-range text streaming', () => {
   it('refuses a binary file and invalid UTF-8 as FS_NOT_TEXT', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     const fs = registry.resolve('a').fs
     await writeFile(join(dir, 'bin.dat'), Buffer.from([1, 0, 2, 3]))
@@ -140,7 +140,7 @@ describe('ExecHostRegistry.files — byte-range text streaming', () => {
   it('contains by POSIX relative paths on remote spellings and passes byte windows through', async () => {
     dir = await root()
     const ctx = new Context()
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
+    await ctx.use(LocalFileSystem, { cwd: dir })
     const registry = new ExecHostRegistry(ctx, { hosts: [{ id: 'a', rootDir: dir }] })
     const fs = registry.resolve('a').fs
     const view = registry.files('a')

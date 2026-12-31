@@ -44,7 +44,7 @@ export async function configurationFixture(options: { schema?: z; apply?: (ctx: 
     ctx.baseUrl = pathToFileURL(home).href + '/'
     ctx.provide('profileContext', profile)
     ctx.provide('appReady', { onReady: (listener: () => void) => { listener(); return () => {} } })
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     Object.assign(ctx.loader.builtins, {
       editor: ConfigEditor, settings: Settings, model: DefaultModel, probe: Probe,
     })
@@ -52,8 +52,8 @@ export async function configurationFixture(options: { schema?: z; apply?: (ctx: 
     await ctx.loader.await()
     onTestFinished(async () => { await ctx.fiber.dispose() })
     if (options.hmr !== false) {
-      await ctx.plugin(Timer)
-      const hmr = ctx.plugin(Hmr, { root: [], ignored: [], debounce: 0 })
+      await ctx.use(Timer)
+      const hmr = ctx.use(Hmr, { root: [], ignored: [], debounce: 0 })
       await hmr.await()
       await ctx.hmr.runExclusive(async () => {})
     }

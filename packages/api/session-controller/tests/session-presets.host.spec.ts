@@ -52,8 +52,8 @@ async function harness(presets?: readonly string[]) {
   tempDirs.push(cwd)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(AgentRegistry)
   if (presets !== undefined) {
     ctx.provide('agentPresets', roster(presets) as never)
   }

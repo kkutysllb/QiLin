@@ -9,7 +9,7 @@ const Component = () => null
 describe('Client inspect providers', () => {
   it('exposes Tool owner fields and phases through the live slot lookup', async () => {
     const ctx = new Context()
-    const fiber = ctx.plugin(SlotRegistry)
+    const fiber = ctx.use(SlotRegistry)
     try {
       await fiber
       const slots = ctx.slots as { registerFactory(options: object, component: unknown): () => void }
@@ -33,7 +33,7 @@ describe('Client inspect providers', () => {
 
   it('reports strictly discriminated Slot and Factory topology nodes', async () => {
     const ctx = new Context()
-    const fiber = ctx.plugin(SlotRegistry)
+    const fiber = ctx.use(SlotRegistry)
     await fiber
     const slots = ctx.slots as unknown as {
       registerFactory(options: object, component: unknown): () => void

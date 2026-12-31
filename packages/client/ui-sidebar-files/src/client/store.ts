@@ -178,7 +178,6 @@ export interface NavigatorPaneState {
   tree: NavigatorTree | undefined
 }
 
-/** Every tab's tree and editor, and every pane's navigator, keyed by their owner. */
 /** The file-host choices of the page and the host the tree currently browses. */
 export interface FilesHostsState {
   /** The local filesystem first, then each configured execution host. */
@@ -187,6 +186,7 @@ export interface FilesHostsState {
   selected?: string
 }
 
+/** Every tab's tree and editor, and every pane's navigator, keyed by their owner. */
 export interface FilesState {
   byTab: Record<TabId, FilesTabState>
   /** The `file` editor's buckets; the `files` page never seeds one. */

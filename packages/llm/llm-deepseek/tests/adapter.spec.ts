@@ -290,20 +290,20 @@ describe('Cordis provider composition', () => {
     const http = await endpoint()
     const { ctx, home } = await context()
     vi.stubEnv('DEEPSEEK_API_KEY', 'test-key')
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(Messages, { baseURL: http.url })
+    await ctx.use(LlmRuntime)
+    await ctx.use(Messages, { baseURL: http.url })
     const model = 'deepseek-flash'
     const price = () => ctx.llm.imageRequestPricing('deepseek-official', model)!
     const dummy = { attachmentId: AttachmentId(`sha256:${'a'.repeat(64)}`), width: 1, height: 1, bytes: 3, mediaType: 'image/png' as const }
     expect(price().priceImages([{ type: 'image', attachment: dummy }])[0]?.text).toBeDefined()
-    await ctx.plugin(LocalAttachments, { qilinHome: home })
+    await ctx.use(LocalAttachments, { qilinHome: home })
     const attachment = await ctx.attachments.saveImage({ data: await readFile(new URL('fixtures/red.png', import.meta.url)), mediaType: 'image/png' })
     expect(price().priceImages([{ type: 'image', attachment }])[0]?.text).not.toContain('/mounted/image.png')
     class MappedFiles extends Service {
       constructor(context: Context) { super(context, 'fs') }
       processPathFromHostPath(_path: string) { return '/mounted/image.png' }
     }
-    await ctx.plugin(MappedFiles)
+    await ctx.use(MappedFiles)
     const message = user()
     await chunks(ctx.llm.stream(options({ model, messages: [{ ...message, content: [...message.content, { type: 'image', attachment }] }] })))
     expect(JSON.stringify(http.requests[0]?.body)).toContain('/mounted/image.png')
@@ -325,7 +325,7 @@ describe('Cordis provider composition', () => {
     await writeFile(join(profileDir, 'cordis.patch.yml'), '[]\n')
     await writeFile(join(home, 'cordis.yml'), '[]\n')
     ctx.baseUrl = pathToFileURL(home).href + '/'
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     const modules = new Map<string, unknown>([
       ['@qilin-agent/llm', LlmRuntime], ['@qilin-agent/llm-deepseek-api-key', Messages],
       ['@qilin-agent/credentials-local', LocalCredentials],
@@ -350,8 +350,8 @@ describe('Cordis provider composition', () => {
       installAnchor: join(home, 'package.json'), cwd: home, home, overlays: [], telemetryDisabledEnv: undefined,
     }
     ctx.provide('profileContext', profile)
-    await ctx.plugin(ConfigEditor)
-    await ctx.plugin(SettingsForms)
+    await ctx.use(ConfigEditor)
+    await ctx.use(SettingsForms)
     await mountRootInclude(ctx, join(home, 'cordis.yml'), readProfilePatches('test', profile))
     await ctx.loader.await()
     return { ctx, http }
@@ -458,8 +458,8 @@ describe('Cordis provider composition', () => {
     const { ctx } = await context()
     vi.stubEnv('DEEPSEEK_BASE_URL', http.url)
     vi.stubEnv('DEEPSEEK_API_KEY', 'env-key')
-    await ctx.plugin(LlmRuntime)
-    const fiber = ctx.plugin(Messages)
+    await ctx.use(LlmRuntime)
+    const fiber = ctx.use(Messages)
     await fiber
     await chunks(ctx.llm.stream(options()))
     expect(http.requests[0]?.headers['x-api-key']).toBe('env-key')
@@ -480,8 +480,8 @@ it('rejects invalid catalog context windows at the options resolver', () => {
 it('selects the API-key credential from the actual endpoint', async () => {
   vi.stubEnv('DEEPSEEK_API_KEY', 'ambient-key')
   const { ctx } = await context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(Messages, { baseURL: 'https://custom.example.test' })
+  await ctx.use(LlmRuntime)
+  await ctx.use(Messages, { baseURL: 'https://custom.example.test' })
   const request = vi.fn<typeof fetch>((_input, init) => {
     const headers = new Headers(init?.headers)
     expect(headers.has('authorization')).toBe(false)

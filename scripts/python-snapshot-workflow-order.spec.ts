@@ -26,10 +26,10 @@ afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) awai
 
 async function harness() {
   const ctx = new Context()
-  const store = ctx.plugin(SessionStore)
+  const store = ctx.use(SessionStore)
   await store
   cleanups.push(() => store.dispose())
-  const fiber = ctx.plugin(fixture, config)
+  const fiber = ctx.use(fixture, config)
   await fiber
   cleanups.push(() => fiber.dispose())
   const parent = ctx.sessions.create(SessionId(config.parentSessionId))
@@ -56,14 +56,14 @@ describe('advanced Python snapshot workflow ordering', () => {
     const entered = Promise.withResolvers<Agent>()
     const order: string[] = []
     const adapter = new MockAdapter([textResponse('child complete')])
-    const assembly = ctx.plugin({
+    const assembly = ctx.use({
       name: 'workflow-order-driver-test',
       async apply(inner: Context) {
         await mountAgentLoopTestDependencies(inner)
         await mountWorkingDirectoryFixture(inner)
-        await inner.plugin(AgentLoop, { agents: [] })
-        await inner.plugin(SubagentRuntime)
-        await inner.plugin(spawn, { providerName: 'spawn' })
+        await inner.use(AgentLoop, { agents: [] })
+        await inner.use(SubagentRuntime)
+        await inner.use(spawn, { providerName: 'spawn' })
         inner.on('agent/pre-step', ({ agent }, next) => {
           if (agent.session.header.parentSession === config.parentSessionId) entered.resolve(agent)
           return next()
@@ -71,7 +71,7 @@ describe('advanced Python snapshot workflow ordering', () => {
         inner.on('session/event', (_session, event) => {
           if (event.type === 'tool-workflow/agent-start') order.push(event.type)
         })
-        await inner.plugin(fixture, config)
+        await inner.use(fixture, config)
       },
     })
     cleanups.push(() => assembly.dispose())

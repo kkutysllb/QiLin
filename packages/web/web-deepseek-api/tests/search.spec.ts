@@ -199,9 +199,9 @@ describe('Search API triggering question', () => {
     vi.stubGlobal('fetch', fetchMock)
     const ctx = new Context()
     try {
-      await ctx.plugin(AgentRegistry)
-      await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-search-api' })
-      await ctx.plugin(webApiPlugin, { apiKey: 'ds-key', ...config })
+      await ctx.use(AgentRegistry)
+      await ctx.use(WebRuntime, { searchProvider: 'deepseek-search-api' })
+      await ctx.use(webApiPlugin, { apiKey: 'ds-key', ...config })
       const messages = [
         userMessage('m1', { kind: 'user' }, [{ type: 'text', text: 'Earlier question' }]),
         userMessage('m2', { kind: 'user' }, [
@@ -233,8 +233,8 @@ describe('Search API configuration and failures', () => {
     vi.stubGlobal('fetch', fetchMock)
     const ctx = new Context()
     try {
-      await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-search-api' })
-      await ctx.plugin(webApiPlugin, { apiKey: 'ds-key' })
+      await ctx.use(WebRuntime, { searchProvider: 'deepseek-search-api' })
+      await ctx.use(webApiPlugin, { apiKey: 'ds-key' })
       await ctx.web.search({ query: 'q' })
       expect(fetchMock.mock.calls[0]?.[0]).toBe(`${DEEPSEEK_WEB_API_BASE_URL}/search`)
       expect(DEEPSEEK_WEB_API_BASE_URL).toBe('https://api.deepseek.com/v1/tools')
@@ -246,8 +246,8 @@ describe('Search API configuration and failures', () => {
     vi.stubGlobal('fetch', fetchMock)
     const ctx = new Context()
     try {
-      await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-search-api' })
-      await ctx.plugin(webApiPlugin, { apiKey: 'ds-key', baseURL: '' })
+      await ctx.use(WebRuntime, { searchProvider: 'deepseek-search-api' })
+      await ctx.use(webApiPlugin, { apiKey: 'ds-key', baseURL: '' })
       await expect(ctx.web.search({ query: 'q' })).rejects.toMatchObject({ code: 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE' })
       expect(fetchMock).not.toHaveBeenCalled()
     } finally { await ctx.fiber.dispose() }

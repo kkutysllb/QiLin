@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`qilin-headless` runs one qilin task from the command line and prints the final answer, then exits — no GUI, no server, no browser. Type `qilin --profile headless "run the tests"` and the agent handles it with the same model, tools, and safety defaults as every other surface. It suits scripts, CI, and one-off jobs: it opens no ports and leaves nothing running behind. It also offers a JSON event stream (`--json`) and `--session-id` to resume a conversation. Exit code 0 means the task completed; 1 means it aborted or errored. The boundary: one task per invocation, no interactive follow-up.
+`qilin-headless` runs one task from the command line and prints the final answer, then exits — no GUI, no server, no browser. `qilin --profile headless "run the tests"` uses the same model, tools, and safety defaults as every surface. It suits scripts, CI, and one-off jobs: it opens no ports and leaves nothing running. `--json` streams JSON events and `--session-id` resumes a conversation. The agent calls tools through `run_code` by default; pass the native tool patch to call individual tools. Exit code 0 means completed; 1 means aborted or failed. One task per invocation, no interactive follow-up.
 
 ## Table of Contents
 
@@ -37,6 +37,14 @@ The agent works through the task, streams each non-empty provider reasoning delt
 
 ```sh
 { echo "Summarize these changes:"; git diff --stat; } | qilin --profile headless
+```
+
+By default the [coding tool presentation](../../core/tools/README.md) declares only `run_code` to the model. Programs call the available tools through a generated TypeScript SDK. With `--json`, `tool_call` and `tool_result` describe the outer program; the Session log records the nested tool calls.
+
+If a script depends on individual tool names such as `read`, use the [native tool patch](../../../apps/cli/config/examples/native.patch.yml) from the repository root. For a persistent setting, copy its entry into `$QILIN_HOME/profiles/headless/cordis.patch.yml`.
+
+```sh
+qilin --profile headless --patch apps/cli/config/examples/native.patch.yml "run the tests"
 ```
 
 The task and run options are supplied through three settings:

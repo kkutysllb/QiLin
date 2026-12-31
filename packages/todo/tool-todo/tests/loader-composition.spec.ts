@@ -30,7 +30,7 @@ afterEach(async () => {
 })
 
 async function agent(ctx: Context): Promise<Agent> {
-  const scope = ctx.plugin(() => {})
+  const scope = ctx.use(() => {})
   const id = SessionId('todo-loader-agent')
   const session = Session.create(id)
   const value: Agent = {
@@ -70,7 +70,7 @@ async function boot(configLines: readonly string[]): Promise<Context> {
   const ctx = new Context()
   context = ctx
   ctx.baseUrl = pathToFileURL(root).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@qilin-agent/agent', AgentRegistry],

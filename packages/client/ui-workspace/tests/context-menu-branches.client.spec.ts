@@ -86,7 +86,7 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     unpinWorkspace: vi.fn(),
     requestWorkspaceDelete: vi.fn(),
   }
-  const fiber = ctx.plugin({ name: 'workspace-menus', apply: (child) => {
+  const fiber = ctx.use({ name: 'workspace-menus', apply: (child) => {
     registerWorkspaceMenus(child, actions)
   } })
   await fiber.await()

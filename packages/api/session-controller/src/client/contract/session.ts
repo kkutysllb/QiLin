@@ -12,14 +12,15 @@ import type { MessageId } from '@qilin-agent/llm/brand'
 import type { SessionId, SessionSeq } from '@qilin-agent/session/types'
 import type { RemoteResult } from '@qilin-agent/typert-protocol'
 import type { ObservableSnapshot } from '@qilin-agent/client-store'
-import type { PromptContentPart, QueueAction, SessionRequestId } from '../../types.ts'
+import type { PromptContentPart, QueueAction, SessionPromptValue, SessionRequestId } from '../../types.ts'
 import type { PendingSubmissionAttachment, SessionSnapshot } from './snapshot.ts'
 
 /**
- * Why a local submission echo left the snapshot: `observed` when its durable
- * `user/message` event or host queue occurrence arrived (with the admitted
- * attachment references in prompt order), `failed` when the prompt was rejected,
- * threw, or was aborted before acceptance.
+ * Why a local submission echo retired: `observed` when its durable `user/message`
+ * event, Host `inbox['next-turn']` row, or a reconnect baseline past its last
+ * projected sequence superseded it (with admitted attachment references in prompt
+ * order); `failed` when it was abandoned or rejected before acceptance, canceled
+ * in `admitting.settled`, or discarded by `Session.dispose()`.
  */
 export type PendingSubmissionRetirement =
   | {
@@ -68,11 +69,17 @@ export interface ISession {
   /** Host-computed projection values by key (the useProjection seat). */
   readonly projections: ProjectionsFace
   /**
-   * Register one local submission echo in `snapshot.pendingSubmissions`,
-   * synchronously, before the caller serializes and sends the prompt. The
-   * echo retires when a durable `user/message` event or queue occurrence
-   * carrying the returned identity arrives, or when the identified prompt
-   * call fails.
+   * Register one local submission echo before the caller serializes and sends
+   * the prompt. The
+   * echo reconciles against Host `inbox` and `admitting` projections and
+   * `session/follow` history inside the Session inbox reconciler, and enters
+   * `snapshot.inbox` once the Host accepts the prompt: when {@link prompt}
+   * reports the receipt or an Inbox row carrying the request id arrives,
+   * whichever comes first. `queued` echoes retire once observed in
+   * `inbox['next-turn']`; echoes claimed into `admitting.admitting` or
+   * `steering` persist until their durable `user/message` arrives. Canceled
+   * settlements and identified failures retire submissions that have not
+   * reached durable admission.
    * @param input - echo content and the optional settlement callback.
    * @returns the minted identity for {@link prompt} plus the pre-prompt abandon path.
    */
@@ -90,7 +97,7 @@ export interface ISession {
     mode: 'queue' | 'steer',
     signal?: AbortSignal,
     requestId?: SessionRequestId,
-  ): Promise<RemoteResult<{ accepted: true }>>
+  ): Promise<RemoteResult<SessionPromptValue>>
   /**
    * Re-run the last ended turn over its existing surface with no new human
    * input. The Host records a `turn/retry` marker, so replay never counts the

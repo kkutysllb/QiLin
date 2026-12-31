@@ -113,12 +113,13 @@
   left: 0;
   width: 20px;
   height: 2px;
-  border-radius: var(--qilin-radius-2xs);
+  border-radius: var(--qilin-radius-pill);
   background: var(--qilin-alias-border-l4);
   content: '';
   transform: translateY(-50%) scaleX(0.6);
   transform-origin: left center;
   transition: transform 140ms ease, background-color 140ms ease;
+  corner-shape: round;
 }
 
 /* Ordered before hover/active so those states keep their stronger tick. */
@@ -162,6 +163,7 @@
   /* The scroller clips the left edge; keep the marker's ring inside it. */
   outline-offset: -1px;
   content: '';
+  corner-shape: inherit;
 }
 
 .preview {

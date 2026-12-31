@@ -48,11 +48,11 @@ interface SetupEnv {
  */
 async function setup(mockEnv: SetupEnv = {}, permission: 'allow' | 'reject' = 'reject') {
   const ctx = new Context()
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionProjectionRegistry)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
-  await ctx.plugin(LocalSubprocessRuntime)
-  await ctx.plugin(acp, {
+  await ctx.use(SubagentRuntime)
+  await ctx.use(LocalSubprocessRuntime)
+  await ctx.use(acp, {
     providerName: 'acp',
     command: process.execPath,
     args: [mockServer],
@@ -1258,11 +1258,11 @@ describe('dsh-subagent-acp', () => {
     const start = vi.spyOn(acpRun, 'startAcpRun')
     onTestFinished(() => { start.mockRestore() })
     const ready = join(tmp, 'trap-armed')
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(acp, {
+    await ctx.use(SubagentRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(acp, {
       providerName: 'acp',
       command: process.execPath,
       args: [mockServer],
@@ -1300,11 +1300,11 @@ describe('dsh-subagent-acp', () => {
       { disposeGraceMs: MAX_TIMER_DELAY_MS + 1 },
     ]) {
       const ctx = new Context()
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SessionProjectionRegistry)
       await mountWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
-      await ctx.plugin(LocalSubprocessRuntime)
-      await expect(ctx.plugin(acp, { providerName: 'acp', command: 'true', args: [], permission: 'reject', env: {}, ...bad }))
+      await ctx.use(SubagentRuntime)
+      await ctx.use(LocalSubprocessRuntime)
+      await expect(ctx.use(acp, { providerName: 'acp', command: 'true', args: [], permission: 'reject', env: {}, ...bad }))
         .rejects.toThrow(new RegExp(`subagent-acp: dispose(?:Eof)?GraceMs must be a positive finite number no greater than ${MAX_TIMER_DELAY_MS}`))
       await ctx.fiber.dispose()
     }
@@ -1312,11 +1312,11 @@ describe('dsh-subagent-acp', () => {
 
   it('classifies a returned-handle startup failure through the provider load path', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    await ctx.plugin(acp, {
+    await ctx.use(SubagentRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    await ctx.use(acp, {
       providerName: 'acp',
       command: '/nonexistent/acp-agent-binary',
       args: [],
@@ -1552,11 +1552,11 @@ describe('dsh-subagent-acp', () => {
 
   it('unregisters the provider when its fiber is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(LocalSubprocessRuntime)
-    const fiber = await ctx.plugin(acp, { providerName: 'acp', command: 'x', args: [], permission: 'reject', env: {} })
+    await ctx.use(SubagentRuntime)
+    await ctx.use(LocalSubprocessRuntime)
+    const fiber = await ctx.use(acp, { providerName: 'acp', command: 'x', args: [], permission: 'reject', env: {} })
     expect(ctx.subagents.list()).toEqual(['acp'])
     await fiber.dispose()
     expect(ctx.subagents.list()).toEqual([])
@@ -1579,7 +1579,7 @@ it('refuses a request aborted before the ACP child starts', async () => {
   let provider: { start: (request: never) => unknown } | undefined
   ctx.provide('subagents', { registerProvider: (registered: typeof provider) => { provider = registered } } as never)
   ctx.provide('subprocess', {} as never)
-  await ctx.plugin(acp, { providerName: 'acp', command: process.execPath, args: [], permission: 'reject', env: {} })
+  await ctx.use(acp, { providerName: 'acp', command: process.execPath, args: [], permission: 'reject', env: {} })
   if (provider === undefined) throw new Error('ACP provider was not registered')
   const registered = provider
   const controller = new AbortController()

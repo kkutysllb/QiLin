@@ -101,10 +101,10 @@ class StubEngine extends WorkflowEngine {
 
 async function setup(config?: { toolName?: string; maxResultChars?: number }) {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(StubEngine)
-  await ctx.plugin(toolWorkflow, config ?? {})
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(StubEngine)
+  await ctx.use(toolWorkflow, config ?? {})
   const engine = ctx.workflowEngine as StubEngine
   const session = Session.create(SessionId('caller'))
   const parent = { id: session.id, options: {}, session } as unknown as Agent
@@ -392,10 +392,10 @@ describe('dsh-tool-workflow', () => {
 
   it('registers under a configured toolName and unregisters on fiber dispose (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(StubEngine)
-    const fiber = await ctx.plugin(toolWorkflow, { toolName: 'orchestrate' })
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(StubEngine)
+    const fiber = await ctx.use(toolWorkflow, { toolName: 'orchestrate' })
     expect(ctx.tools.get('orchestrate')).toBeDefined()
     expect(ctx.tools.get('workflow')).toBeUndefined()
     // The usage-policy prompt section rides the same registration: present
@@ -447,13 +447,13 @@ describe('dsh-tool-workflow', () => {
     async function setupBackground(config?: { enableRunInBackground?: boolean }) {
       const ctx = new Context()
       onTestFinished(async () => { await ctx.fiber.dispose() })
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(AgentRegistry)
-      await ctx.plugin(LocalJobRegistry)
-      await ctx.plugin(ToolTasks)
-      await ctx.plugin(StubEngine)
-      await ctx.plugin(toolWorkflow, config ?? {})
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(AgentRegistry)
+      await ctx.use(LocalJobRegistry)
+      await ctx.use(ToolTasks)
+      await ctx.use(StubEngine)
+      await ctx.use(toolWorkflow, config ?? {})
       const engine = ctx.workflowEngine as StubEngine
       const session = Session.create(SessionId('caller'))
       const parent: Agent = {
@@ -624,11 +624,11 @@ describe('dsh-tool-workflow', () => {
     it('an abort releases the tool even when the script parks on a promise no hook owns', async () => {
       const ctx = new Context()
       onTestFinished(async () => { await ctx.fiber.dispose() })
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(SessionProjectionRegistry)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       ctx.subagents.registerProvider({
         name: 'spawn',
         capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
@@ -636,8 +636,8 @@ describe('dsh-tool-workflow', () => {
         start: () => Promise.reject(new Error('the parked-script fixture must not start a child')),
       })
       await mountWorkflowRuntime(ctx)
-      await ctx.plugin(CodingWorkflowEngine, {})
-      await ctx.plugin(toolWorkflow, {})
+      await ctx.use(CodingWorkflowEngine, {})
+      await ctx.use(toolWorkflow, {})
       const session = Session.create(SessionId('caller'))
       const parent = { id: session.id, options: {}, session } as unknown as Agent
       const controller = new AbortController()
@@ -657,14 +657,14 @@ describe('dsh-tool-workflow', () => {
     it('a background run over the sandboxed coding engine settles its job with the rendered return value', async () => {
       const ctx = new Context()
       onTestFinished(async () => { await ctx.fiber.dispose() })
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(AgentRegistry)
-      await ctx.plugin(LocalJobRegistry)
-      await ctx.plugin(ToolTasks)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(AgentRegistry)
+      await ctx.use(LocalJobRegistry)
+      await ctx.use(ToolTasks)
+      await ctx.use(SessionProjectionRegistry)
       provideWorkingDirectoryFixture(ctx)
-      await ctx.plugin(SubagentRuntime)
+      await ctx.use(SubagentRuntime)
       ctx.subagents.registerProvider({
         name: 'spawn',
         capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
@@ -672,8 +672,8 @@ describe('dsh-tool-workflow', () => {
         start: () => Promise.reject(new Error('the scriptonly fixture must not start a child')),
       })
       await mountWorkflowRuntime(ctx)
-      await ctx.plugin(CodingWorkflowEngine, {})
-      await ctx.plugin(toolWorkflow, {})
+      await ctx.use(CodingWorkflowEngine, {})
+      await ctx.use(toolWorkflow, {})
       const session = Session.create(SessionId('caller'))
       const parent: Agent = {
         id: session.id, options: {}, session, inbox: unsupportedInbox(), status: 'idle', ctx,

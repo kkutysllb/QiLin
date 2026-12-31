@@ -60,7 +60,7 @@ function fixture() {
     const ctx = new Context()
     ctx.provide('remote', { ...gateway, terminal: remote } as never)
     ctx.provide('remote:terminal', remote)
-    const fiber = ctx.plugin(TerminalClient)
+    const fiber = ctx.use(TerminalClient)
     cleanups.push(async () => { await ctx.fiber.dispose() })
     await fiber
     return { service: ctx.webTerminals, dispose: () => fiber.dispose() }

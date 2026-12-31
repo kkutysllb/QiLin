@@ -81,7 +81,7 @@ async function load(exclusive = false, mode?: string, toolCallTimeoutMs?: number
   const ctx = new Context()
   contexts.push(ctx)
   ctx.baseUrl = pathToFileURL(root).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   ctx.loader.internal = {
     version: 'v2',
@@ -146,10 +146,10 @@ it('requires a browser mode and validates launch and attachment settings', () =>
 it('waits for SystemPrompt and ToolRuntime before reserving the provider', async () => {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(BrowserUse)
-  await ctx.plugin(Agents)
-  const tools = ctx.plugin(Tools)
-  const browser = ctx.plugin({
+  await ctx.use(BrowserUse)
+  await ctx.use(Agents)
+  const tools = ctx.use(Tools)
+  const browser = ctx.use({
     inject: ['browserUse', 'agents', 'tools', 'systemPrompt'],
     apply(provider: Context) {
       mountSessionMcp(provider, { name: 'browser-fixture', exclusive: true, command: process.execPath, args: [fixture] })
@@ -158,7 +158,7 @@ it('waits for SystemPrompt and ToolRuntime before reserving the provider', async
   await Promise.all([tools, browser])
   expect(ctx.get('tools')).toBeUndefined()
   expect(ctx.browserUse.providerName).toBeUndefined()
-  await ctx.plugin(SystemPrompt)
+  await ctx.use(SystemPrompt)
   await Promise.all([tools, browser])
   expect(ctx.browserUse.providerName).toBe('browser-fixture')
 })
@@ -328,7 +328,7 @@ describe('Session MCP Loader composition', () => {
 
   it('denies inherited browser resources and instructions while keeping unrelated MCP servers usable', async () => {
     const { ctx, root } = await load(true)
-    await ctx.plugin(McpResources)
+    await ctx.use(McpResources)
     ctx.mcpResources.register('docs', { request: async () => ({ contents: [{ uri: 'docs://memo', text: 'Independent document.' }] }) })
     const parent = await ctx.agents.create({ sessionId: SessionId('resource-parent') })
     const child = await ctx.agents.create({
@@ -361,7 +361,7 @@ describe('Session MCP Loader composition', () => {
 
   it('uses the child connection for resources and serializes them with browser tools exactly once', async () => {
     const { ctx } = await load()
-    await ctx.plugin(McpResources)
+    await ctx.use(McpResources)
     const parent = await ctx.agents.create({ sessionId: SessionId('parent') })
     const child = await ctx.agents.create({
       sessionId: SessionId('child'), parentAgent: parent.agent,
@@ -414,7 +414,7 @@ describe('Session MCP Loader composition', () => {
 
   it('holds an immediate coding turn until the first SDK includes browser tools', async () => {
     const { ctx, root, model } = await load(false, 'gate', undefined, ['run_code', '<unlisted-tools>'])
-    await ctx.plugin(PresentationRuntime)
+    await ctx.use(PresentationRuntime)
     let created = false
     let initializing!: Agent
     const creation = ctx.agents.create({
@@ -514,7 +514,7 @@ describe('Session MCP Loader composition', () => {
 
   it('awaits discovery on persisted resume and releases a canceled resume before retry', async () => {
     const { ctx, root, model } = await load(true, 'gate')
-    await ctx.plugin(JsonlSessionPersistence, { root: join(root, 'sessions') })
+    await ctx.use(JsonlSessionPersistence, { root: join(root, 'sessions') })
     await writeFile(join(root, 'release'), '')
     const sessionId = SessionId('persisted-browser')
     const first = await ctx.agents.create({ sessionId, agentOptions: { provider: 'fixture', model: 'fixture' } })
@@ -564,7 +564,7 @@ describe('Session MCP Loader composition', () => {
     const { ctx, root, browser } = await load()
     await browser.dispose()
     const existing = await ctx.agents.create({ sessionId: SessionId('existing') })
-    await ctx.plugin({
+    await ctx.use({
       inject: ['browserUse', 'agents', 'tools', 'systemPrompt'],
       apply(inner: Context) {
         mountSessionMcp(inner, { name: 'browser-fixture', exclusive: false, command: process.execPath, args: [fixture, root] })

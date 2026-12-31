@@ -21,23 +21,23 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('first-prompt title provider with
   it('replaces the fallback with a short model title', async () => {
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(LlmRuntime)
-    await ctx.plugin(LlmDeepSeek, { thinking: 'disabled' })
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SessionTitleService, {
+    await ctx.use(LlmRuntime)
+    await ctx.use(LlmDeepSeek, { thinking: 'disabled' })
+    await ctx.use(SessionStore)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SessionTitleService, {
       fallbackMaxWords: 5,
       fallbackMaxBytes: 40,
       maxTitleBytes: 80,
     })
-    await ctx.plugin(FirstMessageTitleProvider, {
+    await ctx.use(FirstMessageTitleProvider, {
       targetWords: 5,
       targetCjkCharacters: 10,
       maxInputBytes: 4_096,
       maxOutputTokens: 64,
       timeoutMs: 60_000,
     })
-    await ctx.plugin(AuxiliaryModel)
+    await ctx.use(AuxiliaryModel)
     await liveConfig(ctx, { ...ModelSlot, name: 'auxiliary-model-session-title' }, {
       model: { provider: 'deepseek-official', model: 'deepseek-flash' },
     })

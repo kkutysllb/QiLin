@@ -92,7 +92,7 @@ function historicalRows() {
 async function mount(root: string, compression: JsonlCompression) {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(JsonlSessionPersistence, { root, compression })
+  await ctx.use(JsonlSessionPersistence, { root, compression })
   return ctx
 }
 

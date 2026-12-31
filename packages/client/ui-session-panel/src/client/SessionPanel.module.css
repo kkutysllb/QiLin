@@ -126,10 +126,11 @@
   right: 6px;
   left: 6px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: 999px;
   background: var(--qilin-alias-state-business-primary);
   content: '';
   pointer-events: none;
+  corner-shape: round;
 }
 
 .section[data-drop-target='before']::after {
@@ -210,6 +211,7 @@
   inset: 0;
   border-radius: inherit;
   content: '';
+  corner-shape: inherit;
 }
 
 .headToggle:focus-visible {
@@ -468,6 +470,7 @@
   inset: 0;
   border-radius: inherit;
   content: '';
+  corner-shape: inherit;
 }
 
 .panel :where([data-session-panel-row] > button[data-row-part='body']:focus-visible),

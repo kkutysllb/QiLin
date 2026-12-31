@@ -21,7 +21,7 @@ const testToolSignal = new AbortController().signal
 
 let dir: string
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['plugin']>>
+let fiber: Awaited<ReturnType<Context['use']>>
 // No header cwd: sessionCwd returns undefined and the provider's configured test dir applies.
 const session = { header: {} }
 
@@ -56,11 +56,11 @@ describe('default deployment (with qilin-fs-observation-policy)', () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'qilin-tool-fs-'))
     ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
-    await ctx.plugin(FsPolicy)
-    fiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalFileSystem, { cwd: dir })
+    await ctx.use(FsPolicy)
+    fiber = await ctx.use(ToolFs)
   })
 
   describe('write → disk', () => {
@@ -314,10 +314,10 @@ describe('bare provider (no qilin-fs-observation-policy)', () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'qilin-tool-fs-bare-'))
     ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
-    fiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalFileSystem, { cwd: dir })
+    fiber = await ctx.use(ToolFs)
   })
 
   it('read works (it never needed policy)', async () => {
@@ -382,11 +382,11 @@ describe('per-session cwd', () => {
     dir = await mkdtemp(join(tmpdir(), 'qilin-tool-fs-cfg-'))
     sessionDir = await mkdtemp(join(tmpdir(), 'qilin-tool-fs-session-'))
     ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalFileSystem, { cwd: dir }) // config.cwd = dir, NOT sessionDir
-    await ctx.plugin(FsPolicy)
-    fiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalFileSystem, { cwd: dir }) // config.cwd = dir, NOT sessionDir
+    await ctx.use(FsPolicy)
+    fiber = await ctx.use(ToolFs)
   })
   afterEach(async () => { await rm(sessionDir, { recursive: true, force: true }) })
 
@@ -427,11 +427,11 @@ describe('signal, concurrency, and the fs/observed contract', () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'qilin-tool-fs-'))
     ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(LocalFileSystem, { cwd: dir })
-    await ctx.plugin(FsPolicy)
-    fiber = await ctx.plugin(ToolFs)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(LocalFileSystem, { cwd: dir })
+    await ctx.use(FsPolicy)
+    fiber = await ctx.use(ToolFs)
   })
 
   const session = { header: {} }

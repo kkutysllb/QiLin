@@ -63,6 +63,7 @@
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+  corner-shape: inherit;
 }
 
 @keyframes spin {

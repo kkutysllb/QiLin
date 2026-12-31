@@ -36,14 +36,14 @@ import type { DocumentContent } from './document/contract.ts'
 import { binaryDocumentPath, matchingDocumentPreviews } from './document/registry.ts'
 import type { DocumentPreviewDefinition } from './document/registry.ts'
 import { unviewableBinaryPath } from './document/unviewable.ts'
-import { PLAIN_BODY_ID } from './text/index.ts'
+import { CODE_BODY_ID } from './code/index.ts'
 import type { DocumentScrollNavigation } from './document/contract.ts'
 import { loadedPages, lastLineLoaded, scrollToLine } from './text/lines.ts'
 import { buildSelectionInsert, linesOfSelection } from './selection-payload.ts'
 import { useSelectionPopup } from './selection-popup.ts'
 import css from './TextPreview.module.css'
 
-export { linesOf, loadedPages, lastLineLoaded, scrollToLine } from './text/lines.ts'
+export { loadedPages, lastLineLoaded, scrollToLine } from './text/lines.ts'
 export type { LoadedPage } from './text/lines.ts'
 
 /** Private registration inputs; the framework binds the registry source to useDocumentPreviews. */
@@ -98,8 +98,8 @@ export function TextPreview({
     const matched = matchingDocumentPreviews(definitions, file.path)
     if (matched.length > 0 && binaryDocumentPath(definitions, file.path)) return matched
     if (matched.length === 0 && unviewable) return matched
-    const fallback = definitions.find(definition => definition.id === PLAIN_BODY_ID)
-    return fallback === undefined ? matched : [...matched, fallback]
+    const fallback = definitions.find(definition => definition.id === CODE_BODY_ID)
+    return fallback === undefined || matched.includes(fallback) ? matched : [...matched, fallback]
   }, [definitions, file.path, unviewable])
   const selected = candidates.find(candidate => candidate.id === state?.rendererId) ?? candidates[0]
   const mode = selected?.loading

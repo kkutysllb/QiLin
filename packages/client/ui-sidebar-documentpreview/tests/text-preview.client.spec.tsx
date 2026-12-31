@@ -20,9 +20,7 @@ import type { TextPreviewProps } from '../src/client/TextPreview.tsx'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import type { SlotFactoryMap } from '@qilin-agent/client-ui-slots'
 import type { DocumentPreviewDefinition } from '../src/client/document/registry.ts'
-import { TextBody } from '../src/client/text/TextBody.tsx'
-import { PLAIN_BODY_ID } from '../src/client/text/index.ts'
-import { documentSlots, ABSOLUTE_PATH, ADDRESS, PATH, SESSION, TAB_ID, failure, harness, newFilePreviewOff, page, settle, t } from './fixtures.client.ts'
+import { documentSlots, FixtureRows, rowDefinition, ABSOLUTE_PATH, ADDRESS, PATH, SESSION, TAB_ID, failure, harness, page, settle, t } from './fixtures.client.ts'
 
 const LINE_HEIGHT = 20
 
@@ -116,7 +114,7 @@ function codeProps(h: ReturnType<typeof harness>, navigation: { params?: unknown
   }
   return {
     ...code,
-    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} useNewFilePreview={newFilePreviewOff} t={t} />),
+    renderSlot: documentSlots((_key, owner) => <CodeBody {...code} {...owner} t={t} />),
   }
 }
 
@@ -132,10 +130,6 @@ function scrollport(container: HTMLElement): HTMLElement {
 
 function lines(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll('[data-textpreview-line]'), row => row.textContent ?? '')
-}
-
-function target(container: HTMLElement): string | null {
-  return container.querySelector('[data-textpreview-target]')?.getAttribute('data-textpreview-target') ?? null
 }
 
 function click(container: HTMLElement, selector: string): void {
@@ -262,7 +256,7 @@ describe('TextPreview — pages', () => {
     await settle()
     expect(h.read).toHaveBeenLastCalledWith(SESSION, { path: PATH }, 4, h.controller.signal)
     expect(lines(view.container)).toEqual(['a\n', 'b\n', 'c\n', 'd\n', 'e\n'])
-    expect(view.container.querySelectorAll('[data-textpreview-page]').length).toBe(2)
+    expect(Object.keys(h.instance.getSnapshot().byTab[TAB_ID]!.pages)).toEqual(['1', '4'])
     expect(view.container.querySelector('[data-textpreview-more]')).toBeNull()
   })
 
@@ -511,17 +505,14 @@ describe('TextPreview — navigation and view', () => {
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.scrollTop).toBe(360)
   })
 
-  it.each([
-    ['Code', 'code', 2 * LINE_HEIGHT],
-    ['Plain text', PLAIN_BODY_ID, 2 * LINE_HEIGHT],
-  ])('retries a Markdown line navigation after switching to %s', async (_name, rendererId, expectedScrollTop) => {
+  it('retries a Markdown line navigation after switching to Code', async () => {
     PendingIntersectionObserver.instances = []
     vi.stubGlobal('IntersectionObserver', PendingIntersectionObserver)
     const h = harness({ 1: page(1, ['a', 'b', 'c'], true) })
     const definitions: DocumentPreviewDefinition[] = [
       { id: 'markdown', extensions: ['md'], title: () => 'Markdown', loading: 'text-pages', wrap: false },
       { id: 'code', extensions: ['md'], title: () => 'Code', loading: 'text-pages', wrap: true },
-      { id: PLAIN_BODY_ID, extensions: [], title: () => 'Plain text', loading: 'text-pages', wrap: true },
+      rowDefinition,
     ]
     const base = h.props({ params: { line: 3 }, revision: 1 })
     const props: TextPreviewProps = {
@@ -529,8 +520,8 @@ describe('TextPreview — navigation and view', () => {
       useDocumentPreviews: selector => selector(definitions),
       renderSlot: documentSlots((_key, owner, opts) => {
         const documentOwner = owner
-        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} useNewFilePreview={newFilePreviewOff} t={t} renderFactorySlot={codeFactorySlot} />
-        if (opts.entryKey === PLAIN_BODY_ID) return <TextBody {...base} {...documentOwner} />
+        if (opts.entryKey === 'code') return <CodeBody {...base} {...documentOwner} t={t} renderFactorySlot={codeFactorySlot} />
+        if (opts.entryKey === rowDefinition.id) return <FixtureRows content={documentOwner.content} />
         return <div data-test-no-lines />
       }),
     }
@@ -538,9 +529,9 @@ describe('TextPreview — navigation and view', () => {
     await settle()
     expect(body(view.container).scrollTop).toBe(0)
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBeUndefined()
-    act(() => { h.instance.actions.selected(TAB_ID, rendererId) })
+    act(() => { h.instance.actions.selected(TAB_ID, 'code') })
     await waitFor(() => { expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(1) })
-    expect(scrollport(view.container).scrollTop).toBe(expectedScrollTop)
+    expect(scrollport(view.container).scrollTop).toBe(2 * LINE_HEIGHT)
   })
 
   it('lands on code lines and records the landing through the renderer scrollport', async () => {
@@ -571,7 +562,6 @@ describe('TextPreview — navigation and view', () => {
     expect(h.read).toHaveBeenCalledTimes(2)
     expect(h.read).toHaveBeenLastCalledWith(SESSION, { path: PATH }, 4, h.controller.signal)
     expect(body(view.container).scrollTop).toBe(4 * LINE_HEIGHT)
-    expect(target(view.container)).toBe('5')
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(1)
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.scrollTop).toBe(4 * LINE_HEIGHT)
   })
@@ -608,7 +598,6 @@ describe('TextPreview — navigation and view', () => {
     fireEvent.scroll(body(view.container), { target: { scrollTop: 300 } })
     view.rerender(<TextPreview {...h.props({ params: { line: 2 }, revision: 2 })} />)
     expect(body(view.container).scrollTop).toBe(1 * LINE_HEIGHT)
-    expect(target(view.container)).toBe('2')
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(2)
   })
 
@@ -617,11 +606,9 @@ describe('TextPreview — navigation and view', () => {
     const view = render(<TextPreview {...h.props({ params: { line: 99 }, revision: 1 })} />)
     await settle()
     expect(h.read).toHaveBeenCalledTimes(1)
-    expect(target(view.container)).toBeNull()
     expect(body(view.container).scrollTop).toBe(0)
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(1)
     view.rerender(<TextPreview {...h.props({ params: {}, revision: 2 })} />)
-    expect(target(view.container)).toBeNull()
     expect(h.instance.getSnapshot().byTab[TAB_ID]?.revision).toBe(2)
   })
 

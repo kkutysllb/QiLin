@@ -120,7 +120,7 @@
 .actions button {
   padding: 2px 10px;
   border: 1px solid var(--qilin-alias-border-l2);
-  border-radius: 6px;
+  border-radius: var(--qilin-radius-sm);
   color: var(--qilin-alias-label-primary);
   background: var(--qilin-alias-button-floating-fill);
   font: inherit;

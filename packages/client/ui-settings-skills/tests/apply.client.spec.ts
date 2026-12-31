@@ -28,14 +28,14 @@ function workspaceService(ctx: Context) {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   ctx.provide('locale', new LocaleRuntime(ctx))
   class RemoteService extends Service {
     constructor(serviceCtx: Context) {
       super(serviceCtx, 'remote')
     }
   }
-  await ctx.plugin(RemoteService).await()
+  await ctx.use(RemoteService).await()
   const skills = skillsRemote()
   ctx.provide('remote:skills', skills)
   // Constructing the service registers it; providing it again would double-register.
@@ -51,7 +51,7 @@ async function bench() {
     } as never,
     () => null,
   )
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.use({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, fiber, slots, skills }
 }

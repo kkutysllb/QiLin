@@ -92,20 +92,20 @@ async function setupWith(
   if (options.persistence !== false) {
     root = mkdtempSync(join(tmpdir(), 'dsh-subagent-continuation-'))
     const persistedRoot = root
-    const persistenceFiber = await ctx.plugin(JsonlSessionPersistence, { root })
+    const persistenceFiber = await ctx.use(JsonlSessionPersistence, { root })
     disposePersistence = () => persistenceFiber.dispose()
     cleanups.push(async () => {
       await persistenceFiber.dispose()
       rmSync(persistedRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     })
   }
-  await ctx.plugin(AgentLoop, { agents: [] })
-  if (options.sessionQuery !== false) await ctx.plugin(TestSessionQuery)
+  await ctx.use(AgentLoop, { agents: [] })
+  if (options.sessionQuery !== false) await ctx.use(TestSessionQuery)
   await mountWorkingDirectoryFixture(ctx)
   subagentConfigs.set(ctx, await liveConfig(ctx, SubagentRuntime,
     options.maxActiveSubagents === undefined ? {} : { maxActiveSubagents: options.maxActiveSubagents }))
-  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-  await ctx.plugin(SubagentFork, { providerName: 'fork' })
+  await ctx.use(SubagentSpawn, { providerName: 'spawn' })
+  await ctx.use(SubagentFork, { providerName: 'fork' })
   ctx.llm.registerAdapter(['mock'], adapter)
   const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
   return { ctx, parent, disposePersistence, root }
@@ -265,7 +265,7 @@ describe('continuable activation capacity', () => {
     const ctx = new Context()
     try {
       await mountWorkingDirectoryFixture(ctx)
-      await expect(ctx.plugin(SubagentRuntime, { maxActiveSubagents })).rejects.toThrow()
+      await expect(ctx.use(SubagentRuntime, { maxActiveSubagents })).rejects.toThrow()
     } finally {
       await ctx.fiber.dispose()
     }
@@ -892,15 +892,15 @@ describe('SubagentRuntime.startActivation', () => {
 
     const fresh = new Context()
     await mountAgentLoopTestDependencies(fresh)
-    const freshPersistence = await fresh.plugin(JsonlSessionPersistence, { root: root! })
+    const freshPersistence = await fresh.use(JsonlSessionPersistence, { root: root! })
     // This context opened a second handle on the same root; register it so
     // afterEach closes it before removing the root (even on a failure path).
     cleanups.push(async () => { await freshPersistence.dispose() })
-    await fresh.plugin(AgentLoop, { agents: [] })
-    await fresh.plugin(TestSessionQuery)
+    await fresh.use(AgentLoop, { agents: [] })
+    await fresh.use(TestSessionQuery)
     await mountWorkingDirectoryFixture(fresh)
-    await fresh.plugin(SubagentRuntime)
-    await fresh.plugin(SubagentSpawn, { providerName: 'spawn' })
+    await fresh.use(SubagentRuntime)
+    await fresh.use(SubagentSpawn, { providerName: 'spawn' })
     // The disposed lifecycle drained the parent's log durably, so the fresh
     // context resumes that identity instead of re-creating it.
     const freshParent = (await fresh.agents.resume({ resumeSessionId: SessionId('routeless-resume'), agentOptions: {} })).agent
@@ -3093,7 +3093,7 @@ describe('continuable adjacent-Agent delivery', () => {
 describe('continuable settlement delivery', () => {
   it('includes the child answer when messaging is available', async () => {
     const { ctx, parent } = await setup([textResponse('the answer'), textResponse('parent ack')])
-    await ctx.plugin(SubagentControl)
+    await ctx.use(SubagentControl)
     const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
     await waitNoActivation(ctx, started.childId)
 
@@ -4082,15 +4082,15 @@ describe('continuable errors', () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
     const root = mkdtempSync(join(tmpdir(), 'dsh-subagent-continuation-'))
-    const persistenceFiber = await ctx.plugin(JsonlSessionPersistence, { root })
+    const persistenceFiber = await ctx.use(JsonlSessionPersistence, { root })
     cleanups.push(async () => {
       await persistenceFiber.dispose()
       rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     })
-    await ctx.plugin(AgentLoop, { agents: [] })
+    await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    const serviceFiber = await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
+    const serviceFiber = await ctx.use(SubagentRuntime)
+    await ctx.use(SubagentSpawn, { providerName: 'spawn' })
     ctx.llm.registerAdapter(['mock'], adapter)
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
     const started = await ctx.subagents.startActivation({ ...startSpec(parent), delivery: 'parent' })
@@ -4442,8 +4442,8 @@ describe('subagent model selection', () => {
 
 async function mountPermissions(ctx: Context): Promise<void> {
   ctx.provide('shell', { sandboxMode: 'workspace-write' } as never)
-  await ctx.plugin(ApprovalService, { policy: 'ask' })
-  await ctx.plugin(PermissionPresetService, {
+  await ctx.use(ApprovalService, { policy: 'ask' })
+  await ctx.use(PermissionPresetService, {
     presets: {
       'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
       'danger-full-access': { sandbox: 'danger-full-access', approval: 'never' },

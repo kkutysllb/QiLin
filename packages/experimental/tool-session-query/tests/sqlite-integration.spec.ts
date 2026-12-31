@@ -59,19 +59,19 @@ async function mountComposition() {
   temporaryDirectories.push(root)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
+  await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(SqliteSessionQueryEngine, { path: join(root, 'session-query.db') })
-  await ctx.plugin(SqliteSessionSearch, {
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(SqliteSessionQueryEngine, { path: join(root, 'session-query.db') })
+  await ctx.use(SqliteSessionSearch, {
     indexPath: join(root, 'search.sqlite'),
     warmup: false,
     queryWaitMs: 60_000,
   })
-  await ctx.plugin(ToolSessionQuery)
+  await ctx.use(ToolSessionQuery)
   return ctx
 }
 

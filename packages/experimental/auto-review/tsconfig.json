@@ -15,7 +15,13 @@
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../../../vendor/schemastery"
+    },
+    {
       "path": "../../core/agent"
+    },
+    {
+      "path": "../../compaction/compaction-image-offload"
     },
     {
       "path": "../../context/agent-instructions"
@@ -24,13 +30,25 @@
       "path": "../../compaction/compaction"
     },
     {
+      "path": "../../fs/fs"
+    },
+    {
+      "path": "../../fs/fs-patch"
+    },
+    {
       "path": "../../llm/auxiliary-model"
     },
     {
       "path": "../../llm/llm"
     },
     {
+      "path": "../../llm/token-meter"
+    },
+    {
       "path": "../../core/session"
+    },
+    {
+      "path": "../../session/session-projection"
     },
     {
       "path": "../../subagent/subagent"
@@ -40,6 +58,18 @@
     },
     {
       "path": "../../core/tools"
+    },
+    {
+      "path": "../../interaction/user-approval"
+    },
+    {
+      "path": "../../sandbox/sandbox"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
+      "path": "../../util/error"
     },
     {
       "path": "../../util/values"

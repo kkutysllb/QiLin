@@ -70,9 +70,9 @@ async function setup(
   capture: SessionTelemetryCapture = 'live',
 ) {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   let coordinator!: SessionTelemetryCoordinator
-  const fiber = await ctx.plugin({
+  const fiber = await ctx.use({
     name: 'fake-telemetry',
     inject: ['sessions'],
     apply: (inner: Context) => {
@@ -286,9 +286,9 @@ describe('SessionTelemetryCoordinator on-demand capture', () => {
     const ctx = new Context()
     const backend = new FakeBackend()
     try {
-      await ctx.plugin(SessionStore)
+      await ctx.use(SessionStore)
       let coordinator!: SessionTelemetryCoordinator
-      await ctx.plugin({
+      await ctx.use({
         name: 'history-telemetry',
         inject: ['sessions'],
         apply: (inner: Context) => {
@@ -355,7 +355,7 @@ describe('SessionTelemetryCoordinator on-demand capture', () => {
 
     const second = new FakeBackend()
     let coordinator!: SessionTelemetryCoordinator
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry-after-on-demand-reload',
       inject: ['sessions'],
       apply: (inner: Context) => {
@@ -395,7 +395,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
   ] as const)('restores a seeded Session with $capture capture and includeHistory=$includeHistory', async (options) => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SessionStore)
+      await ctx.use(SessionStore)
       const parent = liveSession(ctx, 'cold-parent')
       appendTurn(parent)
       parent.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
@@ -407,7 +407,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
         child.inheritedEventCount, 'shared-frozen')
       const backend = new FakeBackend()
       let coordinator!: SessionTelemetryCoordinator
-      await ctx.plugin({
+      await ctx.use({
         name: 'seeded-resume-telemetry', inject: ['sessions'],
         apply: (inner: Context) => { coordinator = new SessionTelemetryCoordinator(inner, backend, options) },
       })
@@ -460,7 +460,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
       await fiber.dispose()
       const second = new FakeBackend()
       let reloaded!: SessionTelemetryCoordinator
-      await ctx.plugin({
+      await ctx.use({
         name: 'fork-telemetry-reloaded',
         inject: ['sessions'],
         apply: (inner: Context) => {
@@ -480,10 +480,10 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('replays a new fork object from its constructor boundary without its inherited prefix', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const parent = liveSession(ctx, 'seed-parent')
     appendTurn(parent)
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -504,11 +504,11 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('replays a restored post-migration Session from its constructor boundary', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const donor = Session.create(SessionId('donor'))
     donor.append('turn/start', { turn: 1 })
     appendAssistantMessage(donor, 1, 1, ['first'], 100)
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -546,7 +546,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('stamps session.seed_length from the exact Session cut so receivers can stitch fork streams', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const parent = liveSession(ctx, 'stitch-parent')
     appendTurn(parent)
     const child = ctx.sessions.create(SessionId('stitch-child'), {
@@ -554,7 +554,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
       inheritedEventCount: SessionLogOffset(parent.snapshotEvents().length),
       meta: { parentSession: SessionId('stitch-parent'), isSeeded: true },
     })
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -568,7 +568,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('adopts exactly once when created fires after the sweep', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     // The enter/announce window: prepare+enter puts the session in the store
     // (visible to the constructor sweep) before `session/created` fires, so a
     // coordinator loaded inside that window sees the session twice — sweep
@@ -576,7 +576,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
     const session = ctx.sessions.prepare(SessionId('overlap'))
     appendTurn(session)
     ctx.sessions.enter(session)
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -600,7 +600,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
     session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 
     const second = new FakeBackend()
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry-2',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, second),
@@ -615,7 +615,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('replays past a record the backend rejects: one event withheld, the rest adopted', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     const session = liveSession(ctx, 'partial')
     appendTurn(session)
@@ -625,7 +625,7 @@ describe('SessionTelemetryCoordinator adoption', () => {
     // first contained failure would silently skip the rest of the log while
     // the session stays marked adopted.
     backend.rejectSeq = 1
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -637,10 +637,10 @@ describe('SessionTelemetryCoordinator adoption', () => {
   it('re-hands the full log when no cursor survived (fresh session object)', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = liveSession(ctx, 'fresh')
     appendTurn(session)
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -673,7 +673,7 @@ describe('SessionTelemetryCoordinator lifecycle and containment', () => {
   it('emits no marker for a session whose announcement was vetoed before adoption', async () => {
     const backend = new FakeBackend()
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     // A listener registered BEFORE the coordinator vetoes publication: the
     // store still emits the paired `session/disposed` for rollback, but the
     // coordinator never saw `session/created` — a marker for a session the
@@ -681,7 +681,7 @@ describe('SessionTelemetryCoordinator lifecycle and containment', () => {
     ctx.on('session/created', () => {
       throw new Error('vetoed by an earlier listener')
     })
-    await ctx.plugin({
+    await ctx.use({
       name: 'fake-telemetry',
       inject: ['sessions'],
       apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
@@ -712,7 +712,7 @@ describe('SessionTelemetryCoordinator lifecycle and containment', () => {
     // activity and no marker as crashed, so a normally closed session in a
     // long-running host must not look like a crash), and the session retires
     // from the adopted set so unload neither retains it nor re-marks it.
-    const owner = await ctx.plugin(Object.assign((inner: Context) => {
+    const owner = await ctx.use(Object.assign((inner: Context) => {
       inner.sessions.create(SessionId('ephemeral'), { meta: {} })
     }, { inject: ['sessions'] }))
     await owner.dispose()

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-auto-review-per-response.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-auto-review-per-response.md
+/agent-note-auto-review-judges-one-model-response-at-a-time:
+  en: d5bd29587e0e4098
+  zh: f9b14555f4662f3b
+/agent-note-auto-review-judges-one-model-response-at-a-time/problem:
+  en: 503fcb365f65c6b4
+  zh: fb49699332b78096
+/agent-note-auto-review-judges-one-model-response-at-a-time/decision:
+  en: 679f2bdf143ff74b
+  zh: 95f8a255d86368f7
+/agent-note-auto-review-judges-one-model-response-at-a-time/alternatives-considered:
+  en: 0b79001f55ec54b1
+  zh: 147bf812dd3bf81c
+/agent-note-auto-review-judges-one-model-response-at-a-time/consequences:
+  en: 7bce775f3fae0554
+  zh: 3b63d33ef2661581

@@ -46,7 +46,7 @@ Every execution starts from a `ShellExecRequest` with optional fields; the execu
 
 ### Choosing and composing an executor
 
-The seam is not an executor: mount exactly one provider per composition, and the tools work unchanged. On POSIX, `qilin-bash-local` runs commands as fresh `bash -c` processes and `qilin-bash-sandbox` confines every command through the sandbox capability; on Windows, `qilin-pwsh-local` and `qilin-pwsh-sandbox` are the counterparts. The `bash` and `pwsh` tools advertise escalation fields only while a sandboxing executor is mounted. The smallest composition is the executor alone:
+The seam is not an executor: mount exactly one provider per composition, and the tools work unchanged. On POSIX, `qilin-bash-local` runs commands as fresh `bash -c` processes and `qilin-bash-sandbox` confines every command through the sandbox capability; on Windows, `qilin-pwsh-local` and `qilin-pwsh-sandbox` are the counterparts. Local providers require `ctx.subprocess` and share the one-shot lifecycle in the [shared executor base](../shell-local/README.md). The `bash` and `pwsh` tools advertise escalation fields only while a sandboxing executor is mounted. The smallest composition is the executor alone:
 
 ```yaml
 - id: bash
@@ -81,7 +81,7 @@ The package is one role of a standard capability seam: the Service Definition th
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: abstract `ShellExecutor` service and the shared settings namespace |
-| [`src/types.ts`](src/types.ts) | Request/spec vocabulary, `ShellRunResult`, `ShellProcess`, and sandbox facts |
+| [`src/types.ts`](src/types.ts) | Request/spec vocabulary, `ShellRunResult`, `ShellProcess`, `ShellExecution`, and sandbox facts |
 | [`src/render.ts`](src/render.ts) | `parseExitStatus`: the exit-status marker contract the shell tools share |
 
 ### Settings namespace
@@ -102,6 +102,7 @@ A background process belongs to the subprocess service, not to the executor: it 
 Read these pages when the seam contract is not enough. They move from the shared subsystem reference to the concrete executors and the model-facing tools.
 
 - [Bash executor subsystem](../../../docs/subsystems/shell.md) — the request/spec vocabulary, results, and service contract in full.
+ - [shell-local](../shell-local/README.md) — the shared one-shot lifecycle behind the local Bash and PowerShell providers.
 - [bash-local](../bash-local/README.md) — the default POSIX executor: fresh `bash -c` processes, budgets, and deadlines.
 - [bash-sandbox](../bash-sandbox/README.md) — the confining executor: sandbox modes, denials, and escalation.
 - [tool-bash](../tool-bash/README.md) — the model-facing `bash` tool over this seam.

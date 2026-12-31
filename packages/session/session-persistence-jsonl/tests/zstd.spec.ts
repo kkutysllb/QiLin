@@ -47,7 +47,7 @@ async function freshRoot(prefix = 'qilin-jsonl-zstd-'): Promise<string> {
 async function mount(root: string, compression?: JsonlCompression): Promise<Context> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(JsonlSessionPersistence, {
+  await ctx.use(JsonlSessionPersistence, {
     root,
     ...(compression === undefined ? {} : { compression }),
   })
@@ -158,7 +158,7 @@ runPersistenceContract('jsonl-zstd', async () => {
   const root = await mkdtemp(join(tmpdir(), 'qilin-jsonl-zstd-contract-'))
   const instance = async (): Promise<{ persistence: SessionPersistence; dispose: () => Promise<void>; context: Context }> => {
     const ctx = new Context()
-    const fiber = await ctx.plugin(JsonlSessionPersistence, { root })
+    const fiber = await ctx.use(JsonlSessionPersistence, { root })
     return {
       persistence: ctx.sessionPersistence,
       dispose: async () => { await fiber.dispose() },
@@ -470,7 +470,7 @@ describe('JsonlSessionPersistence: default Zstandard encoding', () => {
     const ctx = new Context()
     contexts.push(ctx)
     let backend!: JsonlSessionPersistence
-    await ctx.plugin((inner: Context) => {
+    await ctx.use((inner: Context) => {
       backend = new JsonlSessionPersistence(inner, { root })
     })
     const header = meta('direct-default')

@@ -144,7 +144,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
     }
     spawnMock.mockImplementation(() => { spawned.resolve(undefined); return child })
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
     const run = runtime.run(runtime.resolve({
       program: 'return 1',
@@ -188,7 +188,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
 
   it('force-kills a version probe that exceeds its load-time deadline', async () => {
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
 
     expect(execFileSyncMock).toHaveBeenCalledWith(
       expect.any(String),
@@ -207,7 +207,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
     // constructs. This test would see that rejection; the fix makes it resolve.
     spawnMock.mockImplementation(() => fakeChildWithThrowingFd3())
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
 
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
@@ -237,7 +237,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
       throw Object.assign(new Error('EMFILE: too many open files'), { code: 'EMFILE' })
     })
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
 
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
@@ -255,7 +255,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
     // worker-exit rather than reject run() or leave it hanging.
     spawnMock.mockImplementation(() => fakeChildWithAckThenThrowingFd3())
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
 
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
@@ -272,7 +272,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
     // worker-exit from that event.
     spawnMock.mockImplementation(() => fakeChildWithAsyncSpawnError())
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime)
+    const fiber = await ctx.use(PythonPtcRuntime)
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
 
     const result = await runtime.run(runtime.resolve({ program: 'return 1', bindings: [] }))
@@ -299,7 +299,7 @@ describe('PythonPtcRuntime — controlled subprocess pipes', () => {
       return fake.child
     })
     const ctx = await createRuntimeContext()
-    const fiber = await ctx.plugin(PythonPtcRuntime, { maxWallMs: 3000 })
+    const fiber = await ctx.use(PythonPtcRuntime, { maxWallMs: 3000 })
     const runtime = ctx.codingRuntime as InstanceType<typeof PythonPtcRuntime>
 
     const result = await runtime.run(runtime.resolve({

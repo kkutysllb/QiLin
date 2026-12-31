@@ -1,10 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { PendingSubmission } from '@qilin-agent/api-session-controller/client'
 import type { InjectFace, PropsRenderFactories, PropsRenderSlots } from '@qilin-agent/client-ui-slots'
 import {
-  DisclosureRow, IconWarningOutlineRegular, IconWifiOffOutlineRegular, IconWifiOutlineRegular,
-  InspectButton, JsonBlock, StateDot,
+  DisclosureRow, IconChevronDownOutlineRegular, IconWarningOutlineRegular, IconWifiOffOutlineRegular,
+  IconWifiOutlineRegular, InspectButton, JsonBlock, StateDot,
 } from '@qilin-agent/client-ui-primitives'
 import type {
   ChatNodeOwnerProps, ChatNodeViewProps, ChatViewSlotProps, UserContentAttachment, UserContentData,
@@ -14,6 +14,7 @@ import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract
 import { CommandStatusRow } from './CommandStatusRow.tsx'
 import { CompactionItem, type CompactionRowInjected } from './CompactionItem.tsx'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
+import { failureCopy } from './failure-copy.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
 import a11yCss from './accessibility.module.css'
 import css from './MessageItem.module.css'
@@ -51,18 +52,6 @@ function retrySeconds(milliseconds: number): number {
 interface RetryCountdown {
   deadline: number
   seconds: number
-}
-
-function failureMessage(
-  message: string,
-  code: unknown,
-  t: ChatViewSlotProps['t'],
-): string {
-  if (code === 'ACCOUNT_SIGNED_OUT') return t('message.failure.accountSignedOut')
-  if (code === 'INTERRUPTED') return t('message.failure.interrupted')
-  if (code === 'ACCOUNT_SIGN_IN_REQUIRED') return t('message.failure.accountSignInRequired')
-  if (code === 'QUOTA' || code === 'ACCOUNT_QUOTA') return t('message.failure.quota')
-  return code === 'AUTH' ? t('message.failure.auth') : message
 }
 
 /** The retry glyph: an empty model answer is a warning; other failures read as connection trouble. */
@@ -131,6 +120,8 @@ function ModelRetryItem({ node, active, inFlight, failed, grouped, inspect, t }:
   const status = t('message.retry.status', { label, retry: node.retry, maximum, seconds })
   const title = t('message.retry.title', { label, retry: node.retry, maximum })
   const remaining = t('message.retry.countdown', { seconds })
+  // The chain may still recover on its own, so the row names the cause without a next step.
+  const failure = failureCopy(node.failure.code, node.failure.message, t)
   return (
     <div className={grouped ? css.retryBesideGroups : undefined} data-retry-row data-inspect-scope
       data-active={retrying || undefined} data-failed={failed || undefined}>
@@ -149,8 +140,9 @@ function ModelRetryItem({ node, active, inFlight, failed, grouped, inspect, t }:
           </div>
           <div>
             <span className={css.retryDetailLabel}>{t('message.retry.failure')}</span>
-            {failureMessage(node.failure.message, node.failure.code, t)}
+            {failure.cause}
           </div>
+          {failure.diagnostic !== undefined && <div className={css.failureDiagnostic}>{failure.diagnostic}</div>}
         </div>
         {inspect !== undefined && <InspectButton label={t('message.retry.inspect')} onClick={inspect} />}
       </DisclosureRow>
@@ -171,12 +163,27 @@ function TurnErrorItem({ node, retryTurn, retryQueuedTurn, t }: {
   // failure keeps the retry action.
   const retry = retryTurn !== undefined && node.code !== 'ACCOUNT_SIGNED_OUT' ? retryTurn : undefined
   const queued = retryQueuedTurn === node.turn
+  const [open, setOpen] = useState(false)
+  const diagnosticId = useId()
+  const failure = failureCopy(node.code, node.message, t)
   return (
     <div className={css.turnErrorRow} role="status">
       <StateDot state="error" className={css.turnErrorDot} />
       <div className={css.turnErrorCopy}>
         <span className={css.turnErrorTitle}>{node.code === 'ACCOUNT_SIGNED_OUT' || node.code === 'INTERRUPTED' ? t('message.taskStopped') : t('message.turnError')}</span>
-        <span className={css.turnErrorMessage}>{failureMessage(node.message, node.code, t)}</span>
+        <span className={css.turnErrorMessage}>{failure.message}</span>
+        {failure.diagnostic !== undefined && (
+          <>
+            <button type="button" className={css.failureToggle} aria-expanded={open} aria-controls={diagnosticId}
+              onClick={() => { setOpen(value => !value) }}>
+              {t('message.failureDetails')}<IconChevronDownOutlineRegular size={12} aria-hidden="true" />
+            </button>
+            <div id={diagnosticId} className={css.failureDiagnostic} hidden={!open}>
+              {node.code !== undefined && <div>{node.code}</div>}
+              {failure.diagnostic}
+            </div>
+          </>
+        )}
       </div>
       {retry !== undefined && (
         <button
@@ -188,7 +195,6 @@ function TurnErrorItem({ node, retryTurn, retryQueuedTurn, t }: {
           {queued ? t('message.turnError.retryQueued') : t('message.turnError.retry')}
         </button>
       )}
-      {node.code !== undefined && node.code !== 'INTERRUPTED' && <code className={css.turnErrorCode}>{node.code}</code>}
     </div>
   )
 }
@@ -232,7 +238,7 @@ const NO_MESSAGE_SOURCE: PropsRenderSlots<'conversation.chat.user.before'>['rend
 /** Right-aligned bubble shared by user and steering rows. */
 function UserStyleBubble({
   node, renderSlotChain, content, loadImage, renderFactorySlot, actions,
-  pending = false, echo = false,
+  pending = false, admitting = false, echo = false, batchStart = false,
   referenceLabels, skillNames, previewAttachments, references, facts: inputFacts = EMPTY_TEXT_FACTS,
 }: {
   content: readonly unknown[]
@@ -243,14 +249,18 @@ function UserStyleBubble({
   node: DecoratedRow
   /** Seat renderer; rows that do not own the seat pass {@link NO_MESSAGE_SOURCE}. */
   renderSlotChain: PropsRenderSlots<'conversation.chat.user.before'>['renderSlotChain']
-  /** Whether this is the Host-authoritative pre-admission steering projection. */
+  /** Whether this row is still waiting for the next step boundary (`false` once claimed into `inbox.admitting`). */
   pending?: boolean
   /** Whether this is a local submission echo (invisible marker; the echo renders exactly like its durable replacement). */
   echo?: boolean
+  /** Whether this admitted steering row starts its claim's batch and keeps the Turn tail slot above it. */
+  batchStart?: boolean
   /** Exact session mention labels associated by the adjacent recall node. */
   referenceLabels?: readonly string[]
   /** Skill names the step's `skill-invocation` injections loaded for this message. */
   skillNames?: readonly string[]
+  /** Whether the row is a Host-projected admitting bubble rather than a pending steering or local echo row. */
+  admitting?: boolean
   /** Local submission-echo attachments replacing the content-derived attachment sequence. */
   previewAttachments?: readonly UserContentAttachment[]
   /** Openers for a session reference chip's file and skill destinations. */
@@ -275,7 +285,9 @@ function UserStyleBubble({
     <div
       className={css.userRow}
       data-pending-steering={pending || undefined}
+      data-inbox-admitting={admitting || undefined}
       data-submission-echo={echo || undefined}
+      data-chat-steering-batch={batchStart ? 'start' : undefined}
     >
       {renderSlotChain('conversation.chat.user.before', { source: node.data.source, kind: node.kind }, { fallback: null })}
       {renderFactorySlot('conversation.chat.user.content', {
@@ -296,10 +308,12 @@ function UserStyleBubble({
  * @param props - pending content, authorized image loader, and Factory/locale seats.
  * @returns the pending steering bubble.
  */
-export function PendingSteeringBubble({ content, loadImage, renderFactorySlot, t }: {
+export function PendingSteeringBubble({ content, loadImage, renderFactorySlot, t, pending = true, batchStart = false }: {
   content: readonly unknown[]
   renderFactorySlot: PropsRenderFactories['renderFactorySlot']
   t: ChatViewSlotProps['t']
+  pending?: boolean
+  batchStart?: boolean
 } & Pick<ChatNodeOwnerProps, 'loadImage'>): ReactNode {
   const renderActions = useCallback((text: string) => (
     <MessageIconActions
@@ -316,24 +330,29 @@ export function PendingSteeringBubble({ content, loadImage, renderFactorySlot, t
       content={content}
       renderFactorySlot={renderFactorySlot}
       loadImage={loadImage}
-      pending
+      pending={pending}
+      admitting={!pending}
+      batchStart={batchStart}
       actions={renderActions}
     />
   )
 }
 
 /**
- * Render one local transcript or steering submission echo with the same
- * visual language and surface marker as the Host occurrence that replaces
- * it: draft text plus object-URL previews, visible from the submit click
- * until the durable `user/message` or steering occurrence renders.
- * @param props - the pending submission, authorized image loader, and render seats.
+ * Render one local submission echo (`steering` or a claimed `queued`
+ * submission) with the same visual language and surface marker as the
+ * Host occurrence that replaces it: draft text plus object-URL previews,
+ * visible until the durable `user/message` renders.
+ * @param props - pending submission, pending flag (`false` for admitting rows), image loader, and render seats.
  * @returns the echoed user bubble.
  */
-export function PendingSubmissionBubble({ submission, loadImage, renderFactorySlot, t }: {
+export function PendingSubmissionBubble({ submission, loadImage, renderFactorySlot, t, pending = false, batchStart = false }: {
   submission: PendingSubmission
   renderFactorySlot: PropsRenderFactories['renderFactorySlot']
   t: ChatViewSlotProps['t']
+  /** Whether the echo is still waiting for the next step boundary (`false` once claimed into `inbox.admitting`). */
+  pending?: boolean
+  batchStart?: boolean
 } & Pick<ChatNodeOwnerProps, 'loadImage'>): ReactNode {
   const content = useMemo(
     () => (submission.text === '' ? [] : [{ type: 'text', text: submission.text }]),
@@ -372,8 +391,9 @@ export function PendingSubmissionBubble({ submission, loadImage, renderFactorySl
       previewAttachments={previewAttachments}
       renderFactorySlot={renderFactorySlot}
       loadImage={loadImage}
-      pending={submission.placement === 'steering'}
+      pending={pending}
       echo
+      batchStart={batchStart}
       actions={renderActions}
     />
   )

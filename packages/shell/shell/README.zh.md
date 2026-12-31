@@ -46,7 +46,7 @@ console.log(result.exitCode, result.stdout.text)
 
 ### 选择并组合一个执行器
 
-seam 本身不是执行器：每个组合只挂载一个提供方，工具即可不加改动地工作。在 POSIX 上，`qilin-bash-local` 以全新的 `bash -c` 进程运行命令，`qilin-bash-sandbox` 则通过沙箱能力限制每条命令；在 Windows 上，对应实现是 `qilin-pwsh-local` 与 `qilin-pwsh-sandbox`。`bash` 与 `pwsh` 工具只在挂载沙箱执行器时公布升权字段。最小的组合只需执行器本身：
+seam 本身不是执行器：每个组合只挂载一个提供方，工具即可不加改动地工作。在 POSIX 上，`qilin-bash-local` 以全新的 `bash -c` 进程运行命令，`qilin-bash-sandbox` 则通过沙箱能力限制每条命令；在 Windows 上，对应实现是 `qilin-pwsh-local` 与 `qilin-pwsh-sandbox`。本地提供方依赖 `ctx.subprocess`，并共享[共享执行器基类](../shell-local/README.zh.md)中的单次执行生命周期。`bash` 与 `pwsh` 工具只在挂载沙箱执行器时公布升权字段。最小的组合只需执行器本身：
 
 ```yaml
 - id: bash
@@ -81,7 +81,7 @@ seam 本身不是执行器：每个组合只挂载一个提供方，工具即可
 | 文件 | 职责 |
 |---|---|
 | [`src/index.ts`](src/index.ts) | 插件入口：抽象 `ShellExecutor` 服务与共享设置命名空间 |
-| [`src/types.ts`](src/types.ts) | 请求/spec 词汇、`ShellRunResult`、`ShellProcess` 与沙箱事实 |
+| [`src/types.ts`](src/types.ts) | 请求/spec 词汇、`ShellRunResult`、`ShellProcess`、`ShellExecution` 与沙箱事实 |
 | [`src/render.ts`](src/render.ts) | `parseExitStatus`：shell 工具共享的退出状态标记约定 |
 
 ### 设置命名空间
@@ -102,6 +102,7 @@ seam 本身不是执行器：每个组合只挂载一个提供方，工具即可
 当 seam 约定不够用时阅读以下页面。它们从共享子系统参考逐步进入具体执行器与面向模型的工具。
 
 - [Bash 执行器子系统](../../../docs/subsystems/shell.zh.md) —— 请求/spec 词汇、结果与完整的服务约定。
+ - [shell-local](../shell-local/README.zh.md) —— 本地 Bash 与 PowerShell 提供方背后的共享单次执行生命周期。
 - [bash-local](../bash-local/README.zh.md) —— 默认 POSIX 执行器：全新的 `bash -c` 进程、预算与 deadline。
 - [bash-sandbox](../bash-sandbox/README.zh.md) —— 沙箱执行器：沙箱模式、拒绝与升权。
 - [tool-bash](../tool-bash/README.zh.md) —— 基于该 seam 的面向模型 `bash` 工具。

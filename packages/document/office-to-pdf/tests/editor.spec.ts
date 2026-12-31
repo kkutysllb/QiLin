@@ -60,7 +60,7 @@ afterEach(async () => { await ctx.fiber.dispose() })
 async function mount(config: Partial<Config> = {}): Promise<OfficeToPdf> {
   const outputDirectory = await mkdtemp(join(tmpdir(), 'qilin-office-editor-outputs-'))
   onTestFinished(() => rm(outputDirectory, { recursive: true, force: true }))
-  await ctx.plugin(OfficeToPdf, { ...config, outputDirectory })
+  await ctx.use(OfficeToPdf, { ...config, outputDirectory })
   return ctx.officeToPdf
 }
 

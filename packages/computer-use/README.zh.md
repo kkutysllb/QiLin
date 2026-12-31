@@ -27,7 +27,8 @@ kind: "package-group"
 | 包 | 职责 | ctx 键 |
 |---|---|---|
 | [`computer-use`](computer-use/README.zh.md) | 按名称独占注册提供方 | `ctx.computerUse` |
-| [`cua`](cua/README.zh.md) | 经授权的计算机操作、授权同意与持久程序运行时 | `cuaAccess`、`cuaPrograms` |
+| [`cua`](cua/README.zh.md) | 经授权的计算机操作、授权同意与持久程序运行时 | `cuaTools`、`cuaPrograms` |
+| [`tool-cua`](tool-cua/README.zh.md) | 为单个 Agent 预设开启原生电脑操作工具与指引 | `cuaTools` |
 | [`cua-macos`](cua-macos/README.zh.md) | macOS 计算机操作原生提供方 | — |
 | [`cua-windows`](cua-windows/README.zh.md) | Windows 与 WSL 计算机操作原生提供方 | — |
 | [`cua-mcp`](cua-mcp/README.zh.md) | 以 MCP stdio 服务器形态提供的计算机操作 | — |

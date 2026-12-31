@@ -466,13 +466,14 @@ Host settings owner whose current value authorizes explicit child routes in ever
 
 ```ts cordis-catalog
 /**
- * Read the routes the setting currently authorizes. Each call samples the
- * live setting, so an edit applies to the next delegation in every Session.
- * @returns a detached route list, or undefined when the setting is disabled.
- * @throws {SubagentError} `INVALID_MODEL_SELECTION_SETTINGS` when the enabled setting has no route,
- *   or its routes are malformed or repeated. Disabled settings do not read or validate routes.
+ * Read the routes authorized for this call. When `allowParentModel` is set, include the
+ * default and, if requested, the parent. Older settings authorize only the explicit list.
+ * @param parent - Calling Agent's current route. Omit when no parent route is available.
+ * @returns Detached, distinct routes, or undefined when selection is disabled.
+ * @throws {SubagentError} `INVALID_MODEL_SELECTION_SETTINGS` for a malformed or repeated
+ *   manual route or an empty legacy list. Disabled settings do not validate routes.
  */
-allowedRoutes(): AllowedModelRoute[] | undefined
+allowedRoutes(parent?: AllowedModelRoute): AllowedModelRoute[] | undefined
 
 /**
  * Read the route a child uses when its delegation names none. Each call
@@ -513,7 +514,7 @@ setChildRoutePreference(preference: ChildRoutePreference): () => void
  * Register the live child-route authorization provider read when a start
  * names an explicit route. The most recently registered provider wins; its
  * disposer clears the registration.
- * @param provider - reads the current allowed routes, or undefined while selection is disabled.
+ * @param provider - reads the current allowed routes for a parent Agent, or undefined while selection is disabled.
  * @returns disposer that clears the registered provider.
  */
 setChildRoutePolicyProvider(provider: ChildRoutePolicyProvider): () => void

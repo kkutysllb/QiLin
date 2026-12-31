@@ -85,7 +85,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
 
 ### 目录流子 slot
 
-每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），由组合的选择器包 client half 填入其选取交互——`-native` 后端的无渲染 OS 选择器驱动，`-browse` 组合下则是应用内浏览对话框。平铺显示的**添加工作区…** 操作仅在当前界面的 slot 被占用时渲染；slot 为空意味着该组合没有目录选择能力。本包持有触发与接纳：占用方通过 slot 的属主交互约定（`open`/`busy`/`onPicked`/`onCancel`/`onError`）每次打开上报一个所选路径，owner 通过对象层接纳它，并等待 Workspace 列表投影刷新后才选中已提交的 Workspace。
+每个注册各自声明一个**目录流子 slot**（`single` kind：`conversation.hero.workspace.directoryFlow`／`sidebar.workspaces.directoryFlow`），由组合的选择器包 client half 填入其选取交互——`-native` 后端的无渲染 OS 选择器驱动，`-browse` 组合下则是应用内浏览对话框。平铺显示的**添加工作区…** 操作仅在当前界面的 slot 被占用时渲染；slot 为空意味着该组合没有目录选择能力。本包持有触发与接纳：占用方通过 slot 的属主交互约定（`open`/`busy`/`onPicked`/`onCancel`/`onError`）每次打开上报一个所选路径，owner 通过对象层接纳它，并等待 Workspace 列表投影刷新后才选中已提交的 Workspace。Host 以 `workspace/installation-directory` 暂不创建某个目录时（该目录位于应用更新会整体替换的安装目录内），owner 显示自己的询问对话框，而不是文件夹错误对话框：**仍要添加**带上 `acceptInstallationDirectory` 重发请求，**重新选择**重新打开目录流，关闭对话框则不添加；在用户作答之前，接纳保持 busy。编辑工作区对话框在所选文件夹加入目录列表前用 `insideInstallationDirectory` 询问 Host：位于安装目录内的文件夹会显示同一对话框，**仍要添加**把它加入列表，之后的保存带上 `acceptInstallationDirectory`，**重新选择**重新打开选择器，关闭则不加入；无权调用 `workspace/checkResources` 的读者改为在 Host 拒绝保存时被询问，此时以**取消**代替**重新选择**。
 
 ### 英雄区运行模式 chip
 

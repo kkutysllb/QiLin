@@ -7,7 +7,7 @@ import SessionStore, { SessionId, type SessionEvent } from '@qilin-agent/session
 
 async function setup(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   onTestFinished(() => void ctx.fiber.dispose())
   return ctx
 }

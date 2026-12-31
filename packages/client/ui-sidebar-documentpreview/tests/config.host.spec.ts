@@ -9,7 +9,7 @@ it('exposes Client cache and spreadsheet limits on the Host entry', () => {
   expect(host.Config).toBe(Config)
   const resolved = Config({})
   expect(resolved.office).toEqual({
-    maxCachedEntries: 8, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32,
+    maxCachedEntries: 8, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32, remoteReadTimeoutMs: 60_000,
   })
   expect(resolved.excel).toEqual({ maxBytes: 16 * 1024 * 1024, maxCells: 250_000, timeoutMs: 15_000 })
   for (const key of ['maxCachedEntries', 'maxCachedBytes']) expect(() => Config({ office: { [key]: 0 } })).toThrow()
@@ -30,7 +30,7 @@ it('defaults the new-preview switch to off and accepts explicit values', () => {
 it('embeds YAML cache settings in browser pages and withdraws them on disposal', async () => {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  const fiber = ctx.plugin(host, { office: { maxCachedEntries: 2 } })
+  const fiber = ctx.use(host, { office: { maxCachedEntries: 2 } })
   await fiber.await()
   const rows: IndexInjection[] = []
   ctx.emit('webserver/index-inject', rows)
@@ -38,7 +38,7 @@ it('embeds YAML cache settings in browser pages and withdraws them on disposal',
   expect(rows[0]).toMatchObject({ kind: 'global', name: '__QILIN_DOCUMENT_PREVIEW_CONFIG__' })
   const embedded = (rows[0] as { value: Omit<Config, 'newFilePreview'> & { newFilePreview: boolean } }).value
   expect(embedded.office).toEqual({
-    maxCachedEntries: 2, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32,
+    maxCachedEntries: 2, maxCachedBytes: 64 * 1024 * 1024, maxPending: 8, maxReaders: 32, remoteReadTimeoutMs: 60_000,
   })
   expect(embedded.newFilePreview).toBe(false)
   await fiber.dispose()

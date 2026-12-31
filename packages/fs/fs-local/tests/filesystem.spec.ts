@@ -21,12 +21,12 @@ import type { FsTarget } from '@qilin-agent/fs'
 let dir: string
 let ctx: Context
 let fs: LocalFileSystem
-let fiber: Awaited<ReturnType<Context['plugin']>>
+let fiber: Awaited<ReturnType<Context['use']>>
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'qilin-fs-'))
   ctx = new Context()
-  fiber = await ctx.plugin(LocalFileSystem, { cwd: dir })
+  fiber = await ctx.use(LocalFileSystem, { cwd: dir })
   fs = ctx.fs as LocalFileSystem
 })
 afterEach(async () => {
@@ -37,6 +37,7 @@ afterEach(async () => {
 function lockCount(localFs: LocalFileSystem): number {
   return (localFs as unknown as { locks: Map<string, Promise<unknown>> }).locks.size
 }
+const posixModes = process.platform !== 'win32'
 
 /** The version the backend currently reports for a resolved target. */
 async function versionOf(target: FsTarget): Promise<FsVersion> {
@@ -47,14 +48,14 @@ async function versionOf(target: FsTarget): Promise<FsVersion> {
 
 async function remountWithDiffLimit(diffBasisMaxBytes: number): Promise<void> {
   await fiber.dispose()
-  fiber = await ctx.plugin(LocalFileSystem, { cwd: dir, diffBasisMaxBytes })
+  fiber = await ctx.use(LocalFileSystem, { cwd: dir, diffBasisMaxBytes })
   fs = ctx.fs as LocalFileSystem
 }
 
 describe('registration', () => {
   it('registers LocalFileSystem as ctx.fs with a default cwd', async () => {
     const bare = new Context()
-    const bareFiber = await bare.plugin(LocalFileSystem)
+    const bareFiber = await bare.use(LocalFileSystem)
     expect((bare.fs as LocalFileSystem).config.cwd).toBe(process.cwd())
     expect((bare.fs as LocalFileSystem).config.diffBasisMaxBytes).toBe(10 * 1024 * 1024)
     await bareFiber.dispose()
@@ -72,13 +73,13 @@ describe('registration', () => {
       bufferConstants.MAX_STRING_LENGTH,
     )
     const valid = new Context()
-    const validFiber = await valid.plugin(LocalFileSystem, { diffBasisMaxBytes: maxDiffBasisBytes })
+    const validFiber = await valid.use(LocalFileSystem, { diffBasisMaxBytes: maxDiffBasisBytes })
     expect((valid.fs as LocalFileSystem).config.diffBasisMaxBytes).toBe(maxDiffBasisBytes)
     await validFiber.dispose()
 
     for (const diffBasisMaxBytes of [0, -1, 1.5, maxDiffBasisBytes + 1, Number.MAX_SAFE_INTEGER + 1]) {
       const invalid = new Context()
-      await expect(invalid.plugin(LocalFileSystem, { diffBasisMaxBytes })).rejects.toThrow(
+      await expect(invalid.use(LocalFileSystem, { diffBasisMaxBytes })).rejects.toThrow(
         `fs-local: diffBasisMaxBytes must be a positive safe integer no greater than ${maxDiffBasisBytes}`,
       )
       await invalid.fiber.dispose()
@@ -155,7 +156,7 @@ describe('stat', () => {
     const beforeInfo = await stat(path)
     const beforeVersion = await versionOf(target)
 
-    await fs.writeText(target, 'other')
+    await fs.writeText(target, 'other', { createMode: 0o644 })
     await utimes(path, beforeInfo.atime, beforeInfo.mtime)
 
     expect((await stat(path)).size).toBe(beforeInfo.size)
@@ -230,7 +231,7 @@ describe('metadata cancellation', () => {
     try {
       const { LocalFileSystem: IsolatedLocalFileSystem } = await import('../src/index.ts')
       isolatedCtx = new Context()
-      await isolatedCtx.plugin(IsolatedLocalFileSystem, { cwd: dir })
+      await isolatedCtx.use(IsolatedLocalFileSystem, { cwd: dir })
       const isolatedFs = isolatedCtx.fs as InstanceType<typeof IsolatedLocalFileSystem>
       const target = await isolatedFs.resolve('slow.txt')
       const statController = new AbortController()
@@ -406,9 +407,57 @@ describe('listDir', () => {
 })
 
 describe('writeText', () => {
+  it('rejects a bare guard, missing options, or malformed options with FS_INVALID_ARGUMENT', async () => {
+    const path = join(dir, 'guarded.txt')
+    await writeFile(path, 'original')
+    const target = await fs.resolve('guarded.txt')
+    // @ts-expect-error A plugin compiled against the previous API can still pass a bare guard.
+    await expect(fs.writeText(target, 'replacement', { kind: 'createIfAbsent' })).rejects.toMatchObject({
+      code: 'FS_INVALID_ARGUMENT', message: expect.stringContaining('options.expected') as string,
+    })
+    // @ts-expect-error The previous API allowed writes without a third argument.
+    await expect(fs.writeText(target, 'replacement')).rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    // @ts-expect-error The previous API allowed byte writes without a third argument.
+    await expect(fs.writeBytes(target, Uint8Array.of(1))).rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    // @ts-expect-error An untyped caller can still pass a bare guard to writeBytes.
+    await expect(fs.writeBytes(target, Uint8Array.of(1), { kind: 'createIfAbsent' })).rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    // @ts-expect-error An untyped caller can request permission bits outside 0o000 through 0o777.
+    await expect(fs.writeText(target, 'replacement', { createMode: 0o1000 })).rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    // @ts-expect-error An untyped caller can pass a malformed expected guard.
+    await expect(fs.writeText(target, 'replacement', { createMode: 0o644, expected: { kind: 'createIfAbsent', version: 'x' } }))
+      .rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    for (const options of [
+      null, 'x',
+      { createMode: 0o644, extra: true },
+      { createMode: 0o644, expected: 'x' },
+      { createMode: 0o644, expected: null },
+      { createMode: 0o644, expected: { kind: 'other' } },
+      { createMode: 0o644, expected: { kind: 'replaceIfVersion' } },
+      { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: 1 } },
+      { createMode: 0o644, expected: { kind: 'createIfAbsent', version: 'x' } },
+    ]) {
+      await expect(fs.writeText(target, 'replacement', options as never)).rejects.toMatchObject({ code: 'FS_INVALID_ARGUMENT' })
+    }
+    expect(await readFile(path, 'utf8')).toBe('original')
+  })
+
+  it.skipIf(!posixModes)('replacement preserves the target read, write, and execute bits', async () => {
+    const path = join(dir, 'modes.txt')
+    await writeFile(path, 'old')
+    await chmod(path, 0o640)
+    const target = await fs.resolve('modes.txt')
+    await fs.writeText(target, 'new', { createMode: 0o644 })
+    expect((await stat(path)).mode & 0o777).toBe(0o640)
+    await chmod(path, 0o751)
+    await fs.writeText(target, 'newer', { createMode: 0o600 })
+    expect((await stat(path)).mode & 0o777).toBe(0o751)
+    await fs.writeBytes(target, Uint8Array.of(1), { createMode: 0o644 })
+    expect((await stat(path)).mode & 0o777).toBe(0o751)
+  })
+
   it('createIfAbsent creates a new file', async () => {
     const target = await fs.resolve('new.txt')
-    const outcome = await fs.writeText(target, 'fresh', { kind: 'createIfAbsent' })
+    const outcome = await fs.writeText(target, 'fresh', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })
     expect(outcome.operation).toBe('create')
     expect(await readFile(join(dir, 'new.txt'), 'utf8')).toBe('fresh')
   })
@@ -416,7 +465,7 @@ describe('writeText', () => {
   it('createIfAbsent rejects an existing file as FS_NOT_OBSERVED', async () => {
     await writeFile(join(dir, 'a.txt'), 'old')
     const target = await fs.resolve('a.txt')
-    await expect(fs.writeText(target, 'new', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'new', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
     expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('old')
   })
@@ -426,7 +475,7 @@ describe('writeText', () => {
     const target = await fs.resolve('a.txt')
     fs.internals.inspectTemp = async () => { await writeFile(path, 'competitor') }
 
-    await expect(fs.writeText(target, 'ours', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'ours', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
     expect(await readFile(path, 'utf8')).toBe('competitor')
   })
@@ -439,7 +488,7 @@ describe('writeText', () => {
     const target = await fs.resolve('linked-workspace/a.txt')
     fs.internals.inspectTemp = async () => { await writeFile(join(realDirectory, 'a.txt'), 'competitor') }
 
-    await expect(fs.writeText(target, 'ours', { kind: 'createIfAbsent' })).rejects.toMatchObject({
+    await expect(fs.writeText(target, 'ours', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })).rejects.toMatchObject({
       code: 'FS_NOT_OBSERVED',
       message: `cannot overwrite existing "${join(linkedDirectory, 'a.txt')}" without reading it first`,
     })
@@ -451,7 +500,7 @@ describe('writeText', () => {
     const target = await fs.resolve('a.txt')
     fs.internals.inspectTemp = async () => { await mkdir(path) }
 
-    await expect(fs.writeText(target, 'ours', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'ours', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
     expect((await stat(path)).isDirectory()).toBe(true)
   })
@@ -461,7 +510,7 @@ describe('writeText', () => {
     await symlink(join(dir, 'missing-target'), path)
     const target = await fs.resolve('dangling')
 
-    await expect(fs.writeText(target, 'ours', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'ours', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
     await expect(readFile(path, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -469,7 +518,7 @@ describe('writeText', () => {
   it('replaceIfVersion replaces when the version matches', async () => {
     await writeFile(join(dir, 'a.txt'), 'old')
     const target = await fs.resolve('a.txt')
-    const outcome = await fs.writeText(target, 'new', { kind: 'replaceIfVersion', version: await versionOf(target) })
+    const outcome = await fs.writeText(target, 'new', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: await versionOf(target) } })
     expect(outcome.operation).toBe('update')
     expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('new')
   })
@@ -479,7 +528,7 @@ describe('writeText', () => {
     const target = await fs.resolve('a.txt')
     const stale = await versionOf(target)
     await writeFile(join(dir, 'a.txt'), 'changed-externally')
-    await expect(fs.writeText(target, 'v2', { kind: 'replaceIfVersion', version: stale }))
+    await expect(fs.writeText(target, 'v2', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: stale } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
   })
 
@@ -489,20 +538,20 @@ describe('writeText', () => {
     const target = await fs.resolve('a.txt')
     const version = await versionOf(target)
     await unlink(path)
-    await expect(fs.writeText(target, 'v2', { kind: 'replaceIfVersion', version }))
+    await expect(fs.writeText(target, 'v2', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
     await expect(stat(path)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('rejects writing onto a directory', async () => {
     const target = await fs.resolve('.')
-    await expect(fs.writeText(target, 'x', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'x', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
   })
 
   it('unconditionally creates a new file with no expectation (bare provider)', async () => {
     const target = await fs.resolve('new.txt')
-    const outcome = await fs.writeText(target, 'fresh')
+    const outcome = await fs.writeText(target, 'fresh', { createMode: 0o644 })
     expect(outcome.operation).toBe('create')
     expect(await readFile(join(dir, 'new.txt'), 'utf8')).toBe('fresh')
   })
@@ -510,19 +559,19 @@ describe('writeText', () => {
   it('unconditionally OVERWRITES an existing file with no expectation (bare provider)', async () => {
     await writeFile(join(dir, 'a.txt'), 'old')
     const target = await fs.resolve('a.txt')
-    const outcome = await fs.writeText(target, 'clobbered')
+    const outcome = await fs.writeText(target, 'clobbered', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(await readFile(join(dir, 'a.txt'), 'utf8')).toBe('clobbered')
   })
 
   it('rejects writing onto a directory even with no expectation', async () => {
     const target = await fs.resolve('.')
-    await expect(fs.writeText(target, 'x')).rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
+    await expect(fs.writeText(target, 'x', { createMode: 0o644 })).rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
   })
 
   it('a create reports before:null and after = the written content (no prior file)', async () => {
     const target = await fs.resolve('new.txt')
-    const outcome = await fs.writeText(target, 'fresh')
+    const outcome = await fs.writeText(target, 'fresh', { createMode: 0o644 })
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('fresh')
   })
@@ -530,7 +579,7 @@ describe('writeText', () => {
   it('an overwrite reports before = the OLD content and after = the new content', async () => {
     await writeFile(join(dir, 'a.txt'), 'old body')
     const target = await fs.resolve('a.txt')
-    const outcome = await fs.writeText(target, 'new body')
+    const outcome = await fs.writeText(target, 'new body', { createMode: 0o644 })
     expect(outcome.before).toBe('old body')
     expect(outcome.after).toBe('new body')
   })
@@ -541,7 +590,7 @@ describe('writeText', () => {
     // Both sides are LF so only the genuinely-changed line diffs.
     await writeFile(join(dir, 'a.txt'), 'a\r\nb\r\nc\r\n')
     const target = await fs.resolve('a.txt')
-    const outcome = await fs.writeText(target, 'a\r\nB\r\nc\r\n')
+    const outcome = await fs.writeText(target, 'a\r\nB\r\nc\r\n', { createMode: 0o644 })
     expect(outcome.before).toBe('a\nb\nc\n')
     expect(outcome.after).toBe('a\nB\nc\n')
   })
@@ -549,7 +598,7 @@ describe('writeText', () => {
   it('an overwrite of a BINARY prior file reports before:null (undiffable), still succeeds', async () => {
     await writeFile(join(dir, 'a.bin'), Buffer.from([0x00, 0x01, 0x02]))
     const target = await fs.resolve('a.bin')
-    const outcome = await fs.writeText(target, 'now text')
+    const outcome = await fs.writeText(target, 'now text', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('now text')
@@ -561,7 +610,7 @@ describe('writeText', () => {
     // still yields a successful write with no before-content basis.
     await writeFile(join(dir, 'a.bin'), Buffer.from([0x68, 0xff, 0x69]))
     const target = await fs.resolve('a.bin')
-    const outcome = await fs.writeText(target, 'now valid')
+    const outcome = await fs.writeText(target, 'now valid', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('now valid')
@@ -573,7 +622,7 @@ describe('writeText', () => {
     await remountWithDiffLimit(8)
     await writeFile(join(dir, 'big.txt'), '12345678')
     const target = await fs.resolve('big.txt')
-    const outcome = await fs.writeText(target, 'tiny')
+    const outcome = await fs.writeText(target, 'tiny', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('tiny')
@@ -588,7 +637,7 @@ describe('writeText', () => {
     await remountWithDiffLimit(8)
     await writeFile(join(dir, 'grow.txt'), 'tiny')
     const target = await fs.resolve('grow.txt')
-    const outcome = await fs.writeText(target, '12345678')
+    const outcome = await fs.writeText(target, '12345678', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('12345678')
@@ -600,7 +649,7 @@ describe('writeText', () => {
     await remountWithDiffLimit(8)
     await writeFile(join(dir, 'cjk.txt'), 'tiny')
     const target = await fs.resolve('cjk.txt')
-    const outcome = await fs.writeText(target, '你好吗')
+    const outcome = await fs.writeText(target, '你好吗', { createMode: 0o644 })
     expect(outcome.operation).toBe('update')
     expect(outcome.before).toBeNull()
     expect(outcome.after).toBe('你好吗')
@@ -610,16 +659,16 @@ describe('writeText', () => {
     await remountWithDiffLimit(8)
     await writeFile(join(dir, 'small.txt'), '1234567')
     const target = await fs.resolve('small.txt')
-    const outcome = await fs.writeText(target, 'new')
+    const outcome = await fs.writeText(target, 'new', { createMode: 0o644 })
     expect(outcome.before).toBe('1234567')
     expect(outcome.after).toBe('new')
   })
 
   it('releases per-target mutation locks after success and failure', async () => {
     const target = await fs.resolve('a.txt')
-    await fs.writeText(target, 'created', { kind: 'createIfAbsent' })
+    await fs.writeText(target, 'created', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })
     expect(lockCount(fs)).toBe(0)
-    await expect(fs.writeText(target, 'again', { kind: 'createIfAbsent' }))
+    await expect(fs.writeText(target, 'again', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
     expect(lockCount(fs)).toBe(0)
   })
@@ -628,26 +677,26 @@ describe('writeText', () => {
     await writeFile(join(dir, 'a.txt'), 'v1')
     const target = await fs.resolve('a.txt')
     const before = await versionOf(target)
-    const outcome = await fs.writeText(target, 'a much longer replacement body', { kind: 'replaceIfVersion', version: before })
+    const outcome = await fs.writeText(target, 'a much longer replacement body', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: before } })
     expect(outcome.version).not.toBe(before)
     expect(outcome.version).toBe(await versionOf(target))
   })
 
   it('writes bytes while a signal is live', async () => {
     const controller = new AbortController()
-    await fs.writeBytes(await fs.resolve('signalled.bin'), new Uint8Array([1, 2, 3]), undefined, controller.signal)
+    await fs.writeBytes(await fs.resolve('signalled.bin'), new Uint8Array([1, 2, 3]), { createMode: 0o600 }, controller.signal)
     expect(new Uint8Array(await readFile(join(dir, 'signalled.bin')))).toEqual(new Uint8Array([1, 2, 3]))
   })
 
   it('writes text while a signal is live', async () => {
     const controller = new AbortController()
-    await fs.writeText(await fs.resolve('signalled.txt'), 'written', undefined, controller.signal)
+    await fs.writeText(await fs.resolve('signalled.txt'), 'written', { createMode: 0o644 }, controller.signal)
     expect(await readFile(join(dir, 'signalled.txt'), 'utf8')).toBe('written')
   })
 
   it('honors a pre-aborted signal without creating the file', async () => {
     const target = await fs.resolve('aborted.txt')
-    await expect(fs.writeText(target, 'x', undefined, AbortSignal.abort()))
+    await expect(fs.writeText(target, 'x', { createMode: 0o644 }, AbortSignal.abort()))
       .rejects.toMatchObject({ code: 'FS_ABORTED' })
     await expect(stat(join(dir, 'aborted.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(lockCount(fs)).toBe(0)
@@ -658,8 +707,8 @@ describe('writeText', () => {
     const target = await fs.resolve('a.txt')
     const version = await versionOf(target)
     const results = await Promise.allSettled([
-      fs.writeText(target, 'one', { kind: 'replaceIfVersion', version }),
-      fs.writeText(target, 'two', { kind: 'replaceIfVersion', version }),
+      fs.writeText(target, 'one', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version } }),
+      fs.writeText(target, 'two', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version } }),
     ])
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
     const rejected = results.filter(r => r.status === 'rejected')
@@ -673,9 +722,19 @@ describe('writeBytes', () => {
   /** Every byte value, so encoding or transform drift cannot hide. */
   const ALL_BYTES = Uint8Array.from({ length: 256 }, (_, value) => value)
 
+  it.skipIf(!posixModes)('applies createMode subject to the host umask for new byte files', async () => {
+    for (const createMode of [0o600, 0o644, 0o755] as const) {
+      const name = `mode-${createMode}.bin`
+      await fs.writeBytes(await fs.resolve(name), ALL_BYTES, { createMode })
+      const reference = join(dir, `reference-${createMode}`)
+      await writeFile(reference, '', { mode: createMode })
+      expect((await stat(join(dir, name))).mode & 0o777).toBe((await stat(reference)).mode & 0o777)
+    }
+  })
+
   it('createIfAbsent creates a new file with the exact bytes', async () => {
     const target = await fs.resolve('new.bin')
-    const outcome = await fs.writeBytes(target, ALL_BYTES, { kind: 'createIfAbsent' })
+    const outcome = await fs.writeBytes(target, ALL_BYTES, { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
     expect(outcome.operation).toBe('create')
     expect(new Uint8Array(await readFile(join(dir, 'new.bin')))).toEqual(ALL_BYTES)
   })
@@ -683,7 +742,7 @@ describe('writeBytes', () => {
   it('an unconditional overwrite replaces binary bytes exactly and reports the post-write version', async () => {
     await writeFile(join(dir, 'a.bin'), Buffer.from([1, 2, 3]))
     const target = await fs.resolve('a.bin')
-    const outcome = await fs.writeBytes(target, ALL_BYTES)
+    const outcome = await fs.writeBytes(target, ALL_BYTES, { createMode: 0o600 })
     expect(outcome.operation).toBe('update')
     expect(new Uint8Array(await readFile(join(dir, 'a.bin')))).toEqual(ALL_BYTES)
     expect(outcome.version).toBe(await versionOf(target))
@@ -693,7 +752,7 @@ describe('writeBytes', () => {
     const original = Buffer.from([9, 8, 7])
     await writeFile(join(dir, 'a.bin'), original)
     const target = await fs.resolve('a.bin')
-    await expect(fs.writeBytes(target, ALL_BYTES, { kind: 'createIfAbsent' }))
+    await expect(fs.writeBytes(target, ALL_BYTES, { createMode: 0o600, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
     expect(await readFile(join(dir, 'a.bin'))).toEqual(original)
   })
@@ -701,15 +760,15 @@ describe('writeBytes', () => {
   it('a stale replaceIfVersion version is rejected and preserves the file', async () => {
     await writeFile(join(dir, 'a.bin'), Buffer.from([1]))
     const target = await fs.resolve('a.bin')
-    await fs.writeBytes(target, ALL_BYTES)
-    await expect(fs.writeBytes(target, Buffer.from([2]), { kind: 'replaceIfVersion', version: FsVersion('stale') }))
+    await fs.writeBytes(target, ALL_BYTES, { createMode: 0o600 })
+    await expect(fs.writeBytes(target, Buffer.from([2]), { createMode: 0o600, expected: { kind: 'replaceIfVersion', version: FsVersion('stale') } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
     expect(new Uint8Array(await readFile(join(dir, 'a.bin')))).toEqual(ALL_BYTES)
   })
 
   it('replaceIfVersion on a missing file is rejected as stale', async () => {
     const target = await fs.resolve('missing.bin')
-    await expect(fs.writeBytes(target, ALL_BYTES, { kind: 'replaceIfVersion', version: FsVersion('any') }))
+    await expect(fs.writeBytes(target, ALL_BYTES, { createMode: 0o600, expected: { kind: 'replaceIfVersion', version: FsVersion('any') } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
     await expect(stat(join(dir, 'missing.bin'))).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -717,7 +776,7 @@ describe('writeBytes', () => {
   it('a directory target is rejected as not a regular file', async () => {
     await mkdir(join(dir, 'subdir'))
     const target = await fs.resolve('subdir')
-    await expect(fs.writeBytes(target, ALL_BYTES)).rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
+    await expect(fs.writeBytes(target, ALL_BYTES, { createMode: 0o600 })).rejects.toMatchObject({ code: 'FS_NOT_REGULAR_FILE' })
     expect((await stat(join(dir, 'subdir'))).isDirectory()).toBe(true)
   })
 
@@ -727,14 +786,14 @@ describe('writeBytes', () => {
     const target = await fs.resolve('a.bin')
     fs.internals.inspectTemp = async () => { await writeFile(path, competitor) }
 
-    await expect(fs.writeBytes(target, ALL_BYTES, { kind: 'createIfAbsent' }))
+    await expect(fs.writeBytes(target, ALL_BYTES, { createMode: 0o600, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
     expect(await readFile(path)).toEqual(competitor)
   })
 
   it('honors a pre-aborted signal without creating the file', async () => {
     const target = await fs.resolve('aborted.bin')
-    await expect(fs.writeBytes(target, ALL_BYTES, undefined, AbortSignal.abort()))
+    await expect(fs.writeBytes(target, ALL_BYTES, { createMode: 0o600 }, AbortSignal.abort()))
       .rejects.toMatchObject({ code: 'FS_ABORTED' })
     await expect(stat(join(dir, 'aborted.bin'))).rejects.toMatchObject({ code: 'ENOENT' })
     expect(lockCount(fs)).toBe(0)
@@ -745,8 +804,8 @@ describe('writeBytes', () => {
     const target = await fs.resolve('a.bin')
     const version = await versionOf(target)
     const results = await Promise.allSettled([
-      fs.writeBytes(target, Buffer.from([1]), { kind: 'replaceIfVersion', version }),
-      fs.writeBytes(target, Buffer.from([2]), { kind: 'replaceIfVersion', version }),
+      fs.writeBytes(target, Buffer.from([1]), { createMode: 0o600, expected: { kind: 'replaceIfVersion', version } }),
+      fs.writeBytes(target, Buffer.from([2]), { createMode: 0o600, expected: { kind: 'replaceIfVersion', version } }),
     ])
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
     const rejected = results.filter(r => r.status === 'rejected')
@@ -892,7 +951,7 @@ describe('editText', () => {
     const target = await fs.resolve('a.txt')
     const version = await versionOf(target)
     const results = await Promise.allSettled([
-      fs.writeText(target, 'written', { kind: 'replaceIfVersion', version }),
+      fs.writeText(target, 'written', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version } }),
       fs.editText(target, { oldString: 'base', newString: 'edited', replaceAll: false }, { version }),
     ])
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
@@ -1120,7 +1179,7 @@ describe('symlink targetKey identity', () => {
 describe('HMR / disposal', () => {
   it('disposing the fiber withdraws ctx.fs', async () => {
     const local = new Context()
-    const localFiber = await local.plugin(LocalFileSystem, { cwd: dir })
+    const localFiber = await local.use(LocalFileSystem, { cwd: dir })
     expect(local.fs).toBeDefined()
     await localFiber.dispose()
     expect(local.fs).toBeUndefined()

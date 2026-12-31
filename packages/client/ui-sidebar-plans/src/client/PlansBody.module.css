@@ -135,8 +135,9 @@
   line-height: 1;
   background: transparent;
   border: none;
-  border-radius: 28px;
+  border-radius: 999px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .tool svg {

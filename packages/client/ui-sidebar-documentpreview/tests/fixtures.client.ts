@@ -28,9 +28,7 @@ import type { ReadDocumentBytes, ReadWorkspaceFilePage, SessionFile } from '../s
 import { createTextStore } from '../src/client/store.ts'
 import type { TextStore } from '../src/client/store.ts'
 import type { DocumentBodyOwner, DocumentPreviewProps } from '../src/client/document/contract.ts'
-import { TextBody } from '../src/client/text/TextBody.tsx'
-import { textBodyDefinition } from '../src/client/text/index.ts'
-import type { CodeBodyProps } from '../src/client/code/CodeBody.tsx'
+import { CODE_BODY_ID } from '../src/client/code/index.ts'
 import type { TabId } from '@qilin-agent/client-ui-dockkit'
 
 /** One document-body dispatch, with the file owner and the enclosing tab hook a body fixture reads. */
@@ -101,12 +99,6 @@ export function t(key: string, params?: Record<string, unknown>): string {
   return params === undefined ? key : `${key}(${Object.entries(params).map(([k, v]) => `${k}=${String(v)}`).join(',')})`
 }
 
-/** Selector hook pinning the new-preview switch off: these specs exercise the legacy code body. */
-export const newFilePreviewOff: CodeBodyProps['useNewFilePreview'] = selector => selector({
-  status: 'ready', value: { newFilePreview: false }, base: undefined, user: undefined,
-  revision: 1, writable: true, mode: 'host',
-})
-
 /** Flush page reads that resolved since the last render, then React's work. */
 export async function settle(): Promise<void> {
   await act(async () => {
@@ -172,10 +164,17 @@ export function harness(
   const controller = new AbortController()
   onTestFinished(() => { controller.abort() })
   const tabActions = { openResource: vi.fn(), openTab: vi.fn(), close: vi.fn(), replace: vi.fn() }
-  const definitions = [textBodyDefinition(() => t('viewer.text'))]
-  const renderSlot = documentSlots((_key, owner, opts) => createElement(TextBody, {
-    ...owner, useTabInfo: opts.hookContext, sessionId: SESSION, useResource,
-  } as unknown as DocumentPreviewProps))
+  const definitions = [rowDefinition]
+  const renderSlot: TextPreviewProps['renderSlot'] = (key: string, owner: unknown) => {
+    if (key === 'sidebar.right.tab.document') {
+      return createElement(FixtureRows, { content: (owner as DocumentPreviewProps).content })
+    }
+    if (key === 'sidebar.right.tab.document.action') return null
+    return createElement('div', {
+      'data-slot': key,
+      'data-slot-path': (owner as { absolutePath: string }).absolutePath,
+    })
+  }
   const props = (navigation: { params?: unknown; revision: number } = { revision: 1 }) => ({
     useTabInfo: () => ({
       sidebar: { expanded: true, fullscreen: false },
@@ -219,3 +218,18 @@ export function harness(
     setFailure(failure) { current.failure = failure; refresh() },
   }
 }
+
+/** A DOM-based renderer exercises the document owner's source-row navigation without mounting CodeMirror. */
+export function FixtureRows({ content }: Pick<DocumentPreviewProps, 'content'>) {
+  if (content.kind !== 'text') return null
+  return content.pages.flatMap((page) => {
+    if (page.lines === 0) return []
+    return page.text.split('\n').map((line, index) => createElement('div', {
+      key: page.offset + index, 'data-textpreview-line': page.offset + index,
+    }, line + '\n'))
+  })
+}
+
+export const rowDefinition = {
+  id: CODE_BODY_ID, extensions: [], priority: 'builtin', title: () => 'Code', loading: 'text-pages', wrap: true,
+} as const

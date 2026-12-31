@@ -119,7 +119,7 @@ async function boot(environment: { url?: string; token?: string }, routes?: Regi
       },
     } as never)
   }
-  await ctx.plugin(UsageReport)
+  await ctx.use(UsageReport)
   return ctx
 }
 

@@ -28,7 +28,7 @@
   color: var(--qilin-alias-label-primary);
   background: var(--qilin-alias-state-warn-tertiary);
   border: 1px solid var(--qilin-alias-state-warn-secondary);
-  border-radius: 10px;
+  border-radius: var(--qilin-radius-md);
   box-shadow: var(--qilin-elevation-panel);
   font-size: 12px;
   line-height: 1.5;
@@ -92,7 +92,7 @@
   color: var(--qilin-alias-label-primary);
   background: var(--qilin-alias-bg-layer-2);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--qilin-radius-md);
   box-shadow: var(--qilin-elevation-prominent);
   font-size: 13px;
   line-height: 1.6;

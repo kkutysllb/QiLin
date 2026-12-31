@@ -99,7 +99,7 @@ async function setupPlugin(): Promise<PluginBench> {
     resolveText: (reason: NonNullable<PendingApproval['displayReason']>) => reason.en,
   } as never)
 
-  const fiber = ctx.plugin({ apply })
+  const fiber = ctx.use({ apply })
   await fiber.await()
   if (listener === undefined) throw new Error('approval listener was not registered')
   return {

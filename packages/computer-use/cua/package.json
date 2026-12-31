@@ -147,6 +147,7 @@
     "@qilin-agent/attachment": "workspace:*"
   },
   "devDependencies": {
+    "@qilin-agent/tool-cua": "workspace:*",
     "@qilin-agent/computer-use": "workspace:*",
     "@qilin-agent/working-directory": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",

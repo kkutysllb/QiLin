@@ -6,9 +6,9 @@ import TypertRegistry from '@qilin-agent/typert-registry'
 describe('Session Typert provider', () => {
   it('contributes live Session lookup in either service load order', async () => {
     const ctx = new Context()
-    const sessionFiber = ctx.plugin(SessionStore)
+    const sessionFiber = ctx.use(SessionStore)
     await sessionFiber
-    await ctx.plugin(TypertRegistry)
+    await ctx.use(TypertRegistry)
     const session = ctx.sessions.create(SessionId('remote-session'))
 
     const lookup = ctx.typert.lookups.get('session')

@@ -3,65 +3,74 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/auto-review/README.md
 /:
-  en: fdb9237f7c9ddfa6
-  zh: 3bb572e4a945183f
+  en: 91451e48f206f27f
+  zh: 4d6762a2ebeb33cc
 /qilin-agent-experimental-auto-review:
   en: 4758786eea2f3235
   zh: 68af4a3b785a40d1
 /qilin-agent-experimental-auto-review/summary:
-  en: 77fa1d864b113f78
-  zh: 3ce632d3cda47396
+  en: c6e819af21e324d6
+  zh: 9ad6a87cecfab43d
 /qilin-agent-experimental-auto-review/table-of-contents:
   en: d152484eb41ac6b4
-  zh: 09388d293f9be9cb
+  zh: 9f0336825ccdaacd
 /qilin-agent-experimental-auto-review/use-this-package:
-  en: 8f9e85817f05aa4d
-  zh: f60136fb39abcf29
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
 /qilin-agent-experimental-auto-review/use-this-package/install-into-a-profile:
-  en: bcb43b95aea4486a
-  zh: 549cb142a73cb76a
-/qilin-agent-experimental-auto-review/use-this-package/headless-supervision:
-  en: 17e514bef97bfaef
-  zh: 17f3d1487ceb5aac
+  en: b60ad2cea5d0b790
+  zh: 29c488a62bb978f3
+/qilin-agent-experimental-auto-review/use-this-package/configure-the-review:
+  en: 62b872b9a379f7d3
+  zh: e98dde9c552a9c09
 /qilin-agent-experimental-auto-review/use-this-package/what-you-get:
-  en: 7818a39d92e7587e
-  zh: d118e18e3a37e85b
+  en: b73b6a4f6a1340d3
+  zh: 479111101fdda2e1
+/qilin-agent-experimental-auto-review/use-this-package/when-a-call-does-not-run:
+  en: c4d35098fbcaa136
+  zh: 11dd3c7b7245059c
+/qilin-agent-experimental-auto-review/use-this-package/tool-row-display:
+  en: 561eafc50934521c
+  zh: 9f5b3e03c6d94c48
+/qilin-agent-experimental-auto-review/use-this-package/headless-supervision:
+  en: 24d09a7ab692f0d2
+  zh: 70e20a351e9e47db
 /qilin-agent-experimental-auto-review/understand-the-implementation:
-  en: 0c1834e993dfe2a6
-  zh: 359f5c0ee49cb7d1
+  en: c22ae65a317c7ea1
+  zh: 88cbd3de7e10e803
 /qilin-agent-experimental-auto-review/further-exploration:
   en: 4de5130086eeec1b
-  zh: e522f3d98c725110
+  zh: c5d702d14a4b050b
 /qilin-agent-experimental-auto-review/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
-/qilin-agent-experimental-auto-review/model-experience/per-call-reviewer:
-  en: 7ec217b1012cd8fa
-  zh: 6188796b4990f2ef
-/qilin-agent-experimental-auto-review/model-experience/per-call-reviewer/what-the-model-sees:
-  en: d1670b32b5be6795
-  zh: d6a6456f415b0daa
-/qilin-agent-experimental-auto-review/model-experience/per-call-reviewer/token-effect:
-  en: 9c3e575c061d53fe
-  zh: 74db1c5a77b2d2a7
-/qilin-agent-experimental-auto-review/model-experience/per-call-reviewer/kv-cache-effect:
-  en: cd3f796764197430
-  zh: ab6d88f01801f90d
-/qilin-agent-experimental-auto-review/model-experience/tool-denial:
-  en: f9b4d7b686f14fc5
-  zh: a2fac9a8eaf5e2a3
-/qilin-agent-experimental-auto-review/model-experience/tool-denial/what-the-model-sees:
-  en: a0b93e8eebc1b497
-  zh: aec11cfbf6c1ec75
-/qilin-agent-experimental-auto-review/model-experience/tool-denial/token-effect:
-  en: 679cb3d82e97022f
-  zh: 15c98505e75ff881
-/qilin-agent-experimental-auto-review/model-experience/tool-denial/kv-cache-effect:
-  en: 8da1089dee147f94
-  zh: 87361347bfd10c6c
+/qilin-agent-experimental-auto-review/model-experience/reviewer:
+  en: 6a0f272941f135bc
+  zh: 4cd7b32afa0b1891
+/qilin-agent-experimental-auto-review/model-experience/reviewer/what-the-model-sees:
+  en: b2999a9d2bf0039a
+  zh: af91239f2ad487d4
+/qilin-agent-experimental-auto-review/model-experience/reviewer/token-effect:
+  en: bd6f23b72b7e52e5
+  zh: c051e67495d5d00f
+/qilin-agent-experimental-auto-review/model-experience/reviewer/kv-cache-effect:
+  en: a424ea43e89fa130
+  zh: 5ffb2f6047bee710
+/qilin-agent-experimental-auto-review/model-experience/tool-results:
+  en: beaabb79f229692a
+  zh: 8573891441963be4
+/qilin-agent-experimental-auto-review/model-experience/tool-results/what-the-model-sees:
+  en: 7c2e424380cb556a
+  zh: 64fab672d074c8ad
+/qilin-agent-experimental-auto-review/model-experience/tool-results/token-effect:
+  en: cf55f19de7d0a080
+  zh: c0e4784553d20faf
+/qilin-agent-experimental-auto-review/model-experience/tool-results/kv-cache-effect:
+  en: ebba6736f5657a50
+  zh: a8265d8cc99d3154
 /qilin-agent-experimental-auto-review/known-limitations-and-deferred-work:
-  en: 91c269f9b6618b0e
-  zh: e4673e206eb1721c
+  en: 549367ab1be414bd
+  zh: 74b9523e2dcef90f
 /qilin-agent-experimental-auto-review/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
-  zh: 3bb0c20c93f16f98
+  zh: e88aeb617ffb74ea

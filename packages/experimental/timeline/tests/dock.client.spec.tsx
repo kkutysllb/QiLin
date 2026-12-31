@@ -86,7 +86,10 @@ function props(
     sessionId: 'session',
     useProjection: () => stored ?? value,
     useSession: (selector: (value: unknown) => unknown) =>
-      selector({ blank: draft, running: false, awaitingFirstTurn: false, pendingSubmissions: [] }),
+      selector({
+        blank: draft, running: false, awaitingFirstTurn: false,
+        inbox: { queue: [], admitting: [], steering: [], latestLocalChat: null, steeringId: null, hasUnsettled: false },
+      }),
     useStore: (selector: (value: ViewState) => unknown) => selector(state),
     useSettings: (selector: (value: unknown) => unknown) =>
       selector({ value: { progressDecimals: decimals, segmentedProgress: segmented } }),

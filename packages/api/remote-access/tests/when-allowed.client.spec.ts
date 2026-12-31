@@ -2,7 +2,7 @@
  * `whenAllowed` — the effect controller behind `whenAccess`: install an
  * allowed callback's effects, dispose them on refusal, reinstall on the next
  * grant, suppress redundant reconciliations, and retire the controller when an
- * installation fails (inert `INACTIVE_EFFECT` versus a surfaced microtask
+ * installation fails (inert `NOT_LIVE`/`DISPOSED` versus a surfaced microtask
  * error). The answer is a fake observable whose listeners the spec fires
  * explicitly, including one fired after the controller unsubscribed.
  */
@@ -89,10 +89,10 @@ describe('whenAllowed', () => {
     expect(callback).toHaveBeenCalledOnce()
   })
 
-  it('stops quietly when a notification-time installation reports an inactive effect', () => {
+  it.each(['NOT_LIVE', 'DISPOSED'] as const)('stops quietly when a notification-time installation reports %s', (code) => {
     const ctx = new Context()
     const answer = new FakeAnswer(false)
-    const inactive = Object.assign(new Error('cannot create effect on inactive context'), { code: 'INACTIVE_EFFECT' })
+    const inactive = Object.assign(new Error('fiber lifecycle refused the effect'), { code })
     const callback = vi.fn((): (() => void) => { throw inactive })
     const stop = whenAllowed(ctx, answer, callback, 'spec: inactive effect')
     // The rejection is expected during teardown and never reaches the event path.

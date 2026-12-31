@@ -13,6 +13,8 @@ import type {} from '@qilin-agent/host-webserver'
 import * as desktopOffice from './office.ts'
 import * as sharedTexture from './shared-texture.ts'
 import { installOfficeEngineResolution } from './office-engine.ts'
+import { runtimeArchivePath } from './office-engine.ts'
+import { installationDirectoryEnvironment } from './installation-directory.ts'
 import { installDesktopUpdateTaskControl } from './update-tasks.ts'
 import { installDesktopQuitInspection } from './quit-inspection.ts'
 
@@ -36,6 +38,11 @@ async function main(): Promise<void> {
   // environment resolves, unless the launcher's process environment already
   // named one.
   process.env.QILIN_HOME ??= resolveQilinDesktopHome()
+  // The installed Windows application's installer replaces the executable's directory on every update; the
+  // desktop profile asks before a Workspace is created inside it.
+  Object.assign(process.env, installationDirectoryEnvironment(
+    process.platform, runtimeArchivePath(runtimeDir) !== undefined, process.execPath,
+  ))
   const environment = loadLayeredEnv('qilin')
   const application = runProfile({
     environment,
@@ -107,13 +114,13 @@ async function main(): Promise<void> {
   const { ctx } = await application
   control.updateTasks = installDesktopUpdateTaskControl(ctx)
   control.quitInspection = installDesktopQuitInspection(ctx)
-  await ctx.plugin(desktopOffice, {
+  await ctx.use(desktopOffice, {
     runtimeDir,
     source: primaryRuntime,
     root: join(resolveQilinHome(), 'qilin-runtimes', 'qilin-primary-runtime'),
   })
   if (receiverPath !== undefined) ctx.provide('desktopFrameReceiver', { path: receiverPath })
-  await ctx.plugin(sharedTexture)
+  await ctx.use(sharedTexture)
   // The listener may bind after the tree settles; the service owns that readiness signal.
   await ctx.webServer.whenListened()
   const url = ctx.connection.authenticatedUrl(`${ctx.webServer.protocol}//127.0.0.1:${String(ctx.webServer.port)}`)

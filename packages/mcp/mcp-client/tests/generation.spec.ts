@@ -27,9 +27,9 @@ const config: Config = {
 it('unregisters tools when disposal interrupts the registration result', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   const server = new McpServer({ name: 'fixture', version: '1' })
   server.registerTool('ping', { inputSchema: z.object({}) }, async () => ({ content: [] }))
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()

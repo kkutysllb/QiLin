@@ -23,7 +23,7 @@ function sections(text: string) {
 async function harness() {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
+  await ctx.use(SessionStore)
   return { ctx, session: ctx.sessions.create(SessionId('runtime-context-replay')) }
 }
 

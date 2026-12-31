@@ -133,11 +133,12 @@
   height: 36px;
   padding: 0 14px;
   border: none;
-  border-radius: 18px;
+  border-radius: 999px;
   font: inherit;
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .primaryButton {
@@ -173,13 +174,14 @@
   height: 36px;
   padding: 0 14px;
   border: none;
-  border-radius: 18px;
+  border-radius: 999px;
   background: transparent;
   color: var(--qilin-alias-state-error-primary);
   font: inherit;
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .dangerButton:hover:not(:disabled) {
@@ -191,9 +193,10 @@
 .rowActions .dangerButton {
   height: 28px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: 999px;
   font-size: 12px;
   line-height: 18px;
+  corner-shape: round;
 }
 
 .primaryButton:disabled,
@@ -292,13 +295,14 @@
   height: 28px;
   padding: 0 10px;
   border: none;
-  border-radius: 14px;
+  border-radius: 999px;
   background: transparent;
   color: var(--qilin-alias-label-tertiary);
   font: inherit;
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .linkButton:hover:not(:disabled) {
@@ -682,13 +686,14 @@
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--qilin-alias-border-l3);
-  border-radius: 14px;
+  border-radius: 999px;
   background: transparent;
   color: var(--qilin-alias-label-primary);
   font: inherit;
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
+  corner-shape: round;
 }
 
 .addModelButton:hover:not(:disabled) {

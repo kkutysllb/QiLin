@@ -8,9 +8,9 @@ import { PolicyProcesses } from '../src/policy-processes.ts'
 async function setup() {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(Sessions)
-  await ctx.plugin(SessionProjections)
-  await ctx.plugin(SandboxPolicy, { mode: 'workspace-write' })
+  await ctx.use(Sessions)
+  await ctx.use(SessionProjections)
+  await ctx.use(SandboxPolicy, { mode: 'workspace-write' })
   const session = ctx.sessions.create(SessionId('policy-processes'))
   const processes = new PolicyProcesses(ctx)
   const policy = ctx.sandboxPolicy.resolve({ session })

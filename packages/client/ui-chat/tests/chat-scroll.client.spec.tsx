@@ -43,6 +43,7 @@ function mountScroll(deferCompletedTurns = true, initial: Partial<ChatScrollInpu
     lastIsUser: false,
     steeringId: null,
     submissionId: null,
+    submissionSteers: false,
     running: false,
     deferCompletedTurns,
     transcriptView: 'verbose',
@@ -168,7 +169,7 @@ function mountVisibleFold(test: typeof visibleFoldCases[number], reduced: boolea
   const onMotion = (value: FlowMotionRows): void => { motion = value }
   let input: ChatScrollInput = {
     ready: false, order: [], firstSeq: null, lastKey: null, lastIsUser: false,
-    steeringId: null, submissionId: null, running: false, deferCompletedTurns: true,
+    steeringId: null, submissionId: null, submissionSteers: false, running: false, deferCompletedTurns: true,
     transcriptView: 'detailed', loadedTurns: [], hasMore: false, loadingOlder: false,
     loadOlder: vi.fn(), loadThrough: vi.fn(async () => {}), chatScroll: { read: () => null, save: vi.fn() },
   }

@@ -216,7 +216,6 @@ export interface ResolvedTextSelection extends TextSelection {
  * through `readMarkdown` and falls back to the plain projection when the renderer yields nothing.
  * @param root - mounted interaction area.
  * @param selection - browser selection in that area's document.
- * @param readMarkdown - Markdown serializer mounted by the area's Markdown provider.
  * @returns the resolved selection, or null across sources and excluded content.
  */
 export function readResolvedTextSelection(

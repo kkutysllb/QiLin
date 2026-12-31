@@ -77,9 +77,9 @@ function provideWorkspaces(ctx: Context, archived: readonly string[] = []): void
 async function baseContext(archived: readonly string[] = []): Promise<Context> {
   const ctx = new Context()
   provideWorkspaces(ctx, archived)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
 }
@@ -92,7 +92,7 @@ async function withStub(
 ) {
   const ctx = await baseContext(archived)
   let stub!: StubSearch
-  await ctx.plugin({ name: 'stub-search', apply: (child: Context) => { stub = new StubSearch(child, answer, enabled, maxLimit) } })
+  await ctx.use({ name: 'stub-search', apply: (child: Context) => { stub = new StubSearch(child, answer, enabled, maxLimit) } })
   return { remote: createSessionTestRemote(ctx, defaults), stub }
 }
 
@@ -231,7 +231,7 @@ describe('session.searchStream requests', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-controller-search-'))
     onTestFinished(() => rm(root, { recursive: true, force: true }))
     const ctx = await baseContext()
-    await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
+    await ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
     const writer = await ctx.sessionPersistence.create({
       version: SESSION_FORMAT_VERSION, id: sid('stored'), createdAt: 1, cwd: '/work', isSeeded: false,
     })
@@ -245,7 +245,7 @@ describe('session.searchStream requests', () => {
       },
     ] as never)
     await writer.close()
-    await ctx.plugin(SqliteSessionSearch, {
+    await ctx.use(SqliteSessionSearch, {
       indexPath: join(root, 'search.sqlite'),
       warmup: false,
     })

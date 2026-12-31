@@ -35,7 +35,7 @@ async function boot(): Promise<Context> {
     { name: '@qilin-agent/tool-office-read', config: { maxBytes: 1_048_576 } },
   ]))
   ctx.baseUrl = pathToFileURL(directory).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   // Loader imports must resolve to the same source-plane classes this test mounts.
   const modules = new Map<string, unknown>([

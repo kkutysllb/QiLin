@@ -96,10 +96,10 @@ export interface HarnessRun {
  */
 export async function harness(options: HarnessOptions = {}): Promise<HarnessRun> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(Storage)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(AgentRegistry)
+  await ctx.use(Storage)
   const pool = options.pool ?? new MemoryMediaPool()
   const backend = new MemoryStorageBackend(pool)
   ctx.effect(() => ctx.storage.backend.register('fixture', backend))
@@ -134,7 +134,7 @@ export async function harness(options: HarnessOptions = {}): Promise<HarnessRun>
   const flush = vi.fn(() => {})
   if (options.flushed !== false) ctx.on('session/flush', flush)
   await options.beforeService?.(ctx, { resolveAgent })
-  const fiber = ctx.plugin(SessionAutoResume, { ...DEFAULT_CONFIG, ...options.config })
+  const fiber = ctx.use(SessionAutoResume, { ...DEFAULT_CONFIG, ...options.config })
   if (options.expectActive !== false) {
     await fiber.await()
     expect(fiber.state).toBe(FiberState.ACTIVE)
@@ -160,7 +160,7 @@ export interface StoredState {
  */
 export async function stored(pool: MemoryMediaPool): Promise<StoredState> {
   const ctx = new Context()
-  await ctx.plugin(Storage)
+  await ctx.use(Storage)
   ctx.effect(() => ctx.storage.backend.register('fixture', new MemoryStorageBackend(pool)))
   const facility = new DomainFacility(ctx, { backend: 'fixture' })
   try {

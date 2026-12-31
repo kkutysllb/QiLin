@@ -1,6 +1,6 @@
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
@@ -21,17 +21,21 @@ describe('bundled scientific research skills', () => {
   it('registers every skill in catalog order with bounded descriptions', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
-      await ctx.plugin(SkillResearch)
+      await ctx.use(SkillRegistry)
+      await ctx.use(SkillResearch)
       const catalog = await ctx.skills.list()
       expect(catalog.map(skill => skill.name)).toEqual([...SKILL_NAMES].sort())
       for (const skill of catalog) {
         expect(skill.description.length).toBeLessThanOrEqual(500)
+        expect(skill.description.startsWith('Use when ')).toBe(true)
         expect(skill).toMatchObject({
           source: 'bundled',
           provider: 'qilin-research',
           invocation: { modelInvocable: true, userInvocable: true },
-          resourceBase: { kind: 'opaque' },
+          resourceBase: {
+            kind: 'directory',
+            path: join(assets, skill.name).split(sep).join('/'),
+          },
         })
         const loaded = await ctx.skills.get(skill.name)
         expect(loaded?.content.length).toBeLessThanOrEqual(8_000)
@@ -44,8 +48,8 @@ describe('bundled scientific research skills', () => {
   it('loads each packaged body without its frontmatter and removes candidates on disposal', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
-      const fiber = await ctx.plugin(SkillResearch)
+      await ctx.use(SkillRegistry)
+      const fiber = await ctx.use(SkillResearch)
       for (const name of SKILL_NAMES) {
         const loaded = await ctx.skills.get(name)
         const raw = await readFile(join(assets, name, 'SKILL.md'), 'utf8')
@@ -59,11 +63,30 @@ describe('bundled scientific research skills', () => {
     }
   })
 
+  it('links every referenced resource to a packaged file and exposes the fallback path', async () => {
+    for (const name of SKILL_NAMES) {
+      const raw = await readFile(join(assets, name, 'SKILL.md'), 'utf8')
+      const body = bodyOf(raw)
+      const references = [...body.matchAll(/\]\((references\/[^)]+)\)/gu)]
+        .flatMap(match => match[1] === undefined ? [] : [match[1]])
+      for (const reference of references) {
+        const loaded = await readFile(join(assets, name, reference), 'utf8')
+        expect(loaded.length).toBeGreaterThan(0)
+      }
+    }
+    const workbench = ['paper-library', 'paper-notes', 'citation-export', 'paper-reading', 'research-tracker', 'feed-monitor']
+    for (const name of workbench) {
+      const raw = await readFile(join(assets, name, 'SKILL.md'), 'utf8')
+      expect(raw).toContain('agentero')
+      expect(raw).toMatch(/fallback/i)
+    }
+  })
+
   it('waits for a skill registry that arrives after the provider', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillResearch)
-      await ctx.plugin(SkillRegistry)
+      await ctx.use(SkillResearch)
+      await ctx.use(SkillRegistry)
       expect((await ctx.skills.list()).map(skill => skill.name)).toEqual([...SKILL_NAMES].sort())
     } finally {
       await ctx.fiber.dispose()
@@ -85,7 +108,7 @@ describe('bundled scientific research skills', () => {
         '',
       ].join('\n'))
       ctx.baseUrl = pathToFileURL(root).href + '/'
-      await ctx.plugin(Loader)
+      await ctx.use(Loader)
       ctx.loader.builtins.include = Include
       const modules = new Map<string, unknown>([
         ['@qilin-agent/skill', SkillRegistry],
@@ -116,7 +139,7 @@ describe('bundled scientific research skills', () => {
     const root = await mkdtemp(join(tmpdir(), 'qilin-research-invalid-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(SkillRegistry)
+      await ctx.use(SkillRegistry)
       expect(() => { SkillResearch.apply(ctx, { assetRoot: 'assets' }) }).toThrow('absolute directory')
       expect(() => { SkillResearch.apply(ctx, { assetRoot: join(root, 'missing') }) }).toThrow('must be a directory')
       await writeFile(join(root, 'not-a-directory'), 'x')

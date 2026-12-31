@@ -147,6 +147,8 @@ Sessions get their cwd at create time from whoever creates them, not from this r
 
 [`qilin-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD and environment resource edits to GUI clients over `ctx.workspaceRegistry` (the `environment`/`environmentRemoved` follow frames carry the saved environments), [`qilin-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above, and [`qilin-session-environment`](../../packages/session/session-environment) records which environment a Session follows (`environment/change` at the Session's first turn) and lists the followed environment's other directories in the model context. [qilin-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
 
+The workspace controller accepts an optional `installationDirectory`, the directory an application update replaces as a whole; only the installed Windows desktop profile sets it. When set, `workspace/create` and `workspace/updateEnvironment` refuse a folder at or below that directory unless the request sets `acceptInstallationDirectory: true`, failing with `workspace/installation-directory` whose details name the `path`; `workspace/checkResources` reports such folders in `insideInstallationDirectory`. The Client `IWorkspaces` exposes `insideInstallationDirectory(path)`, and `ui-workspace` injects it into the Edit workspace dialog so a surface can ask the person before accepting.
+
 <!-- BEGIN GENERATED kylin-surface (gen-kylin-catalog.ts) — do not edit between markers -->
 
 <a id="kylin-surface"></a>
@@ -379,8 +381,10 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 
 ```ts cordis-catalog
 /**
- * Create or idempotently resolve one Workspace over an existing directory.
- * @param request - directory path to register.
+ * Create or idempotently resolve one Workspace over an existing directory. A directory inside the configured
+ * installation directory that is not yet a Workspace is refused as `workspace/installation-directory` unless the
+ * request accepts it.
+ * @param request - directory path to register, and whether a location inside the installation directory is accepted.
  * @returns the Workspace and whether this call created it.
  */
 @Remote('create') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>
@@ -406,8 +410,11 @@ Host service backing the generated `ctx.remote.workspace` namespace.
  * only kind. An unknown environment is refused as
  * `workspace/environment-not-found`, and a list that is empty, repeats a
  * directory, or names a new entry that is not an existing directory as
- * `workspace/environment-resources-invalid`.
- * @param request - environment identity and the complete new resource list.
+ * `workspace/environment-resources-invalid`. A list that adds a directory
+ * inside the configured installation directory is refused as
+ * `workspace/installation-directory` unless the request accepts it.
+ * @param request - environment identity, the complete new resource list, and whether an added directory inside
+ * the installation directory is accepted.
  * @returns the stored environment after the change.
  */
 @Remote('updateEnvironment') updateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue>
@@ -418,8 +425,11 @@ Host service backing the generated `ctx.remote.workspace` namespace.
  * rule a write applies to a new entry. The list need not be stored, so a
  * caller can ask about the list a refused write named. The Host watches no
  * directory: the answer describes the moment of the call.
+ * With an installation directory configured, the answer also names the
+ * checked directories inside it, so a surface can ask the person before it
+ * adds one.
  * @param request - resources to check.
- * @returns the unavailable ones, in the given order.
+ * @returns the unavailable ones and, with an installation directory, the ones inside it, each in the given order.
  */
 @Remote('checkResources') checkResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue>
 
@@ -497,6 +507,19 @@ Source: [`packages/api/workspace-controller/src/index.ts`](../../packages/api/wo
 Host Remote file reads, writes, entry mutations, listings, and searches over local or execution-host filesystems. Every operation authorizes its `WorkspaceLocation` through the scope lookup, resolves the matched host's access, and reports host availability failures under one code.
 
 ```ts cordis-catalog
+/**
+ * Read one regular file's complete bytes on the host authorized for `location.hostId`, chunking
+ * execution-host reads to the host connection's window and rejecting mid-read changes with
+ * `workspace-file/changed`. Host services such as Office conversion use this instead of the
+ * Remote methods, whose wire caps bound a single response.
+ * @param workspaceFileScope - authorized Session roots resolved at the lookup gate.
+ * @param location - target host and absolute file path.
+ * @param maxBytes - inclusive byte cap; exceeding it rejects with `workspace-file/too-large`.
+ * @param signal - cancels the active read and prevents subsequent range requests.
+ * @returns the file's absolute path, version at the preceding stat, and complete bytes.
+ */
+async readFileBytes( workspaceFileScope: WorkspaceFileScope, location: WorkspaceLocation, maxBytes: number, signal: AbortSignal, ): Promise<{ readonly absolutePath: string; readonly version: string; readonly data: Uint8Array }>
+
 /**
  * Read one page of lines from a UTF-8 file readable by the authorized host's filesystem.
  * @param workspaceFileScope - authorized Session roots resolved at the lookup gate.

@@ -13,6 +13,8 @@ Schedule checks admission inside its mutation FIFO and acknowledges Session inbo
 
 The internal `TimeSource` passes actual wall-clock milliseconds to one asynchronous callback that awaits the serialized due scan. It owns a segmented timer and coalesced requests; runtime policy owns deadlines, recurrence evaluation, batching, floors, and persistence. It is not root-exported.
 
+Schedule does not wrap storage and Session-controller cleanup failures into one error: Cordis reports each failing cleanup independently, and `SourceErrorCode` has no `SOURCE_DISPOSAL_FAILED` member.
+
 <a id="durable-tasks"></a>
 ## Durable tasks
 

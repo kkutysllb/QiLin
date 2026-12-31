@@ -183,7 +183,7 @@ export function runLiveWritePathContract(
     it('session/disposed drains buffered events and closes the handle', async () => {
       const { ctx } = await make()
       let session: ReturnType<Context['sessions']['create']> | undefined
-      const owner = await ctx.plugin(Object.assign((inner: Context) => {
+      const owner = await ctx.use(Object.assign((inner: Context) => {
         session = inner.sessions.create(SessionId('disposed-drains'))
       }, { inject: ['sessions'] }))
       if (session === undefined) throw new Error('session was not created')
@@ -201,7 +201,7 @@ export function runLiveWritePathContract(
     it('a failing final drain on disposal is warned, not thrown', async () => {
       const { ctx } = await make()
       let session: ReturnType<Context['sessions']['create']> | undefined
-      const owner = await ctx.plugin(Object.assign((inner: Context) => {
+      const owner = await ctx.use(Object.assign((inner: Context) => {
         session = inner.sessions.create(SessionId('disposed-drain-fails'))
       }, { inject: ['sessions'] }))
       if (session === undefined) throw new Error('session was not created')

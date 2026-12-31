@@ -27,6 +27,6 @@ export class PromptRuntime extends CodingRuntime {
  */
 export async function mountToolSchedule(ctx: Context, agent: Agent): Promise<Scope> {
   const scope = createScope(ctx, agent)
-  await scope.ctx.plugin(ToolSchedule)
+  await scope.ctx.use(ToolSchedule)
   return scope
 }

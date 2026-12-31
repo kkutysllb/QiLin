@@ -6,8 +6,8 @@ import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
 import type { Branded } from '@qilin-agent/brand'
 
-/** Wire version shared by the installed helper and client package. */
-export const SSH_PROTOCOL_VERSION = 2
+/** Wire version shared by the client package, the installed helper, and its embedded coding worker. */
+export const SSH_PROTOCOL_VERSION = 4
 
 /** Maximum prepared or running process handles owned by one helper. */
 export const SSH_MAX_PROCESS_HANDLES = 128

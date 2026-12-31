@@ -194,13 +194,13 @@ function apiKeyEnvOf(
   return typeof ref === 'string' && ref.length > 0 ? ref : undefined
 }
 
-/** The models settings page controller (one per settings surface). */
 /** The model-catalog resolver surface this page reads, when the model-selection plugin is mounted. */
 interface CatalogDirectory {
   readonly catalogState: { getSnapshot(): { status: string; value: ModelCatalog | null; error: string | null } }
   loadCatalog(): Promise<ModelCatalog>
 }
 
+/** The models settings page controller (one per settings surface). */
 export class ModelsSettingsStore {
   /** The snapshot the section renders from (uSES-safe store). */
   readonly store: SnapshotStore<ModelsSettingsState> = createSnapshotStore<ModelsSettingsState>({
@@ -347,12 +347,20 @@ export class ModelsSettingsStore {
     return 'error' in result ? result.error : null
   }
 
-  /** Resolve a plugin's label in the current UI language. */
+  /**
+   * Resolve a plugin's label in the current UI language.
+   * @param label - plugin slot label, either user-facing text or a localized descriptor.
+   * @returns the label resolved in the current UI language.
+   */
   slotLabel(label: AuxiliarySlotDescriptor['label']): string {
     return typeof label === 'string' ? label : this.ctx.locale.resolveText(label)
   }
 
-  /** Fold a confirmed change only while the mirrored namespace still has the edited revision. */
+  /**
+   * Fold a confirmed change only while the mirrored namespace still has the edited revision.
+   * @param previous - mirrored namespace view the edit started from.
+   * @param saved - Host-confirmed namespace view after the write.
+   */
   acceptWrite(previous: SettingsNamespaceView, saved: SettingsNamespaceView): void {
     const current = this.describeFace.getSnapshot().view?.namespaces.find(row => row.ns === previous.ns)
     if (current?.revision === previous.revision) this.describeFace.acceptView(saved)

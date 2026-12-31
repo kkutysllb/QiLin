@@ -17,16 +17,16 @@ import * as CordisInspectTools from '../src/index.ts'
 async function host(): Promise<Context> {
   const ctx = new Context()
   // The tool registry injects `systemPrompt`; nothing under test registers a prompt section.
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRegistry)
-  await ctx.plugin(CordisInspectRegistryService, 10_000)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRegistry)
+  await ctx.use(CordisInspectRegistryService, 10_000)
   return ctx
 }
 
 describe('the cordis-inspect-providers host entry', () => {
   it('registers the first-party Host providers and withdraws them on disposal', async () => {
     const ctx = await host()
-    const fiber = ctx.plugin(CordisInspectProviders)
+    const fiber = ctx.use(CordisInspectProviders)
     await fiber
 
     expect(ctx.cordisInspect.list().map(provider => provider.id)).toEqual(['Service', 'Event', 'Config', 'Builtin', 'Tool'])
@@ -39,7 +39,7 @@ describe('the cordis-inspect-providers host entry', () => {
 describe('the cordis inspect tools', () => {
   it('declares the read-only inspection tool parallel-safe for both directory and query calls', async () => {
     const ctx = await host()
-    const fiber = ctx.plugin(CordisInspectTools)
+    const fiber = ctx.use(CordisInspectTools)
     await fiber
     expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({})).toBe(true)
     expect(ctx.tools.get('cordis_inspect')?.isConcurrencySafe?.({ query: { platform: 'host', provider: 'Service', method: 'listService' } })).toBe(true)
@@ -54,7 +54,7 @@ describe('the cordis inspect tools', () => {
 
   it('reports a calling-agent requirement when executed without an Agent', async () => {
     const ctx = await host()
-    const fiber = ctx.plugin(CordisInspectTools)
+    const fiber = ctx.use(CordisInspectTools)
     await fiber
     const outcome = await ctx.tools.execute({
       signal: new AbortController().signal, callId: ToolCallId('no-agent'), name: 'cordis_inspect', arguments: {},

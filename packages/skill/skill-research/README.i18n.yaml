@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/skill/skill-research/README.md
 /:
-  en: ccd172ca27dd4174
-  zh: 1b98c0de8c82715a
+  en: 2d560f6515dbdb42
+  zh: 977726e67a2e9b8e
 /qilin-agent-skill-research:
   en: 14de5be3d9099ebd
   zh: 1ab9830ae23cc941
 /qilin-agent-skill-research/summary:
-  en: e3fef34e30b495d1
-  zh: 4630707426a6706d
+  en: 7187a5a193f2e5b4
+  zh: c6565397de1d5c71
 /qilin-agent-skill-research/table-of-contents:
   en: d152484eb41ac6b4
   zh: 1db86285abf6c499
 /qilin-agent-skill-research/use-this-package:
-  en: f99892592d6dec2c
-  zh: cf8f130ad75f9e8e
+  en: 50f850494e4ced6e
+  zh: 6e235d22e99b5bf3
 /qilin-agent-skill-research/understand-the-implementation:
-  en: b1088fdc8096e665
-  zh: 2a708f3a1c638af4
+  en: 754676a088585ae8
+  zh: 85782ec7c5879774
 /qilin-agent-skill-research/further-exploration:
   en: 9abcf8f3b08c569c
   zh: 0e11d69d1ff3f682
@@ -27,11 +27,11 @@
   en: cf652f85e7f99e84
   zh: 07f407916e28d8b9
 /qilin-agent-skill-research/model-experience/kv-cache-effect:
-  en: 19e021e9817a5c9b
-  zh: afed4ab46171c798
+  en: e6d076328f186fbe
+  zh: 95d549a10f3212cc
 /qilin-agent-skill-research/known-limitations-and-deferred-work:
-  en: f09aa69240589952
-  zh: 82a24c3fe926762b
+  en: 4f09a223c09828d6
+  zh: 225bba8d19b39269
 /qilin-agent-skill-research/known-limitations-and-deferred-work/dev-note:
-  en: 7dfe81b6fc2d21a8
-  zh: bb3e8dd851b8aa85
+  en: 4480eec77697b251
+  zh: b6382a052b941e41

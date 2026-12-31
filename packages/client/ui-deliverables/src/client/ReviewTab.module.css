@@ -3,7 +3,7 @@
 .header { display: flex; flex: 0 0 auto; gap: 6px; align-items: center; box-sizing: border-box; height: 38px; padding: 0 6px 0 8px; border-bottom: 1px solid var(--qilin-alias-border-l3); }
 .selector { flex: 0 1 auto; min-width: 0; }
 .selectorLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.selectorButton { display: inline-flex; gap: 4px; align-items: center; box-sizing: border-box; max-width: 100%; height: 28px; padding: 0 6px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--qilin-alias-label-primary); cursor: pointer; font: inherit; font-size: 12px; }
+.selectorButton { display: inline-flex; gap: 4px; align-items: center; box-sizing: border-box; max-width: 100%; height: 28px; padding: 0 6px 0 8px; border: 0; border-radius: var(--qilin-radius-sm); background: transparent; color: var(--qilin-alias-label-primary); cursor: pointer; font: inherit; font-size: 12px; }
 .selectorButton:hover, .selectorButton[aria-expanded='true'] { background: var(--qilin-alias-interactive-bg-hover); }
 .selectorText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-width: 0; }
@@ -14,7 +14,7 @@
 .deleted { color: var(--qilin-alias-state-error-primary); }
 .label { color: var(--qilin-alias-label-tertiary); }
 .tools { display: inline-flex; flex: none; gap: 2px; align-items: center; margin-left: auto; }
-.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 8px; background: transparent; color: var(--qilin-alias-label-secondary); cursor: pointer; }
+.tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: var(--qilin-radius-sm); background: transparent; color: var(--qilin-alias-label-secondary); cursor: pointer; }
 .tool svg { width: 15px; height: 15px; }
 .tool:hover:not(:disabled), .tool[aria-pressed='true'] { color: var(--qilin-alias-label-primary); background: var(--qilin-alias-interactive-bg-hover); }
 .tool:disabled { cursor: progress; }

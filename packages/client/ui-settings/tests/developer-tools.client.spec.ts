@@ -22,7 +22,7 @@ describe('developer tools settings', () => {
       ok: false, error: new RemoteError('settings/rejected', 'conflict', { ns: DEVELOPER_TOOLS_NAMESPACE }),
     })
     new TestRemote(ctx, { settings: { describe: describeCall, mutate } })
-    await ctx.plugin({ inject, apply: clientApply }).await()
+    await ctx.use({ inject, apply: clientApply }).await()
     await ctx.configForms.describe().ensure()
     await expect(ctx.configForms.developerTools.setEnabled(true)).rejects.toThrow('not saved')
     expect(mutate).toHaveBeenCalledWith(DEVELOPER_TOOLS_NAMESPACE, [{ op: 'set', path: ['enabled'], value: true }], 1)
@@ -42,7 +42,7 @@ describe('developer tools settings', () => {
     const pending = Promise.withResolvers<typeof accepted>()
     onTestFinished(async () => { pending.resolve(accepted); await ctx.fiber.dispose() })
     new TestRemote(ctx, { settings: { describe: () => pending.promise } })
-    await ctx.plugin({ inject, apply: clientApply }).await()
+    await ctx.use({ inject, apply: clientApply }).await()
     const preference = ctx.configForms.developerTools
     const changed = vi.fn()
     const dispose = preference.enabled.subscribe(changed)
@@ -58,7 +58,7 @@ describe('developer tools settings', () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
     new TestRemote(ctx, { settings: { describe: () => Promise.reject(new Error('disconnected')) } })
-    await ctx.plugin({ inject, apply: clientApply }).await()
+    await ctx.use({ inject, apply: clientApply }).await()
     await ctx.configForms.describe().ensure()
     expect(ctx.configForms.developerTools.enabled.getSnapshot()).toBe(false)
   })
@@ -69,7 +69,7 @@ describe('developer tools settings', () => {
     const describeCall = vi.fn()
     const remote = new TestRemote(ctx, { settings: { describe: describeCall } })
     remote.$host = { home: undefined, isLoopback: false }
-    const fiber = ctx.plugin({ inject, apply: clientApply })
+    const fiber = ctx.use({ inject, apply: clientApply })
     await fiber.await()
     const preference = ctx.configForms.developerTools
     expect(fiber.ctx.configForms.developerTools.enabled).toBe(preference.enabled)

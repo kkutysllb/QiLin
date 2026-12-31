@@ -725,7 +725,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await writeFile(file, 'old')
     if (posixModes) await chmod(file, 0o640)
     let inspected = false
-    await writeFileAtomic(file, 'hello', 0o640, undefined, {
+    await writeFileAtomic(file, 'hello', { kind: 'replace', mode: 0o640 }, undefined, {
       inspectTemp: async ({ stagingDir, tempPath }) => {
         inspected = true
         const [staging, temp] = await Promise.all([stat(stagingDir), stat(tempPath)])
@@ -749,7 +749,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await copyFileDaclWin32(file, file)
     const expectedDacl = await readFileDaclWin32(file)
 
-    await writeFileAtomic(file, 'new', (await stat(file)).mode, undefined, {
+    await writeFileAtomic(file, 'new', { kind: 'replace', mode: (await stat(file)).mode & 0o777 }, undefined, {
       inspectTemp: async ({ tempPath }) => {
         expect(await readFileDaclWin32(tempPath)).toEqual(expectedDacl)
       },
@@ -764,7 +764,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await writeFile(file, 'old')
     const calls: string[] = []
 
-    await writeFileAtomic(file, 'new', 0o666, undefined, {
+    await writeFileAtomic(file, 'new', { kind: 'replace', mode: 0o666 }, undefined, {
       platform: 'win32',
       copyFileDacl: async (source, temp) => {
         calls.push(`copy:${source}`)
@@ -784,7 +784,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     const file = join(dir, 'new.txt')
     const unexpected = async (): Promise<void> => { throw new Error('unexpected native replacement call') }
 
-    await writeFileAtomic(file, 'new', undefined, undefined, {
+    await writeFileAtomic(file, 'new', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined, {
       platform: 'win32',
       copyFileDacl: unexpected,
       replaceFile: unexpected,
@@ -798,7 +798,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await writeFile(file, 'old')
     const missing = Object.assign(new Error('target vanished'), { code: 'ENOENT' })
 
-    await writeFileAtomic(file, 'new', 0o666, undefined, {
+    await writeFileAtomic(file, 'new', { kind: 'replace', mode: 0o666 }, undefined, {
       platform: 'win32',
       copyFileDacl: () => Promise.resolve(),
       replaceFile: async () => { throw missing },
@@ -812,7 +812,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await writeFile(file, 'old')
     const denied = Object.assign(new Error('replace denied'), { code: 'EACCES' })
 
-    await expect(writeFileAtomic(file, 'new', 0o666, undefined, {
+    await expect(writeFileAtomic(file, 'new', { kind: 'replace', mode: 0o666 }, undefined, {
       platform: 'win32',
       copyFileDacl: () => Promise.resolve(),
       replaceFile: async () => { throw denied },
@@ -825,9 +825,9 @@ describe('writeFileAtomic — temp-file safety', () => {
     const file = join(dir, 'a.txt')
     const denied = Object.assign(new Error('link denied'), { code: 'EACCES' })
 
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       linkFile: async () => { throw denied },
-    }, { displayPath: file, createIfAbsent: true })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: denied })
+    }, { displayPath: file })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: denied })
     await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
     expect((await readdir(dir)).filter(name => name.includes('.tmp'))).toEqual([])
   })
@@ -837,10 +837,10 @@ describe('writeFileAtomic — temp-file safety', () => {
     const linkFailure = Object.assign(new Error('link failed'), { code: 'EIO' })
     const inspectionFailure = Object.assign(new Error('inspection denied'), { code: 'EACCES' })
 
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       linkFile: async () => { throw linkFailure },
       inspectPublicationTarget: async () => { throw inspectionFailure },
-    }, { displayPath: file, createIfAbsent: true })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: inspectionFailure })
+    }, { displayPath: file })).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: inspectionFailure })
     await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
     expect((await readdir(dir)).filter(name => name.includes('.tmp'))).toEqual([])
   })
@@ -849,9 +849,9 @@ describe('writeFileAtomic — temp-file safety', () => {
     const file = join(dir, 'a.txt')
     const collision = Object.assign(new Error('target existed'), { code: 'EEXIST' })
 
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       linkFile: async () => { throw collision },
-    }, { displayPath: file, createIfAbsent: true })).rejects.toMatchObject({
+    }, { displayPath: file })).rejects.toMatchObject({
       code: 'FS_NOT_OBSERVED',
       message: `cannot overwrite existing "${file}" without reading it first`,
       cause: collision,
@@ -864,18 +864,18 @@ describe('writeFileAtomic — temp-file safety', () => {
     const file = join(dir, 'a.txt')
     const displayPath = join(dir, 'linked-workspace', 'a.txt')
 
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       inspectTemp: async () => { await writeFile(file, 'competitor') },
-    }, { displayPath, createIfAbsent: true })).rejects.toMatchObject({
+    }, { displayPath })).rejects.toMatchObject({
       code: 'FS_NOT_OBSERVED',
       message: `cannot overwrite existing "${displayPath}" without reading it first`,
     })
     expect(await readFile(file, 'utf8')).toBe('competitor')
 
     await rm(file)
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       inspectTemp: async () => { await mkdir(file) },
-    }, { displayPath, createIfAbsent: true })).rejects.toMatchObject({
+    }, { displayPath })).rejects.toMatchObject({
       code: 'FS_NOT_REGULAR_FILE',
       message: `cannot write "${displayPath}": not a regular file`,
     })
@@ -886,15 +886,24 @@ describe('writeFileAtomic — temp-file safety', () => {
     const file = join(dir, 'a.txt')
     const cleanupFailure = new Error('staging cleanup failed')
 
-    await expect(writeFileAtomic(file, 'ours', undefined, undefined, {
+    await expect(writeFileAtomic(file, 'ours', { kind: 'create', createMode: 0o644, createIfAbsent: true }, undefined, {
       removeStagingDir: async () => { throw cleanupFailure },
-    }, { displayPath: file, createIfAbsent: true })).resolves.toBeUndefined()
+    }, { displayPath: file })).resolves.toBeUndefined()
     expect(await readFile(file, 'utf8')).toBe('ours')
   })
 
-  it.skipIf(!posixModes)('creates new files owner-only by default', async () => {
+  it.skipIf(!posixModes)('applies the umask to the createMode for new files and keeps a private replacement at 0600', async () => {
     const file = join(dir, 'a.txt')
-    await writeFileAtomic(file, 'hello', undefined, undefined)
+    const reference = join(dir, 'reference')
+    await writeFile(reference, '', { mode: 0o644 })
+    await writeFileAtomic(file, 'hello', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined, {
+      inspectTemp: async ({ tempPath }) => {
+        expect((await stat(tempPath)).mode & 0o777).toBe(0o600)
+      },
+    })
+    expect((await stat(file)).mode & 0o777).toBe((await stat(reference)).mode & 0o777)
+    await chmod(file, 0o600)
+    await writeFileAtomic(file, 'updated', { kind: 'replace', mode: 0o600 }, undefined)
     expect((await stat(file)).mode & 0o777).toBe(0o600)
   })
 
@@ -904,7 +913,7 @@ describe('writeFileAtomic — temp-file safety', () => {
     await mkdir(join(dir, tempDirName))
     await writeFile(join(dir, tempDirName, 'PRECIOUS'), 'keep')
     await expect(
-      writeFileAtomic(file, 'hello', undefined, undefined, { tempDirName: () => tempDirName }),
+      writeFileAtomic(file, 'hello', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined, { tempDirName: () => tempDirName }),
     ).rejects.toMatchObject({ code: 'FS_IO_ERROR', cause: { code: 'EEXIST' } })
     expect(await readFile(join(dir, tempDirName, 'PRECIOUS'), 'utf8')).toBe('keep')
     await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
@@ -913,33 +922,33 @@ describe('writeFileAtomic — temp-file safety', () => {
   it('reports a parent directory that cannot be created', async () => {
     const blocker = join(dir, 'blocker')
     await writeFile(blocker, 'a file where a directory must be')
-    await expect(writeFileAtomic(join(blocker, 'a.txt'), 'hello', undefined, undefined))
+    await expect(writeFileAtomic(join(blocker, 'a.txt'), 'hello', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined))
       .rejects.toMatchObject({ code: 'FS_IO_ERROR' })
     expect(await readFile(blocker, 'utf8')).toBe('a file where a directory must be')
   })
 
   it('creates parent directories as needed', async () => {
     const file = join(dir, 'nested', 'deep', 'a.txt')
-    await writeFileAtomic(file, 'hi', undefined, undefined)
+    await writeFileAtomic(file, 'hi', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined)
     expect(await readFile(file, 'utf8')).toBe('hi')
   })
 
   it('passes a live (non-aborted) signal through the write', async () => {
     const file = join(dir, 'a.txt')
-    await writeFileAtomic(file, 'hi', undefined, new AbortController().signal)
+    await writeFileAtomic(file, 'hi', { kind: 'create', createMode: 0o644, createIfAbsent: false }, new AbortController().signal)
     expect(await readFile(file, 'utf8')).toBe('hi')
   })
 
   it('aborts before writing when the signal is already aborted', async () => {
     const file = join(dir, 'a.txt')
-    await expect(writeFileAtomic(file, 'hi', undefined, AbortSignal.abort())).rejects.toMatchObject({ code: 'FS_ABORTED' })
+    await expect(writeFileAtomic(file, 'hi', { kind: 'create', createMode: 0o644, createIfAbsent: false }, AbortSignal.abort())).rejects.toMatchObject({ code: 'FS_ABORTED' })
     await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('cleans up the temp file when the final rename fails', async () => {
     const sub = join(dir, 'occupied')
     await mkdir(sub)
-    await expect(writeFileAtomic(sub, 'hi', undefined, undefined)).rejects.toBeInstanceOf(Error)
+    await expect(writeFileAtomic(sub, 'hi', { kind: 'create', createMode: 0o644, createIfAbsent: false }, undefined)).rejects.toBeInstanceOf(Error)
     expect((await readdir(dir)).filter(n => n.includes('.tmp'))).toEqual([])
   })
 })

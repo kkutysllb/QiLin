@@ -82,10 +82,10 @@ class FakeOffice {
  */
 async function harness(office?: FakeOffice): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime, { mode: 'native' })
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
-  await ctx.plugin(LocalAttachmentStore, { qilinHome: join(dir, 'home') })
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime, { mode: 'native' })
+  await ctx.use(LocalFileSystem, { cwd: dir })
+  await ctx.use(LocalAttachmentStore, { qilinHome: join(dir, 'home') })
   if (office !== undefined) ctx.provide('officeToPdf', office as never)
   ctx.inject(['tools', 'fs'], (toolCtx) => { apply(toolCtx) })
   return ctx

@@ -30,7 +30,7 @@ interface MountedTree {
   readonly tree: EntryTree
   /**
    * The subtree's own fiber. Captured here rather than taken from
-   * `ctx.plugin()`, which hands back a thenable `Object.create(fiber)` wrapper
+   * `ctx.use()`, which hands back a thenable `Object.create(fiber)` wrapper
    * that is never identical to the fiber appearing in a parent chain.
    */
   readonly fiber: Fiber
@@ -173,7 +173,7 @@ const mounts = new Set<PresetMount>()
  *
  * Records are pruned by observation rather than through a disposal hook
  * because a subtree can be torn down by its owning agent, by a failed mount, or
- * by the whole tree unloading, and a cleared `uid` is what all three share.
+ * by the whole tree unloading, and disposal is what all three share.
  *
  * Pruning therefore has to happen on a path this module owns. Reading is not
  * a reliable path: the only production reader may run before any dispose lands,
@@ -185,7 +185,7 @@ const mounts = new Set<PresetMount>()
  */
 function pruneDisposedMounts(): void {
   for (const mount of mounts) {
-    if (mount.fiber.uid === null) mounts.delete(mount)
+    if (mount.fiber.isDisposed) mounts.delete(mount)
   }
 }
 
@@ -417,7 +417,7 @@ export async function mountPreset(agentCtx: Context, preset: AgentPreset): Promi
   // preset and live until whole-tree teardown, so pruning here only sweeps
   // records of torn-down runtimes (tests; an HMR reload of the roster).
   pruneDisposedMounts()
-  const handle = agentCtx.plugin(PresetTree, config)
+  const handle = agentCtx.use(PresetTree, config)
   try {
     await handle.await()
     const subtree = mounted.get(config)

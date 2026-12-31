@@ -23,7 +23,7 @@ const session = { header: {} }
 
 let dir: string
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['plugin']>>
+let fiber: Awaited<ReturnType<Context['use']>>
 
 let callCounter = 0
 function call(name: string, args: unknown) {
@@ -52,11 +52,11 @@ const moveFile = (path: string, destination: string, before = 'old', after = 'mo
 async function boot(options: ToolFs.Config = { applyPatch: true }, policy = true): Promise<void> {
   dir = await mkdtemp(join(tmpdir(), 'qilin-apply-patch-'))
   ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(LocalFileSystem, { cwd: dir })
-  if (policy) await ctx.plugin(FsPolicy)
-  fiber = await ctx.plugin(ToolFs, options)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(LocalFileSystem, { cwd: dir })
+  if (policy) await ctx.use(FsPolicy)
+  fiber = await ctx.use(ToolFs, options)
 }
 
 const seed = (path: string, content = 'old\n') => writeFile(join(dir, path), content)

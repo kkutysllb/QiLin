@@ -67,8 +67,8 @@ const excludedNullableUnit = () => ({
 
 async function mount(): Promise<{ ctx: Context; registry: SessionProjectionRegistry }> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
   return { ctx, registry: ctx.sessionProjections }
 }
 
@@ -107,7 +107,7 @@ describe('session projection summary keys', () => {
     try {
       const empty = registry.summaryKeys()
       expect([...empty]).toEqual([])
-      const fiber = await ctx.plugin(Object.assign((hostCtx: Context) => {
+      const fiber = await ctx.use(Object.assign((hostCtx: Context) => {
         hostCtx.sessionProjections.register(keptUnit())
       }, { inject: ['sessionProjections'] }))
       const registered = registry.summaryKeys()

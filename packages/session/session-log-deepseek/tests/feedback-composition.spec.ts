@@ -61,7 +61,7 @@ it('uploads freeform feedback and message put/edit/delete through the unchanged 
   }))))
   ctx = new Context()
   ctx.baseUrl = pathToFileURL(root).href + '/'
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.include = Include
   ctx.loader.internal = {
     version: 'v2',

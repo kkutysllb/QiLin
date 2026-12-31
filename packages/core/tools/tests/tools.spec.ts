@@ -33,8 +33,8 @@ const testToolSignal = new AbortController().signal
 
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
   return ctx
 }
 
@@ -784,14 +784,14 @@ describe('ToolRuntime', () => {
 
     async function approvalSetup() {
       const ctx = new Context()
-      await ctx.plugin(LlmRuntime)
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SessionProjectionRegistry)
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(AgentRegistry)
-      await ctx.plugin(AgentLoop, { agents: [] })
-      await ctx.plugin(ApprovalService)
+      await ctx.use(LlmRuntime)
+      await ctx.use(SessionStore)
+      await ctx.use(SessionProjectionRegistry)
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(AgentRegistry)
+      await ctx.use(AgentLoop, { agents: [] })
+      await ctx.use(ApprovalService)
       ctx.tools.register(echoTool)
       return ctx
     }
@@ -2333,7 +2333,7 @@ describe('ToolRuntime', () => {
     ctx.tools.register(echoTool)
     expect(() => ctx.tools.register(echoTool)).toThrow('already registered')
 
-    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+    const fiber = await ctx.use(Object.assign((inner: Context) => {
       inner.tools.register({ ...echoTool, name: 'scoped' })
     }, { inject: ['tools'] }))
     expect(ctx.tools.schemas().map(t => t.name)).toEqual(['echo', 'scoped'])
@@ -2382,7 +2382,7 @@ describe('ToolRuntime', () => {
     // probe yields during earlier teardown and would then observe the tool already removed.
     const ctx = await setup()
     const order: string[] = []
-    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+    const fiber = await ctx.use(Object.assign((inner: Context) => {
       inner.effect(function* () {
         yield () => { order.push('disposed-last') }
         yield inner.tools.register({ ...echoTool, name: 'nested' })

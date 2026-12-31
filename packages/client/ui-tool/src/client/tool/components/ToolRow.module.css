@@ -27,9 +27,10 @@
   flex: none;
   width: 2px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: 999px;
   margin: 0 8px;
   background: var(--qilin-alias-label-caption);
+  corner-shape: round;
 }
 
 .summary {
@@ -155,7 +156,7 @@
   vertical-align: middle;
   overflow: hidden;
   border: 1px solid var(--qilin-alias-border-l1);
-  border-radius: 5px;
+  border-radius: var(--qilin-radius-xs);
   color: var(--qilin-alias-link);
 }
 

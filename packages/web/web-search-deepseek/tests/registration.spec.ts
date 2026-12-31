@@ -13,8 +13,8 @@ import * as searchPlugin from '@qilin-agent/web-search-deepseek'
 /** Mount the web seam and the search plugin with a fixed launch environment, so no ambient key leaks in. */
 async function mount(ctx: Context, config: Record<string, unknown> = {}, environment: Record<string, string> = {}): Promise<void> {
   ctx.provide(QILIN_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot([{ source: 'process', values: environment }]))
-  await ctx.plugin(WebRuntime, { searchProvider: 'deepseek-official' })
-  await ctx.plugin(searchPlugin, config)
+  await ctx.use(WebRuntime, { searchProvider: 'deepseek-official' })
+  await ctx.use(searchPlugin, config)
 }
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -51,7 +51,7 @@ describe('DeepSeek search provider registration', () => {
     const dir = await mkdtemp(join(tmpdir(), 'qilin-web-search-deepseek-ready-'))
     const ctx = new Context()
     try {
-      await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+      await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
       await mount(ctx, { apiKeyEnv: 'SEARCH_KEY' })
       await expect(ctx.web.searchReady('deepseek-official')).resolves.toBe(false)
       await ctx.credentials.set(credentialRef('SEARCH_KEY'), 'stored-key')

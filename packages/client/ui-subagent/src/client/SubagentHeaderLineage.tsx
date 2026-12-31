@@ -1,5 +1,5 @@
 /** Breadcrumb switcher for subagent Sessions: the current title opens its siblings' tree. */
-import { useCallback, useMemo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useMemo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { SessionId } from '@qilin-agent/session/types'
 import { MenuSurface } from '@qilin-agent/client-ui-primitives'
@@ -78,6 +78,9 @@ function Switcher({
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  // The portal lives under `document.body`, so the fixed menu needs an explicit
+  // anchor name: an implicit anchor would resolve against the viewport.
+  const anchorName = `--qilin-subagents-${useId().replace(/[^\w-]/g, '')}`
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const currentEntry = catalog.entries.find(entry => entry.id === currentSessionId)
   const title = currentEntry !== undefined ? currentEntry.label || entryName(currentEntry) : displayTitle
@@ -141,6 +144,7 @@ function Switcher({
     <div className={`${css.root} ${css.switcherRoot}`} ref={rootRef} data-subagent-action onPointerLeave={hoverOut}>
       <button
         ref={triggerRef}
+        style={{ anchorName }}
         type="button"
         className={`${css.switcherTrigger} ${openTitle !== undefined ? css.ancestorSwitcherTrigger : ''}`}
         aria-haspopup="dialog"
@@ -178,6 +182,7 @@ function Switcher({
         <MenuSurface
           ref={menuRef}
           className={css.menu}
+          style={{ positionAnchor: anchorName }}
           role="dialog"
           tabIndex={-1}
           aria-label={t('tree.aria')}

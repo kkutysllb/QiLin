@@ -11,7 +11,7 @@ import { constants as bufferConstants } from 'node:buffer'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import z from '@qilin-agent/schemastery'
-import { FileSystem, FsError, FsVersion } from '@qilin-agent/fs'
+import { FileSystem, FsError, FsVersion, isFsCreateMode } from '@qilin-agent/fs'
 import type {
   FsDeleteOutcome,
   FsDirEntry,
@@ -25,6 +25,7 @@ import type {
   FsTarget,
   FsWriteIntent,
   FsWriteOutcome,
+  FsWriteOptions,
 } from '@qilin-agent/fs'
 import {
   applyLiteralEdit,
@@ -201,6 +202,35 @@ export class LocalFileSystem extends FileSystem {
   }
 
   /**
+   * Validate the caller-supplied write options at the provider boundary.
+   * @param target - the file being written, for failing-path diagnostics.
+   * @param options - the requested creation mode and optional write guard.
+   * @returns the validated creation mode and write guard.
+   * @throws {FsError} `FS_INVALID_ARGUMENT` for a missing or malformed options object.
+   */
+  private requireWriteOptions(target: FsTarget, options: unknown): FsWriteOptions {
+    const invalid = (): FsError => new FsError(
+      `cannot write "${target.displayPath}": set createMode to an integer from 0o000 through 0o777 and put the write guard in options.expected`,
+      'FS_INVALID_ARGUMENT',
+    )
+    if (typeof options !== 'object' || options === null || !('createMode' in options)) throw invalid()
+    if (Object.keys(options).some(key => key !== 'createMode' && key !== 'expected')) throw invalid()
+    const { createMode } = options as { createMode?: unknown }
+    if (!isFsCreateMode(createMode)) throw invalid()
+    const guard = 'expected' in options ? (options as { expected?: unknown }).expected : undefined
+    if (guard === undefined) return { createMode }
+    if (typeof guard !== 'object' || guard === null || !('kind' in guard)) throw invalid()
+    const candidate = guard as { kind?: unknown; version?: unknown }
+    if (candidate.kind === 'createIfAbsent' && Object.keys(guard).length === 1) {
+      return { createMode, expected: { kind: 'createIfAbsent' } }
+    }
+    if (candidate.kind === 'replaceIfVersion' && typeof candidate.version === 'string' && Object.keys(guard).length === 2) {
+      return { createMode, expected: { kind: 'replaceIfVersion', version: FsVersion(candidate.version) } }
+    }
+    throw invalid()
+  }
+
+  /**
    * The state a locked target must be in before either writer replaces it: a
    * regular file, and the caller's expectation — the version it observed, or
    * that nothing is there yet. No expectation means an unconditional but still
@@ -233,7 +263,7 @@ export class LocalFileSystem extends FileSystem {
    * @param target - the file being written.
    * @param content - the whole new content.
    * @param existing - the pre-write state, whose mode the replacement keeps.
-   * @param expected - the caller's read-derived intent, when it has one.
+   * @param options - the validated creation mode and write guard.
    * @param signal - caller cancellation.
    * @returns the target's state after the write.
    */
@@ -241,16 +271,18 @@ export class LocalFileSystem extends FileSystem {
     target: FsTarget,
     content: string | Uint8Array,
     existing: PathInfo | null,
-    expected: FsWriteIntent | undefined,
+    options: FsWriteOptions,
     signal: AbortSignal | undefined,
   ): Promise<PathInfo | null> {
     await writeFileAtomic(
       target.targetKey,
       content,
-      existing?.mode,
+      existing === null
+        ? { kind: 'create', createMode: options.createMode, createIfAbsent: options.expected?.kind === 'createIfAbsent' }
+        : { kind: 'replace', mode: existing.mode },
       signal,
       this.internals,
-      { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' },
+      { displayPath: target.displayPath },
     )
     return probe(target.targetKey)
   }
@@ -258,11 +290,12 @@ export class LocalFileSystem extends FileSystem {
   override async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
     return this.withLock(target.targetKey, async () => {
-      const existing = await this.writePrecondition(target, expected)
+      const validated = this.requireWriteOptions(target, options)
+      const existing = await this.writePrecondition(target, validated.expected)
 
       // Capture an optional contextual-diff basis before the write. The bounded
       // reader checks the opened file itself, so an external replacement after
@@ -274,7 +307,7 @@ export class LocalFileSystem extends FileSystem {
       const before = diffable
         ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)
         : null
-      const after = await this.replaceTarget(target, content, existing, expected, signal)
+      const after = await this.replaceTarget(target, content, existing, validated, signal)
       return {
         operation: existing ? 'update' : 'create',
         version: this.versionAfterWrite(after, target),
@@ -290,12 +323,13 @@ export class LocalFileSystem extends FileSystem {
   override async writeBytes(
     target: FsTarget,
     content: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
     return this.withLock(target.targetKey, async () => {
-      const existing = await this.writePrecondition(target, expected)
-      const after = await this.replaceTarget(target, content, existing, expected, signal)
+      const validated = this.requireWriteOptions(target, options)
+      const existing = await this.writePrecondition(target, validated.expected)
+      const after = await this.replaceTarget(target, content, existing, validated, signal)
       return { operation: existing ? 'update' : 'create', version: this.versionAfterWrite(after, target), before: null, after: null }
     })
   }
@@ -323,7 +357,7 @@ export class LocalFileSystem extends FileSystem {
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
       const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)
       const content = restoreLineEndings(edited.content, original.lineEndings)
-      await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals, { displayPath: target.displayPath })
+      await writeFileAtomic(target.targetKey, content, { kind: 'replace', mode: existing.mode }, signal, this.internals, { displayPath: target.displayPath })
 
       const after = await probe(target.targetKey)
       return {
@@ -346,7 +380,7 @@ export class LocalFileSystem extends FileSystem {
       const existing = await this.requireFile(target, expected, 'patch')
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
       const after = this.patchContent(target, original.content, hunks)
-      await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), existing.mode, signal, this.internals,
+      await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), { kind: 'replace', mode: existing.mode }, signal, this.internals,
         { displayPath: target.displayPath })
       return { version: this.versionAfterWrite(await probe(target.targetKey), target), before: original.content, after }
     })
@@ -387,10 +421,12 @@ export class LocalFileSystem extends FileSystem {
       await this.internals.inspectBeforeMutation?.(source)
       if (signal?.aborted) throw new FsError('move aborted', 'FS_ABORTED')
       // After this checkpoint, complete both effects and report them even if cancellation arrives.
-      await writeFileAtomic(destination.targetKey, content, sourceInfo.mode, undefined, this.internals, {
-        displayPath: destination.displayPath,
-        createIfAbsent: options.expectedDestination?.kind === 'createIfAbsent',
+      await writeFileAtomic(destination.targetKey, content, {
+        kind: 'move', mode: sourceInfo.mode,
         existingDestination: existing !== null,
+        createIfAbsent: options.expectedDestination?.kind === 'createIfAbsent',
+      }, undefined, this.internals, {
+        displayPath: destination.displayPath,
       })
       const outcome: FsWriteOutcome = {
         operation: existing ? 'update' : 'create',

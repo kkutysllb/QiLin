@@ -17,13 +17,15 @@ import type {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const create = vi.fn(async (input: { name: string } | { path: string }) => ({
     workspaceId: 'ws-new' as never,
     path: 'name' in input ? `/projects/${input.name}` : input.path,
     title: 'new', sessionIds: [], createdAt: '0', updatedAt: '0',
   }))
   const rename = vi.fn(async () => ({}))
+  const updateEnvironment = vi.fn(async () => ({}))
+  const insideInstallationDirectory = vi.fn(async () => true)
   const selectPanel = vi.fn()
   ctx.provide('layout', { selectPanel, beginNavigation: () => new AbortController().signal })
   ctx.provide('remoteAccess', { source: () => ({ getSnapshot: () => true }) } as never)
@@ -65,6 +67,8 @@ async function bench() {
     },
     create,
     rename,
+    updateEnvironment,
+    insideInstallationDirectory,
     delete: vi.fn(async () => undefined),
     insertBefore: vi.fn(async () => undefined),
     archiveSession: vi.fn(async () => undefined),
@@ -119,6 +123,7 @@ async function bench() {
   ctx.provide('locale', locale)
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, locale, create, rename,
+    updateEnvironment, insideInstallationDirectory,
     retain, using, selectPanel, search, renameSession, binding, fork, pickDirectory, registerShortcut, menus,
   }
 }
@@ -146,7 +151,7 @@ describe('ui-workspace apply', () => {
   it('registers browser and pickers for declarations arriving before or after apply', async () => {
     const before = await bench()
     declare(before.slots, 'sidebar.workspaces')
-    await before.ctx.plugin({ inject: [...inject], apply }).await()
+    await before.ctx.use({ inject: [...inject], apply }).await()
     expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceBrowser)
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
@@ -154,7 +159,7 @@ describe('ui-workspace apply', () => {
     expect(before.locale.bind('workspace')('session.new')).toBe('新会话')
 
     const after = await bench()
-    await after.ctx.plugin({ inject: [...inject], apply }).await()
+    await after.ctx.use({ inject: [...inject], apply }).await()
     declare(after.slots, 'conversation.hero.workspace', 'conversation.empty.workspace')
     await Promise.resolve()
     expect(after.slots.entries('conversation.hero.workspace')[0]!.component).toBe(WorkspacePicker)
@@ -165,7 +170,7 @@ describe('ui-workspace apply', () => {
   it('contributes the Session and Workspace actions to the shared menu, and teardown withdraws them', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces')
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     const ids = b.menus.map(menu => (menu as { id: string }).id).sort()
     expect(ids).toEqual([
@@ -191,7 +196,7 @@ describe('ui-workspace apply', () => {
   it('routes browser actions and picker creation to the services', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace', 'shell.overlay')
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const startSession = vi.spyOn(b.ctx.uiWorkspace, 'startSession').mockImplementation(() => undefined)
 
     const browser = (b.slots.entries('sidebar.workspaces')[0]!.inject as () => WorkspaceBrowserInjected)()
@@ -260,10 +265,27 @@ describe('ui-workspace apply', () => {
     expect(b.create).toHaveBeenCalledWith({ path: '/tmp/project' })
   })
 
+  it('forwards the dialog\'s installation-directory question and the person\'s acceptance to the Controller', async () => {
+    const b = await bench()
+    declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
+    await b.ctx.use({ inject: [...inject], apply }).await()
+    const editEntry = b.slots.entries('shell.overlay').find(entry => entry.component === EditProjectDialog)
+    const editInjected = (editEntry!.inject as () => {
+      insideInstallationDirectory: (path: string) => Promise<boolean>
+      saveProject: (project: unknown, change: unknown) => Promise<void>
+    })()
+    await expect(editInjected.insideInstallationDirectory('/installed/data')).resolves.toBe(true)
+    expect(b.insideInstallationDirectory).toHaveBeenCalledExactlyOnceWith('/installed/data')
+    const project = { workspaceId: 'ws', defaultEnvironmentId: 'env' }
+    const resources = [{ kind: 'dir', path: '/projects/alpha' }, { kind: 'dir', path: '/installed/data' }]
+    await editInjected.saveProject(project, { resources, acceptInstallationDirectory: true })
+    expect(b.updateEnvironment.mock.calls).toStrictEqual([['env', resources, { acceptInstallationDirectory: true }]])
+  })
+
   it('declares the two directory-flow holes and reports their occupancy per surface', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace')
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     // Registration declared the child holes (declaration = render authorization).
     expect(b.slots.spec('sidebar.workspaces.directoryFlow')).toMatchObject({ kind: 'single' })
     expect(b.slots.spec('conversation.hero.workspace.directoryFlow')).toMatchObject({ kind: 'single' })
@@ -289,7 +311,7 @@ describe('ui-workspace apply', () => {
   it('declares the header action list, counts its entries for the header, and drops an entry with its plugin', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces')
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     expect(b.slots.spec('sidebar.workspaces.header.action')).toEqual({ kind: 'list', scope: 'root' })
     const browser = (b.slots.entries('sidebar.workspaces')[0]!.inject as () => WorkspaceBrowserInjected)()
@@ -299,7 +321,7 @@ describe('ui-workspace apply', () => {
     const unsubscribe = count.subscribe(notified)
 
     // An action registered from a plugin of its own, as a feature package registers one.
-    const occupant = b.ctx.plugin({
+    const occupant = b.ctx.use({
       inject: ['slots'],
       apply: (ctx: Context) => {
         ctx.slots.inject('sidebar.workspaces.header.action', () => ctx.slots.register(
@@ -330,7 +352,7 @@ describe('ui-workspace apply', () => {
   it('surfaces a Session Controller stream failure to the browser search callback', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces')
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const browser = (b.slots.entries('sidebar.workspaces')[0]!.inject as () => WorkspaceBrowserInjected)()
     await expect(async () => {
       for await (const _frame of browser.searchSessions({ query: 'failing' }, new AbortController().signal)) {
@@ -342,7 +364,7 @@ describe('ui-workspace apply', () => {
   it('registers the row-notice overlay and routes Session id copies through it', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
-    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply }).await()
     const overlay = b.slots.entries('shell.overlay').find(entry => entry.options.id === 'workspace.row-toast')
     expect(overlay?.component).toBe(RowActionToast)
     // The keyed notice slot is declared by the dispatcher that renders it.
@@ -371,7 +393,7 @@ describe('ui-workspace apply', () => {
   it('unregisters every entry on teardown', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace', 'conversation.empty.workspace')
-    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    const fiber = b.ctx.use({ inject: [...inject], apply })
     await fiber.await()
     await fiber.dispose()
     expect(b.slots.entries('sidebar.workspaces')).toHaveLength(0)

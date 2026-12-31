@@ -200,7 +200,7 @@ describe('BrowserAuth', () => {
     const { cookie } = exchangeUrl(auth, auth.authenticatedUrl('http://127.0.0.1:3080', 'Alice'))
 
     const ctx = new Context()
-    const fiber = ctx.plugin((pluginCtx) => {
+    const fiber = ctx.use((pluginCtx) => {
       new HostConnectionService(pluginCtx, [], auth)
     })
     await fiber.await()

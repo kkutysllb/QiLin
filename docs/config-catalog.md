@@ -154,7 +154,7 @@ export interface Config {
 
 - `inject`: `agents` · `sessions` · `llm` · `tools` · `systemPrompt` · `sessionProjections`
 - `refs`: [`AgentOptions`](subsystems/core.md) · [`SessionId`](subsystems/core.md) · `Volatile` (`@qilin-agent/cosmokit`)
-- `source`: [`packages/core/agent-loop/src/index.ts:305`](../packages/core/agent-loop/src/index.ts)
+- `source`: [`packages/core/agent-loop/src/index.ts:298`](../packages/core/agent-loop/src/index.ts)
 
 ```ts config-catalog
 /** Agent-loop plugin configuration. */
@@ -407,13 +407,36 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/api-terminal-controller -->
 
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/api-workspace-controller -->
+<a id="qilin-agentapi-workspace-controller"></a>
+
+## `@qilin-agent/api-workspace-controller`
+
+- `inject`: `typert` · `workspaceRegistry`
+- `source`: [`packages/api/workspace-controller/src/index.ts:50`](../packages/api/workspace-controller/src/index.ts)
+
+```ts config-catalog
+/** Workspace directory policy for the Host account. */
+export interface Config {
+  /**
+   * Fully qualified Windows path of the directory that an application update replaces as a whole; only the
+   * installed Windows application has one. A request to create a Workspace in it or below it, or to add such a
+   * directory to an environment, is refused as `workspace/installation-directory` until the request accepts that
+   * location; an already registered Workspace still resolves, and a directory an environment already holds
+   * stays. Omitted, no path is refused for this reason.
+   */
+  installationDirectory?: string
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/api-workspace-controller -->
+
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/api-workspace-files -->
 <a id="qilin-agentapi-workspace-files"></a>
 
 ## `@qilin-agent/api-workspace-files`
 
 - `inject`: `fs` · `sandboxPolicy` · `sessions` · `typert`
-- `source`: [`packages/api/workspace-files/src/index.ts:94`](../packages/api/workspace-files/src/index.ts)
+- `source`: [`packages/api/workspace-files/src/index.ts:93`](../packages/api/workspace-files/src/index.ts)
 
 ```ts config-catalog
 /** Deployment caps on one page or one listing. */
@@ -585,25 +608,12 @@ type Route = Pick<LlmCallConfig, 'provider' | 'model'>
 ## `@qilin-agent/bash-local`
 
 - `inject`: `subprocess`
-- `refs`: `Volatile` (`@qilin-agent/kylin`)
-- `source`: [`packages/shell/bash-local/src/index.ts:41`](../packages/shell/bash-local/src/index.ts)
+- `refs`: [`LocalShellConfig`](../packages/shell/shell-local/src/index.ts)
+- `source`: [`packages/shell/bash-local/src/index.ts:25`](../packages/shell/bash-local/src/index.ts)
 
 ```ts config-catalog
-/** Plugin config, live without remounting. */
-export interface Config {
-  /** Default working directory for commands (default: process.cwd()). */
-  cwd: Volatile<string | undefined>
-  /** Default foreground timeout in milliseconds. */
-  timeoutMs: Volatile<number>
-  /** Upper bound for per-call timeout overrides. */
-  maxTimeoutMs: Volatile<number>
-  /** Per-stream in-memory output cap; overflow spills to a temp file. */
-  maxOutputBytes: Volatile<number>
-  /** Per-stream spill-file cap; larger streams retain only their in-memory tail. */
-  maxSpillBytes: Volatile<number>
-  /** Grace period for kill escalation and inherited pipes; at most `MAX_TIMER_DELAY_MS`. */
-  graceMs: Volatile<number>
-}
+/** Validated plugin configuration with live command budgets. */
+export interface Config extends LocalShellConfig {}
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/bash-local -->
 
@@ -782,6 +792,8 @@ export interface Config {
     maxPending: number
     /** Maximum readers including source and renderer metadata lookups. */
     maxReaders: number
+    /** Milliseconds for the authorization and version checks of one remote execution-host file, before conversion. */
+    remoteReadTimeoutMs: number
   }
   /** Browser spreadsheet parser and dense cell allocation limits. */
   excel: {
@@ -792,7 +804,7 @@ export interface Config {
     /** Maximum parser Worker lifetime in milliseconds. */
     timeoutMs: number
   }
-  /** Whether code files preview in the new read-only editor; the browser observes changes without reloading. */
+  /** Legacy profile field, accepted for compatibility. Code always opens in the read-only CodeMirror viewer. */
   newFilePreview: Volatile<boolean>
 }
 ```
@@ -1040,7 +1052,7 @@ export interface Config {
 ## `@qilin-agent/cua`
 
 - `refs`: `Volatile` (`@qilin-agent/kylin`)
-- `source`: [`packages/computer-use/cua/src/index.ts:632`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/computer-use/cua/src/index.ts:627`](../packages/computer-use/cua/src/index.ts)
 
 ```ts config-catalog
 /** Settings owned by the ui-cua profile entry. */
@@ -1225,6 +1237,24 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/experimental-api-speech-to-text -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-auto-review -->
+<a id="qilin-agentexperimental-auto-review"></a>
+
+## `@qilin-agent/experimental-auto-review`
+
+- `inject`: `approval` · `llm` · `permissionPresets` · `sessionProjections` · `sessions` · `tools`
+- `refs`: `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/experimental/auto-review/src/index.ts:60`](../packages/experimental/auto-review/src/index.ts)
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Let a response whose calls are all safe run without a review. */
+  safeCalls: Volatile<boolean>
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/experimental-auto-review -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/experimental-browser-use-chrome-devtools-mcp -->
 <a id="qilin-agentexperimental-browser-use-chrome-devtools-mcp"></a>
@@ -1447,7 +1477,6 @@ export interface Config {
 
 ## `@qilin-agent/experimental-client-ui-office-frame-forwarding`
 
-- `inject`: `fs` · `sandboxPolicy`
 - `source`: [`packages/experimental/client-ui-office-frame-forwarding/src/config.ts:34`](../packages/experimental/client-ui-office-frame-forwarding/src/config.ts)
 
 ```ts config-catalog
@@ -2320,7 +2349,7 @@ export interface ExecHostConfigEntry {
 
 ## `@qilin-agent/fs-local`
 
-- `source`: [`packages/fs/fs-local/src/index.ts:53`](../packages/fs/fs-local/src/index.ts)
+- `source`: [`packages/fs/fs-local/src/index.ts:54`](../packages/fs/fs-local/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the local filesystem backend. */
@@ -3357,7 +3386,7 @@ export interface Config {
 
 ## `@qilin-agent/office-to-pdf`
 
-- `source`: [`packages/document/office-to-pdf/src/index.ts:65`](../packages/document/office-to-pdf/src/index.ts)
+- `source`: [`packages/document/office-to-pdf/src/index.ts:64`](../packages/document/office-to-pdf/src/index.ts)
 
 ```ts config-catalog
 /** Provider concurrency and kit rendering/font configuration. */
@@ -3378,7 +3407,9 @@ export interface Config {
   maxCachedBytes: number
   /** Maximum retained source-version aliases to cached content. */
   maxSourceEntries: number
-  /** Conversion deadline in milliseconds; excludes the QILIN queue. */
+  /**
+   * Milliseconds per remote authorization, admitted remote source read, and conversion, excluding queue waits.
+   */
   timeoutMs: number
   /** Maximum authorized source bytes. */
   maxInputBytes: number
@@ -3417,10 +3448,10 @@ export interface Config {
 
 - `inject`: `shell` · `approval` · `sessions` · `sessionProjections`
 - `refs`: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md) · `Volatile` (`@qilin-agent/kylin`)
-- `source`: [`packages/interaction/permission-presets/src/index.ts:167`](../packages/interaction/permission-presets/src/index.ts)
+- `source`: [`packages/interaction/permission-presets/src/index.ts:171`](../packages/interaction/permission-presets/src/index.ts)
 
 ```ts config-catalog
-/** The {@link PermissionPresetService} config: preset table and composition default. */
+/** The {@link PermissionPresetService} config: preset table, composition default, and confirmation opt-outs. */
 export interface Config {
   /**
    * The preset table: name → knob bundle. Defaults to `workspace-write`
@@ -3431,9 +3462,16 @@ export interface Config {
   presets?: Record<string, PresetSpec>
   /**
    * Default for new sessions. When omitted, the preset matching the composed
-   * sandbox and approval defaults is used.
+   * sandbox and approval defaults is used. May name a dynamically contributed
+   * preset such as `auto`; when that integration is absent, it falls back to
+   * the composed default.
    */
   defaultPreset: Volatile<string | undefined>
+  /**
+   * Preset ids whose GUI risk confirmation dialog is skipped. Persisted on the
+   * permission namespace so any gated mode can opt out of repeated prompts.
+   */
+  skipConfirmations: Volatile<string[]>
 }
 
 /** One preset's sandbox/approval bundle and optional client presentation. */
@@ -3592,24 +3630,12 @@ export interface Config {
 ## `@qilin-agent/pwsh-local`
 
 - `inject`: `subprocess`
-- `refs`: `Volatile` (`@qilin-agent/kylin`)
-- `source`: [`packages/shell/pwsh-local/src/index.ts:58`](../packages/shell/pwsh-local/src/index.ts)
+- `refs`: [`LocalShellConfig`](../packages/shell/shell-local/src/index.ts) · `Volatile` (`@qilin-agent/kylin`)
+- `source`: [`packages/shell/pwsh-local/src/index.ts:47`](../packages/shell/pwsh-local/src/index.ts)
 
 ```ts config-catalog
-/** Plugin config, live without remounting. */
-export interface Config {
-  /** Default working directory for commands (default: process.cwd()). */
-  cwd: Volatile<string | undefined>
-  /** Default foreground timeout in milliseconds. */
-  timeoutMs: Volatile<number>
-  /** Upper bound for per-call timeout overrides. */
-  maxTimeoutMs: Volatile<number>
-  /** Per-stream in-memory output cap; overflow spills to a temp file. */
-  maxOutputBytes: Volatile<number>
-  /** Per-stream spill-file cap; larger streams retain only their in-memory tail. */
-  maxSpillBytes: Volatile<number>
-  /** Grace period for kill escalation and inherited pipes; at most `MAX_TIMER_DELAY_MS`. */
-  graceMs: Volatile<number>
+/** Validated plugin configuration with live command budgets. */
+export interface Config extends LocalShellConfig {
   /**
    * Explicit pwsh executable. When omitted, well-known Windows install
    * locations and PATH entries are probed in order (PowerShell 7 install,
@@ -3748,7 +3774,7 @@ export interface Config {
 ## `@qilin-agent/schedule`
 
 - `inject`: `agents` · `sessions` · `storageDomain` · `sessionPersistence`
-- `source`: [`packages/schedule/schedule/src/index.ts:91`](../packages/schedule/schedule/src/index.ts)
+- `source`: [`packages/schedule/schedule/src/index.ts:90`](../packages/schedule/schedule/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the Host Schedule domain. */
@@ -4321,7 +4347,7 @@ export interface Config {
 
 ## `@qilin-agent/skill-research`
 
-- `source`: [`packages/skill/skill-research/src/index.ts:43`](../packages/skill/skill-research/src/index.ts)
+- `source`: [`packages/skill/skill-research/src/index.ts:49`](../packages/skill/skill-research/src/index.ts)
 
 ```ts config-catalog
 /** Skill resource configuration. */
@@ -4951,6 +4977,23 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@qilin-agent/tool-bash-persistent -->
+
+<!-- BEGIN GENERATED config-catalog:@qilin-agent/tool-cua -->
+<a id="qilin-agenttool-cua"></a>
+
+## `@qilin-agent/tool-cua`
+
+- `inject`: `tools` · `systemPrompt`
+- `source`: [`packages/computer-use/tool-cua/src/index.ts:14`](../packages/computer-use/tool-cua/src/index.ts)
+
+```ts config-catalog
+/** Tool exposed by this preset when native Computer use is available. */
+export interface Config {
+  /** Defaults to `cua_run_code`. Select `cua` for direct calls or `tools.cua` inside PTC. */
+  exposedTool: 'cua' | 'cua_run_code'
+}
+```
+<!-- END GENERATED config-catalog:@qilin-agent/tool-cua -->
 
 <!-- BEGIN GENERATED config-catalog:@qilin-agent/tool-document -->
 <a id="qilin-agenttool-document"></a>
@@ -5832,7 +5875,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/agent` | — | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
 | `@qilin-agent/api-remote-access` | — | [`packages/api/remote-access/src/index.ts`](../packages/api/remote-access/src/index.ts) |
 | `@qilin-agent/api-remotes` | `typertGateway` | [`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts) |
-| `@qilin-agent/api-workspace-controller` | `typert` · `workspaceRegistry` | [`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts) |
 | `@qilin-agent/authorization` | `credentials` | [`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts) |
 | `@qilin-agent/browser-use` | — | [`packages/browser-use/browser-use/src/index.ts`](../packages/browser-use/browser-use/src/index.ts) |
 | `@qilin-agent/client-commands` | — | [`packages/client/commands/src/index.ts`](../packages/client/commands/src/index.ts) |
@@ -5913,7 +5955,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@qilin-agent/config-editor` | `loader` · `profileContext` | [`packages/settings/config-editor/src/index.ts`](../packages/settings/config-editor/src/index.ts) |
 | `@qilin-agent/deepseek-llm-api-extensions` | — | [`packages/llm/deepseek-llm-api-extensions/src/index.ts`](../packages/llm/deepseek-llm-api-extensions/src/index.ts) |
 | `@qilin-agent/deliverable-file-references` | `systemPrompt` | [`packages/deliverables/deliverable-file-references/src/index.ts`](../packages/deliverables/deliverable-file-references/src/index.ts) |
-| `@qilin-agent/experimental-auto-review` | `approval` · `llm` · `permissionPresets` · `sessions` · `tools` · `workingDirectory` | [`packages/experimental/auto-review/src/index.ts`](../packages/experimental/auto-review/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-claude-code-mods` | — | [`packages/experimental/client-ui-claude-code-mods/src/index.ts`](../packages/experimental/client-ui-claude-code-mods/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-connectors` | — | [`packages/experimental/client-ui-connectors/src/index.ts`](../packages/experimental/client-ui-connectors/src/index.ts) |
 | `@qilin-agent/experimental-client-ui-read-aloud` | — | [`packages/experimental/client-ui-read-aloud/src/index.ts`](../packages/experimental/client-ui-read-aloud/src/index.ts) |
@@ -6062,6 +6103,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@qilin-agent/session-snapshot` | — | [`packages/test-support/session-snapshot/src/index.ts`](../packages/test-support/session-snapshot/src/index.ts) |
 | `@qilin-agent/session-telemetry` | — | [`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts) |
 | `@qilin-agent/session-title-llm` | — | [`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts) |
+| `@qilin-agent/shell-local` | — | [`packages/shell/shell-local/src/index.ts`](../packages/shell/shell-local/src/index.ts) |
 | `@qilin-agent/skills-bundle` | — | [`packages/bundle/skills-bundle/src/index.ts`](../packages/bundle/skills-bundle/src/index.ts) |
 | `@qilin-agent/ssh-helper-runtime` | — | [`packages/ssh/ssh-helper-runtime/src/index.ts`](../packages/ssh/ssh-helper-runtime/src/index.ts) |
 | `@qilin-agent/timeout` | — | [`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts) |

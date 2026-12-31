@@ -11,9 +11,9 @@ const contexts: Context[] = []
 async function fixture() {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(AgentRegistry)
   async function owner(id: string) {
-    const fiber = ctx.plugin(() => {})
+    const fiber = ctx.use(() => {})
     const session = Session.create(SessionId(id))
     const agent: Agent = {
       id: session.id, session, ctx: fiber.ctx, options: {}, status: 'idle',

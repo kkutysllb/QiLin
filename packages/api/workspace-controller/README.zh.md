@@ -28,6 +28,8 @@ Host 控制器会串行执行正确性取决于当前注册表状态的变更，
 
 Client 入口提供 `ClientWorkspaceModel` 和 `createWorkspaceStateStream()`。该模型拥有 Workspace 行、registry 顺序、已归档 Session id、一元变更回显，以及流与一元调用的竞态处理。较新的 Host 行按 `updatedAt` 获胜；已提交的流顺序优先于较旧的一元响应；已经移除的 Workspace id 不会被延迟数据复活。Host 拒绝的命令会抛出携带 Host `rpcError` 的 `WorkspaceCommandError`，界面可以按其中的错误码说明拒绝原因。`setPinned` 回显携带 `pinned` 与 `pinnedAt` 的更新行；`workspace/pin-limit` 的详情包含五个工作区的上限。该包公开与框架无关的快照和订阅，把导航策略与 React 钩子留给 UI owner。
 
+`create` 登记一个已存在的目录；该目录已属于某个 Workspace 时直接返回它。插件配置 `installationDirectory` 设为完全限定的 Windows 路径后（只有安装版 Windows 应用会设置它，指向应用更新会整体替换的目录），请求的目录尚不是 Workspace 且就是该目录或位于其下时，请求以 `workspace/installation-directory` 失败且不写入；带 `acceptInstallationDirectory: true` 的同一请求会创建该 Workspace。比较在任何 Host 上都按 Windows 路径规则进行，且不读取文件：忽略字母大小写，名称以该目录名开头的同级目录不算在内，也不解析文件系统链接。`updateEnvironment` 对文件夹列表遵循同一规则：列表新加入位于安装目录或其下的目录时，请求以 `workspace/installation-directory` 失败且不写入，直到请求带上 `acceptInstallationDirectory`；环境已持有的目录无需确认。配置了该目录后，`checkResources` 还会返回 `insideInstallationDirectory`，即被检查目录中位于安装目录内的那些；Client 端的 `workspaces.insideInstallationDirectory(path)` 针对单个文件夹提出这个问题。`workspaces.create(input)` 接受 `WorkspaceCreateRequest`，失败时抛出携带 Host `rpcError` 的 `WorkspaceCreateError`；`workspaces.updateEnvironment` 的可选第三参数为 `{ acceptInstallationDirectory }`。
+
 -----
 
 <a id="model-experience"></a>

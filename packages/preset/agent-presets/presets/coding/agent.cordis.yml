@@ -260,6 +260,15 @@
 
 # ── remaining model-facing rows ─────────────────────────────────────────────
 
+# Computer use: opt this preset in to the host's native CUA provider. The
+# profile's Computer use switch gates the provider; without this row a preset
+# receives no CUA tool, guidance, or skill.
+- id: tool-cua
+  name: '@qilin-agent/tool-cua'
+  config:
+    exposedTool: cua_run_code
+
+
 - id: tool-ask-user
   name: '@qilin-agent/tool-ask-user'
 

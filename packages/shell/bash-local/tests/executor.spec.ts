@@ -6,7 +6,7 @@ import { Context } from '@qilin-agent/kylin'
 import { LocalBashExecutor } from '@qilin-agent/bash-local'
 import LocalSubprocessRuntime from '@qilin-agent/subprocess-local'
 import type { SubprocessHandle, SubprocessOutputReader } from '@qilin-agent/subprocess'
-import { MAX_TIMER_DELAY_MS } from '@qilin-agent/timeout'
+import { MAX_TIMER_DELAY_MS, TimeoutReason } from '@qilin-agent/timeout'
 import type { ShellProcess } from '@qilin-agent/shell'
 
 const spillDir = mkdtempSync(join(tmpdir(), 'qilin-bash-exec-spec-'))
@@ -24,10 +24,10 @@ async function setup(config: {
   graceMs?: number
 } = {}) {
   const ctx = new Context()
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(LocalSubprocessRuntime)
   ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
   // A short kill grace via the REAL config path, so escalation tests stay fast.
-  await ctx.plugin(LocalBashExecutor, { graceMs: 200, ...config })
+  await ctx.use(LocalBashExecutor, { graceMs: 200, ...config })
   const bash = ctx.shell as LocalBashExecutor
   return { ctx, bash }
 }
@@ -132,6 +132,26 @@ describe('LocalBashExecutor.run', () => {
     expect(result.aborted).toBe(true)
     // Mutually exclusive: an upstream cancel classifies as aborted, never also timedOut.
     expect(result.timedOut).toBe(false)
+  })
+
+  it('treats a caller timeout reason with the same code as an upstream abort', async () => {
+    const { bash } = await setup()
+    const controller = new AbortController()
+    const pending = bash.run(bash.resolve({ command: 'sleep 60', timeoutMs: 60_000, signal: controller.signal }))
+    setTimeout(() => { controller.abort(new TimeoutReason('BASH_TIMEOUT', 100)) }, 50)
+    const result = await pending
+    expect(result.aborted).toBe(true)
+    expect(result.timedOut).toBe(false)
+  })
+
+  it('keeps a settled result stable when cancelled after done before the first result() read', async () => {
+    const { bash } = await setup()
+    const controller = new AbortController()
+    const execution = await bash.execute(bash.resolve({ command: 'echo ok', signal: controller.signal }))
+    await execution.done
+    controller.abort()
+    expect(execution.status).toBe('completed')
+    await expect(execution.result()).resolves.toMatchObject({ exitCode: 0, aborted: false, timedOut: false })
   })
 
   it('classifies a self-killed command as neither timed out nor aborted', async () => {
@@ -380,9 +400,9 @@ describe('LocalBashExecutor.start (background process handles)', () => {
 describe('process lifecycle ownership (the subprocess service, not the executor)', () => {
   it('a background process survives executor-fiber disposal and dies with the subprocess service', async () => {
     const ctx = new Context()
-    const managerFiber = await ctx.plugin(LocalSubprocessRuntime)
+    const managerFiber = await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    const executorFiber = await ctx.plugin(LocalBashExecutor, { graceMs: 200 })
+    const executorFiber = await ctx.use(LocalBashExecutor, { graceMs: 200 })
     const bash = ctx.shell as LocalBashExecutor
 
     // The child prints its own pid ($$ = the detached bash group leader) so
@@ -407,9 +427,9 @@ describe('process lifecycle ownership (the subprocess service, not the executor)
 
   it('service disposal escalates to SIGKILL for TERM-trapping children and settles handles', async () => {
     const ctx = new Context()
-    const managerFiber = await ctx.plugin(LocalSubprocessRuntime)
+    const managerFiber = await ctx.use(LocalSubprocessRuntime)
     ;(ctx.subprocess as LocalSubprocessRuntime).internals = { spillDir }
-    await ctx.plugin(LocalBashExecutor, { graceMs: 200 })
+    await ctx.use(LocalBashExecutor, { graceMs: 200 })
     const bash = ctx.shell as LocalBashExecutor
 
     const finished = await bash.start(bash.resolve({ command: 'echo done' }))

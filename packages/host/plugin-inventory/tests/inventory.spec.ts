@@ -28,10 +28,10 @@ async function harness(baseUrl?: string): Promise<{
   contexts.push(ctx)
   // The Loader's child contexts inherit baseUrl at creation, so it is set first.
   if (baseUrl !== undefined) ctx.baseUrl = baseUrl
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.active = activePlugin
   ctx.loader.builtins.pending = pendingPlugin
-  await ctx.plugin(PluginInventoryGateway)
+  await ctx.use(PluginInventoryGateway)
   const inventory = ctx.get('pluginInventory') as PluginInventoryGateway
   return { ctx, inventory }
 }

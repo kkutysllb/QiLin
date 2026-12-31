@@ -1258,7 +1258,7 @@ describe('Session', () => {
 describe('SessionStore', () => {
   it('creates sessions, emits session/created and session/event', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
 
     const created: Session[] = []
     const events: [Session, SessionEvent][] = []
@@ -1286,7 +1286,7 @@ describe('SessionStore', () => {
 
   it('rejects duplicate ids and supports seeding', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const a = ctx.sessions.create(SessionId('fixed'))
     expect(() => ctx.sessions.create(SessionId('fixed'))).toThrow('already exists')
 
@@ -1302,7 +1302,7 @@ describe('SessionStore', () => {
     // A stale prepared object must not replace the live same-id entry; its later
     // detach would otherwise remove the wrong session.
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const stale = ctx.sessions.prepare(SessionId('racy'))
     const live = ctx.sessions.create(SessionId('racy'))
     expect(() => ctx.sessions.enter(stale)).toThrow(/already exists/)
@@ -1312,7 +1312,7 @@ describe('SessionStore', () => {
 
   it('prepare() + enter() + announce() register a session and emit session/created', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const created: Session[] = []
     ctx.on('session/created', session => void created.push(session))
 
@@ -1334,8 +1334,8 @@ describe('SessionStore', () => {
   it('prevents simultaneous attachment of one session object to two stores', async () => {
     const firstCtx = new Context()
     const secondCtx = new Context()
-    await firstCtx.plugin(SessionStore)
-    await secondCtx.plugin(SessionStore)
+    await firstCtx.use(SessionStore)
+    await secondCtx.use(SessionStore)
     const session = Session.create(SessionId('owned-key'))
     const detachFirst = firstCtx.sessions.enter(session)
 
@@ -1352,7 +1352,7 @@ describe('SessionStore', () => {
 
   it('rejects direct and reentrant repeat announcements to preserve one lifecycle pair', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     let created = 0
     let disposed = 0
     let reentrantError = ''
@@ -1377,7 +1377,7 @@ describe('SessionStore', () => {
 
   it('defers a reentrant detach until the creation dispatch unwinds', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const order: string[] = []
     const session = ctx.sessions.prepare(SessionId('reentrant-detach'))
     const detach = ctx.sessions.enter(session)
@@ -1405,9 +1405,9 @@ describe('SessionStore', () => {
 
   it('rolls back create when its owner unloads from session/created', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     let ownerCtx!: Context
-    const owner = await ctx.plugin(Object.assign((inner: Context) => { ownerCtx = inner }, { inject: ['sessions'] }))
+    const owner = await ctx.use(Object.assign((inner: Context) => { ownerCtx = inner }, { inject: ['sessions'] }))
     const id = SessionId('create-unload-race')
     ctx.on('session/created', (session) => {
       if (session.id === id) void owner.dispose()
@@ -1420,7 +1420,7 @@ describe('SessionStore', () => {
 
   it('synthesizes a minimal current-version header for a bare-created session', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('plain'))
     expect(session.header).toMatchObject({ version: SESSION_FORMAT_VERSION, id: 'plain', isSeeded: false })
     expect(Number.isSafeInteger(session.header.createdAt)).toBe(true)
@@ -1430,7 +1430,7 @@ describe('SessionStore', () => {
 
   it('attaches cwd and parentSession from meta to the header', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('child'), {
       meta: { cwd: '/work/project', parentSession: SessionId('parent') },
     })
@@ -1445,7 +1445,7 @@ describe('SessionStore', () => {
 
   it('attaches subagent origin and delegationDepth from meta to the header', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('delegated-child'), {
       meta: { parentSession: SessionId('parent'), origin: 'subagent', delegationDepth: 2 },
     })
@@ -1459,7 +1459,7 @@ describe('SessionStore', () => {
 
   it('rejects non-JSON and invalid scalar session metadata', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const cases: Array<{ meta: unknown; error: RegExp }> = [
       { meta: { parentSession: 1n }, error: /header is not losslessly JSON-serializable/ },
       { meta: { cwd: 1 }, error: /header cwd must be a string/ },
@@ -1485,7 +1485,7 @@ describe('SessionStore', () => {
 
   it('rejects a non-absolute meta.cwd', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     expect(() => ctx.sessions.create(SessionId('rel'), { meta: { cwd: 'relative/path' } }))
       .toThrow(/cwd must be an absolute path/)
     // the rejected session was not registered
@@ -1500,10 +1500,10 @@ describe('SessionStore', () => {
 
   it('detaches sessions when the creating fiber is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
 
     let session!: Session
-    const fiber = await ctx.plugin(Object.assign((inner: Context) => {
+    const fiber = await ctx.use(Object.assign((inner: Context) => {
       session = inner.sessions.create(SessionId('scoped'))
     }, { inject: ['sessions'] }))
     expect(ctx.sessions.get(SessionId('scoped'))).toBe(session)
@@ -1521,7 +1521,7 @@ describe('SessionStore', () => {
 
   it('pairs a partial session/created announcement with disposal during rollback', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
 
     let threw = false
     const disposed: Session[] = []
@@ -1550,7 +1550,7 @@ describe('SessionStore', () => {
 
   it('contains session/event observer failures after the append commit point', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const session = ctx.sessions.create(SessionId('contained-event'))
@@ -1583,7 +1583,7 @@ describe('SessionStore', () => {
 
   it('runs internal dispatch validation on one frozen candidate before commit and resets after a veto', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('dispatch-veto'))
     const validations: Array<{ event: SessionEvent; logLength: number; frozen: boolean }> = []
     const observed: SessionEvent[] = []
@@ -1626,7 +1626,7 @@ describe('SessionStore', () => {
 
   it('does not publish a surface transition rejected by internal dispatch', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('surface-dispatch-veto'))
     session.append('turn/start', { turn: 1 })
     session.append('step/start', { turn: 1, step: 1 })
@@ -1667,7 +1667,7 @@ describe('SessionStore', () => {
 
   it('resolves session/event dispatch before commit so instrumentation failure cannot hide a logged event', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const session = ctx.sessions.create(SessionId('dispatch-check'))
     const observed: SessionEvent[] = []
     ctx.on('internal/dispatch', (_mode, name) => {
@@ -1686,7 +1686,7 @@ describe('SessionStore', () => {
 
   it('contains a reentrant observer append without reordering later observers', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const session = ctx.sessions.create(SessionId('reentrant-observer'))
@@ -1708,7 +1708,7 @@ describe('SessionStore', () => {
 
   it('defers detach through dispatch resolution, commit, and observer publication', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const order: string[] = []
     const session = ctx.sessions.prepare(SessionId('detach-during-append'))
     const detach = ctx.sessions.enter(session)
@@ -1737,7 +1737,7 @@ describe('SessionStore', () => {
 
   it('observes async session/created rejection without rolling back or starving peers', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const heard: string[] = []
@@ -1757,7 +1757,7 @@ describe('SessionStore', () => {
 
   it('contains synchronous and async session/disposed listener failures per observer', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const heard: string[] = []
@@ -1786,7 +1786,7 @@ describe('SessionStore', () => {
 
   it('contains internal dispatch failure after session detachment', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const warnings: string[] = []
     ctx.logger.warn = ((message: unknown) => { warnings.push(String(message)) }) as typeof ctx.logger.warn
     const heard: Session[] = []
@@ -1808,7 +1808,7 @@ describe('SessionStore', () => {
 
   it('does not let internal dispatch replace the disposed callback tuple', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await ctx.use(SessionStore)
     const replacement = Session.create(SessionId('replacement-disposed'))
     const heard: Session[] = []
     ctx.on('internal/dispatch', (_mode, name, args) => {

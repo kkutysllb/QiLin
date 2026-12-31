@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-31-session-modes-retained.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-31-session-modes-retained.md
+/agent-note-qilin-keeps-its-existing-session-modes:
+  en: 9ec1214df403ddc1
+  zh: 14edbeeff6a11d11
+/agent-note-qilin-keeps-its-existing-session-modes/problem:
+  en: a2c77b29e14a318a
+  zh: a6b3c574f25a2c83
+/agent-note-qilin-keeps-its-existing-session-modes/decision:
+  en: 2f2ca22dead0d366
+  zh: ca463f63b5581253
+/agent-note-qilin-keeps-its-existing-session-modes/alternatives-considered:
+  en: f8258e4a9d52fe0b
+  zh: 00e175d4e15f22b9
+/agent-note-qilin-keeps-its-existing-session-modes/consequences:
+  en: a3c50a37b9427ab2
+  zh: 7580a9331cc3bfc0

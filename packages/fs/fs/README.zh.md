@@ -33,7 +33,7 @@ kind: "package-reference"
 
 ### 服务能做什么
 
-通过 `ctx.fs`，你可以把任意路径解析为稳定的目标身份、完整读取或分片流式读取文本文件、按显式上限读取原始字节、列出一层目录、原子地创建或替换文件、原子地应用字面量文本编辑、原子地应用解析后的补丁 hunk、删除单个普通文件、把文件文本发布到新目标并移除源、删除文件或目录、在同一后端内移动或重命名一个条目，以及新建目录（按需连同缺失的父目录）。写入与编辑族变更上的版本防护是可选的：省略它即无条件创建或覆盖，提供它则在文件自上次观察以来发生变化时失败。读取、列出与变更操作的失败使用携带稳定错误码（如 `FS_NOT_FOUND`、`FS_STALE_VERSION`、`FS_AMBIGUOUS_EDIT`）的类型化 `FsError`，调用方依据错误码分支，绝不解析消息文本。
+通过 `ctx.fs`，你可以把任意路径解析为稳定的目标身份、完整读取或分片流式读取文本文件、按显式上限读取原始字节、列出一层目录、原子地创建或替换文件、原子地应用字面量文本编辑、原子地应用解析后的补丁 hunk、删除单个普通文件、把文件文本发布到新目标并移除源、删除文件或目录、在同一后端内移动或重命名一个条目，以及新建目录（按需连同缺失的父目录）。写入与编辑族变更上的版本防护是可选的：省略它即无条件创建或覆盖，提供它则在文件自上次观察以来发生变化时失败。调用 `writeText` 与 `writeBytes` 时第三个参数传入 `FsWriteOptions`：工作区文件使用 `{ createMode: 0o644 }`，私有文件使用 `{ createMode: 0o600 }`，写入守卫放在 `options.expected`，权限位取 `0o000` 到 `0o777` 的整数；宿主 umask 可以进一步限制创建权限，替换文件保留目标原有的读、写和执行权限位，缺少或畸形的选项对象以 `FS_INVALID_ARGUMENT` 失败。读取、列出与变更操作的失败使用携带稳定错误码（如 `FS_NOT_FOUND`、`FS_STALE_VERSION`、`FS_AMBIGUOUS_EDIT`）的类型化 `FsError`，调用方依据错误码分支，绝不解析消息文本。
 
 `patchText`、`deleteFile` 与 `moveFile` 属于补丁族：hunk 不匹配报告 `FS_PATCH_MISMATCH`；移动的两端是同一身份时报告 `FS_SAME_TARGET`；移动把已发布的目标与源移除分开报告，因此源被保留是一个最终结果（`sourceDeleted: false` 加 `sourceFailure`），而不是目标丢失。`moveFile` 是补丁级移动；独立的 `move` 原语是同一后端内的重命名，其结果类型是 `FsMoveOutcome`（`FsMoveFileOutcome` 是补丁级的那一个）。
 
@@ -66,6 +66,8 @@ kind: "package-reference"
 |---|---|
 | [`src/index.ts`](src/index.ts) | 服务定义：抽象 `FileSystem` 类、`ctx.fs` 声明与 `fs/*` 事件词汇 |
 | [`src/types.ts`](src/types.ts) | 词汇：`FsTarget`/`FsTargetKey`、`FsVersion`、`FsObservation`、`FsWriteIntent`、`FsRemoveOutcome`、`FsMoveOutcome`、`FsDeleteOutcome`、`FsMoveFileOutcome`、`FS_ERROR_CODES` 与 `FsError` |
+| [`src/create-mode.ts`](src/create-mode.ts) | `FsCreateMode`：从 `0o000` 到 `0o777` 的 512 种 POSIX 读、写、执行权限位组合 |
+| [`src/write-options.ts`](src/write-options.ts) | `FsWriteOptions` 与 `isFsCreateMode`：整文件写入的创建权限与可选写入守卫 |
 
 ### 调用流程
 

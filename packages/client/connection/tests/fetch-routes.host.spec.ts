@@ -18,7 +18,7 @@ async function mounted(): Promise<{
   readonly dispose: () => Promise<void>
 }> {
   const ctx = new Context()
-  const fiber = ctx.plugin((pluginCtx) => {
+  const fiber = ctx.use((pluginCtx) => {
     new HostConnectionService(pluginCtx, [], {} as BrowserAuth)
   })
   await fiber.await()
@@ -147,10 +147,10 @@ describe('Connection in-process Peers', () => {
 
   it('disposes a created Peer with the plugin that read the Connection', async () => {
     const ctx = new Context()
-    const provider = ctx.plugin((pluginCtx) => { new HostConnectionService(pluginCtx, [], {} as BrowserAuth) })
+    const provider = ctx.use((pluginCtx) => { new HostConnectionService(pluginCtx, [], {} as BrowserAuth) })
     await provider.await()
     let created: PeerScope | undefined
-    const consumer = ctx.plugin({
+    const consumer = ctx.use({
       inject: ['connection'],
       apply: (consumerCtx: Context) => { created = consumerCtx.connection.createPeer({ principal: GUEST }) },
     })

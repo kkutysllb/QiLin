@@ -41,7 +41,7 @@ async function mounted(): Promise<{ readonly ctx: Context; readonly unmount: Ret
   ctx.provide('remote', remote as never)
   ctx.provide('slots', { provideRoot: () => () => {} } as never)
   const contribution: TypertRemoteContribution = { package: '@qilin-agent/api-remote-access', descriptors: [] }
-  await ctx.plugin({
+  await ctx.use({
     inject: ['remote', 'slots'],
     apply: async (pluginCtx: Context) => { await mountAccess(pluginCtx, contribution, { type: 'baseline', owner: true }) },
   })

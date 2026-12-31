@@ -1,43 +1,37 @@
+﻿import { createSnapshotStore } from '@qilin-agent/client-store'
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingsNamespaceView } from '@qilin-agent/api-remotes/client'
 import { SettingsDescribeMirror } from '@qilin-agent/client-ui-settings/src/client/settings-mirror.ts'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
-import type { PermissionCatalog } from '@qilin-agent/permission-presets/client'
 import {
-  PermissionPresetSettingsController, permissionDefaultOf,
+  PermissionPresetSettingsController, permissionDefaultOf, readSkipConfirmations,
 } from '../src/client/settings-store.ts'
+import { displayPermissionPreset } from '../src/client/presentation.ts'
 
-const CATALOG: PermissionCatalog = {
-  options: [
-    { value: 'read-only', name: 'Read Only' },
-    { value: 'workspace-write', name: 'Workspace' },
-  ],
-  defaultOptions: [
-    { value: 'read-only', name: 'Read Only' },
-    { value: 'workspace-write', name: 'Workspace' },
-  ],
-  defaultPreset: 'read-only',
+const SCHEMA = {
+  uid: 6,
+  refs: {
+    1: { type: 'const', value: 'read-only' },
+    2: { type: 'const', meta: { description: 'Workspace' }, value: 'workspace-write' },
+    3: { type: 'union', list: [1, 2] },
+    6: { type: 'object', dict: { defaultPreset: 3 } },
+  },
 }
 
-type CatalogFace = {
-  snapshot: () => PermissionCatalog | null
-  subscribe: (listener: () => void) => () => void
-}
-
-const catalogFace = { snapshot: () => CATALOG, subscribe: () => () => {} }
+const catalog = { options: [], defaultPreset: 'read-only', defaultOptions: [{ value: 'read-only', name: 'read-only' }, { value: 'workspace-write', name: 'Workspace' }] }
+const directory = { store: createSnapshotStore({ value: catalog }), load: () => Promise.resolve(catalog) }
 
 function resolveDefault(view: SettingsNamespaceView) {
-  return permissionDefaultOf(view, CATALOG)
+  return permissionDefaultOf(view, catalog)
 }
 
-function view(defaultPreset?: string, revision = 0): SettingsNamespaceView {
+function view(defaultPreset: string, revision = 0, schema: SettingsNamespaceView['schema'] = SCHEMA): SettingsNamespaceView {
   return {
     ns: 'permission',
-    autoGenerate: true,
-    schema: { uid: 1, refs: {} },
-    value: defaultPreset === undefined ? {} : { defaultPreset },
+    schema,
+    value: { defaultPreset },
     base: { defaultPreset: 'read-only' },
-    applies: 'live',
+    autoGenerate: true, applies: 'live',
     secrets: [],
     revision,
   }
@@ -49,37 +43,31 @@ function ok<T>(value: T) {
 }
 
 /** The permission controller over a real mirror and one scripted context. */
-function permissionController(api: object, catalog: CatalogFace = catalogFace) {
+function permissionController(api: object) {
   const ctx = { remote: { settings: api } } as never
   const mirror = new SettingsDescribeMirror(ctx)
-  return { mirror, controller: new PermissionPresetSettingsController(mirror, catalog, ctx) }
+  return { mirror, controller: new PermissionPresetSettingsController(mirror, ctx, directory) }
 }
 
 describe('permission settings store', () => {
-  it('treats an absent defaultPreset as the fresh-deployment unset state', () => {
-    const resolved = resolveDefault(view())
-    expect(resolved.currentValue).toBe('')
-    expect(resolved.options.map(option => option.id)).toEqual(['read-only', 'workspace-write'])
+  it('normalizes skipConfirmations and falls back to default labels without a translator', () => {
+    expect(readSkipConfirmations(null)).toEqual([])
+    expect(readSkipConfirmations('invalid')).toEqual([])
+    expect(readSkipConfirmations({})).toEqual([])
+    expect(readSkipConfirmations({ skipConfirmations: 'invalid' })).toEqual([])
+    expect(readSkipConfirmations({ skipConfirmations: ['auto', '', 42] })).toEqual(['auto'])
+    expect(displayPermissionPreset('read-only', 'read-only')).toBe('Read Only')
   })
 
-  it('derives default options and labels from the permission catalog', () => {
+  it('derives configured options from the permission catalog and preserves the inferred default', () => {
     expect(resolveDefault(view('read-only'))).toEqual({
-      currentValue: 'read-only',
-      options: [
-        { id: 'read-only', label: 'Read Only' },
-        { id: 'workspace-write', label: 'Workspace' },
-      ],
+      currentValue: 'read-only', savedValue: 'read-only', options: catalog.defaultOptions,
     })
-    expect(resolveDefault(view('workspace-write')).currentValue).toBe('workspace-write')
-  })
-
-  it('rejects malformed values and catalogs at the wire boundary', () => {
-    expect(() => resolveDefault({ ...view('read-only'), value: { defaultPreset: 3 } }))
-      .toThrow(/non-string defaultPreset value/)
-    expect(() => resolveDefault({ ...view('danger-full-access') }))
-      .toThrow(/does not match any default preset/)
-    expect(() => permissionDefaultOf(view('read-only'), { ...CATALOG, defaultOptions: [] }))
-      .toThrow(/advertises no default presets/)
+    expect(resolveDefault({ ...view('read-only'), value: {} })).toMatchObject({ currentValue: 'read-only', savedValue: undefined })
+    // A saved dynamic preset that defaultOptions no longer offers stays saved while catalog.defaultPreset takes effect.
+    expect(resolveDefault(view('missing'))).toMatchObject({ currentValue: 'read-only', savedValue: 'missing' })
+    expect(() => permissionDefaultOf(view('missing'), { ...catalog, defaultPreset: 'absent' }))
+      .toThrow('does not advertise')
   })
 
   it('loads and writes defaultPreset with optimistic concurrency', async () => {
@@ -109,18 +97,6 @@ describe('permission settings store', () => {
       revision: 5,
     })
     // The write answer folded into the mirror; no re-read followed.
-    expect(describe).toHaveBeenCalledTimes(1)
-  })
-
-  it('clears the pinned default back to the unset state', async () => {
-    const describe = vi.fn(() => Promise.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('workspace-write', 4)] })))
-    const mutate = vi.fn(() => Promise.resolve(ok({ ...view('workspace-write', 5), value: {} })))
-    const { controller } = permissionController({ describe, mutate })
-    await controller.load()
-    expect(controller.store.getSnapshot().currentValue).toBe('workspace-write')
-    await controller.clear()
-    expect(mutate).toHaveBeenCalledWith('permission', [{ op: 'unset', path: ['defaultPreset'] }], 4)
-    expect(controller.store.getSnapshot()).toMatchObject({ status: 'ready', currentValue: '', revision: 5 })
     expect(describe).toHaveBeenCalledTimes(1)
   })
 
@@ -177,61 +153,25 @@ describe('permission settings store', () => {
     }).controller
     await thrown.load()
     expect(thrown.store.getSnapshot()).toMatchObject({ status: 'error', error: 'disconnected' })
-  })
 
-  it('waits for the first catalog read instead of deriving from a missing one', async () => {
-    const describe = vi.fn(() => Promise.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only', 4)] })))
-    const catalog = { snapshot: () => null, subscribe: () => () => {} }
-    const { controller } = permissionController({ describe, mutate: vi.fn() }, catalog)
-    await controller.load()
-    expect(controller.store.getSnapshot().status).toBe('loading')
-  })
-
-  it('re-derives when the catalog publishes after the load', async () => {
-    let publish = (): void => {}
-    const catalog = { snapshot: () => CATALOG, subscribe: (listener: () => void) => { publish = listener; return () => {} } }
-    const describe = vi.fn(() => Promise.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only', 4)] })))
-    const { controller } = permissionController({ describe, mutate: vi.fn() }, catalog)
-    await controller.load()
-    publish()
-    expect(controller.store.getSnapshot()).toMatchObject({ status: 'ready', currentValue: 'read-only' })
-    controller.dispose()
-  })
-
-  it('stringifies a non-Error catalog failure', async () => {
-    const describe = vi.fn(() => Promise.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only', 4)] })))
-    const catalog = { snapshot: () => { throw 'catalog offline' }, subscribe: () => () => {} }
-    const { controller } = permissionController({ describe, mutate: vi.fn() }, catalog)
-    await controller.load()
-    expect(controller.store.getSnapshot()).toMatchObject({ status: 'error', error: 'catalog offline' })
-  })
-
-  it('reports a failing catalog face as a row error', async () => {
-    const failingCatalog = {
-      snapshot: () => { throw new Error('catalog disconnected') },
-      subscribe: () => () => {},
-    }
-    const { controller } = permissionController({
-      describe: () => Promise.resolve(ok({ writable: true, hasDocument: false, namespaces: [view('read-only')] })),
-      mutate: vi.fn(),
-    }, failingCatalog)
-    await controller.load()
-    expect(controller.store.getSnapshot()).toMatchObject({
+    const ctx = {
+      remote: {
+        settings: {
+          describe: () => Promise.resolve(ok({
+            writable: true, hasDocument: false, namespaces: [view('read-only')],
+          })),
+          mutate,
+        },
+      },
+    } as never
+    const mirror = new SettingsDescribeMirror(ctx)
+    const malformed = new PermissionPresetSettingsController(mirror, ctx, {
+      store: directory.store, load: () => Promise.reject(new Error('catalog disconnected')),
+    })
+    await malformed.load()
+    expect(malformed.store.getSnapshot()).toMatchObject({
       status: 'error', error: 'catalog disconnected',
     })
-  })
-
-  it('hides the row in a remote browser instead of loading forever', async () => {
-    const describeCall = vi.fn()
-    const mutate = vi.fn()
-    const ctx = { remote: { settings: { describe: describeCall, mutate } } } as never
-    const mirror = new SettingsDescribeMirror(ctx, 'memory')
-    const controller = new PermissionPresetSettingsController(mirror, catalogFace, ctx)
-    await controller.load()
-    expect(controller.store.getSnapshot().status).toBe('unavailable')
-    await controller.select('workspace-write')
-    expect(describeCall).not.toHaveBeenCalled()
-    expect(mutate).not.toHaveBeenCalled()
   })
 
   it('follows a mirror refresh without an own read once loaded', async () => {
@@ -299,4 +239,22 @@ describe('permission settings store', () => {
     await writing
     expect(disposedWrite.store.getSnapshot().status).toBe('saving')
   })
+})
+
+it('waits for the catalog, follows catalog changes, and contains invalid defaults', async () => {
+  const ctx = { remote: { settings: { describe: async () => ok({ writable: true, hasDocument: true, namespaces: [view('read-only')] }) } } } as never
+  const mirror = new SettingsDescribeMirror(ctx)
+  const store = createSnapshotStore<{ value: typeof catalog | null }>({ value: null })
+  const controller = new PermissionPresetSettingsController(mirror, ctx, { store, load: async () => catalog })
+  await controller.load()
+  expect(controller.store.getSnapshot().status).toBe('loading')
+  store.set({ value: catalog })
+  expect(controller.store.getSnapshot().status).toBe('ready')
+  store.set({ value: { ...catalog, defaultOptions: [] } })
+  expect(controller.store.getSnapshot().status).toBe('error')
+  controller.dispose()
+  const failed = new PermissionPresetSettingsController(mirror, ctx, { store, load: async () => { throw 'catalog unavailable' } })
+  await failed.load()
+  expect(failed.store.getSnapshot()).toMatchObject({ status: 'error', error: 'catalog unavailable' })
+  failed.dispose()
 })

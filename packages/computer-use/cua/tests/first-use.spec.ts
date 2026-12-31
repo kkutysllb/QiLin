@@ -44,15 +44,15 @@ async function setup(options: {
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(SubagentRuntime)
-  if (options.questions !== false) await ctx.plugin(UserQuestions)
+  await ctx.use(SubagentRuntime)
+  if (options.questions !== false) await ctx.use(UserQuestions)
   if (options.profileDir !== undefined && options.storageRoot !== undefined) {
-    await ctx.plugin(Storage)
-    await ctx.plugin(JsonStorage, { root: options.storageRoot })
-    await ctx.plugin(Domains, { backend: 'json' })
+    await ctx.use(Storage)
+    await ctx.use(JsonStorage, { root: options.storageRoot })
+    await ctx.use(Domains, { backend: 'json' })
     ctx.provide('profileContext', { name: 'test', dir: options.profileDir })
   }
-  await ctx.plugin(Cua, { enabled: true })
+  await ctx.use(Cua, { enabled: true })
   const owner = await ctx.agents.create({ sessionId: brandString<SessionId>('cua-first-use-root') })
   const store = options.profileDir !== undefined
     ? new CuaPermissionStore(ctx, options.initial ?? [], 1000)
@@ -312,11 +312,11 @@ it.each([false, true])('emits first-use notice on getApp and applies the default
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(ComputerUseRegistry)
-  await ctx.plugin(Subprocess, [])
-  await ctx.plugin(UserQuestions)
+  await ctx.use(ComputerUseRegistry)
+  await ctx.use(Subprocess, [])
+  await ctx.use(UserQuestions)
   if (withUiCua) {
-    await ctx.plugin(Cua, { enabled: true })
+    await ctx.use(Cua, { enabled: true })
     // QiLin's direct plugin mount passes a plain config; the loader provides the volatile preference in product runs.
     if (ctx.get('cuaInputPreference') === undefined) {
       ctx.provide('cuaInputPreference', { blocked: { get: () => true }, entry: ctx.fiber.entry, onChange: () => () => {} })
@@ -324,7 +324,7 @@ it.each([false, true])('emits first-use notice on getApp and applies the default
   }
 
   const events: string[] = []
-  await ctx.plugin({
+  await ctx.use({
     name: 'test-cua-first-use-provider',
     inject: ['computerUse', 'subprocess', 'tools', 'systemPrompt', 'agents'],
     Config: Cua.CuaConfig,

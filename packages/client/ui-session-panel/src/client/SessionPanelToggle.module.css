@@ -204,6 +204,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--motion);
+  corner-shape: inherit;
 }
 
 .trigger[data-running] .glow {
@@ -227,6 +228,7 @@
   border-radius: inherit;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0.4;
+  corner-shape: inherit;
 }
 
 .track[data-active] {

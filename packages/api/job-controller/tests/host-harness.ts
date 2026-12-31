@@ -9,15 +9,15 @@ import { Session, SessionId } from '@qilin-agent/session'
 /** A registry with a tiny ring so eviction is cheap to reach. */
 export async function harness(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(LocalJobRegistry, { retainBytes: 64, settledRetainBytes: 64 })
+  await ctx.use(AgentRegistry)
+  await ctx.use(LocalJobRegistry, { retainBytes: 64, settledRetainBytes: 64 })
   ctx.jobs.attachController('job-controller-test')
   return ctx
 }
 
 /** Register a live agent for `rawId` under its own lifecycle scope. */
 export async function registerAgent(ctx: Context, rawId: string): Promise<Agent & { disposeScope: () => Promise<void> }> {
-  const scopeFiber = ctx.plugin(() => {})
+  const scopeFiber = ctx.use(() => {})
   const id = SessionId(rawId)
   const session = Session.create(id)
   const agent: Agent & { disposeScope: () => Promise<void> } = {

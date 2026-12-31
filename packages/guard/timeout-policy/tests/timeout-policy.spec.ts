@@ -20,9 +20,9 @@ const testToolSignal = new AbortController().signal
 /** Mount the registry + the zero-config timeout-policy enforcer. */
 async function setup() {
   const ctx = new Context()
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(timeoutPolicy)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(timeoutPolicy)
   return ctx
 }
 
@@ -202,12 +202,12 @@ describe('timeout-policy contract', () => {
 describe('timeout-policy disposal (HMR safety)', () => {
   it('removes its tools/execute listener when the plugin fiber disposes', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     let seenSignal: AbortSignal | undefined
     ctx.tools.register(defineContentToolFixture({ name: 'probe', description: 'd', parameters: {}, timeoutMs: 10_000,
       async execute(_a, exec) { seenSignal = exec.signal; return [{ type: 'text' as const, text: 'ok' }] } }))
-    const fiber = await ctx.plugin(timeoutPolicy)
+    const fiber = await ctx.use(timeoutPolicy)
     const upstream = new AbortController().signal
     await ctx.tools.execute({ callId: ToolCallId('c1'), name: 'probe', arguments: {}, signal: upstream })
     expect(seenSignal).not.toBe(upstream)
@@ -230,13 +230,13 @@ describe('qilin-tool-call-timeout-policy real-load-path guard', () => {
 
   it('boots over ctx.tools through the unwrapped module and wraps a budgeted tool', async () => {
     const ctx = new Context()
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
     ctx.tools.register(defineContentToolFixture({ name: 'fast', description: 'd', parameters: {}, timeoutMs: 5_000,
       async execute() { return [{ type: 'text' as const, text: 'ok' }] } }))
     const loader = Object.create(Loader.prototype) as Loader
-    const unwrapped = loader.unwrapExports(timeoutPolicy) as Parameters<Context['plugin']>[0]
-    const fiber = await ctx.plugin(unwrapped)
+    const unwrapped = loader.unwrapExports(timeoutPolicy) as Parameters<Context['use']>[0]
+    const fiber = await ctx.use(unwrapped)
     const result = await ctx.tools.execute({ signal: testToolSignal, callId: ToolCallId('c1'), name: 'fast', arguments: {} } satisfies ToolExecutionInput)
     expect(result.isError).toBe(false)
     await fiber.dispose()

@@ -6,4 +6,4 @@ recording: authored
 header:
   class: default
 session:
-  source: ../../session/fs-edit/session.v8.jsonl
+  source: ../../session/fs-edit/session.v9.jsonl
