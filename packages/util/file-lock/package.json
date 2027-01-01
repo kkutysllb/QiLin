@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/file-lock",
   "description": "Cross-process exclusion by lock path that the kernel releases when its holder closes it or exits: POSIX flock, Windows named semaphore (FileLock)",
-  "version": "3.1.16-rc.3",
+  "version": "3.1.16-rc.4",
   "publishConfig": {
     "access": "public"
   },

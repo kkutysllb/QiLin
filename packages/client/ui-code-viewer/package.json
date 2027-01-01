@@ -1,7 +1,7 @@
 {
   "name": "@qilin-agent/client-ui-code-viewer",
   "description": "Read-only CodeMirror code viewer: provider of the `code.viewer` Component Factory with syntax highlighting, search, and copy",
-  "version": "3.1.16-rc.3",
+  "version": "3.1.16-rc.4",
   "publishConfig": {
     "access": "public"
   },
