@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ImageAttachmentRef } from '@qilin-agent/attachment'
-import { IconLoadingOutlineRegular, IconRefreshOutlineRegular, ImageLightbox } from '@qilin-agent/client-ui-primitives'
+import {
+  DraggableImage, IconLoadingOutlineRegular, IconRefreshOutlineRegular, ImageLightbox, type FileDragActions,
+} from '@qilin-agent/client-ui-primitives'
 import type { ImageLightboxLabels } from '@qilin-agent/client-ui-primitives'
 import type { ContextMenuBindings } from '@qilin-agent/client-ui-context-menu/client'
+import { imageKey, InlineImages } from './InlineImages.tsx'
 import css from './MessageImage.module.css'
 
 /** Loads a session-authorized durable image URL and may expose a cached URL synchronously. */
@@ -10,7 +13,7 @@ export type ImageLoader = ((attachment: ImageAttachmentRef) => Promise<string>) 
   peek?: (attachment: ImageAttachmentRef) => string | undefined
 }
 
-/** One gallery entry: a durable admitted reference, or a submission echo's local preview. */
+/** One gallery entry: a durable admitted reference, a submission echo's local preview, or an image on the web. */
 export type MessageImageSpec =
   | {
     readonly attachment: ImageAttachmentRef
@@ -25,6 +28,19 @@ export type MessageImageSpec =
       readonly height?: number
     }
   }
+  | {
+    /** An image on the web. Only the `inline` layout draws it; the other layouts leave it out. */
+    readonly remote: {
+      /** http(s) address the browser loads without a Referer. */
+      readonly url: string
+      readonly name?: string
+      /** http(s) page the image was found on, which activating the image opens in place of the original. */
+      readonly href?: string
+    }
+  }
+
+/** A gallery entry whose bytes the Gateway serves or this browser holds. */
+export type StoredImageSpec = Exclude<MessageImageSpec, { readonly remote: unknown }>
 
 /** Message-image strings the owner resolves from its own locale namespace. */
 export interface MessageImageLabels {
@@ -62,7 +78,7 @@ function singleFit(
 }
 
 /** Intrinsic dimensions of one gallery entry; a preview's stay unknown until its intake probe resolved. */
-function dimensionsOf(image: MessageImageSpec): { readonly width: number; readonly height: number } | undefined {
+function dimensionsOf(image: StoredImageSpec): { readonly width: number; readonly height: number } | undefined {
   if ('attachment' in image) return image.attachment
   return image.preview.width !== undefined && image.preview.height !== undefined
     ? { width: image.preview.width, height: image.preview.height }
@@ -83,11 +99,13 @@ function dimensionsOf(image: MessageImageSpec): { readonly width: number; readon
  * @param props.getTriggerProps - ordinary gesture binding for the original image.
  * @returns the bounded thumbnail button, or the retry control on failure.
  */
-export function MessageImage({ image, load, variant, labels, getTriggerProps }: {
-  image: MessageImageSpec
+export function MessageImage({ image, load, variant, labels, fileDrag, getTriggerProps }: {
+  image: StoredImageSpec
   load: ImageLoader
   variant: 'single' | 'tile' | 'thumbnail'
   labels: MessageImageLabels
+  /** File-transfer service for dragging the image out; absent while no transfer plugin is installed. */
+  fileDrag?: FileDragActions | undefined
   getTriggerProps: ContextMenuBindings['getTriggerProps']
 }) {
   const preview = 'preview' in image ? image.preview : undefined
@@ -172,19 +190,35 @@ export function MessageImage({ image, load, variant, labels, getTriggerProps }: 
               {loadingThumbnail ? <IconLoadingOutlineRegular className={css.spinner} /> : labels.loading}
             </span>
           )
-          : (
-            <img
-              src={src}
-              alt={label}
-              style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }}
-              onError={attachment === undefined ? undefined : () => {
-                if (autoReloads.current < 1) {
-                  autoReloads.current += 1
-                  request()
-                } else setError(true)
-              }}
-            />
-          )}
+          : fileDrag === undefined
+            ? (
+              <img
+                src={src}
+                alt={label}
+                style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }}
+                onError={attachment === undefined ? undefined : () => {
+                  if (autoReloads.current < 1) {
+                    autoReloads.current += 1
+                    request()
+                  } else setError(true)
+                }}
+              />
+            )
+            : (
+              <DraggableImage
+                fileDrag={fileDrag}
+                src={src}
+                alt={label}
+                name={preview?.name ?? attachment?.name ?? 'image'}
+                style={fit === undefined ? undefined : { objectPosition: fit.objectPosition }}
+                onError={attachment === undefined ? undefined : () => {
+                  if (autoReloads.current < 1) {
+                    autoReloads.current += 1
+                    request()
+                  } else setError(true)
+                }}
+              />
+            )}
       </button>
       {open && src !== null && <ImageLightbox src={src} alt={label} labels={labels.lightbox} onClose={close}
         contextMenuProps={contextMenuProps} />}
@@ -193,27 +227,37 @@ export function MessageImage({ image, load, variant, labels, getTriggerProps }: 
 }
 
 /** Wrapping image group shared by user and assistant history: a lone image
- * renders large unless its owner requests compact tiles or contained list thumbnails. */
-export function ImageGallery({ images, load, align, compact = false, thumbnail = false, labels, getTriggerProps }: {
+ * renders large unless its owner requests compact tiles, contained list
+ * thumbnails, or inline ones. Only the inline layout draws an image on the web;
+ * the others leave it out. */
+export function ImageGallery({
+  images, load, align, compact = false, thumbnail = false, inline = false, labels, fileDrag, getTriggerProps,
+}: {
   images: readonly MessageImageSpec[]
   load: ImageLoader
   align: 'start' | 'end'
   compact?: boolean
   thumbnail?: boolean
+  inline?: boolean
   labels: MessageImageLabels
+  /** File-transfer service for dragging images out; absent while no transfer plugin is installed. */
+  fileDrag?: FileDragActions | undefined
   getTriggerProps: ContextMenuBindings['getTriggerProps']
 }) {
-  if (images.length === 0) return null
-  const variant = thumbnail ? 'thumbnail' : compact || images.length > 1 ? 'tile' : 'single'
+  if (inline) return <InlineImages images={images} load={load} labels={labels} fileDrag={fileDrag} getTriggerProps={getTriggerProps} />
+  const stored = images.filter((image): image is StoredImageSpec => !('remote' in image))
+  if (stored.length === 0) return null
+  const variant = thumbnail ? 'thumbnail' : compact || stored.length > 1 ? 'tile' : 'single'
   return (
     <div className={css.gallery} data-align={align}>
-      {images.map((image, index) => (
+      {stored.map((image, index) => (
         <MessageImage
-          key={`${'attachment' in image ? image.attachment.attachmentId : image.preview.url}:${index}`}
+          key={`${imageKey(image)}:${index}`}
           image={image}
           load={load}
           variant={variant}
           labels={labels}
+          fileDrag={fileDrag}
           getTriggerProps={getTriggerProps}
         />
       ))}

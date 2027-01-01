@@ -377,7 +377,7 @@ describe('declaration injection', () => {
       inject: ['slots'],
       apply: (ctx: Context) => { ctx.slots.inject('t.host', () => ctx.slots.register({ name: 't.host' }, C)) },
     })
-    await activeFiber.await()
+    await activeFiber
     expect(active.svc.entries('t.host')).toHaveLength(1)
     await activeFiber.dispose()
     expect(active.svc.entries('t.host')).toHaveLength(0)
@@ -389,7 +389,7 @@ describe('declaration injection', () => {
       inject: ['slots'],
       apply: (ctx: Context) => { ctx.slots.inject('t.host', setup) },
     })
-    await waitingFiber.await()
+    await waitingFiber
     await waitingFiber.dispose()
     waiting.erased.register({
       name: 'root', children: { 't.host': { kind: 'single', scope: 'root' } },
@@ -503,7 +503,7 @@ describe('declaration injection', () => {
         ctx.effect(() => pauseUnload, 'pause contributor unload')
       },
     })
-    await contributor.await()
+    await contributor
     const disposing = contributor.dispose()
     expect(() => bench.erased.register({
       name: 'root', children: { 't.host': { kind: 'single', scope: 'root' } },
@@ -527,12 +527,12 @@ describe('declaration injection', () => {
       apply: (ctx: Context) => { ctx.slots.inject('t.host', () => ctx.slots.register({ name: 't.host' }, component)) },
     })
     const first = mount('replacement-a', componentA)
-    await first.await()
+    await first
     expect(bench.svc.entries('t.host')[0]?.component).toBe(componentA)
     await first.dispose()
     expect(bench.svc.entries('t.host')).toHaveLength(0)
     const second = mount('replacement-b', componentB)
-    await second.await()
+    await second
     expect(bench.svc.entries('t.host')[0]?.component).toBe(componentB)
   })
 
@@ -664,7 +664,7 @@ describe('host face', () => {
       inject: ['slots'],
       apply: (ctx: Context) => { ctx.slots.installScope('session', adapter) },
     })
-    await owner.await()
+    await owner
     expect(host.scopeRevision.getSnapshot()).toBe(1)
     expect(changed).toHaveBeenCalledOnce()
     expect(host.scope('session')).toBe(adapter)
@@ -879,7 +879,7 @@ describe('entry-unload cascade', () => {
         ;(pluginCtx.slots as unknown as ErasedService).register({ name: 't.host' }, C)
       },
     })
-    await fiber.await()
+    await fiber
     expect(bench.svc.entries('t.host')).toHaveLength(1)
     await fiber.dispose()
     expect(bench.svc.entries('t.host')).toHaveLength(0)

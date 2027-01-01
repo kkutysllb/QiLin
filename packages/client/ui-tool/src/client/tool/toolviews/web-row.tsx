@@ -1,13 +1,13 @@
 import type { Context } from '@qilin-agent/kylin'
 import { IconBrowseOutlineRegular, IconGlobeOutlineRegular } from '@qilin-agent/client-ui-primitives'
-import type { PropsLocale } from '@qilin-agent/client-ui-slots'
+import type { PropsLocale, PropsRenderFactories } from '@qilin-agent/client-ui-slots'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
-import { webCardModel, webFetchHref } from '../models/web-card-model.ts'
+import { searchesByConversationImage, webCardModel, webFetchHref, webPreviewImages } from '../models/web-card-model.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'
 import { ToolRow } from '../components/ToolRow.tsx'
 import { CONVERSATION_NS as NS } from '../../locale.ts'
 
-type WebRowProps = ToolCallViewProps & PropsLocale<'conversation'>
+type WebRowProps = ToolCallViewProps & PropsLocale<'conversation'> & PropsRenderFactories
 
 const WEB_TITLE_KEYS = {
   web_search: 'tool.title.webSearch',
@@ -30,12 +30,21 @@ function isFetchFailureCode(code: string): code is keyof typeof WEB_FETCH_FAILUR
   return Object.hasOwn(WEB_FETCH_FAILURE_KEYS, code)
 }
 
-/** Lets users expand a completed web search or fetch result. */
-export function WebRow({ toolName, block, useContextMenu, sessionId, inspect, useDisclosure, t }: WebRowProps) {
+/**
+ * Lets users expand a completed web search or fetch result; a collapsed image
+ * search previews its images. A search by an image of the conversation alone
+ * is summarized in words.
+ */
+export function WebRow({
+  toolName, block, useContextMenu, sessionId, inspect, useDisclosure, loadImage, renderFactorySlot, t,
+}: WebRowProps) {
   const { getTriggerProps } = useContextMenu()
   const href = webFetchHref(block)
   const model = toolRowModel(toolName, block)
   const web = webCardModel(block)
+  const preview = renderFactorySlot('conversation.images.content', {
+    images: webPreviewImages(web), loadImage, align: 'start', inline: true,
+  }, { fallback: undefined })
   // A classified transport failure leads with its localized summary; the expanded output keeps the code and detail.
   const code = 'kind' in block ? block.error?.code : undefined
   const failureKey = model.state === 'error' && toolName === 'web_fetch' && code !== undefined && isFetchFailureCode(code)
@@ -53,10 +62,11 @@ export function WebRow({ toolName, block, useContextMenu, sessionId, inspect, us
       title={t(toolName === 'web_search'
         ? WEB_TITLE_KEYS.web_search
         : toolName === 'web_fetch' ? WEB_TITLE_KEYS.web_fetch : model.titleKey)}
-      summary={model.summary}
+      summary={searchesByConversationImage(block) ? t('tool.webSearch.conversationImage') : model.summary}
       output={model.output}
       errorSummary={failureKey === undefined ? model.errorSummary : t(failureKey)}
       web={web}
+      preview={preview}
       href={href}
       state={model.state}
       inspect={inspect}

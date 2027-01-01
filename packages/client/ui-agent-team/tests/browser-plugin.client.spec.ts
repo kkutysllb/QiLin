@@ -99,7 +99,7 @@ async function bench(options: { addressed?: boolean; mount?: boolean } = {}) {
   const activityRemoved = vi.fn()
   const registerActivity = vi.fn<SessionPanelActivities['register']>(() => activityRemoved)
   ctx.provide('sessionPanelActivities', { register: registerActivity } as never)
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const collapseHeader = ctx.slots.register({
     name: 'root',
     children: {

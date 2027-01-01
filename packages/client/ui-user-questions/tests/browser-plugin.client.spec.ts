@@ -59,7 +59,7 @@ async function bench(
   initialInbox: InboxWireState = emptyInbox(),
 ) {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const slots = ctx.get('slots') as SlotRegistry
   if (declare) {
     slots.register(
@@ -138,7 +138,7 @@ async function bench(
   ctx.provide('remote:userQuestions', remoteQuestions as never)
   ctx.provide('remote', { $on: on, userQuestions: remoteQuestions } as never)
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   const invoke = (
     owner: Context,
     request: QuestionRequest,

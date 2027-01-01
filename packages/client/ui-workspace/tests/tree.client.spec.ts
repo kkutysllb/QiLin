@@ -352,6 +352,25 @@ describe('deriveFlat', () => {
     const gone = summary('gone', 2)
     expect(visibleSessionIds(list(kept, gone), archived('gone'))).toEqual([kept.id])
   })
+
+  it('hides sessions being permanently deleted under every filter and in search', () => {
+    const kept = summary('kept', 1)
+    const gone = summary('gone', 2)
+    const sessions = list(kept, gone)
+    const workspaces = [workspace('w', ['kept', 'gone'])]
+    const rowState: SessionRowState = {
+      pinnedSessionIds: [], archivedSessionIds: [], deletingSessionIds: [gone.id], archivedFilter: 'show',
+    }
+    expect(visibleSessionIds(sessions, rowState)).toEqual([kept.id])
+    const groups = deriveGroups(sessions, workspaces, rowState, noAttention, view(['w']))
+    expect(groups[0]?.sessions.map(session => session.id)).toEqual([kept.id])
+    const results = deriveSearchResults(
+      sessions, workspaces, 'gone', rowState, noAttention,
+      { items: [{ sessionId: gone.id, field: 'response' as const, snippet: 'gone body', highlights: [] }], hasMore: false },
+      10,
+    )
+    expect(results.items).toEqual([])
+  })
 })
 
 describe('deriveSearchResults archive filtering', () => {

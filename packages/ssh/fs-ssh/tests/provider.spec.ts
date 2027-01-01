@@ -25,7 +25,13 @@ async function setup() {
     resolve(): SandboxExecutionPolicy { return { mode: 'read-only', workspaceRoot: '/remote/work' } }
   }
   const ctx = new Context()
-  const fibers = [await ctx.use(WireConnection), await ctx.use(Policy), await ctx.use(SshFileSystem)]
+  const connectionFiber = ctx.use(WireConnection)
+  await connectionFiber
+  const policyFiber = ctx.use(Policy)
+  await policyFiber
+  const fsFiber = ctx.use(SshFileSystem)
+  await fsFiber
+  const fibers = [connectionFiber, policyFiber, fsFiber]
   onTestFinished(async () => { for (const fiber of fibers.reverse()) await fiber.dispose() })
   return { fs: ctx.fs, dispatch }
 }

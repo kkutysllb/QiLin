@@ -13,7 +13,7 @@ import { Context } from '@qilin-agent/kylin'
 import type { SessionId } from '@qilin-agent/session/types'
 import type { LayoutState, PaneId, TabId } from '@qilin-agent/client-ui-dockkit'
 import { dockPaneIds, findTabPane, getPane } from '@qilin-agent/client-ui-dockkit'
-import { createSidebarRightController } from '../src/client/service.ts'
+import { createSidebarRightController, type SidebarRightCloseHandler } from '../src/client/service.ts'
 import { SidebarRightTabRegistry } from '../src/client/tab-registry.ts'
 import { createSidebarRightStore } from '../src/client/stores.ts'
 import { guideDefinition } from '../src/client/tabs/guide/definition.ts'
@@ -743,6 +743,31 @@ describe('explicit tab resource cleanup', () => {
     release()
     perform()
     expect(h.layout().tabs[tabId]).toBeUndefined()
+  })
+
+  it.each(['close', 'replace'] as const)('keeps a tab while its %s handler returns false', (operation) => {
+    const h = harness()
+    h.adopt(SESSION, h.instance)
+    h.publish()
+    h.controller.openResource('qilin-resource://file/session/s-test/terminal')
+    const tabId = h.tabOf('terminal')
+    const handler = vi.fn<SidebarRightCloseHandler>(() => false)
+    const release = h.controller.registerCloseHandler('text', handler)
+    const perform = () => {
+      if (operation === 'close') h.controller.closeIn(SESSION, tabId)
+      else h.controller.openTab('guide', { replaceTab: tabId, revealIfOpened: false })
+    }
+    try {
+      const before = h.entries()
+      perform()
+      expect(h.layout().tabs[tabId]).toBeDefined()
+      expect(h.entries()).toBe(before)
+      handler.mockReturnValue(undefined)
+      perform()
+      expect(h.layout().tabs[tabId]).toBeUndefined()
+    } finally {
+      release()
+    }
   })
 })
 

@@ -355,10 +355,11 @@ describe('AgentRegistry factory seam', () => {
   it('rejects a second factory and clears the slot with its owner (HMR)', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       inner.agents.setFactory(stubFactory().factory)
       expect(() => inner.agents.setFactory(stubFactory().factory)).toThrow(/already registered/)
     }, { inject: ['agents'] }))
+    await owner
     await expect(ctx.agents.create({ sessionId: SessionId('before-s') })).resolves.toBeDefined()
     await owner.dispose()
     await expect(ctx.agents.create({ sessionId: SessionId('after-s') })).rejects.toThrow(/no agent factory/)

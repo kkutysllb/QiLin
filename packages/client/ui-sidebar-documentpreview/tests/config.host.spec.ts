@@ -31,7 +31,7 @@ it('embeds YAML cache settings in browser pages and withdraws them on disposal',
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   const fiber = ctx.use(host, { office: { maxCachedEntries: 2 } })
-  await fiber.await()
+  await fiber
   const rows: IndexInjection[] = []
   ctx.emit('webserver/index-inject', rows)
   expect(rows).toHaveLength(1)

@@ -216,7 +216,8 @@ describe('qilin-tool-todo', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await ctx.use(SessionProjectionRegistry)
-    const fiber = await ctx.use(tool, { allowParallelInProgress: true })
+    const fiber = ctx.use(tool, { allowParallelInProgress: true })
+    await fiber
     expect(ctx.tools.schemas().some(s => s.name === 'todo_write')).toBe(true)
     await fiber.dispose()
     expect(ctx.tools.schemas().some(s => s.name === 'todo_write')).toBe(false)

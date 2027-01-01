@@ -204,6 +204,7 @@ describe('package dependency scope', () => {
     })
     expect(PACKAGE_DEPENDENCY_POLICY.duplicateSafePackages).toEqual([
       '@qilin-agent/brand',
+      '@qilin-agent/file-lock',
       '@qilin-agent/lazy-require',
       '@qilin-agent/official-bundles',
       '@qilin-agent/typert-protocol',

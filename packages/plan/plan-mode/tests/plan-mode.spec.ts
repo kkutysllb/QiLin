@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { provideWorkingDirectoryFixture } from '@qilin-agent/agent-loop-testkit'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import { createUserMessage, ToolCallId } from '@qilin-agent/llm'
 import SystemPrompt from '@qilin-agent/system-prompt'
 import ToolRuntime, { RUN_CODE_NAME, defineContentToolFixture } from '@qilin-agent/tools'
@@ -226,9 +226,9 @@ describe('foldPlanMode', () => {
 describe('ctx.planMode: get/set', () => {
   it('does not activate without the required projection registry', async () => {
     const ctx = new Context()
-    await ctx.use(SystemPrompt)
-    await ctx.use(ToolRuntime)
-    await ctx.use(PlanModeController, PLAN_CONFIG)
+    await ctx.use(SystemPrompt).settle()
+    await ctx.use(ToolRuntime).settle()
+    expect(await ctx.use(PlanModeController, PLAN_CONFIG).settle()).toMatchObject({ state: FiberState.PENDING })
     expect(ctx.get('planMode')).toBeUndefined()
   })
 
@@ -339,7 +339,8 @@ describe('the boundary flush', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await mountProjectionSeam(ctx)
-    const fiber = await ctx.use(PlanModeController, PLAN_CONFIG)
+    const fiber = ctx.use(PlanModeController, PLAN_CONFIG)
+    await fiber
     const agent = await agentWithSession(ctx)
     openTurn(agent.session)
     ctx.planMode.set(agent, true)
@@ -801,7 +802,8 @@ describe('/plan', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(CommandRuntime)
     await mountProjectionSeam(ctx)
-    const fiber = await ctx.use(PlanModeController, PLAN_CONFIG)
+    const fiber = ctx.use(PlanModeController, PLAN_CONFIG)
+    await fiber
     await new Promise(resolve => setImmediate(resolve))
     const agent = await agentWithSession(ctx)
     expect(ctx.commands.list(agent).map(command => command.name)).toEqual(['plan'])
@@ -1130,7 +1132,8 @@ describe('exit_plan_mode', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await mountProjectionSeam(ctx)
-    const fiber = await ctx.use(PlanModeController, PLAN_CONFIG)
+    const fiber = ctx.use(PlanModeController, PLAN_CONFIG)
+    await fiber
     await ctx.use(AgentRegistry)
     await ctx.use(UserQuestionService)
     let answer!: (value: { answers: { id: string; selected: string[] }[] }) => void
@@ -1195,7 +1198,8 @@ describe('HMR disposal', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await mountProjectionSeam(ctx)
-    const fiber = await ctx.use(PlanModeController, PLAN_CONFIG)
+    const fiber = ctx.use(PlanModeController, PLAN_CONFIG)
+    await fiber
     const agent = await agentWithSession(ctx, 'disposed-recovery')
     openTurn(agent.session)
     ctx.planMode.set(agent, true)

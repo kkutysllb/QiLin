@@ -16,7 +16,7 @@ describe('ui-theme client styles', () => {
     const fiber = ctx.use({
       apply(scope) { installThemeStyles(scope) },
     })
-    await fiber.await()
+    await fiber
 
     const styles = [...document.head.querySelectorAll<HTMLStyleElement>(`style[data-plugin="${PLUGIN_ID}"]`)]
     expect(styles.map(style => style.dataset.pluginCss)).toEqual([

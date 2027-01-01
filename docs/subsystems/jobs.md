@@ -92,6 +92,11 @@ interface JobSpec {
   /** One-line model-facing label (the command; the delegation description). */
   label: string
   /**
+   * Optional human-readable description shown as the UI heading when present
+   * (falling back to {@link label} when omitted or blank).
+   */
+  description?: string
+  /**
    * Owning session. Access is fenced by it, and the owner's live Agent must be
    * the one currently registered under that id: its disposal cancels and
    * awaits the job. Omitting the owner creates an unowned job, open to any
@@ -241,6 +246,8 @@ interface JobView {
   readonly kind: string
   /** The producer-supplied one-line label. */
   readonly label: string
+  /** Optional human-readable description shown as the UI heading when present. */
+  readonly description?: string
   /** Owning session; absent for an unowned job, which every caller can see. */
   readonly owner?: SessionId
   /** Producer-owned cap for complete model-facing notices and reads, in UTF-8 bytes. */

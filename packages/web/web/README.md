@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use `qilin-web` to search the web or fetch a URL without tying callers to a specific vendor. It selects a usable backend for each operation and gives callers consistent cancellation, errors, and result limits. Choose it for plugins or tools that call `ctx.web.search()` or `ctx.web.fetch()`; the shipped `qilin-tool-web` tools load it for you. A search or fetch requires a configured, usable provider because this package does not make network requests on its own.
+Use `qilin-web` to search the web or fetch a URL without tying callers to a specific vendor. It selects a usable backend for each operation and gives callers consistent cancellation, errors, and result limits. Choose it for plugins or tools that call `ctx.web.search()`, `ctx.web.searchImages()`, or `ctx.web.fetch()`; the shipped `qilin-tool-web` tools load it for you. A search or fetch requires a configured, usable provider because this package does not make network requests on its own.
 
 ## Table of Contents
 
@@ -43,38 +43,44 @@ Load the service and let a single mounted backend auto-select, or pin a provider
 
 | Field | Default | Meaning |
 |---|---|---|
-| `searchProvider` | (unset) | Pinned search provider id; unset auto-selects when exactly one is usable |
+| `searchProvider` | (unset) | Pinned search provider id; unset prefers the usable [DeepSeek Search API provider](#provider-selection), and otherwise auto-selects when exactly one is usable |
 | `fetchProvider` | (unset) | Pinned fetch provider id; unset auto-selects when exactly one is usable |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#qilin-agentweb) is the exhaustive source for every accepted field and its JSDoc.
 
 ### Searching and fetching
 
-`search()` runs one query and returns an optional provider answer plus a list of citeable sources; the service enforces `request.maxResults` by truncating `sources[]` and setting `truncated`. `fetch()` retrieves one URL and returns its final URL, status code, decoded body, and a truncation flag; a non-2xx response is a result, not an error.
+`search()` runs one query and returns an optional provider answer plus a list of citeable sources; the service enforces `request.maxResults` by truncating `sources[]` and setting `truncated`. `searchImages()` runs one image search for a text `query`, a query `image` given as an address or as bytes with an optional `region`, or both, where the query narrows the image match; every returned source carries an `image` with the address it loads from and an optional thumbnail, origin address, and alt text, and the service caps the sources as `search()` does. It runs the provider `search()` would select and fails with `WEB_IMAGE_SEARCH_UNSUPPORTED` when that provider implements no `searchImages`. `fetch()` retrieves one URL and returns its final URL, status code, decoded body, and a truncation flag; a non-2xx response is a result, not an error.
 
 ```text
 // Search the web; sources[] is capped to maxResults:
 const result = await ctx.web.search({ query: 'deepseek harness', maxResults: 8 })
 
+// Search for images by text, by a query image, or by both; every source carries an image:
+const images = await ctx.web.searchImages({ query: 'golden gate bridge at sunset', maxResults: 8 })
+
 // Fetch one URL; a non-2xx response is a result, not an error:
 const page = await ctx.web.fetch({ url: 'https://example.com' })
 ```
 
-Both calls accept an optional `AbortSignal` that is forwarded to the provider for cancellation. The normalized request and result shapes are the contract callers build on; the vocabulary section of the [web subsystem](../../../docs/subsystems/web.md) reference describes them exhaustively.
+Every call accepts an optional `AbortSignal` that is forwarded to the provider for cancellation. The normalized request and result shapes are the contract callers build on; the vocabulary section of the [web subsystem](../../../docs/subsystems/web.md) reference describes them exhaustively.
 
+<a id="provider-selection"></a>
 ### Provider selection
 
-Each call resolves its provider at execution time, and registration or load order never matters. A configured provider id wins when it is registered and usable. Without a configured id, a search prefers the provider its calling model route assigns — DeepSeek Messages search on the `deepseek-official` and `deepseek-account` routes, the DeepSeek Search API on every other route and outside a model request — and otherwise runs the single usable provider or fails clearly:
+Each call resolves its provider at execution time, and registration or load order never matters. A configured provider id wins when it is registered and usable. Without a configured id, a search or image search prefers the DeepSeek Search API (`deepseek-search-api`) on every model route and outside a model request, and otherwise runs the single usable provider or fails clearly:
 
 | Situation | Outcome |
 |---|---|
 | configured id registered and usable | runs that provider |
 | configured id not registered | `WEB_PROVIDER_CONFIGURED_MISSING` |
 | configured id registered but unavailable | `WEB_PROVIDER_CONFIGURED_UNAVAILABLE` |
-| no id, the route-preferred provider is usable | runs it |
+| no id, `deepseek-search-api` registered and usable | runs it |
 | no id, exactly one registered usable provider | runs it |
 | no id, no usable provider | `WEB_PROVIDER_UNAVAILABLE` |
 | no id, multiple usable providers | `WEB_PROVIDER_AMBIGUOUS` |
+
+The shipped `deepseek-official` and `deepseek-search-api` search ids select server-side Messages search and the direct Search API respectively. While no search provider is configured, a search or image search runs `deepseek-search-api` on every model route and when it serves no model request, because the Search API returns structured sources in one request and is the shipped provider with image search. The preference applies only while that provider is registered and usable, so a composition without it selects as the table states. A configured `searchProvider`, or `$QILIN_WEB_SEARCH_PROVIDER`, selects its provider for every search, so `deepseek-official` keeps Messages search.
 
 A provider's availability is a cheap local check — for example whether its API key is present — and never makes network calls, so selection stays fast and deterministic.
 
@@ -99,7 +105,7 @@ This section explains the design decisions behind the service; the observable be
 The package is built on one deliberate separation:
 
 - **One seam, two independent operations.** Search and fetch share no request schema and no business logic, but they share one service so provider selection, cancellation, errors, and product configuration have a single owner. The parallel `Search`/`Fetch` method pairs are intentional.
-- **Selection is never order-dependent.** A capability either pins a provider id, prefers the route-assigned provider for a search, or auto-selects when exactly one usable provider is registered; `search()`/`fetch()` resolve the provider at execution time.
+- **Selection is never order-dependent.** A capability either pins a provider id, prefers the DeepSeek Search API provider for a search, or auto-selects when exactly one usable provider is registered; `search()`/`fetch()` resolve the provider at execution time.
 - **The service owns the result bound.** `maxResults` is enforced by the seam after the provider returns, so an over-returning provider can never leak more sources than the caller asked for.
 
 ### Source map
@@ -111,11 +117,11 @@ The package is built on one deliberate separation:
 
 ### Data model
 
-The request and result types define the normalized vocabulary callers build on — one `Search` pair and one `Fetch` pair — and the exhaustive fields and JSDoc live in [`src/types.ts`](src/types.ts) and the [web subsystem](../../../docs/subsystems/web.md) reference. Two deliberate choices shape them: `WebFetchBody` is a closed union (`html` | `text`) owned here, so adding a kind breaks compilation until every consumer handles it; `WebError` extends `HarnessError` with an open-string `code`, so consumers must tolerate provider-specific values. Source fields stay optional because not every provider returns all of them.
+The request and result types define the normalized vocabulary callers build on — a `Search` pair, an image-search pair, and a `Fetch` pair — and the exhaustive fields and JSDoc live in [`src/types.ts`](src/types.ts) and the [web subsystem](../../../docs/subsystems/web.md) reference. Two deliberate choices shape them: `WebFetchBody` is a closed union (`html` | `text`) owned here, so adding a kind breaks compilation until every consumer handles it; `WebError` extends `HarnessError` with an open-string `code`, so consumers must tolerate provider-specific values. Source fields stay optional because not every provider returns all of them.
 
 ### Selection flow
 
-At call time the service resolves the provider — configured id first, then the unique usable provider — and throws the matching `WebError` when no clear winner exists. A search result then passes through `capSources`, which truncates `sources[]` to `maxResults` and flags `truncated`. Registration is effect-based: providers register with the calling fiber and unregister when it disposes, and a duplicate id within a capability kind is rejected at registration.
+At call time the service resolves the provider — configured id first, then the usable `deepseek-search-api`, then the unique usable provider — and throws the matching `WebError` when no clear winner exists. `searchImages()` resolves the same provider and throws `WEB_IMAGE_SEARCH_UNSUPPORTED` when it has no `searchImages`. A search or image-search result then passes through `capSources`, which truncates `sources[]` to `maxResults` and flags `truncated`. Registration is effect-based: providers register with the calling fiber and unregister when it disposes, and a duplicate id within a capability kind is rejected at registration.
 
 </details>
 
@@ -154,6 +160,7 @@ These limits define when the service is incomplete on its own. They are current 
 - **No observation surface** — there is no provider-change event and no capability-status query; availability is observable only by running a search or fetch and routing the thrown code, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` with no per-provider reason enumeration ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
 - **Search requests carry only `query` and `maxResults`** — provider-neutral controls (recency, domain filters, regional hints, search depth) are deferred until the backends can honor them ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
 - **`WebFetchBody` has no `pdf` arm** — text-extractable PDF support is named deferred work; the closed union makes adding it a compile-enforced change across the web packages.
+- **Image search has no capability query** — whether the selected provider implements `searchImages` shows only when a call fails with `WEB_IMAGE_SEARCH_UNSUPPORTED`; `searchReady()` does not report it.
 - **Provider-backed page extraction is out of scope of `fetch()`** — a Firecrawl/Tavily-style `web_extract` capability is deferred rather than widening the fetch operation.
 
 <a id="dev-note"></a>

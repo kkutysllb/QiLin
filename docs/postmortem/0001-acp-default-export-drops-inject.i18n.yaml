@@ -21,8 +21,8 @@
   en: 3245b91e4b91eb30
   zh: a9ae857171988781
 /post-mortem-0001-acp-server-crashed-on-connect-export-default-dropped-the-plugin-s-inject/root-cause-2-optional-service-read-trips-the-inject-guard-through-a-traceable-shadow-broke-session-load:
-  en: a0439657d3503dcc
-  zh: e3df1af394f69c2b
+  en: 0cd2067cae38b41e
+  zh: 55e37571e5fa2a98
 /post-mortem-0001-acp-server-crashed-on-connect-export-default-dropped-the-plugin-s-inject/why-every-test-missed-it-the-real-failure:
   en: ec8486bb598fea8c
   zh: 54119c30256686ea

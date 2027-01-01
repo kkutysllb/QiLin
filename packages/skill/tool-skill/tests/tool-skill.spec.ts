@@ -202,7 +202,8 @@ describe('qilin-tool-skill', () => {
     await ctx.use(SkillFileSystem, { qilinHome: join(home, '.qilin'), agentsHome: join(home, '.agents'), watch: false })
     ctx.skills.register({ name: 'lifecycle-skill', description: 'Lifecycle', source: 'runtime', content: 'body' })
 
-    const fiber = await ctx.use(toolSkill)
+    const fiber = ctx.use(toolSkill)
+    await fiber
     expect(ctx.tools.schemas().map(tool => tool.name)).toEqual(['skill'])
     expect(await composePrefix(ctx, '/workspace')).toHaveLength(1)
     expect(ctx.tools.get('skill')?.presentCall?.({ name: 'project-skill' })).toEqual({

@@ -172,7 +172,7 @@ async function inactiveReasons(ctx: Context): Promise<string[]> {
     const fiber = entry.fiber
     if (entry.disabled || fiber === undefined || fiber.state === FiberState.ACTIVE) continue
     try {
-      await fiber.await()
+      await fiber
       lines.push(`${entry.options.name}: fiber state ${String(fiber.state)}`)
     } catch (error) {
       lines.push(`${entry.options.name}: ${(error as Error).message}`)

@@ -651,13 +651,14 @@ describe('FileSystemSkillProvider', () => {
     const agentsRoot = join(home, '.agents/skills')
     const ctx = new Context()
     await ctx.use(SkillRegistry)
-    const fiber = await ctx.use(SkillFileSystem, {
+    const fiber = ctx.use(SkillFileSystem, {
       qilinHome: join(home, '.qilin'),
       agentsHome: join(home, '.agents'),
       watch: true,
       watchStabilityThresholdMs: 20,
       watchPollIntervalMs: 10,
     })
+    await fiber
     try {
       expect(await ctx.skills.list()).toEqual([])
 
@@ -759,7 +760,7 @@ describe('FileSystemSkillProvider', () => {
     await writeSkill(join(second, '.agents/skills'), 'second-project', 'Second project')
     const ctx = new Context()
     await ctx.use(SkillRegistry)
-    const fiber = await ctx.use(SkillFileSystem, {
+    const fiber = ctx.use(SkillFileSystem, {
       qilinHome: join(home, '.qilin'),
       agentsHome: join(home, '.agents'),
       customSkillDirs: [join(first, '.agents/skills')],
@@ -768,6 +769,7 @@ describe('FileSystemSkillProvider', () => {
       watchStabilityThresholdMs: 20,
       watchPollIntervalMs: 10,
     })
+    await fiber
     try {
       expect((await ctx.skills.list({ cwd: first })).map(skill => skill.name)).toContain('first-project')
       expect((await ctx.skills.list({ cwd: second })).map(skill => skill.name)).toContain('second-project')
@@ -833,7 +835,7 @@ describe('FileSystemSkillProvider', () => {
     await symlink(join(external, 'linked-skill'), join(root, 'linked-skill'))
     const ctx = new Context()
     await ctx.use(SkillRegistry)
-    const fiber = await ctx.use(SkillFileSystem, {
+    const fiber = ctx.use(SkillFileSystem, {
       qilinHome: join(home, '.qilin'),
       agentsHome: join(home, '.agents'),
       watch: true,
@@ -841,6 +843,7 @@ describe('FileSystemSkillProvider', () => {
       watchStabilityThresholdMs: 20,
       watchPollIntervalMs: 10,
     })
+    await fiber
     try {
       expect((await ctx.skills.list())[0]?.description).toBe('First linked description')
       await writeSkill(external, 'linked-skill', 'Second linked description')

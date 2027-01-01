@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { MESSAGES_RESPONSE } from './messages-response.ts'
 import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
 import { createServer } from 'node:http'
@@ -32,7 +33,7 @@ type WireEvent =
 interface ApplyHarness {
   ctx: Context
   /** The plugin fiber used by the bare-dispose case. */
-  fiber: Awaited<ReturnType<Context['use']>>
+  fiber: Fiber
   /** Frames, write completions, and exits in observation order. */
   events: WireEvent[]
   outputErrors: Error[]
@@ -121,11 +122,12 @@ async function mountPlugin(
   const exit = (code: number): void => { events.push({ kind: 'exit', code }) }
 
   ctx.effect(() => () => { events.push({ kind: 'root-disposed' }) }, 'jsonrpc test root-disposal witness')
-  const fiber = await ctx.use(jsonrpc, {
+  const fiber = ctx.use(jsonrpc, {
     input,
     output,
     exit,
   })
+  await fiber
 
   const frames = (): Record<string, unknown>[] =>
     events.flatMap(event => event.kind === 'frame' ? [event.frame] : [])

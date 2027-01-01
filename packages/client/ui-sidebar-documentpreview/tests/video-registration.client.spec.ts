@@ -28,7 +28,7 @@ describe('video registration', () => {
     } as never)
     const fiber = ctx.use({ apply })
     dispose = async () => { await fiber.dispose() }
-    await fiber.await()
+    await fiber
 
     for (const extension of VIDEO_EXTENSIONS) {
       expect(registry.candidates(`clip.${extension}`).map(entry => entry.id)).toEqual([VIDEO_BODY_ID])

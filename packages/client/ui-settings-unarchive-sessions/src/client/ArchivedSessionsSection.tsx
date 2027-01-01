@@ -16,7 +16,7 @@ import type { ArchivedSessionsLocaleKey } from './locales.ts'
 import css from './ArchivedSessionsSection.module.css'
 
 /** Why a delete request was refused, as the page can explain it. */
-export type ArchivedSessionDeleteFailure = 'not-found' | 'origin' | 'busy' | 'unsupported' | 'timeout' | 'failed' | 'unknown'
+export type ArchivedSessionDeleteFailure = 'not-found' | 'origin' | 'busy' | 'unsupported' | 'failed' | 'unknown'
 
 /** Outcome of one delete request. */
 export type ArchivedSessionDeleteResult =
@@ -77,7 +77,6 @@ const FAILURE_LABELS: Record<ArchivedSessionDeleteFailure, ArchivedSessionsLocal
   'origin': 'deleteFailed.origin',
   'busy': 'deleteFailed.busy',
   'unsupported': 'deleteFailed.unsupported',
-  'timeout': 'deleteFailed.timeout',
   'failed': 'deleteFailed.failed',
   'unknown': 'deleteFailed.unknown',
 }

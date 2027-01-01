@@ -10,13 +10,13 @@ DeepSeek web retrieval through Messages requires an auxiliary model request for 
 
 ## Decision
 
-The [DeepSeek Search and Fetch guide](https://api-docs.deepseek.com/zh-cn/guides/search), checked on 2026-10-16, defines the upstream API. The [web-deepseek-api plugin](../../../../packages/web/web-deepseek-api/README.md) implements it behind the existing `web_search` and `web_fetch` tools, and [web-search-deepseek](../../../../packages/web/web-search-deepseek/README.md) keeps Messages search. The [web capability decision](../architecture/2026-06-24-web-capability-seam.md) continues to own provider selection, tool responsibilities, and the fetch result fields.
+The [DeepSeek Search and Fetch guide](https://api-docs.deepseek.com/zh-cn/guides/search), checked on 2026-10-16, defines the upstream API. The [web-deepseek-api plugin](../../../../packages/web/web-deepseek-api/README.md) implements it behind the existing `web_search` and `web_fetch` tools, and [web-search-deepseek](../../../../packages/web/web-search-deepseek/README.md) keeps Messages search. The [web capability decision](../architecture/2026-06-24-web-capability-seam.md) continues to own the provider registry, tool responsibilities, and the fetch result fields; the [Search API default decision](2026-12-26-search-api-default-and-web-search-image-search.md) owns default provider selection and image search through the same provider.
 
 ### Protocol selection and deployment
 
-The APIs register as `deepseek-search-api` and `deepseek-fetch-api`; Messages search keeps `deepseek-official`. The setting **Use the new Web Search API** (**启用新版 Web 搜索 API**) on the Web search page writes `web.searchProvider` and `web.fetchProvider` together: on selects both APIs, and off restores Messages search with local HTTP fetch, the shipped selection. The switch defaults off and takes effect after saving, because the web service reads both selections for each operation. Messages remains the default until the Search API launch is announced, so existing users keep working search without configuration. Each operation resolves one settings snapshot, including its endpoint and credentials. Both APIs read one credential and one API base, because the guide serves them from one base and the switch selects them together.
+The APIs register as `deepseek-search-api` and `deepseek-fetch-api`; Messages search keeps `deepseek-official`, and the local HTTP fetch provider keeps `http`. The Web search and fetch settings page chooses each capability's provider from its own menu: the DeepSeek Search API and Messages search under Search, the DeepSeek Fetch API and direct fetch under Fetch, and Automatic where the deployment composes no provider for that capability. Saving writes `web.searchProvider` or `web.fetchProvider`; a selection takes effect on the next search or fetch, because the web service reads the selection for each operation. The shipped base leaves `searchProvider` unset and pins `fetchProvider: http`; an unconfigured search runs `deepseek-search-api` while it is registered and usable, and selecting `deepseek-official` or setting `QILIN_WEB_SEARCH_PROVIDER=deepseek-official` is the explicit fallback ([Search API default decision](2026-12-26-search-api-default-and-web-search-image-search.md)). Each operation resolves one settings snapshot, including its endpoint and credentials. Both APIs read one credential and one API base, because the guide serves them from one base.
 
-The two protocols retain independent API bases. Messages keeps `https://api.deepseek.com/anthropic/v1` and appends `/messages`. Direct retrieval uses `web-deepseek-api.baseURL`, which defaults to the guide's public base `https://api.deepseek.com/v1/tools`, and appends `/search` or `/fetch`. These prefixes are different and are never inferred from the hostname, so another deployment enters its complete base. The switch is already the explicit opt-in, so the documented public deployment serves as its default. A blank or unparseable base leaves both providers unavailable.
+The two protocols retain independent API bases. Messages keeps `https://api.deepseek.com/anthropic/v1` and appends `/messages`. Direct retrieval uses `web-deepseek-api.baseURL`, which defaults to the guide's public base `https://api.deepseek.com/v1/tools`, and appends `/search` or `/fetch`. These prefixes are different and are never inferred from the hostname, so another deployment enters its complete base. The documented public deployment serves as the default base, and another deployment overrides it. A blank or unparseable base leaves the provider unavailable.
 
 The guide specifies API-key Bearer authentication, and requests send only the documented authorization and JSON content type. QiLin's account surface is its own `ui-account` sign-in gate and the upstream `deepseek-account` stack is not adopted, so no account-token route exists here: every direct-retrieval request authenticates with the API key. An Anthropic-compatible gateway checked on 2026-10-16 served Messages web search and had no `/v1/tools` routes; such deployments keep Messages search.
 
@@ -34,9 +34,9 @@ Fetch sends a URL and returns Markdown without an extra Harness summarization re
 
 The HTTP provider retains its own public-address validation, connection pinning, and resource limits. Selecting DeepSeek delegates page retrieval and target access policy to that service; Harness rejects redirects of the API request and retains cancellation and bounded tool output. The reported HTTP 200 therefore means the service retrieved the page, not that Harness observed the target response. The guide's Fetch 403 means crawler-policy rejection, while 404 means no usable page content.
 
-### Default migration
+### Default provider selection
 
-Changing the default to the Search API is a separate change after the launch is announced. Deployments behind a gateway without `/v1/tools` routes need an explicit `web.searchProvider: deepseek-official` before the default changes, and a stored Messages selection keeps Messages.
+The [Search API default decision](2026-12-26-search-api-default-and-web-search-image-search.md) owns the current default: with no configured search provider, `deepseek-search-api` runs on every model route and outside a model request while it is registered and usable. Deployments behind a gateway without `/v1/tools` routes select `web.searchProvider: deepseek-official` or set `QILIN_WEB_SEARCH_PROVIDER=deepseek-official`, and a stored Messages selection keeps Messages.
 
 ### Supplementary Messages fix
 
@@ -46,7 +46,7 @@ The retained Messages path explicitly sends `thinking: { type: 'disabled' }` and
 
 **Keep Messages as the only search implementation.** It preserves auxiliary generation and response extraction even when callers need only sources. Direct Search removes that Harness model request while retaining Messages as an explicit mode.
 
-**Make the Search API the default now.** The launch is not announced, and some gateways expose only Messages; their users would lose working search.
+**Make the Search API the default immediately.** At adoption the launch was not announced and some gateways exposed only Messages; that default change later shipped with the explicit `deepseek-official` and `QILIN_WEB_SEARCH_PROVIDER` fallback recorded in the Search API default decision.
 
 **Reuse the Messages address or infer a route prefix.** The protocols and deployed prefixes differ. Separate bases preserve existing configurations and avoid sending a valid request to the wrong route.
 

@@ -6,7 +6,9 @@
  * PDFs, and unknown extensions fall through to the `text` fallback viewer.
  * Markdown is a text extension, so this editor claims it and the preview
  * control opens the rendered document. One tab opens per address: the registry's default, and the reason
- * the type declares no `single` and no guide entry.
+ * the type declares no `single` and no guide entry. It retains its visited
+ * bodies (`keepMounted`), so an open editor keeps its CodeMirror undo history
+ * and its unsaved-tab guard live while another tab is selected.
  */
 import type { SidebarRightTabDefinition } from '@qilin-agent/client-ui-sidebar-right/client'
 import type { TranslateNS } from '@qilin-agent/client-locale/client'
@@ -35,6 +37,7 @@ export function fileDefinition(t: TranslateNS<'sidebarFiles'>): SidebarRightTabD
     priority: 'builtin',
     patterns: ['qilin-resource://file/**'],
     canOpen: canOpenFileAddress,
+    keepMounted: true,
     label: () => t('file.type.label'),
     title: fileTabTitle,
   }

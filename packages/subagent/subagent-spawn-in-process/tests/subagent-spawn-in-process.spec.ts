@@ -284,7 +284,8 @@ describe('dsh-subagent-spawn-in-process', () => {
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
     await ctx.use(AgentRegistry)
-    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
+    const fiber = ctx.use(spawn, { providerName: 'spawn' })
+    await fiber
     expect(ctx.subagents.list()).toEqual(['spawn'])
     await fiber.dispose()
     expect(ctx.subagents.list()).toEqual([])
@@ -315,7 +316,8 @@ describe('dsh-subagent-spawn-in-process', () => {
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
+    const fiber = ctx.use(spawn, { providerName: 'spawn' })
+    await fiber
     ctx.llm.registerAdapter(['mock'], adapter)
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
     const controller = new AbortController()
@@ -344,7 +346,8 @@ describe('dsh-subagent-spawn-in-process', () => {
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const fiber = await ctx.use(spawn, { providerName: 'spawn' })
+    const fiber = ctx.use(spawn, { providerName: 'spawn' })
+    await fiber
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })
     const parentEffects = parent.ctx.fiber.getEffects().length
     const published: string[] = []

@@ -9,7 +9,7 @@ kind: "package-group"
 
 ## 概述
 
-`web/` 包让模型通过 `web_search` 与 `web_fetch` 工具搜索公共 web 和抓取 HTTP(S) 页面。部署可为搜索选择 DeepSeek 服务端搜索、DeepSeek Search API 或其他已注册提供方，并可通过匿名 HTTP(S) 访问或 DeepSeek 的 Fetch API 抓取页面；可用性与资源上限取决于配置的提供方。该家族用于搜索和页面检索，不用于交互式浏览、内容提取或逐 URL 策略执行。提供方变化时，模型仍能获得一致的工具行为、取消与错误报告。
+`web/` 包让模型通过 `web_search` 与 `web_fetch` 工具在公共 web 上搜索页面和图片，并抓取 HTTP(S) 页面。部署可为搜索选择 DeepSeek 服务端搜索、DeepSeek Search API 或其他已注册提供方，并可通过匿名 HTTP(S) 访问或 DeepSeek 的 Fetch API 抓取页面；可用性与资源上限取决于配置的提供方。该家族用于搜索和页面检索，不用于交互式浏览、内容提取或逐 URL 策略执行。提供方变化时，模型仍能获得一致的工具行为、取消与错误报告。
 
 ## 目录
 
@@ -28,7 +28,7 @@ kind: "package-group"
 |---|---|---|
 | [`web/`](web/README.zh.md) | 搜索与抓取服务：通过可互换的后端搜索与抓取 URL，统一选择与错误策略 | `ctx.web` |
 | [`web-search-deepseek/`](web-search-deepseek/README.zh.md) | 通过 DeepSeek 原生搜索搜索 web | 注册到 `ctx.web` |
-| [`web-deepseek-api/`](web-deepseek-api/README.zh.md) | 通过 DeepSeek Search 与 Fetch API 搜索和抓取页面 | 注册到 `ctx.web` |
+| [`web-deepseek-api/`](web-deepseek-api/README.zh.md) | 通过 DeepSeek Search 与 Fetch API 搜索页面和图片，并抓取页面 | 注册到 `ctx.web` |
 | [`web-fetch-http/`](web-fetch-http/README.zh.md) | 匿名抓取公共 HTTP(S) 页面 | 注册到 `ctx.web` |
 | [`tool-web/`](tool-web/README.zh.md) | 向模型公开 `web_search` 与 `web_fetch` | 注册到 `ctx.tools` |
 

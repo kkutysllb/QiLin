@@ -652,13 +652,14 @@ it('runs scoped REPL programs after enabling persistence for a per-call PTC runt
   await f.ctx.use(Sandbox)
   await f.ctx.use(SandboxPolicy, { mode: 'danger-full-access' })
   let config: Record<string, unknown> = { executionMode: 'per-call' }
-  let mounted = await f.ctx.use(NodeRuntime, config)
+  let mounted = f.ctx.use(NodeRuntime, config)
+  await mounted
   const entry = { options: { id: 'coding-runtime' } }
   // The editor applies the profile change by replacing the runtime, as a Loader reload does.
   f.ctx.provide('configEditor', { entries: () => [entry], edit: async (_entry: object, change: (current: Record<string, unknown>) => Record<string, unknown>) => {
     config = change(config)
     await mounted.dispose()
-    mounted = await f.ctx.use(NodeRuntime, config)
+    mounted = (await (async () => { const __fiber = f.ctx.use(NodeRuntime, config); await __fiber; return [__fiber] })())[0]!
   } })
   expect(f.ctx.get('codingRuntime')?.programFormat).toBe('function-body')
   await f.ctx.cuaAccess.enablePersistentPtc()

@@ -195,6 +195,16 @@ export async function resolveWorkspaceFileScope(ctx: Context, sessionId: Session
   const stored = live === undefined ? await ctx.get('sessionPersistence')?.stat(sessionId) : undefined
   const header = live ?? stored?.header
   if (header === undefined) return undefined
+  // A live execution-host binding replaces the local directory: the Session's
+  // authorized root is that host's workspace, never the local path spelled the same.
+  const execHosts = ctx.get('execHosts') as
+    | { hostOf(sessionId: SessionId): string | undefined; resolve(hostId: string): { rootDir: string } }
+    | undefined
+  const bound = execHosts?.hostOf(sessionId)
+  if (execHosts !== undefined && bound !== undefined) {
+    const access = execHosts.resolve(bound)
+    return { sessionId, roots: [{ host: { kind: 'exec-host', id: bound }, rootDir: access.rootDir }] }
+  }
   const workspaceRoot = header.cwd ?? ctx.sandboxPolicy.workspaceRoot
   const roots: WorkspaceRootBinding[] = [{ host: { kind: 'local' }, rootDir: workspaceRoot }]
   const registry: WorkspaceRegistry | undefined = ctx.get('workspaceRegistry')
@@ -208,14 +218,6 @@ export async function resolveWorkspaceFileScope(ctx: Context, sessionId: Session
         }
       }
     }
-  }
-  const execHosts = ctx.get('execHosts') as
-    | { hostOf(sessionId: SessionId): string | undefined; resolve(hostId: string): { rootDir: string } }
-    | undefined
-  const bound = execHosts?.hostOf(sessionId)
-  if (execHosts !== undefined && bound !== undefined) {
-    const access = execHosts.resolve(bound)
-    roots.push({ host: { kind: 'exec-host', id: bound }, rootDir: access.rootDir })
   }
   return { sessionId, roots }
 }

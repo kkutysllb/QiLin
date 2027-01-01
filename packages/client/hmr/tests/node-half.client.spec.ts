@@ -97,8 +97,8 @@ async function mount(clientModuleHost: FakeHost, webServer: WebServer) {
     { inject: [...inject], Config, apply },
     { pollIntervalMs: POLL_MS },
   )
-  await fiber.await()
-  return fiber
+  await fiber
+  return { fiber }
 }
 
 describe('hmr node half', () => {
@@ -107,7 +107,7 @@ describe('hmr node half', () => {
     writeFileSync(bundle, 'v1')
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
     const routes: WebRoute[] = []
-    const fiber = await mount(clientModuleHost, fakeHttpServer(routes))
+    const { fiber } = await mount(clientModuleHost, fakeHttpServer(routes))
 
     expect(routes).toHaveLength(1)
     expect(routes[0]).toMatchObject({ kind: 'exact', path: EVENTS_ENDPOINT })
@@ -142,7 +142,7 @@ describe('hmr node half', () => {
     writeFileSync(early, 'v1')
     const rows = new Map([['pkg-early', early]])
     const clientModuleHost = fakeClientModuleHost(rows)
-    const fiber = await mount(clientModuleHost, fakeHttpServer([]))
+    const { fiber } = await mount(clientModuleHost, fakeHttpServer([]))
     clientModuleHost.rebuiltCalls.length = 0
 
     writeFileSync(late, 'v1')
@@ -175,7 +175,7 @@ describe('hmr node half', () => {
       },
     })
 
-    const fiber = await mount(clientModuleHost, fakeHttpServer([]))
+    const { fiber } = await mount(clientModuleHost, fakeHttpServer([]))
 
     expect(clientModuleHost.rebuiltCalls).toEqual(['pkg-a'])
     clientModuleHost.rebuiltCalls.length = 0
@@ -191,7 +191,7 @@ describe('hmr node half', () => {
     utimesSync(bundle, fixedTime, fixedTime)
     const baseline = statSync(bundle)
     const clientModuleHost = fakeClientModuleHost(new Map([['pkg-a', bundle]]))
-    const fiber = await mount(clientModuleHost, fakeHttpServer([]))
+    const { fiber } = await mount(clientModuleHost, fakeHttpServer([]))
     clientModuleHost.rebuiltCalls.length = 0
 
     unlinkSync(bundle)
@@ -223,7 +223,7 @@ describe('hmr node half', () => {
       },
     })
 
-    const fiber = await mount(clientModuleHost, fakeHttpServer([]))
+    const { fiber } = await mount(clientModuleHost, fakeHttpServer([]))
 
     await vi.waitFor(() => { expect(clientModuleHost.rebuiltCalls).toEqual(['pkg-a', 'pkg-a']) }, { timeout: 3_000 })
     await fiber.dispose()
@@ -258,7 +258,7 @@ it('broadcasts the desired graph without waiting for Host activation or cleanup'
   const entryId = await ctx.loader.create({ name: 'owned' })
   await starting
   const fiber = ctx.use({ inject, Config, apply }, { pollIntervalMs: POLL_MS })
-  await fiber.await()
+  await fiber
   const route = routes[0]!
   const connect = async () => {
     const lines: string[] = []
@@ -279,12 +279,12 @@ it('broadcasts the desired graph without waiting for Host activation or cleanup'
     expect(first.lines).toHaveLength(2)
     release()
     const owned = ctx.loader.resolve(entryId).fiber!
-    await owned.await()
+    await owned
     const child = owned.ctx.use({ apply() {} })
-    await child.await()
+    await child
     expect(child.entry).toBe(owned.entry)
     await child.dispose()
-    await child.await()
+    await child.settle()
     await ctx.loader.await()
     await new Promise<void>(resolve => setImmediate(resolve))
     expect(second.lines).toHaveLength(2)

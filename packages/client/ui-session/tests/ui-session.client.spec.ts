@@ -380,7 +380,7 @@ describe('UiSession bindings', () => {
     const fiber = ctx.use({
       apply(scope: Context) { service = new UiSession(scope, bench.sessions) },
     })
-    await fiber.await()
+    await fiber
     if (service === undefined) throw new Error('UiSession did not start')
     const source = service.bindingSource(reference)
     expect(service.adapter.current.getSnapshot().key).toBe(binding.sessionId)

@@ -67,7 +67,7 @@ async function harness(
   await ctx.use(SessionProjectionRegistry)
   await ctx.use(SandboxPolicyService, { mode, workspaceRoot: root })
   await ctx.use(LocalSubprocessRuntime)
-  const fiber = await ctx.use(ptyLocal, {
+  const fiber = ctx.use(ptyLocal, {
     shellDialect: dialect,
     pollIntervalMs: 10,
     exactProbeAfterMs: 20,
@@ -79,6 +79,7 @@ async function harness(
     scrollbackMaxBytes: 32_768,
     maxReadBytes: 16_384,
   })
+  await fiber
   const agent = stubAgent(ctx, `agent-${mode}`)
   await ctx.agents.register(agent)
   return { ctx, root, agent, fiber, sandbox: ctx.sandbox as PassthroughSandbox }

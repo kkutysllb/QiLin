@@ -23,6 +23,8 @@ export interface WorkspaceMenuActions {
   archive: (sessionId: SessionId) => void
   /** Restore an archived Session. */
   unarchive: (sessionId: SessionId) => void
+  /** Ask for the permanent-delete confirmation of one Session. */
+  requestSessionDelete: (sessionId: SessionId) => void
   /** Mark one Session read or unread through the Host reading record. */
   markSession: (sessionId: SessionId, unread: boolean) => void
   /** Archive every unarchived Session of one Workspace. */
@@ -116,6 +118,21 @@ export function registerWorkspaceMenus(ctx: Context, actions: WorkspaceMenuActio
       }]
     },
   }), 'ui-workspace: archive menu')
+
+  // Same group as archive, after it; offered only where the Host's Session
+  // storage supports deletion and the current Peer may call it.
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.session.delete', target: 'session', order: 700,
+    resolve: ({ sessionId }) => {
+      if (!state().capabilities.sessionDelete) return []
+      if (!ctx.remoteAccess.source('session', sessionId, 'workspace/deleteSession').getSnapshot()) return []
+      return [{
+        id: 'delete', label: t('menu.deleteSession'), icon: { key: 'workspace.delete' },
+        danger: true, afterContent: true,
+        run: () => { actions.requestSessionDelete(sessionId) },
+      }]
+    },
+  }), 'ui-workspace: session delete menu')
 
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.session.header.id', target: 'sessionHeader', order: 200,

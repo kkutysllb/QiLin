@@ -23,7 +23,7 @@ const stabilize = async (fn: () => void | Promise<void>): Promise<void> => {
 async function bench() {
   const ctx = new Context()
   const fiber = ctx.use({ inject: [...UiRenderer.inject], apply: UiRenderer.apply })
-  await fiber.await()
+  await fiber
   const slots = ctx.get('slots') as SlotRegistry
   const absentBinding: StandardSourceBinding = {
     key: undefined,

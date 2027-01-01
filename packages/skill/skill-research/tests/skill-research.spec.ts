@@ -49,7 +49,8 @@ describe('bundled scientific research skills', () => {
     const ctx = new Context()
     try {
       await ctx.use(SkillRegistry)
-      const fiber = await ctx.use(SkillResearch)
+      const fiber = ctx.use(SkillResearch)
+      await fiber
       for (const name of SKILL_NAMES) {
         const loaded = await ctx.skills.get(name)
         const raw = await readFile(join(assets, name, 'SKILL.md'), 'utf8')

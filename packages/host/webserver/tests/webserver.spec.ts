@@ -264,7 +264,7 @@ describe('real Loader composition', () => {
     const denied = await loadComposition(0, false, undefined, '::ffff:0.0.0.0')
     const fiber = webserverFiber(denied)
     expect(fiber?.state).toBe(FiberState.FAILED)
-    await expect(fiber?.await()).rejects.toThrow(/is an unspecified \(wildcard\) address/)
+    await expect(fiber).rejects.toThrow(/is an unspecified \(wildcard\) address/)
   })
 
   it('classifies loopback bind addresses from the parsed value, including mapped and zone forms', () => {
@@ -514,7 +514,7 @@ describe('real Loader composition', () => {
         pluginCtx.webServer.register({ kind: 'prefix', path: '/kcoder-skills/api', handler })
       },
     })
-    await fiber.await()
+    await fiber
     expect(fiber.state).toBe(FiberState.ACTIVE)
     expect(await request(port, '/kcoder-skills/api/catalog')).toMatchObject({ status: 200, body: 'BUNDLE' })
 
@@ -530,7 +530,7 @@ describe('real Loader composition', () => {
         pluginCtx.webServer.register({ kind: 'prefix', path: '/kcoder-skills/api', handler })
       },
     })
-    await replacement.await()
+    await replacement
     expect(await request(port, '/kcoder-skills/api/catalog')).toMatchObject({ status: 200, body: 'BUNDLE' })
     await replacement.dispose()
   })
@@ -547,7 +547,7 @@ describe('real Loader composition', () => {
         pluginCtx.webServer.registerFallback((_req, res) => { res.writeHead(200); res.end('OLD-SEAT') })
       },
     })
-    await old.await()
+    await old
     expect(await request(port, path)).toMatchObject({ status: 200, body: 'OLD' })
     expect(await request(port, '/unmatched')).toMatchObject({ status: 200, body: 'OLD-SEAT' })
 
@@ -579,7 +579,7 @@ describe('real Loader composition', () => {
         throw new Error('bundle apply failed')
       },
     })
-    await expect(fiber.await()).rejects.toThrow('bundle apply failed')
+    await expect(fiber).rejects.toThrow('bundle apply failed')
     expect(fiber.state).toBe(FiberState.FAILED)
     expect((await request(port, '/failing-bundle/api/catalog')).status).toBe(404)
     // A failed fiber's route must not keep the path occupied.
@@ -599,7 +599,7 @@ describe('real Loader composition', () => {
         pluginCtx.webServer.registerFallback(fallback)
       },
     })
-    await fiber.await()
+    await fiber
     expect(await request(port, '/anything')).toMatchObject({ status: 200, body: 'SEAT' })
 
     await fiber.dispose()
@@ -639,7 +639,7 @@ describe('real Loader composition', () => {
         pluginCtx.webServer.registerFallback(handler)
       },
     })
-    await fiber.await()
+    await fiber
     expect(() => loaded.webServer.register({ kind: 'prefix', path: '/owned-route', handler }))
       .toThrow(/duplicate prefix route "\/owned-route" \(owned by plugin "kcoder-skills", fiber #\d+\)/)
     expect(() => loaded.webServer.registerUpgrade({ path: '/owned-upgrade', handler: (_req, socket) => { socket.destroy() } }))
@@ -796,7 +796,7 @@ describe('real Loader composition', () => {
     const second = await loadComposition(takenPort, false, 'settle')
     const entry = [...second.loader.entries()].find(e => e.options.name === '@qilin-agent/host-webserver')
     expect(entry?.fiber?.state).toBe(FiberState.FAILED)
-    await expect(entry?.fiber?.await()).rejects.toThrow('EADDRINUSE')
+    await expect(entry?.fiber).rejects.toThrow('EADDRINUSE')
   })
 
   it('fails the fiber when the port is already taken (fail-loud at activation)', { timeout: 60_000 }, async () => {
@@ -804,7 +804,7 @@ describe('real Loader composition', () => {
     const second = await loadComposition(first.webServer.port)
     const fiber = webserverFiber(second)
     expect(fiber?.state).toBe(FiberState.FAILED)
-    await expect(fiber?.await()).rejects.toThrow('EADDRINUSE')
+    await expect(fiber).rejects.toThrow('EADDRINUSE')
   })
   it('serves HTTPS to a verifying client and reports the https protocol', { timeout: 60_000 }, async () => {
     const fixture = await tlsFixture()
@@ -899,7 +899,7 @@ describe('real Loader composition', () => {
         const fiber = webserverFiber(denied)
         expect(fiber?.state, label).toBe(FiberState.FAILED)
         if (fiber === undefined) throw new Error(`${label}: webserver row is missing from the composition`)
-        const failure = await fiber.await().then(() => '', (error: unknown) => error instanceof Error ? error.message : String(error))
+        const failure = await fiber.then(() => '', (error: unknown) => error instanceof Error ? error.message : String(error))
         expect(failure, label).toMatch(expected)
         expect(failure, label).not.toMatch(/EADDRINUSE/)
         // Diagnostics carry the paths that failed and never the material itself.

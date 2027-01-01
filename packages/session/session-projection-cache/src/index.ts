@@ -32,6 +32,7 @@ import type {
   SessionProjectionMap,
 } from '@qilin-agent/session-projection'
 import type { KvTable } from '@qilin-agent/storage-domain'
+import type {} from '@qilin-agent/workspace/types'
 import { projectionCacheDomainSpec } from './spec.ts'
 import type { CheckpointIdentity, CheckpointRecord } from './spec.ts'
 
@@ -128,7 +129,8 @@ interface DirtyState {
  * (count/interval triggers from {@link Config}) plus three mandatory points —
  * session creation, `turn/end`, and session disposal (the live-to-cold
  * moment) — and serves the
- * cached rows for a session header. Every durable write is fail-soft:
+ * cached rows for a session header. `workspace/session-deleted` removes the
+ * records of permanently deleted Sessions. Every durable write is fail-soft:
  * failures log a warning and the cache self-heals on the next write.
  */
 export class SessionProjectionCache extends Service {
@@ -412,6 +414,13 @@ export class SessionProjectionCache extends Service {
       void this.flushSoft(session, 'detach')
       this.markClean(session)
       this.dirty.delete(session)
+    })
+
+    // A settled permanent deletion drops the records of its deleted members.
+    // The detach write that releasing a live Session queued is earlier on the
+    // same write chain, so no checkpoint of a deleted Session survives this batch.
+    this.ctx.on('workspace/session-deleted', async ({ sessionIds }) => {
+      await this.requireTable().deleteMany(sessionIds)
     })
 
     // With the plugin (their sessions outlive the cache): clear pending

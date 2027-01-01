@@ -107,7 +107,7 @@ async function bench(
     binding: () => undefined,
   })
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   if (source === undefined) throw new Error('reference source was not registered')
   return { ctx, fiber, source }
 }
@@ -141,7 +141,7 @@ describe('apply', () => {
     ctx.provide('locale', new LocaleRuntime(ctx))
     ctx.provide('sessions', { list: { getSnapshot: () => ({ byId: {} }) } })
     const ownFiber = ctx.use({ inject: [...inject], apply })
-    await ownFiber.await()
+    await ownFiber
     expect(registered).toMatchObject({ trigger: '@', name: 'reference', showGroupTitle: false })
     await ownFiber.dispose()
     expect(registered).toBeUndefined()

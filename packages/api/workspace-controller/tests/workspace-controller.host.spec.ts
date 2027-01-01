@@ -9,11 +9,13 @@ import { DomainFacility } from '@qilin-agent/storage-domain'
 import { RemoteError } from '@qilin-agent/typert-protocol'
 import LocalFileSystem from '@qilin-agent/fs-local'
 import WorkspaceRegistry, {
+  WorkspaceSessionDeleteFailedError,
   WorkspaceSessionDeleteOriginError,
+  WorkspaceSessionDeleteUnsupportedError,
   WorkspaceSessionReleaseTimeoutError,
   WorkspaceUnknownSessionError,
 } from '@qilin-agent/workspace'
-import { SessionPersistenceDeletionUnsupportedError } from '@qilin-agent/session-persistence'
+import { SessionAlreadyOwnedError, SessionPersistenceDeletionUnsupportedError } from '@qilin-agent/session-persistence'
 import type { EnvironmentId, EnvironmentResource, WorkspaceId } from '@qilin-agent/workspace/types'
 import WorkspaceController from '../src/index.ts'
 import { WorkspaceFeed } from '../src/feed.ts'
@@ -283,7 +285,7 @@ describe('WorkspaceController commands', () => {
     await expect(controller.unarchiveSession({ sessionId: SessionId('session') }))
       .rejects.toBe(unarchiveFailure)
 
-    // Deleting a Session owns five stable refusals.
+    // Deleting a Session owns stable refusals.
     const unknown = new WorkspaceUnknownSessionError(SessionId('session'), 'delete')
     vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(unknown)
     await expect(controller.deleteSession({ sessionId: SessionId('session') }))
@@ -292,24 +294,37 @@ describe('WorkspaceController commands', () => {
     const origin = new WorkspaceSessionDeleteOriginError(SessionId('session'))
     vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(origin)
     await expect(controller.deleteSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/delete-origin' })
+      .rejects.toMatchObject({ code: 'gateway/bad-request' })
 
     const timeout = new WorkspaceSessionReleaseTimeoutError(SessionId('session'), [SessionId('session')], 3_000)
     vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(timeout)
     await expect(controller.deleteSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/delete-timeout', details: { sessionIds: ['session'] } })
+      .rejects.toMatchObject({ code: 'workspace/session-delete-busy', details: { sessionId: 'session' } })
 
-    const busy = new (await import('@qilin-agent/session-persistence')).SessionAlreadyOwnedError(
-      SessionId('session'),
-    )
+    const busy = new SessionAlreadyOwnedError(SessionId('session'))
     vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(busy)
     await expect(controller.deleteSession({ sessionId: SessionId('session') }))
-      .rejects.toMatchObject({ code: 'session/delete-busy' })
+      .rejects.toMatchObject({ code: 'workspace/session-delete-busy', details: { sessionId: 'session' } })
 
-    const unsupported = new SessionPersistenceDeletionUnsupportedError(SessionId('session'))
+    const unsupported = new WorkspaceSessionDeleteUnsupportedError(SessionId('session'))
     vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(unsupported)
     await expect(controller.deleteSession({ sessionId: SessionId('session') }))
       .rejects.toMatchObject({ code: 'session/delete-unsupported' })
+
+    const unsupportedPersistence = new SessionPersistenceDeletionUnsupportedError(SessionId('session'))
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(unsupportedPersistence)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
+      .rejects.toMatchObject({ code: 'session/delete-unsupported' })
+
+    const failed = new WorkspaceSessionDeleteFailedError(
+      SessionId('session'), [SessionId('session')], new Error('removal failed'),
+    )
+    vi.spyOn(ctx.workspaceRegistry, 'deleteSession').mockRejectedValueOnce(failed)
+    await expect(controller.deleteSession({ sessionId: SessionId('session') }))
+      .rejects.toMatchObject({
+        code: 'workspace/session-delete-failed',
+        details: { sessionId: 'session', remainingSessionIds: ['session'] },
+      })
 
     // Only the two mapped pin failures fold; every other registry fault stays live.
     const pinFailure = new Error('pin storage failed')
@@ -410,7 +425,7 @@ describe('WorkspaceController commands', () => {
     await controller.archiveSession({ sessionId: session.id })
     vi.spyOn(ctx.sessions, 'get').mockReturnValue(undefined)
     await expect(controller.deleteSession({ sessionId: session.id }))
-      .resolves.toEqual({ archivedSessionIds: [], deletedSessionIds: [session.id] })
+      .resolves.toEqual({ deletedSessionIds: [session.id] })
     await expect(controller.archiveSession({ sessionId: session.id }))
       .rejects.toMatchObject({ code: 'session/not-found' })
   })
@@ -456,7 +471,7 @@ describe('WorkspaceController follow', () => {
     const iterator = controller.follow(abort.signal)[Symbol.asyncIterator]()
     await expect(nextFrame(iterator)).resolves.toEqual({
       type: 'baseline',
-      value: { items: [], environments: [], archivedSessionIds: [], pinnedSessionIds: [] },
+      value: { items: [], environments: [], archivedSessionIds: [], pinnedSessionIds: [], capabilities: { sessionDelete: true } },
     })
 
     const first = await controller.create({ path: stageDir(root, 'first') })
@@ -572,9 +587,9 @@ describe('WorkspaceController follow', () => {
 describe('WorkspaceKinds', () => {
   /** A filesystem double that answers for exactly the given directory entries. */
   function fakeFs(entries: readonly string[]) {
-    const existing = new Set(entries)
+    const existing = new Set(entries.map(entry => entry.replaceAll('\\', '/')))
     return {
-      lstat: async (path: string) => existing.has(path) ? { isFile: () => false } : undefined,
+      lstat: async (path: string) => existing.has(path.replaceAll('\\', '/')) ? { isFile: () => false } : undefined,
     }
   }
 
@@ -598,7 +613,7 @@ describe('WorkspaceKinds', () => {
     ctx.provide('fs', {
       lstat: async (path: string) => {
         reads += 1
-        return path === '/repo/.git' ? {} : undefined
+        return path.replaceAll('\\', '/') === '/repo/.git' ? {} : undefined
       },
     } as never)
     const kinds = new WorkspaceKinds(ctx)

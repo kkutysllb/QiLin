@@ -143,6 +143,18 @@ interface Workspace {
 
 会话的 cwd 在创建时由创建者赋予，而不是由本注册表赋予——API 网关从所选工作区的默认环境（`environments.mainDirectory`；回退到显式或默认 cwd）解析新会话的 cwd，先创建会话使 cwd 落入其不可变的 [`SessionHeader`](persistence.zh.md#sessionheader--metadata-beside-the-log)，再调用 `attachSession`，后者不比较任何目录，只拒绝已被另一工作区记账的 Session。首次成功启动时，注册表仅凭已持久化的 header（`id`、`cwd`、`createdAt`——绝不读事件正文）引导历史：把规范 cwd 有效的会话按目录分组为工作区，最新的排在最前；「已初始化」标记最后写入，因此被中断的引导可以安全续跑。引导只发生这一次：没有 cwd 的历史遗留会话保持 Ungrouped，此后创建的会话只能通过 `attachSession` 加入工作区。
 
+## 会话删除
+
+`deleteSession(sessionId, options?)` 永久删除一个会话及其 subagent 与 side 后代，并返回已删除的 id 列表（根会话在前；若 `options.precondition` 拒绝则为空）。删除集从根出发，只沿着 `parentSession` 进入 `origin` 为 `subagent` 或 `side` 的子会话。删除在一条专属链上逐个执行；只有最终的注册表更新进入注册表写入队列，因此其他会话的归档与置顶调用不必等待删除。
+
+1. **检查。** 根会话必须已知（`WorkspaceUnknownSessionError`），且不能是创建者仍存在的 subagent（`WorkspaceSessionDeleteOriginError`）；会话持久化必须报告 `capabilities().delete`（`WorkspaceSessionDeleteUnsupportedError`）。此步骤不写入任何状态。
+2. **停止与预留。** 注册表对整个集合派发一次 `workspace/session-stop`（parallel），并在 `deleteReleaseTimeoutMs`（默认 3000）内等待持有者释放；超时以 `WorkspaceSessionReleaseTimeoutError` 失败且不改变注册表状态，监听器则在后台继续运行。随后注册表取得每个成员的删除预留；被其他进程持有的成员抛出 `SessionAlreadyOwnedError`，任何失败都会释放已取得的预留且不写入注册表状态。
+3. **前置条件。** 在全部预留持有后，若仅存在于内存中的根会话已在释放期间结束，则以 `WorkspaceUnknownSessionError` 拒绝；随后运行可选的 `options.precondition`，其解析为 false 时不移除任何内容、释放预留、不派发 `workspace/session-deleted`，并解析为空 id 列表；其拒绝则拒绝整个调用。
+4. **移除与注册表更新。** 每个预留下先删后代再删根地移除存储历史，因此子会话删除失败时根会话仍可作为重试入口。已不存在的成员从 header 索引、所属 Workspace 记账与归档/置顶集合中移除；仍存在的成员保留其注册表状态，调用以 `WorkspaceSessionDeleteFailedError` 拒绝，其 `remainingSessionIds` 列出幸存者。已移除成员的缓存投影通过 `ctx.get('sessionProjectionCache')?.forget()` 弃置。
+5. **通告。** 注册表更新完成后，以已移除成员派发一次 `workspace/session-deleted`（parallel）且不等待；所有者移除这些成员的数据，注册表记录监听器失败。没有移除任何成员的删除不派发通告；重试移除幸存者时会补发通告。
+
+删除不派发 `workspace/session-archived`，也不询问任何 `workspace/session-activity` 提供方：停止事件已经停止工作。被中断的删除不会恢复，也不会派发通告，因此其所有者清理不会运行；已移除会话的记账在读取时被过滤。删除失败时，已释放的 Agent 与已取消的工作不会恢复。被否决的备选方案见[永久删除会话 Agent Note](../../.agents/notes/implemented/feature/2026-12-03-permanent-session-deletion.zh.md)。
+
 ## 消费方
 
 [`qilin-workspace-controller`](../../packages/api/workspace-controller) 经 `ctx.workspaceRegistry` 向 GUI 客户端提供工作区 CRUD 与环境资源编辑（follow 流的 `environment`/`environmentRemoved` 帧携带已保存环境），[`qilin-session-controller`](../../packages/api/session-controller) 执行上文「先建会话再 attach」的流程，[`qilin-session-environment`](../../packages/session/session-environment) 记录每个 Session 跟随的环境（在其首个 turn 写入 `environment/change`），并把所跟随环境的其余目录列进模型上下文。[qilin-agent-instructions](../../packages/context/agent-instructions) 尽管名字如此，却**不是**消费方：它在 agent 自己的 cwd 下发现 AGENTS.md 风格的指令文件，从不触碰 `ctx.workspaceRegistry`——两者共用的这个词指的是用户的工作目录，而非本注册表的实体。
@@ -470,10 +482,13 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('unarchiveSession') unarchiveSession(request: WorkspaceUnarchiveSessionRequest): Promise<WorkspaceArchiveValue>
 
 /**
- * Permanently delete one Session together with its subagent and side-conversation
- * descendants, freeing the disk space their stored history holds.
+ * Permanently delete one Session together with its subagents and side
+ * conversations; ordinary forks stay. Refusals and failures use
+ * `session/not-found`, `gateway/bad-request` (a subagent),
+ * `session/delete-unsupported`, `workspace/session-delete-busy` (a member
+ * is still held), and `workspace/session-delete-failed`.
  * @param request - Session identity to delete.
- * @returns the complete resulting archive set and the members confirmed gone.
+ * @returns the deleted Session ids, the requested Session first.
  */
 @Remote('deleteSession') deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue>
 
@@ -1054,17 +1069,19 @@ unpinSession(sessionId: SessionId): Promise<void>
  * set, waits up to `deleteReleaseTimeoutMs`, and then takes each member's
  * write lock; a stop that does not finish in time or a member still owned
  * by another process refuses the deletion before any state changes. With
- * every lock held it removes the stored history, descendants first. It
- * then checks which members are gone and removes those from the header
- * index, their Workspace accounts, and the archive and pin sets; members
- * that still exist keep their registry state. `workspace/session-deleted`
- * announces the gone members, which is a subset of the set when some
- * member survives. The registry writes no state while
+ * every lock held it runs the optional precondition, which can end the
+ * deletion without removing anything, then removes the stored history,
+ * descendants first. It then checks which members are gone and removes
+ * those from the header index, their Workspace accounts, and the archive
+ * and pin sets; members that still exist keep their registry state.
+ * `workspace/session-deleted` announces the gone members, which is a
+ * subset of the set when some member survives. The registry writes no state while
  * the deletion runs, so admission is not blocked, and a crash mid-deletion
  * is not recovered. The deletion dispatches no `workspace/session-archived`
  * and asks no `workspace/session-activity` provider.
  * @param sessionId - The Session to delete.
- * @returns the deleted Session ids, root first.
+ * @param options - An optional precondition checked once every write lock is held.
+ * @returns the deleted Session ids, root first, or none when the precondition declined.
  * @throws {WorkspaceUnknownSessionError} when the root does not exist.
  * @throws {WorkspaceSessionDeleteOriginError} when the root is a subagent whose creator still exists.
  * @throws {WorkspaceSessionDeleteUnsupportedError} when session persistence cannot delete.
@@ -1072,7 +1089,7 @@ unpinSession(sessionId: SessionId): Promise<void>
  * @throws {SessionAlreadyOwnedError} when another process holds a member's write lock.
  * @throws {WorkspaceSessionDeleteFailedError} when removing stored history or registry references fails.
  */
-deleteSession(sessionId: SessionId): Promise<readonly SessionId[]>
+deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<readonly SessionId[]>
 
 /**
  * Find the workspace new Sessions in a directory belong to, without creating
@@ -1129,7 +1146,7 @@ Ask the composed providers what still runs for a session before it is archived. 
 'workspace/session-activity'( request: SessionActivityRequest, next: () => Promise<readonly SessionActivity[]>, ): Promise<readonly SessionActivity[]>
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-archived--parallel"></a>
 
@@ -1149,7 +1166,7 @@ Release what a provider holds for a Session that is durably archived. The archiv
 'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-deleted--parallel"></a>
 
@@ -1171,7 +1188,7 @@ Announce the members of a permanent deletion that are gone from session persiste
 'workspace/session-deleted'(request: SessionDeletionRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-stop--parallel"></a>
 
@@ -1198,7 +1215,7 @@ Stop the work of Sessions and release their holders. Dispatched for the Session 
 'workspace/session-stop'(request: SessionStopRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-unarchiving--parallel"></a>
 
@@ -1216,5 +1233,5 @@ Cancel or settle archive follow-up work before making a Session available again.
 'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 <!-- END GENERATED kylin-surface -->

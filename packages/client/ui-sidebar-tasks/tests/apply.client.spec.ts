@@ -65,7 +65,7 @@ async function boot() {
   ctx.provide('sessions', { refreshProjections: workspace.refreshProjections } as never)
   ctx.provide('uiWorkspace', { openSession: workspace.openSession } as never)
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   return { tabs, registered, dictionaries, bound, subagents, jobsSource, workspace, fiber }
 }
 

@@ -203,7 +203,7 @@ describe('BrowserAuth', () => {
     const fiber = ctx.use((pluginCtx) => {
       new HostConnectionService(pluginCtx, [], auth)
     })
-    await fiber.await()
+    await fiber
     const connection = ctx.get('connection') as HostConnectionService
     try {
       const shared = connection.createSharedFetchHandler('/api')

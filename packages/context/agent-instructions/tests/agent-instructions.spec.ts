@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { chmod, mkdtemp, mkdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -234,18 +235,20 @@ class BlockingReadFileSystem extends RecordingFileSystem {
   }
 }
 
-async function mountAgentInstructionsPlugin(ctx: Context, config: AgentInstructions.Config): Promise<Awaited<ReturnType<Context['use']>>> {
+async function mountAgentInstructionsPlugin(ctx: Context, config: AgentInstructions.Config): Promise<{ fiber: Fiber }> {
   if (ctx.get('sessionProjections') === undefined) await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
-  return ctx.use(AgentInstructions, config)
+  const fiber = ctx.use(AgentInstructions, config)
+  await fiber
+  return { fiber }
 }
 
-async function mountAgentInstructions(ctx: Context, config: AgentInstructions.Config): Promise<Awaited<ReturnType<Context['use']>>> {
+async function mountAgentInstructions(ctx: Context, config: AgentInstructions.Config): Promise<{ fiber: Fiber }> {
   await ctx.use(LocalFileSystem, { cwd: '/' })
   return mountAgentInstructionsPlugin(ctx, config)
 }
 
-async function mountFileToolsAndAgentInstructions(ctx: Context, config: AgentInstructions.Config): Promise<Awaited<ReturnType<Context['use']>>> {
+async function mountFileToolsAndAgentInstructions(ctx: Context, config: AgentInstructions.Config): Promise<{ fiber: Fiber }> {
   await ctx.use(SystemPrompt)
   await ctx.use(ToolRuntime)
   await ctx.use(LocalFileSystem, { cwd: '/' })
@@ -1583,7 +1586,7 @@ describe('workspace context request injection', () => {
       await mkdir(join(root, '.git'), { recursive: true })
       await write(join(root, 'AGENTS.md'), 'repo rule')
       const ctx = new Context()
-      const fiber = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
       const original = await stubAgent(root)
       await agentEvents(ctx, original).waterfall(
         'agent/pre-step',
@@ -1628,7 +1631,7 @@ describe('workspace context request injection', () => {
       await mkdir(join(root, '.git'), { recursive: true })
       await write(join(root, 'AGENTS.md'), 'old repo rule')
       const ctx = new Context()
-      const fiber = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
       const original = await stubAgent(root)
       await agentEvents(ctx, original).waterfall(
         'agent/pre-step',
@@ -2397,7 +2400,7 @@ describe('workspace context request injection', () => {
       await write(join(root, 'AGENTS.md'), 'repo rule')
       await write(join(root, 'file.txt'), 'hello')
       const ctx = new Context()
-      const fiber = await mountFileToolsAndAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountFileToolsAndAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
       const agent = await stubAgent(root)
       await composeBaselinePrefix(ctx, agent)
 
@@ -2434,7 +2437,7 @@ describe('workspace context request injection', () => {
       await write(join(root, 'AGENTS.md'), 'repo rule')
       const ctx = new Context()
       await ctx.use(LocalFileSystem, { cwd: '/' })
-      const fiber = await mountAgentInstructionsPlugin(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountAgentInstructionsPlugin(ctx, { qilinHome: home, maxBytes: 65536 })
       const agent = await stubAgent(root)
       await composeBaselinePrefix(ctx, agent)
       const baseline = baselineEvents(agent)[0]
@@ -3145,7 +3148,7 @@ describe('workspace context request injection', () => {
       await mkdir(join(root, '.git'), { recursive: true })
       await write(join(root, 'AGENTS.md'), 'repo rule')
       const ctx = new Context()
-      const fiber = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
       await fiber.dispose()
       const agent = await stubAgent(root)
 
@@ -5201,7 +5204,7 @@ describe('dynamic nested workspace context injection', () => {
       await write(join(root, 'pkg/AGENTS.md'), 'nested package rule')
       await write(join(root, 'pkg/deep/file.txt'), 'hello')
       const ctx = new Context()
-      const fiber = await mountFileToolsAndAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
+      const { fiber } = await mountFileToolsAndAgentInstructions(ctx, { qilinHome: home, maxBytes: 65536 })
       await fiber.dispose()
       const agent = await stubAgent(root)
 

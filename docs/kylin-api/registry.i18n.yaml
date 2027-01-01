@@ -9,17 +9,17 @@
   en: 002c10f39db567b7
   zh: 497836803e00cdc3
 /registry/ctx-inject-deps-callback:
-  en: c1b4c50bd4108f7b
-  zh: 1b9fde74400e7489
+  en: 5aa935c48defa59d
+  zh: 82adfd2bff9a9dfb
 /registry/ctx-use-plugin-args:
-  en: 8b0cf41d92f5f240
-  zh: bf2e02396c50b1e7
+  en: 441e42243b653452
+  zh: f4143f1ae9e6e6ff
 /registry/ctx-plugin-plugin-args:
-  en: 44240356a0558a43
-  zh: 61279c2b89119ceb
-/registry/plugin:
-  en: 403f61a503ccf2ab
-  zh: 8c31f71930e984e2
+  en: cacfafd68bb48a13
+  zh: 306393fc6efa65f3
+/registry/component:
+  en: 1f937e70e606aacc
+  zh: d4a18bd3728ae236
 /registry/inject:
   en: 6e730d459d7d5663
   zh: f7ce147d927c83ad

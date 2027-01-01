@@ -103,7 +103,9 @@ tab 菜单本身属于共享上下文菜单：每个芯片经注入的 `getTrigg
 
 Tab 域按（Session，Tab id）保留导航、中止信号与绑定动作。私有装配回调采用各 Session 的 store，立即对齐恢复的记录，再跟随其提交。记录消失或插件卸载才中止 signal，收起和切会话不销毁记录；undo 恢复的是新 occurrence。`useTabInfo()` 组合框架绑定的 store 与导航 hook，不在组件中手写订阅或在渲染时创建记录。`tab.actions` 始终作用于自己的会话；`tab.visible` 区分正文与标题，浮窗不受整栏收起影响。`adopt` 不在公开控制器上。
 
-标签页所有者通过 effect 注册 `registerCloseHandler(kind, handler)`。handler 在允许显式关闭或替换前同步保存后台清理任务。资源所有者跟踪完成和重试，侧栏不等待清理。handler 抛错时保留标签页。折叠、展示方式改变和插件卸载不调用关闭 handler；tab abort signal 标识 occurrence 卸载，不代表显式关闭。
+正文显示后，切换到另一个标签页或 Session 会卸载正文，除非该类型声明 `keepMounted: true`，或该标签页自身被保留。`TabOccurrence.retain()` 让该标签页已初始化的正文及其 Session View 保持挂载，直到调用返回的幂等 disposer 或该 occurrence 结束；`TabOccurrence.keepMounted` 发布当前是否仍有持有。标签页隐藏时释放最后一个持有，会立即卸载正文。`TabOccurrence.markDirty()` 以同样的持有方式标记未保存的改动：在返回的 disposer 全部调用或该 occurrence 结束之前，`TabOccurrence.dirty` 为 `true`，其间该标签页的 chip 或浮窗头部显示圆点（见 [ui-dockkit](../ui-dockkit/README.zh.md)）。标记不阻止任何操作；关闭前是否询问由关闭 handler 决定。
+
+标签页所有者通过 effect 注册 `registerCloseHandler(kind, handler)`。handler 在允许显式关闭或替换前同步保存后台清理任务。资源所有者跟踪完成和重试，侧栏不等待清理。handler 抛错或返回 `false` 时保留标签页；后者可用于先询问未保存的改动。原请求随之作废，包括原本要替换该标签页的内容，因此由所有者自行关闭标签页或重新发起打开。折叠、展示方式改变和插件卸载不调用关闭 handler；tab abort signal 标识 occurrence 卸载，不代表显式关闭。
 
 <a id="the-guide"></a>
 ## 引导页

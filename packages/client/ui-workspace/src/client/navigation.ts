@@ -100,8 +100,10 @@ export interface UiWorkspace {
    * Permanently delete one Session together with its subagent and side
    * descendants, freeing the disk space their stored history holds.
    * @param sessionId - Session to delete.
+   * @returns every Session the deletion removed.
+   * @throws {WorkspaceSessionDeleteError} when the Host refuses or the deletion fails.
    */
-  deleteSession(sessionId: SessionId): Promise<void>
+  deleteSession(sessionId: SessionId): Promise<readonly SessionId[]>
   /**
    * Pin a Session on the Host and front its saved position in every account that owns it.
    * @param sessionId - Session to pin.
@@ -359,11 +361,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     await this.workspaces.unarchiveSession(sessionId)
   }
 
-  async deleteSession(sessionId: SessionId): Promise<void> {
-    await this.workspaces.deleteSession(sessionId)
+  async deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
+    const deleted = await this.workspaces.deleteSession(sessionId)
     // No live Session reports this removal: the Host removed a cold log, so
     // re-pull the authoritative list instead of waiting for a lifecycle frame.
     await this.sessions.refresh()
+    const current = this.mainReference?.sessionId
+    if (current !== undefined && deleted.includes(current)) this.leaveMain(current)
+    return deleted
   }
 
   async pinSession(sessionId: SessionId): Promise<void> {
@@ -410,7 +415,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
-      if (this.clearArchivedCurrent()) return
+      if (this.clearHiddenCurrent()) return
       if (initial !== 'waiting') return
       const workspace = this.workspaces.list.getSnapshot()
       const sessions = this.sessions.list.getSnapshot()
@@ -467,13 +472,25 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
   }
 
-  /** @returns true when an archived current selection was cleared. */
-  private clearArchivedCurrent(): boolean {
+  /** @returns true when a current selection that became archived or deleting was cleared. */
+  private clearHiddenCurrent(): boolean {
     const current = this.mainReference?.sessionId
-    if (current === undefined
-      || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
-    this.clearMain()
+    if (current === undefined) return false
+    const { archivedSessionIds, deletingSessionIds } = this.workspaces.list.getSnapshot()
+    if (!archivedSessionIds.includes(current) && !deletingSessionIds.includes(current)) return false
+    this.leaveMain(current)
     return true
+  }
+
+  /** Leave a removed Session and reopen its Workspace's New Session page when it has one. */
+  private leaveMain(current: SessionId): void {
+    const workspaceId = this.workspaces.list.getSnapshot().items
+      .find(item => item.sessionIds.includes(current))?.workspaceId
+    this.clearMain()
+    if (workspaceId === undefined) return
+    void this.openWorkspace(workspaceId).catch((reason: unknown) => {
+      console.warn('opening the Workspace after leaving a Session failed:', reason)
+    })
   }
 
   private clearMain(): void {

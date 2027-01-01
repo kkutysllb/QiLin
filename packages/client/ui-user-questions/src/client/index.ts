@@ -10,7 +10,7 @@
  * `plan-review` intent as the plan decision card and every other request as
  * the generic question flow. Both use the same carrier and composer seat.
  */
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 import type { AdmittingWireState, InboxWireState } from '@qilin-agent/agent/types'
 import type {} from '@qilin-agent/api-remotes/client'
 import type { SessionId } from '@qilin-agent/session/types'
@@ -435,7 +435,7 @@ export function apply(ctx: ClientContext): void {
   )
   const cards = new QuestionCards(registerPendingInteraction)
   ctx.effect(() => () => { cards.dispose() }, 'ui-user-questions: cards')
-  const disposePanels = ctx.reflect.provide('userQuestionPanels', {
+  const disposePanels = ctx[ClientContext.services].provide('userQuestionPanels', {
     reveal: (sessionId, callId) => cards.reveal(sessionId, callId),
     review: (sessionId, callId, record) => cards.review(sessionId, callId, record),
   } satisfies UserQuestionPanels)

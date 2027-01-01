@@ -34,7 +34,7 @@ const homeListing: DirectoryListing = {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   ctx.provide('locale', new LocaleRuntime(ctx))
   const listDirectory = vi.fn(async (): Promise<DirectoryListing> => homeListing)
   const createDirectory = vi.fn(async (path: string, name: string) => `${path}/${name}`)
@@ -64,14 +64,14 @@ describe('directory-picker-browse client half', () => {
     const before = await bench()
     before.declare()
     const fiber = before.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(1)
     // Registry-contribution disposal proof: the fiber going down empties the holes.
     await fiber.dispose()
     for (const hole of HOLES) expect(before.slots.entries(hole)).toHaveLength(0)
 
     const after = await bench()
-    await after.ctx.use({ inject: [...inject], apply }).await()
+    await after.ctx.use({ inject: [...inject], apply })
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(0)
     after.declare()
     await Promise.resolve()
@@ -89,7 +89,7 @@ describe('directory-picker-browse client half', () => {
     process.on('unhandledRejection', onUnhandled)
     try {
       const fiber = b.ctx.use({ inject: [...inject], apply })
-      await expect(fiber.await()).rejects.toThrow(/already has a registration/)
+      await expect(fiber).rejects.toThrow(/already has a registration/)
       // A leaked first deferral would now race this probe registration and
       // throw from its orphaned subscription against the HERO hole; the
       // rollback leaves only the activation failure itself (cordis re-raises
@@ -117,7 +117,7 @@ describe('directory-picker-browse client half', () => {
         yield b.slots.register({ name: HOLES[1] } as never, () => null)
         yield b.slots.register({ name: HOLES[2] } as never, () => null)
       })))
-      await b.ctx.use({ inject: [...inject], apply }).await()
+      await b.ctx.use({ inject: [...inject], apply })
       b.declare()
       await new Promise(resolve => setTimeout(resolve, 20))
       // The rival keeps both holes; this provider rolled back wholesale and
@@ -127,7 +127,7 @@ describe('directory-picker-browse client half', () => {
 
       // Non-Error conflicts wrap before the loud rethrow (same channel).
       const c = await bench()
-      await c.ctx.use({ inject: [...inject], apply }).await()
+      await c.ctx.use({ inject: [...inject], apply })
       const original = c.slots.register.bind(c.slots)
       const slotsAny = c.slots as { register: typeof original }
       slotsAny.register = ((options: never, component: never) => {
@@ -154,7 +154,7 @@ describe('directory-picker-browse client half', () => {
     process.on('unhandledRejection', onUnhandled)
     try {
       const fiber = b.ctx.use({ inject: [...inject], apply })
-      await expect(fiber.await()).rejects.toThrow(/already has locale/)
+      await expect(fiber).rejects.toThrow(/already has locale/)
       // The zh registration rolled back with the failure: once the rival
       // leaves, a fresh registrant owns the whole namespace again.
       disposeRival()
@@ -169,7 +169,7 @@ describe('directory-picker-browse client half', () => {
   it('registers the dialog dictionaries and binds this package namespace', async () => {
     const b = await bench()
     b.declare()
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const entry = b.slots.entries(HOLES[0])[0]!
     const injected = (entry.inject as () => { t: (key: string) => string })()
     // zh is the shipped default locale.
@@ -181,7 +181,7 @@ describe('directory-picker-browse client half', () => {
   it('drives the injected browse calls through the hole entry', async () => {
     const b = await bench()
     b.declare()
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const entry = b.slots.entries(HOLES[1])[0]!
     const injected = (entry.inject as () => {
       listDirectory: (path?: string) => Promise<DirectoryListing>

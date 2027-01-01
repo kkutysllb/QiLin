@@ -182,6 +182,10 @@
             "appHandle": {
               "type": "string",
               "minLength": 1
+            },
+            "windowId": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "required": [

@@ -37,8 +37,8 @@ const standard = {
   usePanelInfo: (selector: (info: { activePanelId: null }) => unknown) => selector({ activePanelId: null }),
   useResource: () => ({ status: 'none' as const, value: undefined, failure: undefined }),
   useRemoteAccess: () => true,
-  useWorkspaces: hook({ items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null }),
-} as unknown as GlobalStandardProps
+  useWorkspaces: hook({ items: [], archivedSessionIds: [], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null }),
+} as Partial<GlobalStandardProps> as GlobalStandardProps
 
 describe('RowActionToast', () => {
   it('renders nothing while no notice is displayed', () => {
@@ -100,7 +100,7 @@ describe('registerToasts', () => {
   /** A registry with the keyed notice slot declared, as the overlay entry declares it. */
   async function bench() {
     const ctx = new Context()
-    await ctx.use(SlotRegistry).await()
+    await ctx.use(SlotRegistry)
     const slots = ctx.get('slots') as SlotRegistry
     slots.register({ name: 'root', children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } } } as never, () => null)
     return { ctx, slots }
@@ -111,7 +111,7 @@ describe('registerToasts', () => {
     registerToasts(ctx)
     await Promise.resolve()
     expect(slots.entries('workspace.toast').map(entry => entry.options.key))
-      .toEqual(['sessionIdCopied', 'createFailed', 'sessionIdCopyFailed'])
+      .toEqual(['sessionIdCopied', 'createFailed', 'sessionIdCopyFailed', 'sessionDeleted', 'sessionDeleteBusy', 'sessionDeleteFailed'])
     const displayOf = (index: number) =>
       (slots.entries('workspace.toast')[index]!.inject as unknown as () => ToastDisplayInjected<'sessionIdCopied' | 'createFailed' | 'sessionIdCopyFailed'>)()
     expect(displayOf(0).display({ kind: 'sessionIdCopied', seq: 1 }, t, vi.fn()))

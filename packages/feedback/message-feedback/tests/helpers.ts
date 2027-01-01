@@ -210,7 +210,8 @@ export async function setupHarness(maxNoteBytes = 64): Promise<TestHarness> {
   try {
     await ctx.use(SessionStore)
     await ctx.use(TestPersistence)
-    const feedbackFiber = await ctx.use(MessageFeedbackService, { maxNoteBytes })
+    const feedbackFiber = ctx.use(MessageFeedbackService, { maxNoteBytes })
+    await feedbackFiber
     disposeFeedback = feedbackFiber.dispose
   } catch (error) {
     await ctx.fiber.dispose()

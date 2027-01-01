@@ -1,6 +1,6 @@
 /** Remote contribution and slot registrations of the forge panel. */
 
-import type { Context } from '@qilin-agent/kylin'
+import { Context } from '@qilin-agent/kylin'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type {} from '@qilin-agent/api-session-controller/client'
 import type {} from '@qilin-agent/client-locale/client'
@@ -229,7 +229,7 @@ function registerUi(ctx: Context): void {
     getSnapshot: () => extensionSource.observable.getSnapshot().state,
     subscribe: listener => extensionSource.observable.subscribe(listener),
   }, { changes: CHANGES_KIND })
-  const withdrawChanges = ctx.reflect.provide('forgeChanges', changes)
+  const withdrawChanges = ctx[Context.services].provide('forgeChanges', changes)
   ctx.effect(() => () => { void withdrawChanges() }, 'forge-panel: changes view face')
   const annotationsOf = (store: SessionStores, address: string): AnnotationView => {
     let view = store.annotations.get(address)

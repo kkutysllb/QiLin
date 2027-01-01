@@ -61,7 +61,8 @@ async function harnessWithFiber(
   await ctx.use(LocalSubprocessRuntime)
   await ctx.use(LocalBashExecutor, { timeoutMs: 10_000 })
   beforeHooks?.(ctx)
-  const hooks = await ctx.use(HooksClaude, { configPath: join(configDir, 'hooks.json') })
+  const hooks = ctx.use(HooksClaude, { configPath: join(configDir, 'hooks.json') })
+  await hooks
   ctx.llm.registerAdapter(['mock'], adapter)
   return { ctx, hooks }
 }
@@ -417,7 +418,8 @@ describe('hooks-claude-code bridge — load resilience', () => {
     await ctx.use(AgentLoop, { agents: [] })
     await ctx.use(LocalSubprocessRuntime)
     await ctx.use(LocalBashExecutor, { timeoutMs: 10_000 })
-    const fiber = await ctx.use(HooksClaude, { configPath: join(dir, 'hooks.json') })
+    const fiber = ctx.use(HooksClaude, { configPath: join(dir, 'hooks.json') })
+    await fiber
     await fiber.dispose()
     ctx.llm.registerAdapter(['mock'], adapter)
     const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })

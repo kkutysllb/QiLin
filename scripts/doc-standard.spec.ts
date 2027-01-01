@@ -89,6 +89,7 @@ const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
   'packages/typert/generator': 'Build-time generator run outside any agent runtime.',
   'packages/typert/protocol': 'Compiler-independent protocol declarations.',
   'packages/util/atomic-write': 'Zero-dependency filesystem write utility.',
+  'packages/util/file-lock': 'Cross-process lock utility; plain class export without a plugin entry.',
   'packages/util/brand': 'Stateless nominal-string and canonical-key constructors.',
   'packages/util/crypto': 'Zero-dependency identifier minting utility.',
   'packages/util/dsh-compat': 'Zero-dependency DSH-era module-name aliases and manifest-key fallback readers.',

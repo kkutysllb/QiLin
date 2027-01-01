@@ -4,10 +4,9 @@
  * participates in method lookup, invocation, or type exposure.
  */
 
-import { Service } from '@qilin-agent/kylin'
+import { Context, Service } from '@qilin-agent/kylin'
 import { RemoteError, isRemoteUplinkItem, remoteErrorOf } from '@qilin-agent/typert-protocol'
 export type { TypertGatewayFaultDetails } from '../remote-error-codes.ts'
-import type { Context } from '@qilin-agent/kylin'
 import type {
   ConnectionHandle,
 } from '@qilin-agent/client-connection/client'
@@ -227,16 +226,23 @@ class ClientRemoteService extends Service implements ClientRemote {
     return this.events.subscribe(this.ctx, event, listener)
   }
 
+  // Dispatch stays open while this fiber unloads, so dependents can still release Host resources.
+  private activeConnection(endpoint: string): ConnectionHandle {
+    // The launcher can withdraw the Connection value without unloading Gateway.
+    const services: Partial<Context> & { connection?: ConnectionHandle } = this.ownerCtx
+    const connection = services.connection
+    if (connection === undefined) throw new Error(`client api: ${endpoint} has no active Connection`)
+    return connection
+  }
+
   /** Open one Remote stream and normalize a worker-local carrier's structural failures. */
   private openRemoteStream(
     endpoint: string,
     payload: unknown,
     signal: AbortSignal,
     uplink?: AsyncIterable<unknown>,
-    noConnection = `client api: ${endpoint} has no active Connection`,
   ): AsyncIterable<unknown> {
-    const connection = this.ownerCtx.get('connection') as ConnectionHandle | undefined
-    if (connection === undefined) throw new Error(noConnection)
+    const connection = this.activeConnection(endpoint)
     const local = connection.rpc.open?.('/api', endpoint, payload, signal, uplink)
     return local === undefined
       ? this.streams.open(endpoint, payload, signal, uplink)
@@ -309,7 +315,7 @@ class ClientRemoteService extends Service implements ClientRemote {
           throw new Error(`client api: namespace ${JSON.stringify(namespace)} conflicts with the Remote service`)
         }
         const serviceKey = remoteServiceKey(namespace)
-        const property = this.ownerCtx.reflect.props[serviceKey]
+        const property = this.ownerCtx[Context.services].props[serviceKey]
         if (property?.type === 'accessor' || this.ownerCtx.get(serviceKey) !== undefined) {
           throw new Error(`client api: namespace ${JSON.stringify(namespace)} conflicts with an existing Remote namespace`)
         }
@@ -450,8 +456,7 @@ class ClientRemoteService extends Service implements ClientRemote {
     const endpoint = endpointOf(descriptor)
     if (!token.active) return withdrawn(endpoint)
     const prepared = this.prepareInvocation(descriptor, projection, token, callerCtx, values, boundIdentity)
-    const connection = this.ownerCtx.get('connection') as ConnectionHandle | undefined
-    if (connection === undefined) throw new Error(`client api: ${endpoint} has no active Connection`)
+    const connection = this.activeConnection(endpoint)
     try {
       const result = await connection.rpc.call('/api', endpoint, { args: prepared.args }, prepared.signal)
       if (!mountActive(token)) return withdrawn(endpoint)

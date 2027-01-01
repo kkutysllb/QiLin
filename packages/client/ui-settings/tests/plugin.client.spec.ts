@@ -17,7 +17,7 @@ function bench() {
 describe('settings domain base plugin', () => {
   it('mounts the scope service under configForms and reads once eagerly', async () => {
     const { ctx, describeCall, fiber } = bench()
-    await fiber.await()
+    await fiber
     expect(ctx.get('configForms')).toBeInstanceOf(ConfigForms)
     expect(ctx.get('settingsSchema')).toBeInstanceOf(SettingsSchemaService)
     await vi.waitFor(() => { expect(describeCall).toHaveBeenCalledTimes(1) })
@@ -25,7 +25,7 @@ describe('settings domain base plugin', () => {
 
   it('refreshes the mirror on document commits and connection resets, once each', async () => {
     const { ctx, describeCall, remote, fiber } = bench()
-    await fiber.await()
+    await fiber
     await vi.waitFor(() => { expect(describeCall).toHaveBeenCalledTimes(1) })
     remote.emit('settings/document-updated', ['ui-test', 0])
     await vi.waitFor(() => { expect(describeCall).toHaveBeenCalledTimes(2) })
@@ -35,7 +35,7 @@ describe('settings domain base plugin', () => {
 
   it('fiber disposal retires the service and its invalidation subscriptions', async () => {
     const { ctx, describeCall, remote, fiber } = bench()
-    await fiber.await()
+    await fiber
     await vi.waitFor(() => { expect(describeCall).toHaveBeenCalledTimes(1) })
     await fiber.dispose()
     expect(ctx.get('configForms')).toBeUndefined()

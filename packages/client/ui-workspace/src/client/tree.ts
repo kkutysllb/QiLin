@@ -72,6 +72,8 @@ export interface SessionRowState {
   pinnedSessionIds: readonly SessionId[]
   /** Registry-global archive set. */
   archivedSessionIds: readonly SessionId[]
+  /** Sessions being permanently deleted: hidden under every archived filter and in search. */
+  deletingSessionIds?: readonly SessionId[]
   /** Archived-visibility choice; defaults to hiding archived rows when omitted. */
   archivedFilter?: ArchivedFilter
 }
@@ -239,8 +241,11 @@ function sessionVisible(
   current: SessionId | undefined,
   archived: ReadonlySet<SessionId>,
   archivedFilter: ArchivedFilter = 'default',
+  deleting: ReadonlySet<SessionId> = new Set(),
 ): boolean {
   return session.origin !== 'subagent'
+    && session.origin !== 'side'
+    && !deleting.has(session.id)
     && (archivedFilter === 'only' ? archived.has(session.id) : archivedFilter === 'show' || !archived.has(session.id))
     && (!session.blank || session.id === current)
 }
@@ -298,6 +303,7 @@ function groupByWorkspace(
   archived: ReadonlySet<SessionId>,
   archivedFilter: ArchivedFilter,
   ungroupedOrder: readonly string[] | undefined,
+  deleting: ReadonlySet<SessionId> = new Set(),
 ): Group[] {
   const current = mainSessionId(list)
   const groups: Group[] = []
@@ -308,7 +314,7 @@ function groupByWorkspace(
       const summary = list.byId[id]
       if (summary === undefined) continue // account may lead the list pull; the row appears when the summary lands
       accounted.add(id)
-      if (!sessionVisible(summary, current, archived, archivedFilter)) continue
+      if (!sessionVisible(summary, current, archived, archivedFilter, deleting)) continue
       members.push(summary)
     }
     const pinnedAt = workspace.pinnedAt === undefined ? undefined : Date.parse(workspace.pinnedAt)
@@ -322,7 +328,7 @@ function groupByWorkspace(
   const stray = list.ids
     .map(id => list.byId[id])
     .filter((s): s is SessionSummary =>
-      s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived, archivedFilter))
+      s !== undefined && !accounted.has(s.id) && sessionVisible(s, current, archived, archivedFilter, deleting))
   if (stray.length > 0) {
     groups.push(buildGroup(
       UNGROUPED_KEY,
@@ -437,6 +443,7 @@ export function deriveGroups(
 ): GroupNode[] {
   const archived = new Set(rowState.archivedSessionIds)
   const pinned = new Set(rowState.pinnedSessionIds)
+  const deleting = new Set(rowState.deletingSessionIds ?? [])
   const expandedGroups = new Set(view.expandedGroups)
   const descendants = indexSubagentDescendants(list.byId)
   const current = mainSessionId(list)
@@ -444,7 +451,7 @@ export function deriveGroups(
     ? undefined
     : owningGroupKey(workspaces, current)
   const groups: GroupNode[] = []
-  for (const g of sectionOrder(groupByWorkspace(list, workspaces, archived, rowState.archivedFilter ?? 'default', view.ungroupedOrder))) {
+  for (const g of sectionOrder(groupByWorkspace(list, workspaces, archived, rowState.archivedFilter ?? 'default', view.ungroupedOrder, deleting))) {
     const expanded = expandedGroups.has(g.key)
     groups.push({
       key: g.key,
@@ -473,13 +480,14 @@ export function deriveGroups(
  */
 export function visibleSessionIds(
   list: SessionListState,
-  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter'>,
+  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter' | 'deletingSessionIds'>,
 ): SessionId[] {
   const archived = new Set(rowState.archivedSessionIds)
+  const deleting = new Set(rowState.deletingSessionIds ?? [])
   const current = mainSessionId(list)
   return list.ids.filter((id) => {
     const s = list.byId[id]
-    return s !== undefined && sessionVisible(s, current, archived, rowState.archivedFilter)
+    return s !== undefined && sessionVisible(s, current, archived, rowState.archivedFilter, deleting)
   })
 }
 
@@ -536,7 +544,7 @@ export function deriveSearchResults(
   list: SessionListState,
   workspaces: readonly WorkspaceView[],
   query: string,
-  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter'>,
+  rowState: Pick<SessionRowState, 'archivedSessionIds' | 'archivedFilter' | 'deletingSessionIds'>,
   statuses: SessionStatuses,
   content: { items: readonly SessionSearchItem[]; hasMore: boolean },
   limit: number,
@@ -545,6 +553,7 @@ export function deriveSearchResults(
   if (q === '') return { items: [], hasMore: false }
   const archivedFilter = rowState.archivedFilter ?? 'default'
   const archived = new Set(rowState.archivedSessionIds)
+  const deleting = new Set(rowState.deletingSessionIds ?? [])
   const descendants = indexSubagentDescendants(list.byId)
   const current = mainSessionId(list)
 
@@ -566,7 +575,7 @@ export function deriveSearchResults(
     const summary = list.byId[id]
     // Blank placeholders never match a query (their canonical title displays
     // localized, so matching it would tie search to one language).
-    if (summary === undefined || summary.blank || !sessionVisible(summary, current, archived, archivedFilter)) continue
+    if (summary === undefined || summary.blank || !sessionVisible(summary, current, archived, archivedFilter, deleting)) continue
     if (
       sessionTitle(summary).toLowerCase().includes(q)
       || labelOf(summary).toLowerCase().includes(q)
@@ -588,7 +597,7 @@ export function deriveSearchResults(
   for (const summary of orderedLocal) include(summary)
   for (const item of content.items) {
     const summary = list.byId[item.sessionId]
-    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)) {
+    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter, deleting)) {
       include(summary)
     }
   }

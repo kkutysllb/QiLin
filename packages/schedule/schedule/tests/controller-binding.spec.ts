@@ -25,16 +25,16 @@ describe('Web Session controller binding', () => {
     }, sessionId)
     const child = fibers.find(fiber => fiber.parent.fiber === test.fiber && Object.hasOwn(fiber.inject, 'sessionController'))
     if (child === undefined) throw new Error('Schedule must own its controller injection')
-    await child.await()
+    await child
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     child.ctx.effect(() => async () => { entered.resolve(undefined); await release.promise })
     const restarting = child.restart()
     const joined = Promise.withResolvers<undefined>()
-    const awaitChild = child.await.bind(child)
-    const joining = vi.spyOn(child, 'await').mockImplementation(() => {
+    const settleChild = child.settle.bind(child)
+    const joining = vi.spyOn(child, 'settle').mockImplementation(() => {
       joined.resolve(undefined)
-      return awaitChild()
+      return settleChild()
     })
     let delivery: Promise<unknown> | undefined
     try {

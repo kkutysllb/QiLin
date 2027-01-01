@@ -31,6 +31,7 @@ import {
 } from '../engine/spring.ts'
 import { floatRect, getPane, getTab, onlyTabId } from '../engine/tree.ts'
 import { useGesture } from './pointer.ts'
+import { useNoTabDirty, type PaneCallbacks } from './render.ts'
 import { TabBody } from './TabBody.tsx'
 import { TabTitle } from './TabTitle.tsx'
 import css from './dockkit.module.css'
@@ -45,6 +46,8 @@ export interface FloatLayerProps {
   readonly canCloseTab?: (tabId: TabId) => boolean
   /** The panel header's title content; omit to show the record's `title` text (see `DockSurfaceProps`). */
   readonly renderTabTitle?: TabRenderer
+  /** Subscribe to whether one floating tab holds unsaved changes, marked with a dot. Keep the same hook throughout the layer's lifetime. */
+  readonly useTabDirty?: (tabId: TabId) => boolean | undefined
   /** The panel header's leading glyph (see `DockSurfaceProps.renderTabIcon`). */
   readonly renderTabIcon?: TabRenderer
 }
@@ -341,7 +344,9 @@ export function useFloatGestures(state: LayoutState, intents: DockIntents): {
  * @param props.drag - the float gesture starter.
  * @returns the header.
  */
-export function FloatHeader({ paneId, tab, labels, intents, renderTabTitle, renderTabIcon, canCloseTab, drag }: {
+export function FloatHeader({
+  paneId, tab, labels, intents, renderTabTitle, renderTabIcon, canCloseTab, drag, useTabDirty = useNoTabDirty,
+}: {
   readonly paneId: PaneId
   readonly tab: TabRecord
   readonly labels: DockLabels
@@ -350,7 +355,9 @@ export function FloatHeader({ paneId, tab, labels, intents, renderTabTitle, rend
   readonly renderTabIcon: TabRenderer | undefined
   readonly canCloseTab: ((tabId: TabId) => boolean) | undefined
   readonly drag: ReturnType<typeof useFloatGestures>['drag']
+  readonly useTabDirty?: PaneCallbacks['useTabDirty']
 }): ReactNode {
+  const dirty = useTabDirty(tab.id) === true
   return (
     <header
       className={clsx(css.tabStrip, css.floatHeader)}
@@ -377,7 +384,9 @@ export function FloatHeader({ paneId, tab, labels, intents, renderTabTitle, rend
           <span className={css.chipIcon} data-dockkit-tab-icon={tab.id}>{renderTabIcon(tab)}</span>
         )}
         <TabTitle>{renderTabTitle?.(tab) ?? tab.title}</TabTitle>
+        {dirty && <span className={css.visuallyHidden}>{labels.unsavedTab}</span>}
       </div>
+      {dirty && <span className={clsx(css.tabDirtyDot, css.floatDirtyDot)} data-dockkit-tab-dirty={tab.id} aria-hidden="true" />}
       <div className={css.stripFill} />
       <Tooltip label={labels.dockFloat} side="bottom" delayMs={500}>
         <button
@@ -410,7 +419,9 @@ export function FloatHeader({ paneId, tab, labels, intents, renderTabTitle, rend
 }
 
 /** Every floating panel, in z order. */
-export function FloatLayer({ state, intents, labels, renderTab, renderTabTitle, renderTabIcon, canCloseTab }: FloatLayerProps): ReactNode {
+export function FloatLayer({
+  state, intents, labels, renderTab, renderTabTitle, renderTabIcon, canCloseTab, useTabDirty,
+}: FloatLayerProps): ReactNode {
   const { preview, raise, drag, rectOf } = useFloatGestures(state, intents)
 
   return (
@@ -434,7 +445,7 @@ export function FloatLayer({ state, intents, labels, renderTab, renderTabTitle, 
             }}
             onPointerDown={() => { raise(paneId) }}
           >
-            <FloatHeader {...{ paneId, tab, labels, intents, renderTabTitle, renderTabIcon, canCloseTab, drag }} />
+            <FloatHeader {...{ paneId, tab, labels, intents, renderTabTitle, renderTabIcon, canCloseTab, useTabDirty, drag }} />
             <div className={css.floatBody}><TabBody tab={tab} renderTab={renderTab} /></div>
             <div
               className={css.floatResize}

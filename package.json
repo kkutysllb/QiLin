@@ -133,6 +133,8 @@
     "verify-typert-face-dependencies": "tsx scripts/verify-typert-face-dependencies.ts",
     "verify-no-unknown-casts": "tsx scripts/verify-no-unknown-casts.ts",
     "verify-cordis-config": "tsx scripts/verify-cordis-config.ts",
+    "verify-cordis-internal-events": "tsx scripts/verify-cordis-internal-events.ts",
+    "verify-cordis-root": "tsx scripts/verify-cordis-root.ts",
     "verify-service-keys": "tsx scripts/verify-service-keys.ts",
     "verify-fiber-state": "tsx scripts/verify-fiber-state.ts",
     "verify-preset-copy": "tsx scripts/verify-preset-copy.ts",

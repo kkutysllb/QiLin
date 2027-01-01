@@ -461,6 +461,16 @@ export interface SessionSidechatReleaseValue {
   readonly accepted: true
 }
 
+/** Sidechat delete-unused request: permanently delete a side conversation closed before any usage. */
+export interface SessionSidechatDeleteUnusedRequest {
+  readonly sessionId: SessionId
+}
+
+/** Sidechat delete-unused value: whether the Host permanently deleted the side conversation. */
+export interface SessionSidechatDeleteUnusedValue {
+  readonly deleted: boolean
+}
+
 /** Sidechat thread listing request: threads of one parent Session. */
 export interface SessionSidechatThreadsRequest {
   readonly sessionId: SessionId
@@ -774,14 +784,17 @@ export type SessionControlFrame =
 declare module '@qilin-agent/kylin' {
   interface Events {
     /**
-     * A Session became visible or its Agent was created or disposed.
+     * A Session became visible, its Agent was created or disposed, or it left the
+     * Host registry while storage still holds it, which lists it as a cold row.
      * Consumers upsert the summary and replace its current running and availability state.
      * @mode emit
      * @param summary - current list row for the Session.
      */
     'api-session/added'(summary: SessionSummary): void
     /**
-     * A Session left the live Host registry.
+     * A Session is gone for clients: its stored history was permanently deleted,
+     * or it left the Host registry without a listable stored record. Clients drop
+     * the row in every case, including a durable subagent row.
      * @mode emit
      * @param sessionId - removed Session identity.
      */

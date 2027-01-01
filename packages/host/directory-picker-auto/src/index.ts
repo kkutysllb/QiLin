@@ -90,7 +90,7 @@ export async function apply(ctx: Context): Promise<void> {
         ids.push(id)
         const entry = ctx.loader.resolve(id)
         if (entry.fiber === undefined) throw new Error(`directory-picker-auto: failed to load ${name}`)
-        await entry.fiber.await()
+        await entry.fiber
       }
     } catch (cause) {
       // Setup owns the entries it created until it returns the disposer: leaving

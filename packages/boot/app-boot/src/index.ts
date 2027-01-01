@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { basename, dirname, isAbsolute, resolve } from 'node:path'
-import { Context, type Fiber, type FiberState } from '@qilin-agent/kylin'
+import { Context, FiberError, type Fiber, type FiberState } from '@qilin-agent/kylin'
 import Loader, { type Entry, type EntryGroup, type EntryOptions } from '@qilin-agent/kylin-plugin-loader'
 import Include, { applyEntryPatches, parseEntryYaml, stringifyEntryYaml, type PatchOptions } from '@qilin-agent/kylin-plugin-include'
 import Group from '@qilin-agent/kylin-plugin-group'
@@ -366,10 +366,62 @@ export async function reconcileProfilePatches(
   return (await recompose(ctx, patches, binName, { requiredIds }, false)).warnings
 }
 
+/**
+ * The root lifetime one recomposition runs in. Root teardown drains HMR, whose queue holds the recomposition, so the
+ * recomposition must not start new steps or keep waiting for the Loader once that lifetime starts unloading.
+ */
+interface Composition {
+  readonly ctx: Context
+  /** The root's signal for the execution the recomposition started in; it stays aborted if the root restarts. */
+  readonly signal: AbortSignal
+}
+
+function shuttingDown(): FiberError {
+  return new FiberError('NOT_LIVE', 'Profile application is shutting down')
+}
+
+/** Throw `NOT_LIVE` once a recomposition's root lifetime has started unloading. */
+function assertNotShuttingDown(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw shuttingDown()
+}
+
+function assertComposing({ signal }: Composition): void {
+  assertNotShuttingDown(signal)
+}
+
+/**
+ * Start `operation` and wait for it, or stop with `NOT_LIVE` once `signal` aborts: before starting, while waiting, or
+ * in the same turn as the operation settles.
+ * @param operation Work the caller starts and waits for.
+ * @param signal Root lifetime of a recomposition; without it the wait is not interruptible.
+ * @returns The settled value of `operation`.
+ */
+async function unlessShuttingDown<T>(operation: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  assertNotShuttingDown(signal)
+  if (signal === undefined) return operation()
+  const stopped = Promise.withResolvers<never>()
+  const abort = (): void => { stopped.reject(shuttingDown()) }
+  signal.addEventListener('abort', abort, { once: true })
+  let result: T
+  try {
+    result = await Promise.race([operation(), stopped.promise])
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+  assertNotShuttingDown(signal)
+  return result
+}
+
+/** Wait until the Loader settles, or stop waiting with `NOT_LIVE` once root teardown starts. */
+async function settle(composing: Composition): Promise<void> {
+  await unlessShuttingDown(() => composing.ctx.loader.await(), composing.signal)
+}
+
 async function recompose(
   ctx: Context, patches: PatchOptions[], binName: string, options: ProfileRecompositionOptions, withResolution: boolean,
 ): Promise<ProfileRecomposition> {
   const { requiredIds = [], running = [] } = options
+  const composing: Composition = { ctx, signal: ctx.fiber.signal }
   let applying = false
   // The rows stopped first, which a failure before the generation applies puts back.
   let stopped: StoppedRow[] = []
@@ -377,6 +429,7 @@ async function recompose(
     const loader = ctx.get('loader')
     const entry = loader === undefined ? undefined : rootIncludeIn(loader)
     if (entry === undefined) throw new Error(`${binName}: profile reload requires the root Include entry`)
+    assertComposing(composing)
     // Reading the prior state imports nothing, so plugin code does not run before the next generation publishes.
     const previousFailures = (await inactiveEntriesOf<Entry>(ctx.loader, false)).map((failure): RecordedFailure => ({
       entry: failure.entry, fiber: failure.entry.fiber, options: JSON.stringify(failure.entry.options),
@@ -391,6 +444,7 @@ async function recompose(
     // A profile without an installed generation resolves packages natively, so it has nothing to publish.
     const packages = ctx.get('pluginPackages')
     if (withResolution && packages?.resolution !== undefined) {
+      assertComposing(composing)
       // Rows the generation no longer lists stop, and their disposal finishes, while their packages are still mapped.
       const listed = rowIds(structuredClone(patches))
       const composed = rowIds(structuredClone(previous))
@@ -413,8 +467,8 @@ async function recompose(
           row.options.disabled = true
           row.parent.remove(row.options.id)
         }
-        await Promise.allSettled(fibers.map(fiber => fiber.await()))
-        await ctx.loader.await()
+        await Promise.all(fibers.map(fiber => fiber.settle()))
+        await settle(composing)
       }
       const restartReason = await publish(packages)
       // The generation waits for the mappings the rejected publication would change.
@@ -431,11 +485,14 @@ async function recompose(
       await entry.update({ config: { ...includeConfig, patches: prepared } })
     } finally {
       // Only rows whose Group did not update still need an explicit retry after the awaited update.
-      await resume(ctx, retried.filter(row => row.parent.data === priorData.get(row)))
+      await resume(composing, retried.filter(row => row.parent.data === priorData.get(row)))
     }
-    const results = await Promise.allSettled(previousFibers.map(({ fiber }) => fiber.await()))
-    await ctx.loader.await()
-    const failures = await inactiveEntriesOf<Entry>(ctx.loader)
+    await Promise.all(previousFibers.map(({ fiber }) => fiber.settle()))
+    // Entries unloading for shutdown would be judged as failures, so the judgment runs only after a completed wait.
+    await settle(composing)
+    // Entries that start unloading while failures are read are not failures of this recomposition.
+    const failures = await inactiveEntriesOf<Entry>(ctx.loader, true, composing.signal)
+    assertComposing(composing)
     const introduced = failures.filter((failure) => {
       if (requiredIds.includes(failure.entry.options.id)) return true
       // An entry waiting for a service starts once a provider appears.
@@ -445,14 +502,6 @@ async function recompose(
       return !previousFailures.some(previous => sameFailure(previous, failure))
     })
     if (introduced.length > 0) throw new Error(activationDiagnostic(binName, introduced, false).trimEnd())
-    for (const [index, result] of results.entries()) {
-      // The diagnostic above already reports every entry that went inactive in
-      // this generation, and a dropped fiber's teardown rejection is consumed by
-      // the allSettled drain before publishing. This throw is reachable only
-      // when neither holds.
-      /* v8 ignore next -- introduced failures and the pre-publish allSettled drain both precede this arm */
-      if (result.status === 'rejected' && !previousFibers[index]?.failed) throw result.reason
-    }
     ctx.emit('app-boot/config-reload')
     return { warnings: failures.map(reloadDiagnostic) }
   } finally {
@@ -461,20 +510,24 @@ async function recompose(
       try {
         // Ascending original positions put each row back where it was.
         for (const { group, options, index } of stopped.toSorted((left, right) => left.index - right.index)) {
+          assertComposing(composing)
           // `create` starts the entry but leaves the group's option list as it is; that list is what the next update
           // compares against to remove the row and what the Include writes back.
           group.data.splice(index, 0, options)
           await group.create(options)
         }
-        await resume(ctx, running)
+        await resume(composing, running)
+        assertComposing(composing)
         // A restored row is a new Loader entry with the id of the one that ran.
         const ran = new Set(running.map(row => row.options.id))
-        for (const failure of await inactiveEntriesOf<Entry>(ctx.loader)) {
+        const failures = await inactiveEntriesOf<Entry>(ctx.loader, true, composing.signal)
+        assertComposing(composing)
+        for (const failure of failures) {
           if (ran.has(failure.entry.options.id)) ctx.logger.warn(`${binName}: ${reloadDiagnostic(failure)}`)
         }
       } catch (error) {
-        // The recomposition's own failure is the outcome.
-        ctx.logger.warn(error)
+        // The recomposition's own failure is the outcome; shutdown abandons the restore without reporting it.
+        if (!composing.signal.aborted) ctx.logger.warn(error)
       }
     }
   }
@@ -551,11 +604,17 @@ function enabledEntry(entry: Entry): boolean {
 }
 
 /** Start invalidated entries the Loader still holds without a running fiber, then wait until it settles. */
-async function resume(ctx: Context, invalidated: readonly Entry[]): Promise<void> {
+async function resume(composing: Composition, invalidated: readonly Entry[]): Promise<void> {
+  const { ctx } = composing
+  assertComposing(composing)
   const entries = new Set(ctx.loader.entries())
   // A stopped entry starts again on update even with unchanged options; an unchanged Include does not update its rows.
-  for (const row of invalidated) if (entries.has(row) && (!row.fiber || row.fiber.isDisposed)) await row.update({}, false, true)
-  await ctx.loader.await()
+  for (const row of invalidated) {
+    if (!entries.has(row) || (row.fiber && !row.fiber.isDisposed)) continue
+    await row.update({}, false, true)
+    assertComposing(composing)
+  }
+  await settle(composing)
 }
 
 /**
@@ -1019,6 +1078,7 @@ export interface StartupAuditEntry {
     readonly inject: object
     readonly ctx: { get(name: string): unknown }
     await(): Promise<unknown>
+    settle(): Promise<{ readonly state: FiberState; readonly reason?: unknown }>
   }
   /** Owner group; a failed import is read through its tree. */
   readonly parent?: { readonly tree: { import(name: string): Promise<unknown> } }
@@ -1089,10 +1149,12 @@ export class StartupError extends Error {
 async function inactiveEntriesOf<T extends StartupAuditEntry>(
   loader: { entries(): Iterable<T> },
   importNow = true,
+  signal?: AbortSignal,
 ): Promise<Inactive<T>[]> {
   const failures: Inactive<T>[] = []
   const rejectionReasons: unknown[] = []
   for (const entry of loader.entries()) {
+    assertNotShuttingDown(signal)
     try {
       if (entry.disabled) continue
     } catch (error) {
@@ -1102,20 +1164,23 @@ async function inactiveEntriesOf<T extends StartupAuditEntry>(
     const fiber = entry.fiber
     // An entry whose import failed has no fiber, or keeps the disposed fiber of its previous activation.
     if (fiber === undefined || fiber.isDisposed) {
-      const error = importNow ? await importFailure(entry) : undefined
-      failures.push({ entry, outcome: error === undefined
-        ? { kind: 'failed', error: fiber === undefined ? 'failed to import' : `fiber state ${String(fiber.state)}` }
-        : { kind: 'failed', error, phase: 'failed to import' } })
+      const failure = importNow ? await unlessShuttingDown(() => importFailure(entry), signal) : undefined
+      if (failure !== undefined) {
+        failures.push({ entry, outcome: { kind: 'failed', error: failure.error, phase: 'failed to import' } })
+      } else {
+        const error = fiber === undefined ? 'failed to import' : `fiber state ${String(fiber.state)}`
+        failures.push({ entry, outcome: { kind: 'failed', error } })
+      }
       continue
     }
     if (fiber.isReady) continue
     const state = fiber.state
     if (state === FIBER_FAILED) {
-      try {
-        await fiber.await()
-      } catch (error) {
-        rejectionReasons.push(error)
-        failures.push({ entry, outcome: { kind: 'failed', error } })
+      const settled = await fiber.settle()
+      /* v8 ignore else -- a fiber read as FAILED has no phase in flight, so it settles FAILED */
+      if ('reason' in settled) {
+        rejectionReasons.push(settled.reason)
+        failures.push({ entry, outcome: { kind: 'failed', error: settled.reason } })
       }
       continue
     }
@@ -1129,19 +1194,22 @@ async function inactiveEntriesOf<T extends StartupAuditEntry>(
       failures.push({ entry, outcome: { kind: 'failed', error: `fiber state ${String(state)}` } })
     }
   }
-  if (rejectionReasons.length > 0) await observeLoaderRejectionCheckpoint(rejectionReasons)
+  if (rejectionReasons.length > 0) await unlessShuttingDown(() => observeLoaderRejectionCheckpoint(rejectionReasons), signal)
   return failures
 }
 
-/** The error importing an entry's module raises now, or `undefined` when the module imports. */
-async function importFailure(entry: StartupAuditEntry): Promise<unknown> {
+/**
+ * The value importing an entry's module throws now, which Node returns from its cache for a module that failed before.
+ * The value is wrapped because a module may throw `undefined`; `undefined` itself means the import succeeded.
+ */
+async function importFailure(entry: StartupAuditEntry): Promise<{ error: unknown } | undefined> {
   const tree = entry.parent?.tree
   if (tree === undefined) return undefined
   try {
     await tree.import(entry.options.name)
     return undefined
   } catch (error) {
-    return error
+    return { error }
   }
 }
 
@@ -1311,13 +1379,10 @@ export async function boot(
     await prepare?.(ctx)
     stage = 'plugin tree failed to load'
     await mountRootInclude(ctx, absoluteConfigPath, patches, bareModuleBaseUrl, binName)
-    // A surface can finish and dispose the whole tree while startup is still
-    // in flight, before the last entry settles. The Loader service goes with
-    // it, and the activation audit describes a live tree — reading `ctx.loader`
-    // past this point would throw a TypeError over an app that exited exactly
-    // as asked. Re-check after settlement before auditing the tree.
+    // A surface can exit during startup. The root can already be unloading
+    // while the Loader is still available to finish dependent cleanup.
     await ctx.get('loader')?.await()
-    if (ctx.get('loader') === undefined) return ctx
+    if (!ctx.fiber.isLive || ctx.get('loader') === undefined) return ctx
     await auditStartupEntries(ctx, binName)
     return ctx
   } catch (cause) {

@@ -1006,7 +1006,8 @@ describe('WebSearchCardController automatic selection', () => {
       expect(b.web.mutate).toHaveBeenLastCalledWith([{ op: 'set', path: ['searchProvider'], value: 'deepseek-search-api' }], undefined)
       expect(b.state().search).toMatchObject({ selected: 'deepseek-search-api', auto: true })
       b.face.selectProvider('searchProvider', '')
-      expect(b.state()).toMatchObject({ dirty: true, search: { selected: '', kind: 'none' } })
+      // Automatic search runs the shipped DeepSeek Search API, so its count and API controls stay on screen.
+      expect(b.state()).toMatchObject({ dirty: true, search: { selected: '', kind: 'deepseek' } })
       b.face.save()
       await vi.waitFor(() => { expect(b.state().dirty).toBe(false) })
       expect(b.web.mutate).toHaveBeenLastCalledWith([{ op: 'unset', path: ['searchProvider'] }], undefined)

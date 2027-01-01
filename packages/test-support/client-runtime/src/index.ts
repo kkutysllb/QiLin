@@ -15,7 +15,7 @@
  * this compilation unit sees only the runtime's 'root' row, but consumer
  * programs merge their own keys in; the rule fires on the narrow-map view. */
 import { Context, Inject } from '@qilin-agent/kylin'
-import type { Fiber, Plugin } from '@qilin-agent/kylin'
+import type { Fiber, Component } from '@qilin-agent/kylin'
 import { createElement, Fragment, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { act, render, within } from '@testing-library/react'
@@ -324,17 +324,17 @@ export class SlotTestRuntime {
     registerDomSnapshotSerializer()
     const ctx = new Context()
     const fiber = ctx.use(SlotRegistry)
-    await fiber.await()
+    await fiber
     const runtime = new SlotTestRuntime(ctx, ctx.get('slots') as SlotRegistry, options)
     // Root-scoped entries read the access Hooks; the default answers everything, and a
     // refusing spec replaces this row the way the upstream refuse cases do.
-    await ctx.use(allowAllAccessPlugin).await()
+    await ctx.use(allowAllAccessPlugin)
     const responsive = ctx.use(StaticUiResponsive)
-    await responsive.await()
+    await responsive
     runtime.releaseResponsive = () => runtime.stabilizer(() => responsive.dispose())
-    await ctx.use({ inject: [...uiSessionInject], apply: applyUiSession }).await()
+    await ctx.use({ inject: [...uiSessionInject], apply: applyUiSession })
     // Most surfaces ask the access service; a spec of a refused path provides its own before mount.
-    if (ctx.get('remoteAccess') === undefined) await ctx.use(StaticRemoteAccess).await()
+    if (ctx.get('remoteAccess') === undefined) await ctx.use(StaticRemoteAccess)
     return runtime
   }
 
@@ -345,7 +345,7 @@ export class SlotTestRuntime {
    * @param plugin - plugin value (function, class, or `{ inject, apply }` object).
    * @returns handle owning the fiber's explicit disposal.
    */
-  async mount(plugin: Plugin): Promise<FeatureHandle> {
+  async mount(plugin: Component): Promise<FeatureHandle> {
     const required = Object.keys(Inject.resolve((plugin as { inject?: Inject }).inject))
     const missing = required.filter(name => this.ctx.get(name) === undefined)
     if (missing.length > 0) {
@@ -353,7 +353,7 @@ export class SlotTestRuntime {
     }
     const fiber = this.ctx.use(plugin)
     await this.stabilizer(async () => {
-      await fiber.await()
+      await fiber
     })
     let disposed = false
     const handle: FeatureHandle = {

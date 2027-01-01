@@ -108,9 +108,10 @@ describe('tsdown client artifact', () => {
     ctx.provide('remote', { $on: () => () => {} } as never)
     ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
     const locale = await import('@qilin-agent/client-locale/client')
-    ctx.use({ inject: [...locale.inject], apply: locale.apply })
+    const localeFiber = ctx.use({ inject: [...locale.inject], apply: locale.apply })
+    await localeFiber
     const fiber = ctx.use(exports as { apply: (ctx: Context) => void })
-    await fiber.await()
+    await fiber
     expect(tabs.get(TRAJECTORY_KIND)?.id).toBe(TRAJECTORY_ID)
     // The ledger keeps the Sidebar's keyed body seat; the graph is a conversation View.
     expect(slots.entries('sidebar.right.pane.tab').map(e => e.options.key)).toEqual([TRAJECTORY_ID])

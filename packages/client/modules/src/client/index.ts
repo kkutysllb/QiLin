@@ -64,5 +64,5 @@ export function apply(ctx: Context): void {
   if (modules?.version !== 'client') {
     throw new Error('client-modules: the Loader has no client module system')
   }
-  ctx.reflect.provide('modules', modules)
+  ctx[Symbol.for('cordis.services') as typeof Context.services].provide('modules', modules)
 }

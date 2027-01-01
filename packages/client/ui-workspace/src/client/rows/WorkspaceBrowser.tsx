@@ -251,6 +251,8 @@ type SessionTreeProps = Pick<
   setSessionOrder: (accountKey: string, order: readonly string[]) => void
   /** Registry-global archive set (hidden rows). */
   archivedSessionIds: readonly SessionNode['id'][]
+  /** Sessions being permanently deleted; hidden under every archived filter. */
+  deletingSessionIds: readonly SessionNode['id'][]
   /** Registry-global pin set; pinned rows lead their group. */
   pinnedSessionIds: readonly SessionNode['id'][]
   /** Pin a session (row menu and hover action). */
@@ -265,6 +267,8 @@ type SessionTreeProps = Pick<
   onSessionRename: (sessionId: SessionNode['id'], currentTitle: string) => void
   /** Archive a session (row menu action; the row disappears on the state echo). */
   onSessionArchive: (sessionId: SessionNode['id']) => void
+  /** Ask for the permanent-delete confirmation of a session row (absent when the Host cannot delete). */
+  onSessionDelete?: ((sessionId: SessionNode['id']) => void) | undefined
   /** Shared-menu gesture bindings for every row this tree renders. */
   menu: RowMenus
   /** One Session chosen from search that must be exposed and scrolled into view. */
@@ -284,8 +288,9 @@ function SessionTree({
   archivedFilter, onLeaveArchivedOnly,
   pinWorkspace, unpinWorkspace,
   workspaces, ungroupedSessionIds, archivedSessionIds, pinnedSessionIds, onSessionPin, onSessionUnpin,
+  deletingSessionIds,
   workspaceReady, usePanelInfo,
-  onRequestEdit, onDeleteRequest, onSessionRename, onSessionArchive,
+  onRequestEdit, onDeleteRequest, onSessionRename, onSessionArchive, onSessionDelete,
   insertWorkspaceBefore,
   nestWorkspaces, groupExpansion, setGroupExpanded, workspaceOverflow, setWorkspaceOverflow,
   setSessionOrder, home, t, renderSlot, menu,
@@ -349,11 +354,14 @@ function SessionTree({
       .filter(key => groupExpansion[key] ?? (ancestorKeys.has(key) || pinnedKeys.has(key)))
   }, [groupExpansion, parents, workspaces])
   const groups = useMemo(
-    () => deriveGroups(list, workspaces, { pinnedSessionIds, archivedSessionIds, archivedFilter }, statuses, {
+    () => deriveGroups(list, workspaces, { pinnedSessionIds, archivedSessionIds, deletingSessionIds, archivedFilter }, statuses, {
       expandedGroups,
       ungroupedOrder: ungroupedSessionIds,
     }),
-    [list, workspaces, pinnedSessionIds, archivedSessionIds, archivedFilter, statuses, expandedGroups, ungroupedSessionIds],
+    [
+      list, workspaces, pinnedSessionIds, archivedSessionIds, deletingSessionIds, archivedFilter, statuses,
+      expandedGroups, ungroupedSessionIds,
+    ],
   )
   useEffect(() => {
     for (let key = revealGroup; key !== undefined; key = parents.get(key)) {
@@ -657,6 +665,7 @@ function SessionTree({
               onRename={onSessionRename}
               onFork={forkSession}
               onArchive={onSessionArchive}
+              onDelete={onSessionDelete}
               onCopyId={(sessionId) => { void copySessionId(sessionId) }}
               onPin={onSessionPin}
               onUnpin={onSessionUnpin}
@@ -824,7 +833,7 @@ function SessionTree({
 /** The flat "In one list" body: every session is one draggable top-level row. */
 function FlatList({
   list, sessionIds, pinnedSessionIds, archivedSessionIds, useSessionStatus, open, forkSession, copySessionId, unarchiveSession, markSession,
-  onSessionRename, onSessionArchive, onSessionPin, onSessionUnpin,
+  onSessionRename, onSessionArchive, onSessionDelete, onSessionPin, onSessionUnpin,
   usePanelInfo, setSessionOrder, workspaceReady, animationResetKey,
   revealSessionId, onSessionRevealed, t, renderSlot, menu,
 }: Pick<
@@ -840,6 +849,7 @@ function FlatList({
   | 'archivedSessionIds'
   | 'onSessionRename'
   | 'onSessionArchive'
+  | 'onSessionDelete'
   | 'onSessionPin'
   | 'onSessionUnpin'
   | 'usePanelInfo'
@@ -911,6 +921,7 @@ function FlatList({
               onRename={onSessionRename}
               onFork={forkSession}
               onArchive={onSessionArchive}
+              onDelete={onSessionDelete}
               onCopyId={(sessionId) => { void copySessionId(sessionId) }}
               onPin={onSessionPin}
               onUnpin={onSessionUnpin}
@@ -977,6 +988,7 @@ function SearchResults({
   onUnarchive,
   workspaces,
   archivedSessionIds,
+  deletingSessionIds,
   archivedFilter,
   query,
   remote,
@@ -988,6 +1000,8 @@ function SearchResults({
 }: Pick<WorkspaceBrowserProps, 'useSessions' | 'useSessionStatus' | 'open' | 't' | 'usePanelInfo' | 'useSessionAccess'> & {
   workspaces: readonly WorkspaceView[]
   archivedSessionIds: readonly SessionNode['id'][]
+  /** Sessions being permanently deleted; hidden from results. */
+  deletingSessionIds: readonly SessionNode['id'][]
   /** Search matches follow the archived filter selected for the list. */
   archivedFilter: ArchivedFilter
   /** Unarchive an archived result row in place. */
@@ -1009,12 +1023,12 @@ function SearchResults({
       list,
       workspaces,
       query,
-      { archivedSessionIds, archivedFilter },
+      { archivedSessionIds, deletingSessionIds, archivedFilter },
       statuses,
       currentRemote,
       resultLimit,
     ),
-    [list, workspaces, query, archivedSessionIds, archivedFilter, statuses, currentRemote, resultLimit],
+    [list, workspaces, query, archivedSessionIds, deletingSessionIds, archivedFilter, statuses, currentRemote, resultLimit],
   )
   const pending = currentRemote.status === 'loading'
   const indexing = !currentRemote.complete && (currentRemote.progress?.state ?? 'indexing') === 'indexing'
@@ -1127,6 +1141,7 @@ export function WorkspaceBrowser({
   useSearchRetryMaxMs,
   settleSessionRename,
   settleWorkspaceAction,
+  requestSessionDelete,
   renderSlot,
   t,
 }: WorkspaceBrowserProps) {
@@ -1140,6 +1155,8 @@ export function WorkspaceBrowser({
   const workspaceStreamState = useWorkspaces(state => state.state)
   const archivedSessionIds = useWorkspaces(state => state.archivedSessionIds)
   const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
+  const deletingSessionIds = useWorkspaces(state => state.deletingSessionIds)
+  const sessionDeleteAvailable = useWorkspaces(state => state.capabilities.sessionDelete)
   // Live occupancy of this surface's directory-flow hole (the same source the
   // flow reads): a composition without a picking affordance can add nothing.
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
@@ -1163,8 +1180,8 @@ export function WorkspaceBrowser({
     return list.ids.filter(id => list.byId[id] !== undefined && !accounted.has(id))
   }, [list, workspaces])
   const flatMemberIds = useMemo(
-    () => visibleSessionIds(list, { archivedSessionIds, archivedFilter }),
-    [archivedSessionIds, archivedFilter, list],
+    () => visibleSessionIds(list, { archivedSessionIds, deletingSessionIds, archivedFilter }),
+    [archivedSessionIds, deletingSessionIds, archivedFilter, list],
   )
   const orderedWorkspaces = useMemo(() => workspaces.map((workspace) => {
     const memberIds = workspace.sessionIds
@@ -1738,6 +1755,7 @@ export function WorkspaceBrowser({
               onUnarchive={onSessionUnarchive}
               workspaces={workspaces}
               archivedSessionIds={archivedSessionIds}
+              deletingSessionIds={deletingSessionIds}
               archivedFilter={archivedFilter}
               query={normalizedQuery}
               remote={remoteSearch}
@@ -1758,6 +1776,7 @@ export function WorkspaceBrowser({
                 useSessionStatus={useSessionStatus}
                 open={open} forkSession={forkSession} copySessionId={copySessionId}
                 onSessionRename={onSessionRename} onSessionArchive={onSessionArchive}
+                onSessionDelete={sessionDeleteAvailable ? requestSessionDelete : undefined}
                 onSessionPin={onSessionPin} onSessionUnpin={onSessionUnpin}
                 archivedSessionIds={archivedSessionIds}
                 unarchiveSession={unarchiveSession} markSession={markSession}
@@ -1783,6 +1802,7 @@ export function WorkspaceBrowser({
                 menu={menus}
                 onSessionRename={onSessionRename}
                 onSessionArchive={onSessionArchive}
+                onSessionDelete={sessionDeleteAvailable ? requestSessionDelete : undefined}
                 onSessionPin={onSessionPin}
                 onSessionUnpin={onSessionUnpin}
                 unarchiveSession={unarchiveSession} markSession={markSession} archiveAllSessions={archiveAllSessions}
@@ -1797,6 +1817,7 @@ export function WorkspaceBrowser({
                 setWorkspaceOverflow={actions.setWorkspaceOverflow}
                 setSessionOrder={saveSessionOrder}
                 archivedSessionIds={archivedSessionIds}
+                deletingSessionIds={deletingSessionIds}
                 pinnedSessionIds={pinnedSessionIds}
                 startSession={startSession}
                 open={open}

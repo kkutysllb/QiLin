@@ -101,7 +101,7 @@ interface WebRuntime {
 }
 ```
 
-可选的 signal 是执行控制，而非业务输入：`tool-web` 直接传递 `exec.signal`，使轮次取消、工具超时和 agent dispose（资源释放）能到达提供方的网络请求、流读取器和高开销解码。seam 不传递 `ToolExecution`——否则 `dsh-web` 就要依赖 `dsh-tools`。
+搜索提供方还声明可选的 `ready(llmProvider)` 与 `searchImages(request, signal)`；`WebRuntime` 增加 `searchImages(request, signal)`、`searchReady(llmProvider?)` 与 `fetchReady(llmProvider?)`。可选的 signal 是执行控制，而非业务输入：`tool-web` 直接传递 `exec.signal`，使轮次取消、工具超时和 agent dispose（资源释放）能到达提供方的网络请求、流读取器和高开销解码。seam 不传递 `ToolExecution`——否则 `dsh-web` 就要依赖 `dsh-tools`。
 
 提供方 id 是稳定字符串，在各自的能力类别内唯一。注册重复的搜索提供方 id 或重复的 fetch 提供方 id 会失败，而非静默替换旧提供方。提供方注册返回 disposer，沿用现有的 `ctx.tools.register()`/`ctx.systemPrompt.section()` 模式：变更包裹在 `ctx.effect()` 中，注册随贡献它的 fiber 一起拆除。
 
@@ -115,54 +115,49 @@ interface WebRuntime {
 
 选择不得依赖注册顺序。Cordis 加载顺序、配置排列和 HMR 时序不是产品语义。
 
+对搜索来说，未配置提供方 id 时，可用的 `deepseek-search-api` 提供方先于“唯一提供方”规则胜出，作用于所有模型路由以及模型请求之外；[Search API 默认决策](../feature/2026-12-26-search-api-default-and-web-search-image-search.zh.md)负责该偏好与图片搜索。`WebSearchRequest` 不携带模型路由，`searchReady(llmProvider?)` 把路由传给选中提供方可选的 `ready()`，`searchImages(request, signal)` 在同一个选中提供方上运行，选中提供方没有图片搜索时以 `WEB_IMAGE_SEARCH_UNSUPPORTED` 失败。
+
 | 情况 | 执行行为 |
 |---|---|
 | 配置的提供方 id 已注册且 `available() === true` | 运行该提供方 |
 | 配置的提供方 id 未注册 | 以 `WEB_PROVIDER_CONFIGURED_MISSING` 失败 |
 | 配置的提供方 id 已注册但不可用 | 以 `WEB_PROVIDER_CONFIGURED_UNAVAILABLE` 失败 |
+| 未配置搜索 id，且 `deepseek-search-api` 已注册且可用 | 在所有模型路由以及模型请求之外运行 `deepseek-search-api` |
 | 未配置提供方 id，且该类别恰好有一个已注册且可用的提供方 | 运行该唯一提供方 |
 | 未配置提供方 id，且该类别无已注册提供方 | 以 `WEB_PROVIDER_UNAVAILABLE` 失败 |
 | 未配置提供方 id，且该类别有多个可用提供方已注册 | 以 `WEB_PROVIDER_AMBIGUOUS` 失败，而非按注册顺序选择 |
 | 未配置提供方 id，且有提供方存在但均不可用 | 以 `WEB_PROVIDER_UNAVAILABLE` 失败 |
 
-「唯一提供方自动选择」规则面向测试、演示和简单部署。产品配置设置显式提供方 id：
+「唯一提供方自动选择」规则面向测试、演示和简单部署；未配置 id 时，搜索也优先使用可用的 `deepseek-search-api` 提供方。随包 base 组合两个搜索提供方，不设置 `searchProvider`，并把匿名 HTTP 抓取提供方固定下来：
 
 ```yaml
 - id: web
-  name: '@deepseek-ai/dsh-web'
+  name: '@qilin-agent/web'
   config:
-    searchProvider: exa
     fetchProvider: http
 
-- id: web-search-exa
-  name: '@deepseek-ai/dsh-web-search-exa'
-
-- id: web-search-perplexity
-  name: '@deepseek-ai/dsh-web-search-perplexity'
-
 - id: web-search-deepseek
-  name: '@deepseek-ai/dsh-web-search-deepseek'
+  name: '@qilin-agent/web-search-deepseek'
+
+- id: web-deepseek-api
+  name: '@qilin-agent/web-deepseek-api'
 
 - id: web-fetch-http
-  name: '@deepseek-ai/dsh-web-fetch-http'
+  name: '@qilin-agent/web-fetch-http'
 
 - id: tool-web
-  name: '@deepseek-ai/dsh-tool-web'
+  name: '@qilin-agent/tool-web'
 ```
 
-运维覆盖走同一条显式选择路径：`DSH_WEB_SEARCH_PROVIDER=perplexity` 等同于配置 `searchProvider: perplexity`，而非 `dsh-tool-web` 内部的隐式优先级链。
+运维覆盖走同一条显式选择路径：`QILIN_WEB_SEARCH_PROVIDER=deepseek-official` 等同于配置 `searchProvider: deepseek-official`，而非 `qilin-tool-web` 内部的隐式优先级链。
 
-每次搜索或抓取在执行时读取配置的 id，因此保存的设置变更无需重新挂载 `dsh-web` 即对下一次操作选择另一个提供方。网页搜索设置页的开关借此把两种能力同时切换到 [DeepSeek Search 与 Fetch API](../feature/2026-10-15-deepseek-search-fetch-api.zh.md)。
+每次搜索或抓取在执行时读取配置的 id，因此保存的设置变更无需重新挂载 `@qilin-agent/web` 即对下一次操作选择另一个提供方。网页搜索与获取设置页借此分别选择 Search API 或 Messages 搜索，以及 Fetch API 或直连抓取（[DeepSeek Search 与 Fetch API](../feature/2026-10-15-deepseek-search-fetch-api.zh.md)）。
 
 `ctx.web.search()` 和 `ctx.web.fetch()` 在执行时按上述选择规则解析提供方。如果选定的能力不可用，它们抛出带有结构化代码的 `WebError`，如 `WEB_PROVIDER_UNAVAILABLE`、`WEB_PROVIDER_CONFIGURED_MISSING`、`WEB_PROVIDER_CONFIGURED_UNAVAILABLE` 或 `WEB_PROVIDER_AMBIGUOUS`。如果未显式配置提供方且不存在可用提供方，执行错误是通用的 `WEB_PROVIDER_UNAVAILABLE` 情况；刻意不提供对每个不可用提供方的诊断汇总。
 
 ## 搜索请求与结果 schema
 
-面向模型的 `web_search` 工具很小。唯一的面向模型参数是：
-
-- `query`：必填字符串。
-
-`max_results` 不暴露给模型。它是 `dsh-tool-web` 层的决策：工具设定结果上限——`searchMaxResults` 插件配置，默认 `8`（与 OpenCode 的 Exa 默认值对齐），类似 `dsh-tool-fs` 的 `readLimit`——并作为 `WebSearchRequest` 上的 `maxResults` 传给 seam。将其排除在模型 schema 之外意味着模型只需提问，产品控制返回多少上下文；该字段日后可以提升为面向模型的参数而不破坏 seam。
+面向模型的 `web_search` 工具接受 `queries`、`type`（`web` 或 `image`）与 `image`（`source` 加可选的 `region`）；[Search API 默认决策](../feature/2026-12-26-search-api-default-and-web-search-image-search.zh.md)负责这些字段与图片搜索。`max_results` 不暴露给模型。它是 `qilin-tool-web` 层的决策：工具设定结果上限——`searchMaxResults` 插件配置，默认 `8`，类似 `qilin-tool-fs` 的 `readLimit`——并作为 `WebSearchRequest` 上的 `maxResults` 传给 seam。将其排除在模型 schema 之外意味着模型只需提问，产品控制返回多少上下文；该字段日后可以提升为面向模型的参数而不破坏 seam。
 
 `maxResults` 沿工具 → seam → 提供方流动，上限在返回路径上强制执行：
 
@@ -278,8 +273,10 @@ fetch 提供方的资源控制：
 - `WEB_ABORTED`
 - `WEB_UNSUPPORTED_CONTENT_TYPE`
 - `WEB_PROVIDER_ERROR`
+- `WEB_IMAGE_SEARCH_UNSUPPORTED`
+- `WEB_SEARCH_IMAGE_UNREACHABLE`
 
-`WEB_DUPLICATE_PROVIDER` 在 `registerSearchProvider`/`registerFetchProvider` 发现该能力类别中已有相同 id 时同步抛出（类似 `LlmRuntime` 的 `DUPLICATE_ADAPTER`）；它是注册时的编程错误而非执行结果，但共享 `WebError` 码空间，使调用方看到统一的分类体系。`WEB_PROVIDER_ERROR` 是提供方自身失败通过 seam 浮出的兜底码，包括 `web-fetch-http` 中的网络/传输失败（DNS、连接拒绝、TLS）；刻意不设单独的 `WEB_NETWORK` 码——提供方设置描述性消息，使模型和日志能区分网络失败与提供方 API 失败。
+`WEB_IMAGE_SEARCH_UNSUPPORTED` 与 `WEB_SEARCH_IMAGE_UNREACHABLE` 属于图片搜索，由 [Search API 默认决策](../feature/2026-12-26-search-api-default-and-web-search-image-search.zh.md)负责。`WEB_DUPLICATE_PROVIDER` 在 `registerSearchProvider`/`registerFetchProvider` 发现该能力类别中已有相同 id 时同步抛出（类似 `LlmRuntime` 的 `DUPLICATE_ADAPTER`）；它是注册时的编程错误而非执行结果，但共享 `WebError` 码空间，使调用方看到统一的分类体系。`WEB_PROVIDER_ERROR` 是提供方自身失败通过 seam 浮出的兜底码，包括 `web-fetch-http` 中的网络/传输失败（DNS、连接拒绝、TLS）；刻意不设单独的 `WEB_NETWORK` 码——提供方设置描述性消息，使模型和日志能区分网络失败与提供方 API 失败。
 
 工具执行让这些错误流经 `ToolRuntime.execute()`，后者已将 `HarnessError` 转换为带结构化元数据的错误工具结果。模型得到可读的错误消息；钩子、测试和 UI 代码可以根据稳定的错误码路由。
 

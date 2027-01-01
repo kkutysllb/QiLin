@@ -35,3 +35,7 @@ A path that may be a symlink or Windows junction is removed with `lstatSync().is
 ## Read fiber liveness through getters, not the state enum
 
 Cordis may add lifecycle states, so branching on `fiber.state` or `FiberState` misses a new state. Decide through `fiber.isLive`, `fiber.isReady`, and `fiber.isDisposed`; raw state reads are limited to the display and diagnostics files allowlisted in `scripts/fiber-state.baseline.json`, and `verify-fiber-state` rejects any new one.
+
+## Cordis internal events are framework hooks
+
+Cordis `internal/*` events except `internal/update` expose framework internals for global services; business plugins use `ctx.inject()`, `fiber.signal`, or the owning capability's public extension point. `verify-cordis-internal-events` rejects new uses outside `scripts/cordis-internal-events.allowlist.json`.

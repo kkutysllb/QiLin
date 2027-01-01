@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Context } from '@qilin-agent/kylin'
+import { Context } from '@qilin-agent/kylin'
 import * as modulesClient from '@qilin-agent/client-modules/client'
 import type {
   ClientBundleRegistration, ClientModuleCreateOptions, ClientModuleLoaderTarget, QilinWindow,
@@ -184,7 +184,7 @@ describe('plugin activation', () => {
         id: 'renderer',
         factory: () => ({
           apply: (ctx: Context) => {
-            ctx.reflect.provide('uiRenderer', { mount: () => () => {} })
+            ctx[Context.services].provide('uiRenderer', { mount: () => () => {} })
           },
         }),
       },
@@ -239,7 +239,7 @@ describe('plugin activation', () => {
         id: 'renderer',
         factory: () => ({
           apply: (ctx: Context) => {
-            ctx.reflect.provide('uiRenderer', {
+            ctx[Context.services].provide('uiRenderer', {
               mount: (element: HTMLElement) => {
                 events.push('mount')
                 element.textContent = 'mounted'

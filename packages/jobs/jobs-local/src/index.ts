@@ -79,6 +79,8 @@ interface TrackedJob {
   toolCall: JobToolCall | undefined
   kind: JobKind
   label: string
+  /** Optional human-readable description shown as the UI heading when present. */
+  description: string | undefined
   /** True while a foreground caller awaits this job before promotion. */
   attached: boolean
   outputLimitBytes: number | undefined
@@ -244,11 +246,14 @@ export class LocalJobRegistry extends JobRegistry {
 
     let markSettled!: () => void
     const settled = new Promise<void>((resolve) => { markSettled = resolve })
+    const trimmedDescription = spec.description?.trim()
+    const description = trimmedDescription !== undefined && trimmedDescription.length > 0 ? trimmedDescription : undefined
     const job: TrackedJob = {
       id,
       toolCall,
       kind: spec.kind,
       label: spec.label,
+      description,
       attached: spec.attached === true,
       outputLimitBytes: spec.outputLimitBytes,
       owner,
@@ -431,6 +436,7 @@ export class LocalJobRegistry extends JobRegistry {
       id: job.id,
       kind: job.kind,
       label: job.label,
+      ...job.description !== undefined ? { description: job.description } : {},
       ...owner !== undefined ? { owner } : {},
       ...job.outputLimitBytes !== undefined ? { outputLimitBytes: job.outputLimitBytes } : {},
       status: job.status,

@@ -1,4 +1,6 @@
 import type { Context } from '@qilin-agent/kylin'
+import { brandString } from '@qilin-agent/brand'
+import type { SessionId } from '@qilin-agent/session'
 import { ReasoningEffortId, type LlmCallConfig } from '@qilin-agent/llm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -181,12 +183,13 @@ const delivery: VerifiedWebhookDelivery = {
   receivedAt: 1,
 }
 
-async function create(test: SessionHarness, request = test.request): Promise<void> {
-  await createWebhookSession(
+async function create(test: SessionHarness, request = test.request): Promise<unknown> {
+  return createWebhookSession(
     test.ctx,
     delivery,
     WebhookRuleId('review'),
     request,
+    brandString<SessionId>('webhook-session'),
     test.controller.signal,
   )
 }

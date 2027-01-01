@@ -1,15 +1,51 @@
 /** DOM and keymap bindings installed by the InputBar's existing effects. */
 import type { MouseEvent, MutableRefObject, RefObject } from 'react'
 import type { LexicalEditor } from 'lexical'
+import { $getRoot } from 'lexical'
+import { focusWithoutRing, isMobileDevice } from '@qilin-agent/client-ui-primitives'
 import type { ComposerKeyboard } from '../../contract/draft-editor.ts'
 import type { ComposerBarProps } from '../../contract/slots.ts'
 import type { BusyEnterBehavior } from '../../contract/composer-submission.ts'
 import { resolveSubmitMode } from '../submission-policy.ts'
 import { registerComposerKeymap } from './keymap.ts'
+import { DRAFT_SUBMITTED_TAG } from './runtime.ts'
+
+/**
+ * Transfer mobile editor focus after a submission empties the draft.
+ * A control the user already focused retains focus.
+ * @param editor - the Session-owned editor.
+ * @param destination - stable, focusable non-text element that retains the composer's keyboard position.
+ * @returns the update-listener cleanup.
+ */
+export function installDraftKeyboardDismissal(editor: LexicalEditor, destination: RefObject<HTMLElement | null>): () => void {
+  return editor.registerUpdateListener(({ editorState, tags }) => {
+    if (!tags.has(DRAFT_SUBMITTED_TAG) || !isMobileDevice()) return
+    const input = editor.getRootElement()
+    if (input === null || input.ownerDocument.activeElement !== input) return
+    if (editorState.read(() => $getRoot().getTextContentSize() === 0) && destination.current !== null) {
+      focusWithoutRing(destination.current, { preventScroll: true })
+    }
+  })
+}
+
+/**
+ * Notify the view once a submitted draft update has emptied the editor.
+ * @param editor - the Session-owned editor.
+ * @param onCleared - drops view state owned only by the now-cleared draft.
+ * @returns the update-listener cleanup.
+ */
+export function installDraftSubmittedCollapse(editor: LexicalEditor, onCleared: () => void): () => void {
+  return editor.registerUpdateListener(({ editorState, tags }) => {
+    if (!tags.has(DRAFT_SUBMITTED_TAG)) return
+    if (!editorState.read(() => $getRoot().getTextContentSize() === 0)) return
+    onCleared()
+  })
+}
 
 interface DraftViewGate {
   locked: boolean
   machineBusy: boolean
+  expanded: boolean
   canSteerQueue: boolean
   running: boolean
   steeringAvailable: boolean
@@ -22,23 +58,25 @@ interface DraftViewGate {
 }
 
 /**
- * Reveal the DOM selection within the draft's own scrollport.
+ * Keep the active end of the selection visible, including when selecting backwards.
  * @param scrollRef - the InputBar-owned scrollport reference.
  */
 export function revealDraftSelection(scrollRef: RefObject<HTMLDivElement | null>): void {
   const scrollEl = scrollRef.current
   if (scrollEl === null || scrollEl.scrollHeight <= scrollEl.clientHeight) return
-  const selection = window.getSelection()
-  if (selection === null || selection.rangeCount === 0) return
-  const range = selection.getRangeAt(0)
+  const selection = scrollEl.ownerDocument.getSelection()
+  if (selection === null) return
+  const focus = selection.focusNode
+  if (focus === null || !scrollEl.contains(focus)) return
+  const range = scrollEl.ownerDocument.createRange()
+  range.setStart(focus, selection.focusOffset)
+  range.collapse(true)
   let rect = range.getBoundingClientRect()
   if (rect.height === 0 && rect.width === 0) {
-    // A collapsed caret at an empty line reports a zero rect in some
-    // engines; the anchor's element box is the line the caret sits on.
-    const anchor = selection.anchorNode
-    const el = anchor instanceof HTMLElement ? anchor : anchor?.parentElement
-    if (el === undefined || el === null) return
-    rect = el.getBoundingClientRect()
+    // Some browsers expose only the line box for a caret on an empty line.
+    const line = focus instanceof Element ? focus : focus.parentElement
+    if (line === null) return
+    rect = line.getBoundingClientRect()
   }
   const box = scrollEl.getBoundingClientRect()
   if (rect.bottom > box.bottom) scrollEl.scrollTop += rect.bottom - box.bottom
@@ -79,6 +117,34 @@ export function installDraftWheel(scrollRef: RefObject<HTMLDivElement | null>): 
 }
 
 /**
+ * Use the draft's intrinsic height for resizing and for the third-line threshold.
+ * The scrollport's animated height and viewport cap do not affect either measurement.
+ * @param scrollRef - the draft scrollport, whose first child grows with the text.
+ * @returns cleanup for the observer and its CSS input.
+ */
+export function observeDraftHeight(scrollRef: RefObject<HTMLDivElement | null>): (() => void) | undefined {
+  const scroll = scrollRef.current
+  const content = scroll?.firstElementChild
+  if (scroll === null || content == null) return
+  const heightProperty = '--qilin-composer-content-height'
+  let previous: number | undefined
+  const observer = new ResizeObserver(([entry]) => {
+    const height = entry?.borderBoxSize[0]?.blockSize
+    if (height === undefined || height === previous) return
+    previous = height
+    const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight)
+    scroll.toggleAttribute('data-draft-over-two-lines', height >= 3 * lineHeight)
+    scroll.style.setProperty('--qilin-composer-content-height', `${height}px`)
+  })
+  observer.observe(content, { box: 'border-box' })
+  return () => {
+    observer.disconnect()
+    scroll.removeAttribute('data-draft-over-two-lines')
+    scroll.style.removeProperty(heightProperty)
+  }
+}
+
+/**
  * Bind this view's file dialog through the existing keyboard face.
  * @param keyboard - the Session-owned composer operations.
  * @param gate - live intake availability retained by InputBar.
@@ -116,6 +182,7 @@ export function installDraftKeymap(
     },
     dismissPopup: () => { keyboard.dismissPopup() },
     canSubmit: () => !gate.current.locked && !gate.current.machineBusy,
+    enterInsertsNewline: () => gate.current.expanded,
     submit: (accelerated) => {
       const g = gate.current
       // Empty-draft accelerated Enter acts on the queue instead of the

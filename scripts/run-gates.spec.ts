@@ -263,7 +263,8 @@ describe('gate graph validation', () => {
       'qilin-package-licenses', 'node-next-types',
       'optional-dependency-imports', 'client-packages', 'client-ui-i18n', 'css-tokens', 'css-selectors',
       'client-route-resolution', 'no-bare-dispatcher', 'remote-method-names', 'remote-assembly',
-      'no-unknown-casts', 'cordis-config', 'service-keys', 'fiber-state', 'cordis-context-isolation', 'runtime-closure',
+      'no-unknown-casts', 'cordis-config', 'cordis-root', 'service-keys', 'fiber-state',
+      'cordis-internal-events', 'cordis-context-isolation', 'runtime-closure',
     ])
     expect(defaultConcurrency('hygiene', ids.length, 8)).toEqual({
       workers: 4,

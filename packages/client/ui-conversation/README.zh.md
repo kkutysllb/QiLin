@@ -38,9 +38,11 @@ target package 通过 declaration merge 扩展 snapshot 与 Location data map，
 <a id="shell-and-standard-props"></a>
 ## Shell 与标准 props
 
-共享图片插槽属性将展示选择与持久化引用分开：`thumbnail` 请求完整缩放的附件列表缩略图，`compact` 请求裁剪的图片方块。每张图片可通过可选的 `label` 提供无障碍展示名称；加载和缓存标识仍使用原始附件引用。[ui-attachment](../ui-attachment/README.zh.md) 负责渲染与灯箱。
+共享图片插槽属性将展示选择与持久化引用分开：`thumbnail` 请求完整缩放的附件列表缩略图，`compact` 请求裁剪的图片方块，`inline` 请求用于单行末尾的文本高度缩略图。每张图片可通过可选的 `label` 提供无障碍展示名称；加载和缓存标识仍使用原始附件引用。除持久化引用与提交回显的本地预览外，图片来源还可以是工具结果在网页上找到的 `remote` 图片：生产者提供 HTTP(S) 地址、名称以及可选的来源页 HTTP(S) 地址，不涉及加载器。只有 `inline` 布局绘制 `remote` 图片。[ui-attachment](../ui-attachment/README.zh.md) 负责渲染与灯箱。
 
 控件组的尺寸、内容、可见性或字体加载状态变化后，composer 测量展开状态下的控件组。若无法排在同一行，控制栏为模型位设置 `--dsh-composer-model-text-display: none` 和 `--dsh-composer-model-icon-display: block`；两者默认值分别为 `block` 和 `none`。若连图标也放不下，仍允许换行。
+
+草稿达到第三行（含自动换行产生的行）后，输入框右上角出现缩放控件。展开后即使删短草稿，收起控件仍保持可见；任一控件都会关闭建议弹层、把焦点交回编辑器，并保留草稿、选区与撤销历史。附件行与文本区共享展开高度，缩放控件避开附件行的翻页和移除控件。展开状态下按 Enter 插入换行（输入法或建议弹层处理该键时除外），Cmd/Ctrl+Enter 仍使用加速投递。移动端键盘在展开时收到换行提示。切换 Session 或发送清空草稿后输入框恢复收起高度，命令提交期间禁用缩放，高度变化遵循系统减少动态效果偏好。移动端键盘顶起页面时，[Lexical 补丁](../../../patches/lexical@0.54.0.patch) 让光标滚动与 DOM 几何保持同一坐标系。
 
 上下文占用按钮在输入卡片下方、会话统计右侧显示圆环和百分比。点击按钮可在视口内的面板查看 token 构成，没有统计项时面板也不会越界；上下文用量和容量尚不可用时，按钮保持隐藏。
 

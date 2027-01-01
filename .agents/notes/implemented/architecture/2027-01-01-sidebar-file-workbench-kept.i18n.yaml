@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2027-01-01-sidebar-file-workbench-kept.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2027-01-01-sidebar-file-workbench-kept.md
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor:
+  en: 000301eb45ef7c30
+  zh: 3afd1ba76f357cc3
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/problem:
+  en: a3a047d487174648
+  zh: 4d5ddd65dccfda96
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/decision:
+  en: 3bb1fd43789e9f3d
+  zh: e7ffadb59080ec29
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/alternatives-considered:
+  en: f09a5f008856f310
+  zh: b5cabfd70de55230
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/consequences:
+  en: 99b9c3e01c99894f
+  zh: e675f14bde60df6c
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/deferred:
+  en: bfa38a6e57d03788
+  zh: 91ae31ec18e9d208
+/agent-note-qilin-keeps-its-sidebar-file-workbench-as-the-only-file-editor/related:
+  en: bfdd5a8b28a9700f
+  zh: 9626cd790291ea93

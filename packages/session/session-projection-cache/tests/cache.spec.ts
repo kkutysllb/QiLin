@@ -155,7 +155,8 @@ async function harness(options: HarnessOptions = {}) {
   await ctx.use(SessionStore)
   await ctx.use(SessionProjectionRegistry)
   ctx.sessionProjections.register(marksUnit(options.stateVersion))
-  const fiber = await ctx.use(SessionProjectionCache, options.config ?? { writeEveryEvents: 100, writeIntervalMs: 60_000 })
+  const fiber = ctx.use(SessionProjectionCache, options.config ?? { writeEveryEvents: 100, writeIntervalMs: 60_000 })
+  await fiber
   return { ctx, root, fiber, cache: ctx.sessionProjectionCache }
 }
 
@@ -256,9 +257,10 @@ describe('SessionProjectionCache write policy', () => {
     const created = whenWritten(ctx, id)
     // Sessions dispose with their owning fiber: create in a child plugin.
     let session: Session | undefined
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       session = inner.sessions.create(id)
     }, { inject: ['sessions'] }))
+    await owner
     if (session === undefined) throw new Error('session was not created')
     await created
     mark(session, ['live'])

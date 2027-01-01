@@ -468,9 +468,10 @@ describe('LocalJobRegistry reads and settlement', () => {
   it('unregisters event listeners with the contributing fiber (HMR safety)', async () => {
     const ctx = await harness()
     const seen: string[] = []
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.jobs.events.subscribe({ owners: 'all' }, event => void seen.push(event.type))
     }, { inject: ['jobs'] }))
+    await fiber
     await fiber.dispose()
     // The returned disposer detaches too (the non-fiber path).
     const detach = ctx.jobs.events.subscribe({ owners: 'all' }, event => void seen.push(event.type))
@@ -939,7 +940,8 @@ describe('LocalJobRegistry owner cleanup', () => {
   it('registers owner cleanup on the agent scope rather than the jobs fiber', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    const tasksFiber = await ctx.use(LocalJobRegistry)
+    const tasksFiber = ctx.use(LocalJobRegistry)
+    await tasksFiber
     ctx.jobs.attachController('test-controller')
     const owner = await liveAgent(ctx, 'owner')
     const ownerCleanupEffects = () => owner.ctx.fiber.getEffects()
@@ -1005,7 +1007,8 @@ describe('LocalJobRegistry disposal', () => {
   it('cancels live jobs, awaits settlement, and announces the teardown to outside subscribers', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    const fiber = await ctx.use(LocalJobRegistry)
+    const fiber = ctx.use(LocalJobRegistry)
+    await fiber
     await ctx.use(Object.assign((inner: Context) => {
       inner.jobs.attachController('test-controller')
     }, { inject: ['jobs'] }))
@@ -1035,7 +1038,8 @@ describe('LocalJobRegistry disposal', () => {
   it('force-fails a throwing cancel so service disposal does not await producer done', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    const fiber = await ctx.use(LocalJobRegistry)
+    const fiber = ctx.use(LocalJobRegistry)
+    await fiber
     ctx.jobs.attachController('test-controller')
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     const seen = collect(ctx, { owners: 'all' }, ['settled'])
@@ -1072,7 +1076,8 @@ describe('LocalJobRegistry disposal', () => {
   it('detaches owner effects from still-live agent scopes when the service unloads', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    const tasksFiber = await ctx.use(LocalJobRegistry)
+    const tasksFiber = ctx.use(LocalJobRegistry)
+    await tasksFiber
     ctx.jobs.attachController('test-controller')
     const owner = await liveAgent(ctx, 'owner')
     let settle!: (outcome: JobOutcome) => void
@@ -1101,13 +1106,14 @@ describe('LocalJobRegistry disposal', () => {
     const standing = createScope(ctx, {})
     // One mount contributes both kinds into the same layer, as `tool-jobs`
     // does; unloading it must leave nothing serving the agents that joined it.
-    const mount = await standing.ctx.use({
+    const mount = standing.ctx.use({
       inject: ['jobs'],
       apply(pluginCtx: Context) {
         pluginCtx.jobs.attachController('tool-jobs')
         pluginCtx.jobs.events.subscribe({ owners: 'scope' }, () => {})
       },
     })
+    await mount
     const owner = await liveAgent(ctx, 'joined', scopeOf(standing.ctx))
     expect(() => ctx.jobs.start(producer({ owner }).spec)).not.toThrow()
 
@@ -1122,9 +1128,10 @@ describe('LocalJobRegistry disposal', () => {
     await ctx.use(LocalJobRegistry)
     const detachA1 = ctx.jobs.attachController('a')
     const detachA2 = ctx.jobs.attachController('a') // duplicate name counts independently
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.jobs.attachController('b')
     }, { inject: ['jobs'] }))
+    await fiber
 
     detachA1()
     detachA1() // second call of the same disposer is a no-op

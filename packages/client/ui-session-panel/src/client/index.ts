@@ -8,7 +8,7 @@
  * Session's main folder row and, while the Workspace UI is loaded, the
  * environment row whose button opens the Edit workspace dialog.
  */
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 import { createSnapshotStore, type ObservableSnapshot, type SnapshotStore } from '@qilin-agent/client-store'
 import type {} from '@qilin-agent/client-ui-conversation/client'
 import type {} from '@qilin-agent/client-ui-chat/client'
@@ -86,7 +86,7 @@ export function apply(ctx: ClientContext): void {
   const activities = new SessionPanelActivityHub()
   const sections = sectionSource(ctx, activities.registeredActivities)
   const island = islandSource(activities, sections)
-  const disposeActivities = ctx.reflect.provide('sessionPanelActivities', activities)
+  const disposeActivities = ctx[ClientContext.services].provide('sessionPanelActivities', activities)
   ctx.effect(() => () => {
     void disposeActivities()
     activities.dispose()

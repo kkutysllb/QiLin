@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
@@ -25,7 +26,7 @@ interface Harness {
   readonly ctx: Context
   readonly agent: Agent
   readonly session: Session
-  readonly plugin: Awaited<ReturnType<Context['use']>>
+  readonly plugin: Fiber
 }
 
 /** Build a live idle agent over a store-owned session, as an app's spine does. */
@@ -57,7 +58,8 @@ async function harness(): Promise<Harness> {
   await ctx.use(CommandRuntime)
   await ctx.use(AgentRegistry)
   await ctx.use(SessionStore)
-  const plugin = await ctx.use(commandFeedback)
+  const plugin = ctx.use(commandFeedback)
+  await plugin
   const { agent, session } = stubAgent(ctx, `command-feedback-${Math.random()}`)
   await ctx.agents.register(agent)
   return { ctx, agent, session, plugin }

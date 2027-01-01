@@ -92,7 +92,8 @@ async function setup(options?: SetupOptions) {
   if (options?.config?.maxRounds !== undefined) config.maxRounds = options.config.maxRounds
   if (options?.config?.maxHandoffChars !== undefined) config.maxHandoffChars = options.config.maxHandoffChars
   if (options?.config?.maxResultChars !== undefined) config.maxResultChars = options.config.maxResultChars
-  const fiber = await ctx.use(toolRalph, config)
+  const fiber = ctx.use(toolRalph, config)
+  await fiber
   const parent = { id: SessionId('caller'), options: {} } as unknown as Agent
   return { ctx, engine: ctx.workflowEngine as StubEngine, parent, fiber }
 }

@@ -78,6 +78,23 @@ declare module '@qilin-agent/kylin' {
      */
     'session/event'(this: Scoped<Session>, session: Session, event: SessionEvent): void
     /**
+     * Synchronous admission check before an append changes the log or surface.
+     * Listeners run in registration order with the next deeply frozen candidate;
+     * the first `Error` wins and rejects the append, while an unexpected throw
+     * propagates unchanged. Returning `undefined` accepts the candidate.
+     * An array append checks every frozen candidate before writing any member,
+     * so one rejection rejects the whole group. Detachment requested during
+     * dispatch is deferred through publication.
+     * Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners
+     * receive only candidates for sessions entered through that agent's context.
+     * @param session - the session that would receive the candidate.
+     * @param event - the frozen candidate at its prospective sequence number.
+     * @returns the first rejection, or undefined to accept.
+     * @qilinScopeScan unsupported
+     * @mode bail
+     */
+    'session/before-append'(this: Scoped<Session>, session: Session, event: SessionEvent): Error | undefined
+    /**
      * Awaited parallel durability checkpoint: every listener runs and the
      * caller awaits all of them, with no waterfall veto. Scope-filtered dispatch
      * (`@qilin-agent/scope`) reuses the session's owner scope.
@@ -878,7 +895,10 @@ export class Session {
    *   of truth, so a bad event fails at the append site rather than later during
    *   a backend flush. A synchronous internal dispatch validation failure or an
    *   append reentered while this acceptance/publication boundary is open also
-   *   rejects before the log changes.
+   *   rejects before the log changes. For a store-owned, announced Session, the
+   *   frozen candidate is checked synchronously through the owner carrier's
+   *   `session/before-append` bail before the log changes: the first returned
+   *   `Error` rejects the append, and an unexpected throw propagates unchanged.
    */
   append<T extends SessionEventType>(
     type: T,
@@ -900,13 +920,12 @@ export class Session {
   }
 
   /**
-   * Validate and publish consecutive batch members together. Every candidate,
-   * every surface transition, and every synchronous dispatch validation is
-   * read before the log changes; a failure leaves the log, surface, and feed
-   * untouched.
+   * Validate and publish consecutive batch members together. Every candidate
+   * and surface transition is read before the log changes; a failure leaves
+   * the log, surface, and feed untouched.
    * @param inputs - event payloads and surface intents in commit order.
    * @returns immutable committed events in the same order.
-   * @throws when a member is a sparse hole, any candidate is invalid, or a dispatch listener vetoes a member.
+   * @throws before changing the log if any candidate is invalid or any synchronous before-append check fails.
    */
   #appendEvents(inputs: readonly SessionEventInput[]): readonly SessionEvent[] {
     this.publicationEntry()
@@ -928,6 +947,9 @@ export class Session {
     const acceptSurface = this.surfaceManager.prepareBatch(events)
     if (entry !== undefined) entry.appending = true
     try {
+      if (entry !== undefined) {
+        for (const event of events) this.admitAppend(event, entry)
+      }
       const publications = entry === undefined ? [] : events.map((event) => {
         const args: unknown[] = [this, event]
         const callbacks = collectSessionCallbacks(entry.emitCtx, [entry.carrier, 'session/event', ...args])
@@ -1004,6 +1026,7 @@ export class Session {
 
     if (entry !== undefined) entry.appending = true
     try {
+      if (entry !== undefined) this.admitAppend(event, entry)
       let callbacks: SessionCallback[] | undefined
       const callbackArgs: unknown[] = [this, event]
       if (entry !== undefined) {
@@ -1020,6 +1043,17 @@ export class Session {
         if (entry.detachRequested && !entry.announcing) entry.detach()
       }
     }
+  }
+
+  /**
+   * Run synchronous pre-append admission for one frozen candidate.
+   * @param event - the candidate at the current log length.
+   * @param entry - the attachment that owns the carrier and emitting context.
+   * @throws the listener's returned rejection or unexpected thrown value.
+   */
+  private admitAppend(event: SessionEvent, entry: SessionEntry): void {
+    const rejection = entry.emitCtx.bail(entry.carrier, 'session/before-append', this, event)
+    if (rejection !== undefined) throw rejection
   }
 
   /** Cached fold of the request-header events — see {@link requestHeader}. */

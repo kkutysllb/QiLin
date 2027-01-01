@@ -272,7 +272,7 @@ describe('SidebarRightTabRegistry — lifetime', () => {
         inner.effect(() => registry.register(typeFor('text', ['qilin-resource://file/**'])), 'test: text type')
       },
     })
-    await fiber.await()
+    await fiber
     expect(registry.get('text')).toBeDefined()
     await fiber.dispose()
     expect(registry.get('text')).toBeUndefined()

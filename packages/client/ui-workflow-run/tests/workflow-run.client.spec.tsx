@@ -918,7 +918,7 @@ describe('WorkflowRunPanel', () => {
 describe('plugin lifecycle', () => {
   it('registers and removes the Definition and keyed renderer with its fiber', async () => {
     const ctx = new Context()
-    await ctx.use(SlotRegistry).await()
+    await ctx.use(SlotRegistry)
     ctx.provide('connection', { api: { settings: {} }, isLoopback: false } as never)
     ctx.provide('remote', { $on: () => () => {} } as never)
     ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
@@ -931,9 +931,9 @@ describe('plugin lifecycle', () => {
       name: 'root',
       children: { 'conversation.chat.node': { kind: 'keyed', scope: 'session' } },
     } as never, () => null)
-    await ctx.use({ inject: localeInject, apply: applyLocale }).await()
+    await ctx.use({ inject: localeInject, apply: applyLocale })
     const fiber = ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(conversationEvents.entries().map(entry => entry.kind)).toEqual(['workflow-run'])
     expect(ctx.slots.entries('conversation.chat.node')).toHaveLength(1)
     const entry = ctx.slots.entries('conversation.chat.node')[0]!
@@ -945,7 +945,7 @@ describe('plugin lifecycle', () => {
     expect(ctx.slots.entries('conversation.chat.node')).toEqual([])
 
     const replacement = ctx.use({ inject: [...inject], apply })
-    await replacement.await()
+    await replacement
     expect(conversationEvents.entries().map(entry => entry.kind)).toEqual(['workflow-run'])
     expect(ctx.slots.entries('conversation.chat.node')).toHaveLength(1)
     await replacement.dispose()

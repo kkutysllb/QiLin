@@ -10,7 +10,7 @@
  * business, read through its face. Every import from another
  * client plugin is a type.
  */
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/api-remotes/client'
 // The `file` resource registration (`useResource<'file'>` metadata) this type consumes.
 import type {} from '@qilin-agent/api-workspace-files/client'
@@ -86,7 +86,7 @@ export const inject = ['slots', 'locale', 'sidebarRightTabs', 'remote', 'remote:
 export function apply(ctx: ClientContext): void {
   const config = Config((globalThis as { __QILIN_DOCUMENT_PREVIEW_CONFIG__?: unknown }).__QILIN_DOCUMENT_PREVIEW_CONFIG__ ?? {})
   const previews = new DocumentPreviewRegistry()
-  const disposePreviews = ctx.reflect.provide('documentPreviews', previews)
+  const disposePreviews = ctx[ClientContext.services].provide('documentPreviews', previews)
   ctx.effect(() => disposePreviews)
   const t = ctx.locale.bind(NS)
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-documentpreview: dictionaries')

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `web/` packages let models search the public web and fetch HTTP(S) pages through the `web_search` and `web_fetch` tools. Deployments can choose DeepSeek Messages search, the DeepSeek Search API, or another registered provider for search, and anonymous HTTP(S) access or DeepSeek's Fetch API for fetch; availability and resource limits depend on the configured provider. Use this family for search and page retrieval, not interactive browsing, content extraction, or per-URL policy enforcement. Models receive consistent tool behavior, cancellation, and error reporting when providers change.
+The `web/` packages let models search the public web for pages and images and fetch HTTP(S) pages through the `web_search` and `web_fetch` tools. Deployments can choose DeepSeek Messages search, the DeepSeek Search API, or another registered provider for search, and anonymous HTTP(S) access or DeepSeek's Fetch API for fetch; availability and resource limits depend on the configured provider. Use this family for search and page retrieval, not interactive browsing, content extraction, or per-URL policy enforcement. Models receive consistent tool behavior, cancellation, and error reporting when providers change.
 
 ## Table of Contents
 
@@ -28,7 +28,7 @@ Five packages play the web roles; the subsystem reference owns the exhaustive vo
 |---|---|---|
 | [`web/`](web/README.md) | Search/fetch service: search and fetch URLs through interchangeable backends, one selection and error policy | `ctx.web` |
 | [`web-search-deepseek/`](web-search-deepseek/README.md) | Searches the web through DeepSeek native search | registers on `ctx.web` |
-| [`web-deepseek-api/`](web-deepseek-api/README.md) | Searches and fetches through the DeepSeek Search and Fetch APIs | registers on `ctx.web` |
+| [`web-deepseek-api/`](web-deepseek-api/README.md) | Searches for pages and images and fetches through the DeepSeek Search and Fetch APIs | registers on `ctx.web` |
 | [`web-fetch-http/`](web-fetch-http/README.md) | Fetches public HTTP(S) pages anonymously | registers on `ctx.web` |
 | [`tool-web/`](tool-web/README.md) | Exposes `web_search` and `web_fetch` to the model | registers on `ctx.tools` |
 

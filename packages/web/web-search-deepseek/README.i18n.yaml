@@ -9,17 +9,17 @@
   en: aa06ab491048f724
   zh: 255a26ae5442f646
 /qilin-agent-web-search-deepseek/summary:
-  en: ff0785112303a8fb
-  zh: 2012556cb73fa871
+  en: fcea011c60dadba5
+  zh: 0a934fc780fb44a5
 /qilin-agent-web-search-deepseek/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /qilin-agent-web-search-deepseek/use-this-package:
-  en: ca09aaee1400f053
-  zh: a180d2ad1513eb2b
+  en: af3a4820a2ec4baf
+  zh: cb54357349e4caba
 /qilin-agent-web-search-deepseek/use-this-package/when-to-choose-it:
-  en: 942798c9aa6ba90f
-  zh: 800ddd760ff4ae0b
+  en: 34ee92065a45e0b7
+  zh: c4755cadbd430a57
 /qilin-agent-web-search-deepseek/use-this-package/minimal-configuration:
   en: 0cd9c66a9105813e
   zh: 826bd8a8bb50820e
@@ -30,8 +30,8 @@
   en: 467b8238cf7e140c
   zh: 85a519c8811557aa
 /qilin-agent-web-search-deepseek/use-this-package/failures-and-recovery:
-  en: aac9376bb3eb86eb
-  zh: d83de92dba3c4db1
+  en: bdacc4b62ac09e02
+  zh: 192d011c33899741
 /qilin-agent-web-search-deepseek/understand-the-implementation:
   en: 9842c69ad3636bb3
   zh: 3cdc3f816cbdd0cb
@@ -66,8 +66,8 @@
   en: 666f5753c99783ab
   zh: b44328e99bcc45c9
 /qilin-agent-web-search-deepseek/model-experience/conversation-tool-result-indirectly/what-the-model-sees:
-  en: ec4f9a02b0434bb5
-  zh: ca8e422f23a174ab
+  en: 05b53bfdf81af6dc
+  zh: f52ec80926b43cab
 /qilin-agent-web-search-deepseek/model-experience/conversation-tool-result-indirectly/token-effect:
   en: 01ec43a9b616139d
   zh: 0a5b7c28fde34bcf
@@ -75,11 +75,11 @@
   en: f5d5f97a153f7c70
   zh: f681f89596f500f5
 /qilin-agent-web-search-deepseek/known-limitations-and-deferred-work:
-  en: 993fc01c32ee02ff
-  zh: 03584df5a7ec2a8e
+  en: 70fdf24b05cf6ea6
+  zh: 61b37aa4edf8cf8f
 /qilin-agent-web-search-deepseek/known-limitations-and-deferred-work/dev-note:
   en: 7f775cc79dbce94b
   zh: 12b8f68f9e7c48ca
 /qilin-agent-web-search-deepseek/known-limitations-and-deferred-work/dev-note/dedicated-retrieval-endpoint:
-  en: e8a9d9e70da86ce5
-  zh: 33ca8102965d1d0f
+  en: b53ce7cb11891140
+  zh: 71fd656154c8f2fe

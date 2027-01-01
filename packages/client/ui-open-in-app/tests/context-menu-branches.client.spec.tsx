@@ -95,7 +95,7 @@ async function bench(over: {
   const fiber = ctx.use({ name: 'open-in-app-menus', apply: (child) => {
     registerContextMenus(child, paths, t, directories)
   } })
-  await fiber.await()
+  await fiber
   const contribution = (id: string): Contribution => {
     const found = contributions.find(entry => entry.id === id)
     if (found === undefined) throw new Error('missing contribution ' + id)

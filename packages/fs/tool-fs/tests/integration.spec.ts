@@ -5,6 +5,7 @@
  * messages.
  */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -21,7 +22,7 @@ const testToolSignal = new AbortController().signal
 
 let dir: string
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['use']>>
+let fiber: Fiber
 // No header cwd: sessionCwd returns undefined and the provider's configured test dir applies.
 const session = { header: {} }
 
@@ -60,7 +61,7 @@ describe('default deployment (with qilin-fs-observation-policy)', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(LocalFileSystem, { cwd: dir })
     await ctx.use(FsPolicy)
-    fiber = await ctx.use(ToolFs)
+    fiber = (await (async () => { const __fiber = ctx.use(ToolFs); await __fiber; return [__fiber] })())[0]!
   })
 
   describe('write → disk', () => {
@@ -317,7 +318,7 @@ describe('bare provider (no qilin-fs-observation-policy)', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await ctx.use(LocalFileSystem, { cwd: dir })
-    fiber = await ctx.use(ToolFs)
+    fiber = (await (async () => { const __fiber = ctx.use(ToolFs); await __fiber; return [__fiber] })())[0]!
   })
 
   it('read works (it never needed policy)', async () => {
@@ -386,7 +387,7 @@ describe('per-session cwd', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(LocalFileSystem, { cwd: dir }) // config.cwd = dir, NOT sessionDir
     await ctx.use(FsPolicy)
-    fiber = await ctx.use(ToolFs)
+    fiber = (await (async () => { const __fiber = ctx.use(ToolFs); await __fiber; return [__fiber] })())[0]!
   })
   afterEach(async () => { await rm(sessionDir, { recursive: true, force: true }) })
 
@@ -431,7 +432,7 @@ describe('signal, concurrency, and the fs/observed contract', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(LocalFileSystem, { cwd: dir })
     await ctx.use(FsPolicy)
-    fiber = await ctx.use(ToolFs)
+    fiber = (await (async () => { const __fiber = ctx.use(ToolFs); await __fiber; return [__fiber] })())[0]!
   })
 
   const session = { header: {} }

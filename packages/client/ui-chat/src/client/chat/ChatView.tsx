@@ -6,7 +6,7 @@ import type {
   NodeKey, RenderEntry,
 } from '@qilin-agent/client-ui-conversation/client'
 import {
-  Button, IconChevronDown, MarkdownDelegateProvider, Modal, type MarkdownMenuTarget,
+  Button, IconChevronDown, MarkdownDelegateProvider, Modal, UserMessageBubble, type MarkdownMenuTarget,
   FenceCodeBlock, type MarkdownDelegateFenceInfo,
 } from '@qilin-agent/client-ui-primitives'
 import type { MarkdownDelegateProviderProps } from '@qilin-agent/client-ui-primitives'
@@ -251,11 +251,13 @@ export function ChatView({
             <MarkdownDelegateProvider getTriggerProps={getMarkdownTriggerProps}
               openExternalLink={openExternalLink} openFile={requestOpenFile} fileImages={fileImages}
               renderCode={renderCode} selectionRef={markdownSelectionRef}>
-              {renderSlot('conversation.chat.flow', {
-                entries, admittingInputs, pendingInputs, lastInputTurn, deferCollapse,
-                cwd, openFile: requestOpenFile, openSkill, inspectCall, forkAt, loadImage, editUserMessage,
-                retryTurn: retryTurn === undefined ? undefined : retryOrQueue, continueGeneration, retryQueuedTurn,
-              }, { hookContext: flowContext })}
+              <UserMessageBubble.Group>
+                {renderSlot('conversation.chat.flow', {
+                  entries, admittingInputs, pendingInputs, lastInputTurn, deferCollapse,
+                  cwd, openFile: requestOpenFile, openSkill, inspectCall, forkAt, loadImage, editUserMessage,
+                  retryTurn: retryTurn === undefined ? undefined : retryOrQueue, continueGeneration, retryQueuedTurn,
+                }, { hookContext: flowContext })}
+              </UserMessageBubble.Group>
             </MarkdownDelegateProvider>
             {/* No pending placeholders: questions (ui-user-questions) and approvals
                 (ApprovalPanel) both take over the composer, so a flow card would

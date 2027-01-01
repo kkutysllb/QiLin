@@ -121,6 +121,21 @@ export class SidechatSource {
     if (this.state.busy === busy) return
     this.publish({ ...this.state, busy })
   }
+
+  /**
+   * Drop a thread the Host permanently deleted from the roster, clearing its
+   * selection and transcript when it was open.
+   * @param threadId - the deleted thread.
+   */
+  removeThread(threadId: SessionId): void {
+    const { [threadId]: _removed, ...entries } = this.state.entries
+    this.publish({
+      ...this.state,
+      threads: this.state.threads.filter(row => row.id !== threadId),
+      entries,
+      ...this.state.selectedId === threadId ? { selectedId: undefined } : {},
+    })
+  }
 }
 
 /**

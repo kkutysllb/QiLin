@@ -29,7 +29,7 @@ it('contributes file and image operations without open-in-app and withdraws them
   const session = { openWorkspacePath: vi.fn() }
   runtime.remote.provideNamespaces({ workspaceFiles, session })
   const fiber = ctx.use({ apply })
-  await fiber.await()
+  await fiber
   try {
     await vi.waitFor(() => { expect(registerLocale).toHaveBeenCalledOnce() })
     expect(ctx.slots.entries('contextMenu.icon').map(entry => entry.options.key)).toEqual([

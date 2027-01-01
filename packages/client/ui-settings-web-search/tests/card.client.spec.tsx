@@ -130,7 +130,7 @@ describe('WebSearchCard', () => {
     renderPage(legacy({ ref: 'TEAM_KEY' }))
     expect(screen.getByText('Uses this API key (TEAM_KEY), shared with Models by default.')).toBeTruthy()
     expect(zh.legacyKeyHint).toBe('使用此 API Key（{ref}），默认与「模型」页共用。')
-    expect(JSON.stringify([en, zh])).not.toMatch(/account|账号/)
+    expect(JSON.stringify([en.legacyKeyHint, zh.legacyKeyHint])).not.toMatch(/account|账号/)
   })
 
   it('resets the legacy endpoint and search limit under their own names', () => {

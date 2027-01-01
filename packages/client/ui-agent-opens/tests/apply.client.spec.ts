@@ -121,7 +121,7 @@ async function boot(options: {
     },
   } as never)
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   /** Let the stream's first pull and every queued delivery settle. */
   const settle = async (rounds = 4): Promise<void> => {
     for (let round = 0; round < rounds; round++) await Promise.resolve()

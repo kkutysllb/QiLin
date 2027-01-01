@@ -25,7 +25,7 @@ afterEach(cleanup)
 
 /** Every argument-free row's seats: the three row shares plus the generic card's locale and file gestures. */
 type Props = Parameters<typeof TodoRow>[0] & Parameters<typeof ReadImageRow>[0] & Parameters<typeof AskQuestionRow>[0]
-  & GenericToolCardProps
+  & GenericToolCardProps & Pick<Parameters<typeof WebRow>[0], 'renderFactorySlot'>
 
 const SESSION_ID = 's1' as SessionId
 const SESSION = sessionSnapshot(SESSION_ID)
@@ -43,6 +43,7 @@ function preparation(name: string, args = new PartialArguments()): Extract<Props
     loadImage: vi.fn(() => Promise.reject(new Error('not used'))),
     useContextMenu: menuHook, resolveFilePath, getFileTriggerProps,
     useTodoHistory: vi.fn(), useSession: selector => selector(SESSION), renderSlot: vi.fn(() => null),
+    renderFactorySlot: vi.fn(() => null),
     SessionProvider: ({ children }) => <>{children}</>,
     useProjection: vi.fn(() => undefined), revealPanel: vi.fn(() => false), reviewPanel: vi.fn(() => false),
     sessionId: SESSION_ID, ...allowAllAccess,

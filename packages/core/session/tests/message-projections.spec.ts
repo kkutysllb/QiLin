@@ -84,10 +84,11 @@ describe('plugin-owned message projections', () => {
     const ctx = new Context()
     contexts.push(ctx)
     await ctx.use(SessionStore)
-    const fiber = await ctx.use({
+    const fiber = ctx.use({
       inject: ['sessions'],
       apply(owner: Context) { owner.sessions.registerMessageProjection(projection) },
     })
+    await fiber
     expect(() => ctx.sessions.registerMessageProjection(projection)).toThrow(/already registered/)
     const live = ctx.sessions.create(SessionId('live'))
     const source = input(live)

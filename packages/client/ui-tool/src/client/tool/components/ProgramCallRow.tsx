@@ -8,7 +8,9 @@ import {
   IconQuestionOutlineRegular, IconSearchOutlineRegular, IconSkillOutlineRegular, IconSparkleRegular, TextShimmer,
 } from '@qilin-agent/client-ui-primitives'
 import type { ToolCallBlock } from '@qilin-agent/client-ui-chat/client'
+import type { ToolTreeProps } from '../../contract/slots.ts'
 import { localizeAutoReviewDenial } from '../models/auto-review-denial.ts'
+import { programImages } from '../models/program-images.ts'
 import { sharedSubCallActivity, type SubCallActivity } from '../models/sub-call-activity.ts'
 import { toolRowModel } from '../models/tool-call-model.ts'
 import { stateStatus, type ToolRowProps } from './ToolRow.tsx'
@@ -44,7 +46,7 @@ const ACTIVITY_ICONS: Record<SubCallActivity, ReactNode> = {
   plugins: <IconCordisPluginOutlineRegular size={14} />,
 }
 
-type ProgramCallRowProps = Pick<ToolRowProps, 't'> & {
+type ProgramCallRowProps = Pick<ToolRowProps, 't'> & Pick<ToolTreeProps, 'loadImage' | 'renderFactorySlot'> & {
   /** Wire name of the program tool. */
   readonly toolName: string
   readonly block: ToolCallBlock
@@ -70,7 +72,9 @@ type ProgramCallRowProps = Pick<ToolRowProps, 't'> & {
  * @param props - Program call stage, open state, and the nested rows.
  * @returns The header row with its nested rows while open.
  */
-export function ProgramCallRow({ t, toolName, block, expanded, collapsible, onToggle, children }: ProgramCallRowProps) {
+export function ProgramCallRow({
+  t, toolName, block, expanded, collapsible, onToggle, loadImage, renderFactorySlot, children,
+}: ProgramCallRowProps) {
   const model = useMemo(() => toolRowModel(toolName, block), [toolName, block])
   // A call Auto mode allowed but did not run is stopped, although its result is an error.
   const state = model.autoReviewDenial === null ? model.state : localizeAutoReviewDenial(model.autoReviewDenial, t).state
@@ -94,6 +98,13 @@ export function ProgramCallRow({ t, toolName, block, expanded, collapsible, onTo
   // The settled states are visible text; the others are animation only.
   const status = stateDetail === null ? stateStatus(state, t) : null
   const disclosed = state !== 'preparing'
+  const open = expanded && disclosed
+  const previewsImages = !open && stateDetail === null
+  const imagePreview = useMemo(() => {
+    const images = previewsImages ? programImages(block) : []
+    return images.length === 0 ? undefined
+      : renderFactorySlot('conversation.images.content', { images, loadImage, align: 'start', inline: true })
+  }, [previewsImages, block, renderFactorySlot, loadImage])
   return (
     <div className={css.root} data-program-call={toolName} data-state={state}>
       {status !== null && <span className={rowCss.visuallyHidden}>{status}</span>}
@@ -102,11 +113,12 @@ export function ProgramCallRow({ t, toolName, block, expanded, collapsible, onTo
         icon={icon}
         title={title}
         running={state === 'running' || state === 'preparing'}
-        open={expanded && disclosed}
+        open={open}
         expandable={disclosed && collapsible}
         expandOnRowClick
         keepContentWhenOpen
         onToggle={onToggle}
+        headerAccessory={imagePreview}
         collapsedContent={(
           <>
             {subCallCount > 1 && (

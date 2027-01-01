@@ -23,7 +23,7 @@ export { DEEPSEEK_FETCH_API_PROVIDER_ID, DeepSeekFetchApiProvider } from './fetc
 export type { DeepSeekFetchApiOptions } from './fetch.ts'
 export {
   DEEPSEEK_DEFAULT_COUNT, DEEPSEEK_SEARCH_API_PROVIDER_ID, DEEPSEEK_SEARCH_REQUESTS_PER_SECOND, DEEPSEEK_WEB_API_BASE_URL,
-  DeepSeekSearchApiProvider, mapSearchResponse,
+  DeepSeekSearchApiProvider, mapImageSearchResponse, mapSearchResponse,
 } from './search.ts'
 export type { DeepSeekSearchApiOptions } from './search.ts'
 
@@ -167,6 +167,7 @@ export function apply(ctx: Context, config: Config): void {
     available: () => searchApi.available(),
     ready: ready(() => searchTarget().apiKey, () => searchTarget().apiKeyEnv),
     search: (request, signal) => searchApi.search(request, signal),
+    searchImages: (request, signal) => searchApi.searchImages(request, signal),
   })
   ctx.web.registerFetchProvider({
     id: fetchApi.id,

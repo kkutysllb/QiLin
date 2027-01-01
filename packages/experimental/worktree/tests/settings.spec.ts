@@ -31,6 +31,6 @@ it('keeps its own instance off the generated Settings pages', async () => {
     await ctx.use(UnusedSandbox)
     await ctx.use(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: root })
     await ctx.use(WorkingDirectoryService)
-    return ctx.use(WorktreeService)
+    return { fiber: ctx.use(WorktreeService) }
   })
 })

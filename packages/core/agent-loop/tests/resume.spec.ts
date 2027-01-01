@@ -816,7 +816,7 @@ describe('the session-persistence Agent Note: AgentLoop factory create/resume', 
     ctx.on('agent/created', () => void published.push('agent/created'))
 
     let resuming!: ReturnType<typeof ctx.agents.resume>
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       resuming = inner.agents.resume({
         resumeSessionId: sessionId,
         agentOptions: { provider: 'mock', model: 'mock' },
@@ -826,6 +826,7 @@ describe('the session-persistence Agent Note: AgentLoop factory create/resume', 
         },
       })
     }, { inject: ['agents'] }))
+    await owner
     await setupStarted.promise
 
     await owner.dispose()
@@ -863,9 +864,10 @@ describe('the session-persistence Agent Note: AgentLoop factory create/resume', 
     ctx.on('agent/created', () => void published.push('agent/created'))
 
     let resuming!: ReturnType<typeof ctx.agents.resume>
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       resuming = inner.agents.resume({ resumeSessionId: sessionId, agentOptions: { provider: 'mock', model: 'mock' } })
     }, { inject: ['agents'] }))
+    await owner
     await openStarted.promise
 
     const rejection = expect(promptly(resuming)).rejects.toThrow(/owner disposed during setup/)
@@ -905,7 +907,8 @@ describe('the session-persistence Agent Note: AgentLoop factory create/resume', 
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await ctx.use(AgentRegistry)
-    const loopFiber = await ctx.use(AgentLoop, { agents: [] })
+    const loopFiber = ctx.use(AgentLoop, { agents: [] })
+    await loopFiber
     await ctx.use(JsonlSessionPersistence, { root })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('next')]))
 
@@ -1387,9 +1390,10 @@ describe('configured-start failure edges', () => {
     configured.on('agent-loop/config-start-failed', ({ error }) => { configFailures.push(error) })
     const warn = vi.spyOn(configured.logger, 'warn').mockImplementation(() => undefined)
 
-    const loop = await configured.use(AgentLoop, {
+    const loop = configured.use(AgentLoop, {
       agents: [{ id: 'main', sessionId, provider: 'mock', model: 'mock' }],
     })
+    await loop
     await expect.poll(() => configFailures.length).toBe(1)
     expect(configFailures[0]).toBeInstanceOf(Error)
     expect((configFailures[0] as Error).message).toBe('artifact corrupt')
@@ -1422,9 +1426,10 @@ describe('configured-start failure edges', () => {
     }
     const failures: unknown[] = []
     configured.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
-    const loop = await configured.use(AgentLoop, {
+    const loop = configured.use(AgentLoop, {
       agents: [{ id: 'main', resumeSessionId: sessionId, provider: 'mock', model: 'mock' }],
     })
+    await loop
     await openStarted.promise
     const disposal = loop.dispose()
     gate.reject(new Error('late backend failure'))

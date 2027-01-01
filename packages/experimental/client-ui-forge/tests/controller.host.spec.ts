@@ -2083,7 +2083,8 @@ describe('forgePanel configuration', () => {
     await opened.panel.dispose()
     const warning = vi.spyOn(opened.ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    const panel = await opened.ctx.use(ForgePanelController, { worktreePrefix: 'dsh-' })
+    const panel = opened.ctx.use(ForgePanelController, { worktreePrefix: 'dsh-' })
+    await panel
 
     expect(warning).not.toHaveBeenCalled()
     await panel.dispose()

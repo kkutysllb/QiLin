@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import type { Agent, PreStepDecision } from '@qilin-agent/agent'
@@ -82,7 +83,7 @@ interface Harness {
   readonly ctx: Context
   readonly adapter: ScriptedAdapter
   readonly agent: Agent
-  readonly driver: Awaited<ReturnType<Context['use']>>
+  readonly driver: Fiber
 }
 
 const contexts: Context[] = []
@@ -97,7 +98,8 @@ async function harness(script: ScriptEntry[]): Promise<Harness> {
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
   await ctx.use(GoalService)
-  const driver = await ctx.use(goalSession)
+  const driver = ctx.use(goalSession)
+  await driver
   await ctx.use(AgentLoop, { agents: [] })
   const adapter = new ScriptedAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
@@ -968,7 +970,7 @@ describe('same-session goal driving', () => {
     const test = await harness(['hang'])
     let agent: Agent | undefined
     // Reloading or disabling the owner plugin at runtime disposes the Agents it created.
-    const owner = await test.ctx.use({
+    const owner = test.ctx.use({
       name: 'goal-test-reloaded-owner',
       inject: ['agentLoop'],
       async apply(ownerCtx: Context) {
@@ -979,6 +981,7 @@ describe('same-session goal driving', () => {
         })).agent
       },
     })
+    await owner
     if (agent === undefined) throw new Error('the owner did not create its Agent')
     test.ctx.goals.create(agent, { objective: 'survive owner reload' })
     await waitForRequests(test.adapter, 1)

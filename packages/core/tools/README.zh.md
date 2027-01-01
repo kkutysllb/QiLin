@@ -174,7 +174,7 @@ ctx.tools.register(defineTool({
 
 #### 模型看到什么
 
-coding mode 会公开生成的 [`run_code` schema](../../../docs/tool-catalog.zh.md#qilin-agenttools)、下方 SDK 说明，以及每个可见定义一个的独立小节：「Available run_code tool <name>:」标题、该工具的描述，以及程序实际调用的 `tools.<name>` 精确签名。当所挂载的 coding runtime 支持沙箱限制（设置 `sandboxMode`）时，该投影还会从每个内部声明里剥离规范的 `sandbox_permissions`/`justification` 参数对——升权只在外层 `run_code` 调用上请求一次，嵌套调用通过 `SandboxPolicyService.registerExecutionMode` 继承程序已批准的模式。TypeScript 说明会把生成声明明确标为只能在程序内使用的绑定。当当前 `bash` 参数 schema 接受示例参数时，说明还会给出以 `run_code` 包住 `tools.bash(...)` 的完整调用。`tools:sdk` 段使用 first-party 顺序 5000，并关闭提示词变量插值，使两种运行时语言都原样保留工具描述和 schema 中的 `{{…}}` 文本。`both` 会同时公开普通 schema 与此 coding mode API；在 `coding` 下，提示词还会带上处于更早 first-party 顺序的 `tools:ptc-only` 规则，让模型先读到「可以调用哪些工具」再读「每个工具做什么」。
+coding mode 会公开生成的 [`run_code` schema](../../../docs/tool-catalog.zh.md#qilin-agenttools)、下方 SDK 说明，以及每个可见定义一个的独立小节：「Available run_code tool <name>:」标题、该工具的描述，以及程序实际调用的 `tools.<name>` 精确签名。当所挂载的 coding runtime 支持沙箱限制（设置 `sandboxMode`）时，该投影还会从每个内部声明里剥离规范的 `sandbox_permissions`/`justification` 参数对——升权只在外层 `run_code` 调用上请求一次，嵌套调用通过 `SandboxPolicyService.registerExecutionMode` 继承程序已批准的模式。TypeScript 说明会把生成声明明确标为只能在程序内使用的绑定。当当前 `bash` 参数 schema 接受示例参数时，说明还会给出以 `run_code` 包住 `tools.bash(...)` 的完整调用。如果可见工具的输出中有 `oneOf` 使用 ASCII 标识符作为 `title`，SDK 就在该标识符前加上 `Sdk`，并在开头声明该类型；标题和 TypeScript 文本都相同的联合类型共用一条声明，同名的不同定义用数字后缀区分，如果提取相同字段后每个分支都还保留至少一个字段，渲染器就用交叉类型表示这些共有字段，参数和单独调用 `jsonSchemaToTs()` 的结果仍以内联形式呈现。`tools:sdk` 段使用 first-party 顺序 5000，并关闭提示词变量插值，使两种运行时语言都原样保留工具描述和 schema 中的 `{{…}}` 文本。`both` 会同时公开普通 schema 与此 coding mode API；在 `coding` 下，提示词还会带上处于更早 first-party 顺序的 `tools:ptc-only` 规则，让模型先读到「可以调用哪些工具」再读「每个工具做什么」。
 
 ##### 带 bash 的 TypeScript coding mode SDK 说明
 

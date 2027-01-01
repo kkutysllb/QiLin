@@ -101,7 +101,7 @@ interface WebRuntime {
 }
 ```
 
-The optional signal is execution control, not business input: `tool-web` passes `exec.signal` directly so turn cancellation, tool timeout, and agent disposal reach provider network requests, stream readers, and expensive decoding. The seam does not pass `ToolExecution` through — that would make `dsh-web` depend on `dsh-tools`.
+The search provider also declares optional `ready(llmProvider)` and `searchImages(request, signal)`; `WebRuntime` adds `searchImages(request, signal)`, `searchReady(llmProvider?)`, and `fetchReady(llmProvider?)`. The optional signal is execution control, not business input: `tool-web` passes `exec.signal` directly so turn cancellation, tool timeout, and agent disposal reach provider network requests, stream readers, and expensive decoding. The seam does not pass `ToolExecution` through — that would make `dsh-web` depend on `dsh-tools`.
 
 Provider ids are stable strings and unique within their capability kind. Registering a duplicate search provider id or duplicate fetch provider id fails rather than silently replacing the old provider. Provider registration returns a disposer and follows the existing `ctx.tools.register()` / `ctx.systemPrompt.section()` pattern: the mutation is wrapped in `ctx.effect()` so the registration is torn down with the contributing fiber.
 
@@ -115,54 +115,49 @@ The boolean is an input to selection, not a health system. `tool-web` never call
 
 Selection must not depend on registration order. Cordis load order, config ordering, and HMR timing are not product semantics.
 
+For search, while no provider id is configured, a usable `deepseek-search-api` provider wins before the exactly-one rule, on every model route and outside a model request; the [Search API default decision](../feature/2026-12-26-search-api-default-and-web-search-image-search.md) owns that preference and image search. `WebSearchRequest` carries no model route, `searchReady(llmProvider?)` passes the route to the selected provider's optional `ready()`, and `searchImages(request, signal)` runs on the same selected provider, failing with `WEB_IMAGE_SEARCH_UNSUPPORTED` when the selected provider has no image search.
+
 | Situation | Execution behavior |
 |---|---|
 | A configured provider id is registered and `available() === true` | runs that provider |
 | A configured provider id is not registered | fails with `WEB_PROVIDER_CONFIGURED_MISSING` |
 | A configured provider id is registered but unavailable | fails with `WEB_PROVIDER_CONFIGURED_UNAVAILABLE` |
+| No search id is configured, `deepseek-search-api` is registered and available | runs `deepseek-search-api` on every model route and outside a model request |
 | No provider id is configured and exactly one provider for that kind is registered and available | runs that single provider |
 | No provider id is configured and no provider for that kind is registered | fails with `WEB_PROVIDER_UNAVAILABLE` |
 | No provider id is configured and multiple usable providers for that kind are registered | fails with `WEB_PROVIDER_AMBIGUOUS` rather than choosing by registration order |
 | No provider id is configured and providers exist but none are usable | fails with `WEB_PROVIDER_UNAVAILABLE` |
 
-The "single provider auto-selects" rule is for tests, demos, and simple deployments. Product configs set explicit provider ids:
+The "single provider auto-selects" rule is for tests, demos, and simple deployments; a search also prefers the usable `deepseek-search-api` provider while no id is configured. The shipped base composes both search providers and leaves `searchProvider` unset, and pins the anonymous HTTP fetch provider:
 
 ```yaml
 - id: web
-  name: '@deepseek-ai/dsh-web'
+  name: '@qilin-agent/web'
   config:
-    searchProvider: exa
     fetchProvider: http
 
-- id: web-search-exa
-  name: '@deepseek-ai/dsh-web-search-exa'
-
-- id: web-search-perplexity
-  name: '@deepseek-ai/dsh-web-search-perplexity'
-
 - id: web-search-deepseek
-  name: '@deepseek-ai/dsh-web-search-deepseek'
+  name: '@qilin-agent/web-search-deepseek'
+
+- id: web-deepseek-api
+  name: '@qilin-agent/web-deepseek-api'
 
 - id: web-fetch-http
-  name: '@deepseek-ai/dsh-web-fetch-http'
+  name: '@qilin-agent/web-fetch-http'
 
 - id: tool-web
-  name: '@deepseek-ai/dsh-tool-web'
+  name: '@qilin-agent/tool-web'
 ```
 
-Operational overrides feed the same explicit selection path: `DSH_WEB_SEARCH_PROVIDER=perplexity` is equivalent to config `searchProvider: perplexity`, not a hidden priority chain inside `dsh-tool-web`.
+Operational overrides feed the same explicit selection path: `QILIN_WEB_SEARCH_PROVIDER=deepseek-official` is equivalent to config `searchProvider: deepseek-official`, not a hidden priority chain inside `qilin-tool-web`.
 
-Each search or fetch reads the configured id when it runs, so a saved settings change selects another provider for the next operation without remounting `dsh-web`. The Web search settings switch relies on this to move both capabilities to the [DeepSeek Search and Fetch APIs](../feature/2026-10-15-deepseek-search-fetch-api.md) at once.
+Each search or fetch reads the configured id when it runs, so a saved settings change selects another provider for the next operation without remounting `@qilin-agent/web`. The Web search and fetch settings page uses this to select the Search API or Messages search and the Fetch API or direct fetch independently ([DeepSeek Search and Fetch APIs](../feature/2026-10-15-deepseek-search-fetch-api.md)).
 
 `ctx.web.search()` and `ctx.web.fetch()` resolve the provider at execution time using the selection rules above. If the selected capability is unavailable, they throw `WebError` with a structured code such as `WEB_PROVIDER_UNAVAILABLE`, `WEB_PROVIDER_CONFIGURED_MISSING`, `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`, or `WEB_PROVIDER_AMBIGUOUS`. If no provider is explicitly configured and no usable provider exists, the execution error is the generic `WEB_PROVIDER_UNAVAILABLE` case; there is deliberately no diagnostic summary of every unavailable provider.
 
 ## Search request and result schema
 
-The `web_search` model-facing tool is small. The only model-facing argument is:
-
-- `query`: required string.
-
-`max_results` is NOT exposed to the model. It is a `dsh-tool-web`-layer decision: the tool sets the result bound — the `searchMaxResults` plugin config, default `8` (aligning with OpenCode's Exa default), mirroring `dsh-tool-fs`'s `readLimit` — and passes it to the seam as `maxResults` on the `WebSearchRequest`. Keeping it off the model schema means the model just asks a question and the product controls how much context comes back; the field can be promoted to a model-facing argument later without breaking the seam.
+The `web_search` model-facing tool takes `queries`, `type` (`web` or `image`), and `image` (`source` plus an optional `region`); the [Search API default decision](../feature/2026-12-26-search-api-default-and-web-search-image-search.md) owns those fields and image search. `max_results` is NOT exposed to the model. It is a `qilin-tool-web`-layer decision: the tool sets the result bound — the `searchMaxResults` plugin config, default `8`, mirroring `qilin-tool-fs`'s `readLimit` — and passes it to the seam as `maxResults` on the `WebSearchRequest`. Keeping it off the model schema means the model just asks a question and the product controls how much context comes back; the field can be promoted to a model-facing argument later without breaking the seam.
 
 `maxResults` flows tool → seam → provider, and the bound is enforced on the way back:
 
@@ -278,8 +273,10 @@ The model-facing output is text-first because tool results are `ContentBlock[]`,
 - `WEB_ABORTED`
 - `WEB_UNSUPPORTED_CONTENT_TYPE`
 - `WEB_PROVIDER_ERROR`
+- `WEB_IMAGE_SEARCH_UNSUPPORTED`
+- `WEB_SEARCH_IMAGE_UNREACHABLE`
 
-`WEB_DUPLICATE_PROVIDER` is thrown synchronously from `registerSearchProvider` / `registerFetchProvider` when an id is already registered for that capability kind (the analogue of `LlmRuntime`'s `DUPLICATE_ADAPTER`); it is a registration-time programming error, not an execution outcome, but shares the `WebError` code space so callers see one taxonomy. `WEB_PROVIDER_ERROR` is the catch-all for a provider's own failure surfaced through the seam, including network/transport failure in `web-fetch-http` (DNS, connection refused, TLS); there is deliberately no separate `WEB_NETWORK` code — the provider sets a descriptive message so the model and logs can tell a network failure from a provider API failure.
+`WEB_IMAGE_SEARCH_UNSUPPORTED` and `WEB_SEARCH_IMAGE_UNREACHABLE` belong to image search, owned by the [Search API default decision](../feature/2026-12-26-search-api-default-and-web-search-image-search.md). `WEB_DUPLICATE_PROVIDER` is thrown synchronously from `registerSearchProvider` / `registerFetchProvider` when an id is already registered for that capability kind (the analogue of `LlmRuntime`'s `DUPLICATE_ADAPTER`); it is a registration-time programming error, not an execution outcome, but shares the `WebError` code space so callers see one taxonomy. `WEB_PROVIDER_ERROR` is the catch-all for a provider's own failure surfaced through the seam, including network/transport failure in `web-fetch-http` (DNS, connection refused, TLS); there is deliberately no separate `WEB_NETWORK` code — the provider sets a descriptive message so the model and logs can tell a network failure from a provider API failure.
 
 Tool execution lets these errors flow through `ToolRuntime.execute()`, which already converts `HarnessError` into an error tool result with structured metadata. The model gets a readable error message; hooks, tests, and UI code can route on the stable code.
 

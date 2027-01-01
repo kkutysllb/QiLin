@@ -114,7 +114,8 @@ describe('Archived-session gate: lifetime', () => {
     ctx.provide('workspaceRegistry', { get archivedSessionIds() { return archived } } as never)
     const agent = await liveAgent(ctx, ctx.sessions.create(SessionId('watched')))
     archived.push(agent.id)
-    const fiber = await ctx.use(ArchivedSessionGate)
+    const fiber = ctx.use(ArchivedSessionGate)
+    await fiber
     expect(await proposed(ctx, agent)).toEqual({ kind: 'reject' })
     await fiber.dispose()
     expect(await proposed(ctx, agent)).toEqual({ kind: 'enter', messages: [] })

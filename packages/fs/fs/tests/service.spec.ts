@@ -118,7 +118,8 @@ describe('FileSystem provider seam', () => {
 
   it('removes the service when the providing fiber is disposed', async () => {
     const ctx = new Context()
-    const fiber = await ctx.use(FakeFileSystem)
+    const fiber = ctx.use(FakeFileSystem)
+    await fiber
     expect(ctx.fs).toBeDefined()
     await fiber.dispose()
     expect(ctx.fs).toBeUndefined()
@@ -220,7 +221,8 @@ describe('FsError', () => {
 
 it('exposes guarded patch, delete, and move on the provider interface', async () => {
   const ctx = new Context()
-  const fiber = await ctx.use(FakeFileSystem)
+  const fiber = ctx.use(FakeFileSystem)
+  await fiber
   try {
     const target = await ctx.fs.resolve('a')
     await expect(ctx.fs.patchText(target, [])).rejects.toMatchObject({ code: 'FS_IO_ERROR' })

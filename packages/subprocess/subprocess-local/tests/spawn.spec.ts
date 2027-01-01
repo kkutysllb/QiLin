@@ -994,7 +994,8 @@ describe.skipIf(process.platform === 'win32')('tree-survivor escalation (termina
     const { Context } = await import('@qilin-agent/kylin')
     const { default: LocalSubprocessRuntime } = await import('@qilin-agent/subprocess-local')
     const ctx = new Context()
-    const fiber = await ctx.use(LocalSubprocessRuntime)
+    const fiber = ctx.use(LocalSubprocessRuntime)
+    await fiber
     ;(ctx.subprocess as InstanceType<typeof LocalSubprocessRuntime>).internals = { spillDir }
     const pidFile = join(spillDir, `survivor-svc-${Date.now()}.pid`)
     const running = ctx.subprocess.spawn(spec(

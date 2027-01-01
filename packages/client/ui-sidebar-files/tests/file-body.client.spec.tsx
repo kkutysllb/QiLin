@@ -8,7 +8,7 @@
  * reload with unsaved changes asks first; and a record that is gone leaves no
  * bucket behind. The CodeMirror surface itself is the adapter's suite.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent } from '@testing-library/react'
 import { RemoteError } from '@qilin-agent/client-test-runtime'
 import { EditorView } from '@codemirror/view'
@@ -120,6 +120,38 @@ describe('FileBody', () => {
     await act(() => edits.settleWrite({ ok: true, value: { absolutePath: '/work/a.ts', version: 'v2' } }))
     expect(view.container.querySelector('[data-file-dirty]')).toBeNull()
     expect(view.container.querySelector('[data-file-status]')?.textContent).toBe(zh['file.saved'])
+  })
+
+  it('marks the tab dirty while edits are pending, and asks before closing an unsaved tab', async () => {
+    const { view, edits, dirty } = await settled()
+    const releaseMark = vi.fn()
+    const releaseTrack = vi.fn()
+    dirty.markDirty.mockImplementation(() => releaseMark)
+    dirty.trackUnsaved.mockImplementation((_tabId, setAsking) => {
+      dirty.askClose = (asking) => { act(() => { setAsking(asking) }) }
+      return releaseTrack
+    })
+    const surface = EditorView.findFromDOM(view.container.querySelector('.cm-editor')!)!
+    act(() => { surface.dispatch({ changes: { from: surface.state.doc.length, insert: '!' } }) })
+    expect(dirty.markDirty).toHaveBeenCalledWith(TAB)
+    expect(dirty.trackUnsaved).toHaveBeenCalledWith(TAB, expect.any(Function))
+    expect(releaseMark).not.toHaveBeenCalled()
+
+    dirty.askClose(true)
+    expect(view.container.querySelector('[data-file-close-confirm]')?.textContent).toContain(zh['file.closeDirty'])
+    fireEvent.click(view.container.querySelector('[data-file-close-confirm-cancel]')!)
+    expect(dirty.answerUnsaved).toHaveBeenLastCalledWith(TAB, false)
+    expect(view.container.querySelector('[data-file-close-confirm]')).toBeNull()
+    dirty.askClose(true)
+    fireEvent.click(view.container.querySelector('[data-file-close-confirm-discard]')!)
+    expect(dirty.answerUnsaved).toHaveBeenLastCalledWith(TAB, true)
+
+    // A save in flight still holds the tab dirty; the settled save releases both holds.
+    fireEvent.click(view.container.querySelector('[data-file-save]')!)
+    expect(releaseMark).not.toHaveBeenCalled()
+    await act(() => edits.settleWrite({ ok: true, value: { absolutePath: '/work/a.ts', version: 'v2' } }))
+    expect(releaseMark).toHaveBeenCalledOnce()
+    expect(releaseTrack).toHaveBeenCalledOnce()
   })
 
   it('Mod-s in the editor runs the same save', async () => {

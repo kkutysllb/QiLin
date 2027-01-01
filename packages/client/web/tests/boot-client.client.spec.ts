@@ -50,7 +50,7 @@ describe('bootClient', () => {
   it('activates every seeded row without touching the bundle transport', async () => {
     const graph = graphOf(['provider', 'consumer'])
     const { modules, loaded } = modulesOf(graph, {
-      provider: { apply: (ctx: Context) => { ctx.reflect.provide('x', { marker: 'x' }) } },
+      provider: { apply: (ctx: Context) => { ctx[Context.services].provide('x', { marker: 'x' }) } },
       consumer: { inject: ['x'], apply: () => {} },
     })
     const ctx = new Context()
@@ -96,7 +96,7 @@ describe('bootClient', () => {
 })
 
 describe('assertEntriesActive', () => {
-  interface FakeEntry { name: string; fiber?: { state: number; inject: Record<string, null> } }
+  interface FakeEntry { name: string; fiber?: { state: number; inject: Record<string, null>; snapshot?: unknown } }
 
   /** Loader-shaped double: entries with scripted fiber states, services by name. */
   function auditCtx(entries: readonly FakeEntry[], services: Record<string, unknown> = {}): Context {
@@ -119,7 +119,7 @@ describe('assertEntriesActive', () => {
       { name: 'lost' },
       { name: 'waiting', fiber: { state: FIBER_STATE.PENDING, inject: { present: null, a: null, b: null } } },
       { name: 'opaque', fiber: { state: FIBER_STATE.PENDING, inject: {} } },
-      { name: 'broken', fiber: { state: FIBER_STATE.FAILED, inject: {} } },
+      { name: 'broken', fiber: { state: FIBER_STATE.FAILED, inject: {}, snapshot: { state: FIBER_STATE.FAILED, reason: new Error('activation failed') } } },
     ], { present: {} })
 
     expect(() => { assertEntriesActive(ctx) }).toThrow([
@@ -127,7 +127,7 @@ describe('assertEntriesActive', () => {
       'lost: import failed (see console for the import error)',
       'waiting: pending (waiting for services: a, b)',
       'opaque: pending (waiting for services: unknown)',
-      'broken: failed',
+      'broken: failed: activation failed',
     ].join('\n'))
   })
 

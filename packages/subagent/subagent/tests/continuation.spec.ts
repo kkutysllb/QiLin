@@ -92,7 +92,8 @@ async function setupWith(
   if (options.persistence !== false) {
     root = mkdtempSync(join(tmpdir(), 'dsh-subagent-continuation-'))
     const persistedRoot = root
-    const persistenceFiber = await ctx.use(JsonlSessionPersistence, { root })
+    const persistenceFiber = ctx.use(JsonlSessionPersistence, { root })
+    await persistenceFiber
     disposePersistence = () => persistenceFiber.dispose()
     cleanups.push(async () => {
       await persistenceFiber.dispose()
@@ -892,7 +893,8 @@ describe('SubagentRuntime.startActivation', () => {
 
     const fresh = new Context()
     await mountAgentLoopTestDependencies(fresh)
-    const freshPersistence = await fresh.use(JsonlSessionPersistence, { root: root! })
+    const freshPersistence = fresh.use(JsonlSessionPersistence, { root: root! })
+    await freshPersistence
     // This context opened a second handle on the same root; register it so
     // afterEach closes it before removing the root (even on a failure path).
     cleanups.push(async () => { await freshPersistence.dispose() })
@@ -4082,14 +4084,16 @@ describe('continuable errors', () => {
     const ctx = new Context()
     await mountAgentLoopTestDependencies(ctx)
     const root = mkdtempSync(join(tmpdir(), 'dsh-subagent-continuation-'))
-    const persistenceFiber = await ctx.use(JsonlSessionPersistence, { root })
+    const persistenceFiber = ctx.use(JsonlSessionPersistence, { root })
+    await persistenceFiber
     cleanups.push(async () => {
       await persistenceFiber.dispose()
       rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     })
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
-    const serviceFiber = await ctx.use(SubagentRuntime)
+    const serviceFiber = ctx.use(SubagentRuntime)
+    await serviceFiber
     await ctx.use(SubagentSpawn, { providerName: 'spawn' })
     ctx.llm.registerAdapter(['mock'], adapter)
     const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'mock', model: 'mock' })

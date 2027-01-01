@@ -77,7 +77,8 @@ async function setup(
   await ctx.use(SubagentService)
   await ctx.use(SubagentSpawn, { providerName: 'spawn' })
   await ctx.use(SubagentFork, { providerName: 'fork' })
-  const teamFiber = await ctx.use(TeamService, config)
+  const teamFiber = ctx.use(TeamService, config)
+  await teamFiber
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const lead = await ctx.agentLoop.create(SessionId('lead'), { provider: 'mock', model: 'mock' })
@@ -319,17 +320,19 @@ describe('Team identity and provisioning', () => {
     const { ctx, lead } = await setup([])
     const internal = teamInternals(ctx).roster
     let liveSession: Session | undefined
-    const liveFiber = await ctx.use(Object.assign(function checkpointFixture(childCtx: Context) {
+    const liveFiber = ctx.use(Object.assign(function checkpointFixture(childCtx: Context) {
       liveSession = childCtx.sessions.create(SessionId('checkpoint-child'))
     }, { inject: ['sessions'] }))
+    await liveFiber
     if (liveSession === undefined) throw new Error('checkpoint fixture did not create its Session')
     const initial = createUserMessage({ content: content('checkpoint me'), source: { kind: 'user' } })
     const checkpoint = internal.checkpointInitialPrompt(liveSession.id, initial.id, SIGNAL)
     await Promise.resolve(undefined)
     lead.inject(createUserMessage({ content: content('unrelated progress'), source: { kind: 'user' } }))
-    const unrelatedFiber = await ctx.use(Object.assign(function unrelatedCheckpointFixture(childCtx: Context) {
+    const unrelatedFiber = ctx.use(Object.assign(function unrelatedCheckpointFixture(childCtx: Context) {
       childCtx.sessions.create(SessionId('unrelated-checkpoint-child'))
     }, { inject: ['sessions'] }))
+    await unrelatedFiber
     await unrelatedFiber.dispose()
     liveSession.append('agent/inbox/spliced', {
       target: 'next-turn', start: 0, inserted: [initial],
@@ -348,9 +351,10 @@ describe('Team identity and provisioning', () => {
       .rejects.toMatchObject({ code: 'TEAM_PROVISIONING_CONFLICT' })
 
     let disposedSession: Session | undefined
-    const disposedFiber = await ctx.use(Object.assign(function disposedCheckpointFixture(childCtx: Context) {
+    const disposedFiber = ctx.use(Object.assign(function disposedCheckpointFixture(childCtx: Context) {
       disposedSession = childCtx.sessions.create(SessionId('disposed-checkpoint-child'))
     }, { inject: ['sessions'] }))
+    await disposedFiber
     if (disposedSession === undefined) throw new Error('disposed checkpoint fixture did not create its Session')
     const disposed = internal.checkpointInitialPrompt(disposedSession.id, missing.id, SIGNAL)
     const disposedResult = expect(disposed).rejects.toThrow('not found')
@@ -359,9 +363,10 @@ describe('Team identity and provisioning', () => {
     await disposedResult
 
     let abortedSession: Session | undefined
-    const abortedFiber = await ctx.use(Object.assign(function abortedCheckpointFixture(childCtx: Context) {
+    const abortedFiber = ctx.use(Object.assign(function abortedCheckpointFixture(childCtx: Context) {
       abortedSession = childCtx.sessions.create(SessionId('aborted-checkpoint-child'))
     }, { inject: ['sessions'] }))
+    await abortedFiber
     if (abortedSession === undefined) throw new Error('aborted checkpoint fixture did not create its Session')
     const controller = new AbortController()
     const aborted = internal.checkpointInitialPrompt(abortedSession.id, missing.id, controller.signal)
@@ -1202,7 +1207,8 @@ describe('Team direct messages and waiting', () => {
     await ctx.use(JsonlSessionPersistence, { root: storageRoot })
     await ctx.use(AgentLoop, { agents: [] })
     await ctx.use(SubagentService)
-    const fiber = await ctx.use(TeamService)
+    const fiber = ctx.use(TeamService)
+    await fiber
     const service = ctx.agentTeams
     const lead = await ctx.agentLoop.create(SessionId('wait-lead'), {})
 

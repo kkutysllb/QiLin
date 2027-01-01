@@ -464,7 +464,7 @@ describe('session.history projections block', () => {
     const fiber = ctx.use(Object.assign((gatewayCtx: Context) => {
       createSessionTestRemote(gatewayCtx, { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: '/tmp' })
     }, { inject: ['sessions', 'agents', 'sessionProjections'] }))
-    await fiber.await()
+    await fiber
     await vi.waitFor(() => {
       expect(ctx.sessionProjections.snapshot(session).values.sessionListMetadata)
         .toEqual({ blank: true, lastPromptAt: null })
@@ -599,9 +599,10 @@ describe('session.list projections column', () => {
       const id = SessionId('session-cold-host-state')
       const secret = 'private prompt text from the cache'
       let session: Session | undefined
-      const owner = await ctx.use(Object.assign((sessionCtx: Context) => {
+      const owner = ctx.use(Object.assign((sessionCtx: Context) => {
         session = sessionCtx.sessions.create(id, { meta: { createdAt: 5, cwd: '/workspace' } })
       }, { inject: ['sessions'] }))
+      await owner
       if (session === undefined) throw new Error('session was not created')
       session.append('turn/start', { turn: 1 })
       session.append('user/message', createUserMessage({
@@ -661,7 +662,7 @@ describe('session.list projections column', () => {
       remote(first)
       await new Promise(resolve => setTimeout(resolve, 0))
       let child: Session | undefined
-      const owner = await first.use(Object.assign((sessionCtx: Context) => {
+      const owner = first.use(Object.assign((sessionCtx: Context) => {
         const parent = sessionCtx.sessions.create(SessionId('session-cold-fork-parent'), {
           meta: { createdAt: 5, cwd: '/workspace' },
         })
@@ -674,6 +675,7 @@ describe('session.list projections column', () => {
         parent.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
         child = sessionCtx.sessions.fork(parent, undefined, id)
       }, { inject: ['sessions'] }))
+      await owner
       if (child === undefined) throw new Error('child was not forked')
       expect(child.header.isSeeded).toBe(true)
       expect(child.inheritedEventCount).toBe(4)

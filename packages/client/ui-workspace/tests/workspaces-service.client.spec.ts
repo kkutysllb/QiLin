@@ -92,6 +92,8 @@ function workspaceState(
     items,
     archivedSessionIds,
     pinnedSessionIds,
+    deletingSessionIds: [],
+    capabilities: { sessionDelete: true },
     phase,
     state: phase === 'ready' ? 'idle' : 'loading',
     error: null,
@@ -209,6 +211,7 @@ class FakeWorkspaces implements IWorkspaces {
       ...state,
       archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),
     }))
+    return [sessionId]
   }
 
   declare readonly create: IWorkspaces['create']
@@ -247,7 +250,7 @@ class FakeWorkspaces implements IWorkspaces {
     return this.onUnarchive(sessionId)
   }
 
-  deleteSession(sessionId: SessionId): Promise<void> {
+  deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
     this.deleteCalls.push(sessionId)
     return this.onDelete(sessionId)
   }

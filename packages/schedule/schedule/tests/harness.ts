@@ -76,6 +76,8 @@ export async function harness(options: {
   backend?: StorageBackend
   direct?: true
   sessionController?: false
+  /** Session persistence the composition sees; defaults to a `stat`-only fake. */
+  persistence?: object
   config?: Config
   /** Fixture trap: reject one table access with the returned reason before it reaches storage. */
   tableAccess?: (table: string) => { throw: unknown } | undefined
@@ -130,7 +132,7 @@ export async function harness(options: {
   }
   const flush = vi.fn(async () => {})
   ctx.on('session/flush', flush)
-  ctx.provide('sessionPersistence', { stat } as never)
+  ctx.provide('sessionPersistence', (options.persistence ?? { stat }) as never)
   await options.beforeService?.(ctx, facility)
   let fiber: Context['fiber']
   if (options.direct) {
@@ -138,7 +140,7 @@ export async function harness(options: {
     await service[Service.init]()
     fiber = ctx.fiber
   } else {
-    fiber = await ctx.use(ScheduleService, options.config)
+    fiber = (await (async () => { const __fiber = ctx.use(ScheduleService, options.config); await __fiber; return [__fiber] })())[0]!
   }
   const resolveAgent = async (sessionId: SessionId): Promise<Agent> => {
     const controller = ctx.get('sessionController')

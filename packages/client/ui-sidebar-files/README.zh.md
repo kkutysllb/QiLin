@@ -26,13 +26,13 @@ kind: "package-reference"
 ## 注册了什么
 
 - **`files` 类型**：`ctx.sidebarRightTabs.register(...)`，kind 为 `files`，id 为 `@qilin-agent/client-ui-sidebar-files`，档位 `builtin`，没有 patterns，另有一个打开该类型的引导页入口（order 10，标题与描述取自 `sidebarFiles` 命名空间，图标是共享的文件夹图标）。整个侧栏只有一棵工作区树：它声明了 `single: true`。
-- **`file` 类型**：kind 为 `file`，id 为 `@qilin-agent/client-ui-sidebar-files/file`，档位 `builtin`，patterns 为 `qilin-resource://file/**`。它的 `canOpen` 只接受路径扩展名属于已知文本或代码集合（即 `@qilin-agent/util-workspace-path` 里的共享可编辑集合）的会话地址，图片、PDF、未知扩展名与裸绝对地址都落到 `text` 兜底查看器；绝对地址被拒绝，因为保存它没有授权会话。它不声明 `single`（按注册表默认，一个地址一个 tab）、没有引导页入口、也没有静态 `icon`——标签页上的图标就是打开文件自己的类型图标，由标题坑位绘制。tab 标题是地址解码后的基名。
+  - **`file` 类型**：kind 为 `file`，id 为 `@qilin-agent/client-ui-sidebar-files/file`，档位 `builtin`，patterns 为 `qilin-resource://file/**`。它的 `canOpen` 只接受路径扩展名属于已知文本或代码集合（即 `@qilin-agent/util-workspace-path` 里的共享可编辑集合）的会话地址，图片、PDF、未知扩展名与裸绝对地址都落到 `text` 兜底查看器；绝对地址被拒绝，因为保存它没有授权会话。它不声明 `single`（按注册表默认，一个地址一个 tab）、没有引导页入口、也没有静态 `icon`——标签页上的图标就是打开文件自己的类型图标，由标题坑位绘制。tab 标题是地址解码后的基名。它声明 `keepMounted`，因此访问过的编辑器在切到别的 tab 时保持挂载，撤销历史与未保存 tab 守卫继续有效。
 - **`files` 正文与标签页标题**：以 `@qilin-agent/client-ui-sidebar-files` 为键的 `sidebar.right.pane.tab` 与 `sidebar.right.pane.tab.title` 两个坑位：标题行、文件名搜索与树。标题行与文档预览（`ui-sidebar-documentpreview`）的相同：根路径，目录部分灰色、最后一段正色，从不省略号截断（比行宽的路径保留末尾、淡出开头），右端是它唯一的控件、重新读取。这一行是复制而非共享，因为插件 bundle 只经平台模块共享运行时代码；待 artifact 与各 slot 的形态定下来后，可以在 `ui-primitives` 放一份供每个 pane 标题行使用。
 - **`file` 正文与标签页标题**：同样两个坑位，键为 `@qilin-agent/client-ui-sidebar-files/file`：工作台（左侧固定宽度、可收起的树窗格；右侧编辑器）与打开文件的 `FileTypeIcon` 图标加基名。
 
 两组坑位共享一个按会话实例化的 store，按 tab id 分桶：树的桶与编辑器的桶互不掺混。
 
-浏览器半部住在 `src/client/` 下：`definition.tsx` 与 `file-definition.ts`（各类型是什么）、`store.ts`（它们保存什么）、`face.ts`、`file-mutations.ts`、`file-face.ts` 与 `file-pages.ts`（它们如何列目录、改动、读文件与保存，含 Remote 绑定）、`file-preview.ts`（预览打开）、`file-editor.ts`（CodeMirror 适配层）、`file-guard.ts`（认领门槛与命名）、`file-lang.ts`（按扩展名的语法）、`file-failure.ts`（编辑器的失败行）、`FileTree.tsx`（共享的树）、`FileSearch.tsx`（搜索框与匹配结果）、`FilesBody.tsx`、`FilesTitle.tsx`、`FileBody.tsx`、`FileTitle.tsx`（它们画什么）、`locales.ts`（它们说什么）、`index.ts`（接线）。
+浏览器半部住在 `src/client/` 下：`definition.tsx` 与 `file-definition.ts`（各类型是什么）、`store.ts`（它们保存什么）、`face.ts`、`file-mutations.ts`、`file-face.ts` 与 `file-pages.ts`（它们如何列目录、改动、读文件与保存，含 Remote 绑定）、`file-preview.ts`（预览打开）、`file-editor.ts`（CodeMirror 适配层）、`file-guard.ts`（认领门槛与命名）、`file-lang.ts`（按扩展名的语法）、`file-failure.ts`（编辑器的失败行）、`unsaved.ts`（未保存 tab 的关闭守卫）、`FileTree.tsx`（共享的树）、`FileSearch.tsx`（搜索框与匹配结果）、`FilesBody.tsx`、`FilesTitle.tsx`、`FileBody.tsx`、`FileTitle.tsx`（它们画什么）、`locales.ts`（它们说什么）、`index.ts`（接线）。
 
 <a id="the-tree"></a>
 ## 树
@@ -62,9 +62,11 @@ kind: "package-reference"
 
 tab 的地址就是它的整个文件身份：`file-guard.sessionFileOf` 在每次渲染时把它解码成端点接收的会话与路径，而授权读取与写入的是地址里的会话，不是坑位的。文件在挂载时经 `workspaceFiles.read` 整读：一页页行直到 `eof`；分页行走把磁盘上的原文拼装出来——凭上报的字节数补回文件末尾的换行——并且第一页的字节数会以端点自己的 `workspace-file/too-large` 码拒绝超过编辑器 2 MB 上限的文件。语法来自 `file-lang.ts`：装好的 `@codemirror/lang-*` 包，外加 shell 族与配置文件的 legacy 模式；其余按纯文本编辑。扩展名与 `Object.prototype` 的键重名时（`constructor`、`__proto__`、`toString`），走纯文本路径，不会解析到继承成员。
 
-界面是 CodeMirror 6 藏在一个适配层（`file-editor.ts`）后面：行号、撤销历史、括号匹配、一个换行 compartment，以及一套只用 `--qilin-*` token 上色的主题加语法 `HighlightStyle`（注释、字符串、关键字、数字、函数、类型、属性），于是明暗两套配色由 token 级联承担，不需要第二套样式。携带 `{ line }` 的导航——工具卡的行引用——会选中并滚动到该行（越界钳到文件边界），每次导航修订只落一次；应答过的修订记在桶里，重新挂载后读者停在原处。保存经 `workspaceFiles.write(sessionId, path, text, { baseVersion }, signal)`，其中 `baseVersion` 是最近一次读取或保存上报的版本；`Mod-s` 与工具栏按钮都触发保存，保存进行中禁用控件，完成的保存带着新版本成为新的干净内容。草稿住在包的 store 里，所以正文卸载再挂载它还在；只有加载改变了文件（store 的 `loadSeq`）才会重挂界面，草稿或保存都不会。
+界面是 CodeMirror 6 藏在一个适配层（`file-editor.ts`）后面：行号、撤销历史、括号匹配、一个换行 compartment，以及一套只用 `--qilin-*` token 上色的主题加语法 `HighlightStyle`（注释、字符串、关键字、数字、函数、类型、属性），于是明暗两套配色由 token 级联承担，不需要第二套样式。携带 `{ line }` 的导航——工具卡的行引用——会选中并滚动到该行（越界钳到文件边界），每次导航修订只落一次；应答过的修订记在桶里，重新挂载后读者停在原处。保存经 `workspaceFiles.write(sessionId, path, text, { baseVersion }, signal)`，其中 `baseVersion` 是最近一次读取或保存上报的版本；`Mod-s` 与工具栏按钮都触发保存，`Mod-Shift-z` 重做，保存进行中禁用控件，完成的保存带着新版本成为新的干净内容。草稿住在包的 store 里，所以正文卸载再挂载它还在；只有加载改变了文件（store 的 `loadSeq`）才会重挂界面，草稿或保存都不会。
 
 工具栏的预览控件（`file-preview.ts`）把 tab 自己的地址经 Sidebar 控制器指名 `text` 类型打开，会话作用域取 tab 自己的——走 tab 自己的按排名打开只会落回本类型，因为它的档位高于查看器。预览显示的是磁盘内容，所以未保存的草稿在这里原样不动，查看器侧对应的编辑控件走按排名的认领，落回本类型。被磁盘以 `workspace-file/stale` 拒绝的保存会原样保住草稿并升起冲突横幅，横幅上的两个动作就是出口：载入磁盘内容（一次丢弃草稿的重新读取）或用编辑器里的版本覆盖（不带 `baseVersion` 的强制写）。有未保存修改时的重新读取也会先询问，理由相同。读取与保存的失败各按错误码显示一行——`not-found`、`too-large`（带大小）、`not-text`、`not-regular-file`、`outside-workspace`、`stale`——其余显示传输层的消息。
+
+只要编辑器持有未保存的改动——草稿、保存进行中或未解决的冲突——正文就通过 `TabOccurrence.markDirty()` 把 tab occurrence 标记为脏；tab 的 chip 或浮窗头部经 `useTabDirty` 显示未保存圆点，tab 恢复干净或 occurrence 结束时释放持有。关闭带未保存修改的 `file` tab 会先询问：为 `file` 类型注册的关闭 handler 返回 `false` 并在 tab 正文显示确认横幅，选择丢弃会经 `closeIn` 关闭 tab，取消则保留草稿。只要有编辑器 tab 未保存，页面的 `beforeunload` 守卫会让浏览器在离开前询问。
 
 <a id="model-experience"></a>
 ## 模型体验

@@ -51,7 +51,8 @@ async function host(): Promise<{ ctx: Context; create: (id: string) => Promise<A
 
 it('registers the packaged rules by default for an Agent without a preset', async () => {
   const { ctx, create } = await host()
-  const entry = await ctx.use(provider, {})
+  const entry = ctx.use(provider, {})
+  await entry
   const agent = await create('skill-default')
 
   expect(entry.state).toBe(FiberState.ACTIVE)
@@ -62,7 +63,8 @@ it('registers the packaged rules by default for an Agent without a preset', asyn
 
 it('registers no skill while offerSkill is off', async () => {
   const { ctx, create } = await host()
-  const entry = await ctx.use(provider, { offerSkill: false })
+  const entry = ctx.use(provider, { offerSkill: false })
+  await entry
   const agent = await create('skill-off')
 
   expect(entry.state).toBe(FiberState.ACTIVE)
@@ -72,7 +74,8 @@ it('registers no skill while offerSkill is off', async () => {
 
 it('lists the skill while offerSkill is on, loads the packaged rules, and withdraws both with the provider', async () => {
   const { ctx, create } = await host()
-  const entry = await ctx.use(provider, { offerSkill: true })
+  const entry = ctx.use(provider, { offerSkill: true })
+  await entry
   const agent = await create('skill-withdraw')
 
   expect(await ctx.skills.list({ scope: agent })).toEqual([SUMMARY])

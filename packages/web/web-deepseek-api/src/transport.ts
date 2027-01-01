@@ -39,6 +39,16 @@ export interface DeepSeekWebGuidance {
   page: string
 }
 
+/** What a non-2xx response reported: its status and the error text its JSON body named. */
+export interface DeepSeekWebRejection {
+  /** HTTP status of the response. */
+  status: number
+  /** The body's `error.message`, string `error`, or `message`; absent when the body named none or was not JSON. */
+  detail?: string
+  /** The failure text the dispatch reports: the status, then `detail` when present. */
+  message: string
+}
+
 /** One fully resolved web API request. */
 interface DeepSeekWebRequest<T> {
   /** Absolute dispatch URL. */
@@ -57,6 +67,11 @@ interface DeepSeekWebRequest<T> {
   guidance: DeepSeekWebGuidance
   /** Record model input before dispatch; a throw prevents dispatch. */
   recordRequest?: (endpoint: string) => void
+  /**
+   * Name a non-2xx response the operation recognizes by its status and structured error text. Undefined reports the
+   * endpoint failure. An interrupted body read is reported before it is asked.
+   */
+  classifyRejection?: (rejection: DeepSeekWebRejection) => WebError | undefined
 }
 
 /* jscpd:ignore-start */
@@ -154,12 +169,16 @@ export async function dispatchDeepSeekWeb<T>(
   if (!response.ok) {
     const status = response.status
     let message = `DeepSeek API error (HTTP ${status})`
+    let detail: string | undefined
     try {
       const parsed: unknown = await response.json()
       if (isRecord(parsed)) {
-        const detail = typeof parsed.error === 'string' ? parsed.error
+        const named = typeof parsed.error === 'string' ? parsed.error
           : isRecord(parsed.error) ? parsed.error.message : parsed.message
-        if (typeof detail === 'string' && detail.length > 0) message += `: ${detail}`
+        if (typeof named === 'string' && named.length > 0) {
+          detail = named
+          message += `: ${named}`
+        }
       }
     } catch (error: unknown) {
       // An abort fired mid-body must surface as WEB_ABORTED, not be swallowed
@@ -170,7 +189,8 @@ export async function dispatchDeepSeekWeb<T>(
       // malformed/non-JSON error body (normal for gateway 5xx/429s) can only
       // cost a richer provider message, never the real error.
     }
-    throw searchEndpointError(guidance, endpoint, message)
+    throw request.classifyRejection?.({ status, message, ...detail === undefined ? {} : { detail } })
+      ?? searchEndpointError(guidance, endpoint, message)
   }
 
   try {

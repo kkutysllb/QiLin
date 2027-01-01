@@ -13,7 +13,9 @@ import z from '@qilin-agent/schemastery'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type { ISessions } from '@qilin-agent/api-session-controller/client'
 import type { SessionId } from '@qilin-agent/session/types'
-import type { IWorkspaces, WorkspaceCommandError, WorkspaceId, WorkspaceSnapshot } from '@qilin-agent/api-workspace-controller/client'
+import type {
+  IWorkspaces, WorkspaceCommandError, WorkspaceId, WorkspaceSessionDeleteError, WorkspaceSnapshot,
+} from '@qilin-agent/api-workspace-controller/client'
 import type { RemoteEndpoint } from '@qilin-agent/api-remote-access/client'
 import {
   IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconEditOutlineRegular,
@@ -34,7 +36,8 @@ import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-session-status/client'
 import {
   DirectoryFlowSlotName, type EditProjectDialogInjected, type RowToast, type RowToastInjected, type RowToastState,
-  type SessionRenameRequest, type WorkspaceActionRequest, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
+  type SessionDeleteConfirmInjected, type SessionDeleteConfirmRequest, type SessionRenameRequest,
+  type WorkspaceActionRequest, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import type {} from '@qilin-agent/client-ui-context-menu/client'
 import { registerWorkspaceMenus } from './context-menus.tsx'
@@ -47,6 +50,7 @@ import { RowActionToast } from './toast/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
 import { SessionHeaderMenu } from './SessionHeaderMenu.tsx'
+import { SessionDeleteConfirmDialog } from './session-actions/DeleteSession.tsx'
 import { MailReadIcon, MailUnreadIcon } from './mail-icons.tsx'
 import { en, zh, type WorkspaceKey } from './locales.ts'
 
@@ -178,6 +182,37 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   }
   const uiWorkspace = new UiWorkspaceService(
     ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, recentViewLimit, requestProjectEdit)
+  const deleteRequest = createSnapshotStore<SessionDeleteConfirmRequest | null>(null)
+  const requestSessionDelete = (sessionId: SessionId): void => {
+    const summary = sessions.list.getSnapshot().byId[sessionId]
+    deleteRequest.set({
+      sessionId,
+      title: summary?.displayTitle.trim() ?? '',
+      blank: summary?.blank ?? false,
+      sideConversation: summary?.origin === 'side',
+    })
+  }
+  // Deletion asks first because it cannot be undone. The dialog closes as soon
+  // as it starts, the Session disappears while the Host deletes it, and a
+  // notice reports the outcome; a Session already gone reads as deleted.
+  const deleteSessionAndReport = (sessionId: SessionId): void => {
+    uiWorkspace.deleteSession(sessionId).then(() => { notify({ kind: 'sessionDeleted' }) }).catch((reason: unknown) => {
+      // Client plugin bundles do not share error-class identity, so the check goes by name.
+      const code = reason instanceof Error && reason.name === 'WorkspaceSessionDeleteError'
+        ? (reason as WorkspaceSessionDeleteError).rpcError.code
+        : undefined
+      if (code === 'session/not-found') {
+        notify({ kind: 'sessionDeleted' })
+        return
+      }
+      if (code === 'workspace/session-delete-busy') {
+        notify({ kind: 'sessionDeleteBusy' })
+        return
+      }
+      console.warn('session delete rejected:', reason)
+      notify({ kind: 'sessionDeleteFailed' })
+    })
+  }
   ctx.slots.provideRoot({
     hooks: { workspaces: workspaces.list },
     keyedHooks: {
@@ -321,6 +356,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     },
     settleSessionRename: () => { sessionRenameRequest.set(null) },
     settleWorkspaceAction: () => { workspaceActionRequest.set(null) },
+    requestSessionDelete,
     hooks: {
       directoryFlow: browserFlowSource, hostInfo, workspaceShortcuts: shortcutControls.state,
       headerActionCount,
@@ -360,6 +396,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     unarchive: (sessionId) => {
       void uiWorkspace.unarchiveSession(sessionId).catch(() => { reportFailure('notice.archiveFailed') })
     },
+    requestSessionDelete,
     markSession: (sessionId, unread) => {
       void ctx.uiSession.sessionStatus.mark(sessionId, unread).catch(() => { reportFailure('notice.readFailed') })
     },
@@ -414,6 +451,14 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     name: 'shell.overlay', id: 'workspace.row-toast', inject: rowToastInjected,
     children: { 'workspace.toast': { kind: 'keyed', scope: 'root' } },
   }, RowActionToast))
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'workspace.session-delete', locale: NS,
+    inject: (): SessionDeleteConfirmInjected => ({
+      hooks: { deleteRequest },
+      settleSessionDelete: () => { deleteRequest.set(null) },
+      deleteSession: deleteSessionAndReport,
+    }),
+  }, SessionDeleteConfirmDialog))
   const editProjectInjected = (): EditProjectDialogInjected => ({
     hooks: {
       editProjectRequest, directoryFlow: dialogsFlowSource, hostInfo,

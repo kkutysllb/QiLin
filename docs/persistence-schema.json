@@ -23638,7 +23638,7 @@
         "packages/jobs/jobs/src/types.ts#JobSettleCause"
       ],
       "sources": [
-        "packages/jobs/jobs/src/types.ts:253"
+        "packages/jobs/jobs/src/types.ts:258"
       ]
     },
     {
@@ -24018,7 +24018,7 @@
         "packages/workflow/workflow/src/types.ts#WorkflowRunId"
       ],
       "sources": [
-        "packages/api/session-controller/src/types.ts:575",
+        "packages/api/session-controller/src/types.ts:585",
         "packages/attachment/attachment/src/brand.ts:6",
         "packages/compaction/compaction/src/brand.ts:4",
         "packages/core/session/src/types.ts:21",
@@ -24190,7 +24190,7 @@
       "digest": "25447ad698837314d4804d16d0c06b6deb40b6efa660cfc1e97f7ddb7f64a8c5",
       "names": [],
       "sources": [
-        "packages/web/web-search-deepseek/src/provider.ts:71"
+        "packages/web/web-search-deepseek/src/provider.ts:72"
       ]
     },
     {
@@ -24421,7 +24421,7 @@
       "digest": "35d718b1e14112b4704622a1e83de84611ee3bf2743c2300ff7a75d9fa8b7708",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:584"
+        "packages/api/session-controller/src/types.ts:594"
       ]
     },
     {
@@ -24784,7 +24784,7 @@
       "digest": "4e0eae42142c93819f1aa3eb47248242d0a836aa47f36d0867f94c4a363ed962",
       "names": [],
       "sources": [
-        "packages/web/web-search-deepseek/src/provider.ts:61"
+        "packages/web/web-search-deepseek/src/provider.ts:62"
       ]
     },
     {
@@ -24809,7 +24809,7 @@
       "digest": "51cf0e555b50ea1ae30402aade2f0fcbf085a5d9250c248d69ae52f0c45371d2",
       "names": [],
       "sources": [
-        "packages/web/web-search-deepseek/src/provider.ts:64"
+        "packages/web/web-search-deepseek/src/provider.ts:65"
       ]
     },
     {
@@ -24897,7 +24897,7 @@
         "packages/core/tools/src/index.ts#ToolRestriction"
       ],
       "sources": [
-        "packages/core/tools/src/index.ts:741"
+        "packages/core/tools/src/index.ts:742"
       ]
     },
     {
@@ -25266,7 +25266,7 @@
       ],
       "sources": [
         "packages/llm/llm/src/types.ts:72",
-        "packages/web/web-search-deepseek/src/provider.ts:66"
+        "packages/web/web-search-deepseek/src/provider.ts:67"
       ]
     },
     {
@@ -25768,7 +25768,7 @@
       "digest": "8f1d3059250e78b2eb1b816e169efcb9c7da67441aa98937307e35e033f4f447",
       "names": [],
       "sources": [
-        "packages/web/web-search-deepseek/src/provider.ts:82"
+        "packages/web/web-search-deepseek/src/provider.ts:83"
       ]
     },
     {
@@ -26204,7 +26204,7 @@
         "packages/web/web-search-deepseek/src/provider.ts#DeepSeekSearchLlmRequest"
       ],
       "sources": [
-        "packages/web/web-search-deepseek/src/provider.ts:55"
+        "packages/web/web-search-deepseek/src/provider.ts:56"
       ]
     },
     {
@@ -26459,7 +26459,7 @@
       "digest": "b86b9954d3223c21c3218a44c780760e80d235faa3e102f0bbfd11c2108fbae3",
       "names": [],
       "sources": [
-        "packages/api/session-controller/src/types.ts:591"
+        "packages/api/session-controller/src/types.ts:601"
       ]
     },
     {

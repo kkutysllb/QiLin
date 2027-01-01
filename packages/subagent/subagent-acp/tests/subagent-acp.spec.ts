@@ -1556,7 +1556,8 @@ describe('dsh-subagent-acp', () => {
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
     await ctx.use(LocalSubprocessRuntime)
-    const fiber = await ctx.use(acp, { providerName: 'acp', command: 'x', args: [], permission: 'reject', env: {} })
+    const fiber = ctx.use(acp, { providerName: 'acp', command: 'x', args: [], permission: 'reject', env: {} })
+    await fiber
     expect(ctx.subagents.list()).toEqual(['acp'])
     await fiber.dispose()
     expect(ctx.subagents.list()).toEqual([])

@@ -24,7 +24,7 @@ describe('Cordis core API generation', () => {
     expect(pages.get('docs/kylin-api/context.md')).toContain('### ctx.extend(meta?)')
     expect(pages.get('docs/kylin-api/events.md')).toContain('## DispatchMode')
     expect(pages.get('docs/kylin-api/fiber.md')).toContain('## EffectMeta')
-    expect(pages.get('docs/kylin-api/registry.md')).toContain('## Plugin')
+    expect(pages.get('docs/kylin-api/registry.md')).toContain('## Component')
     expect(pages.get('docs/kylin-api/service.md')).toContain('### Service.resolveIntercept')
 
     const fiber = pages.get('docs/kylin-api/fiber.md') ?? ''

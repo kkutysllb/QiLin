@@ -10,7 +10,7 @@ describe('ui-settings host entry', () => {
     const ctx = new Context()
     ctx.provide('settings', { configure } as never)
 
-    await ctx.use({ inject: ['settings'], apply }).await()
+    await ctx.use({ inject: ['settings'], apply })
 
     expect(configure).toHaveBeenCalledOnce()
     expect(configure.mock.calls[0]?.[0]).toEqual({ auto: false })
@@ -28,7 +28,7 @@ describe('ui-settings host entry', () => {
     expect(configure).not.toHaveBeenCalled()
 
     ctx.provide('settings', { configure } as never)
-    await fiber.await()
+    await fiber
     expect(configure).toHaveBeenCalledOnce()
     await fiber.dispose()
   })

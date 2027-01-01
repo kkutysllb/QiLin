@@ -18,6 +18,7 @@ export async function mountRuntime(ctx: Context, config: Config = {}, policy: { 
   if (!ctx.get('sandbox')) await ctx.use(Sandbox, {})
   if (!ctx.get('sessionProjections')) await ctx.use(SessionProjections)
   if (!ctx.get('sandboxPolicy')) await ctx.use(SandboxPolicy, { mode: 'danger-full-access', ...policy })
-  const fiber = await ctx.use(NodeRuntime, config)
+  const fiber = ctx.use(NodeRuntime, config)
+  await fiber
   return { runtime: ctx.codingRuntime as NodeRuntime, fiber }
 }

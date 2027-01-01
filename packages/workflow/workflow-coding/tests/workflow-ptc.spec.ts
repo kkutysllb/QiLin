@@ -151,7 +151,8 @@ async function setup(options?: SetupOptions) {
   // A fixed concurrency ceiling: the auto-resolved default is machine-derived
   // (cores - 2, floored at 1), so tests that expect N children in flight
   // would wedge on small CI runners.
-  const engineFiber = await ctx.use(CodingWorkflowEngine, { provider: 'stub', maxConcurrentAgents: 8, ...options?.config })
+  const engineFiber = ctx.use(CodingWorkflowEngine, { provider: 'stub', maxConcurrentAgents: 8, ...options?.config })
+  await engineFiber
   return { ctx, provider, parent: await fakeParent(ctx), engineFiber }
 }
 
@@ -992,7 +993,8 @@ await new Promise(() => {})`))
       await mountPtcRuntime(ctx)
       provideWorkingDirectoryFixture(ctx)
       await ctx.use(SubagentRuntime)
-      const fiber = await ctx.use(CodingWorkflowEngine, {})
+      const fiber = ctx.use(CodingWorkflowEngine, {})
+      await fiber
       expect(ctx.get('workflowEngine')).toBeDefined()
       await fiber.dispose()
       expect(ctx.get('workflowEngine')).toBeUndefined()
@@ -1001,9 +1003,10 @@ await new Promise(() => {})`))
     it('keeps a holder-owned run usable when the engine unloads before its child starts', async () => {
       const { ctx, parent, provider, engineFiber } = await setup({ reply: () => text('survived reload') })
       let handle!: ReturnType<typeof ctx.workflowEngine.start>
-      const holder = await ctx.use(Object.assign((inner: Context) => {
+      const holder = ctx.use(Object.assign((inner: Context) => {
         handle = inner.workflowEngine.start({ ...scripted("return await agent('after reload')"), parent })
       }, { inject: ['workflowEngine'] }))
+      await holder
 
       try {
         // The holder retains captured dependencies while the engine reloads.

@@ -112,7 +112,7 @@ async function mounted(
   else ctx.provide('credentials', credentials)
   ctx.provide('webServer', fakeHttpServer(routes, upgrades, protocol) as WebServer)
   const fiber = ctx.use({ inject: [...inject], apply }, config)
-  await fiber.await()
+  await fiber
   return {
     ctx,
     routes,
@@ -181,7 +181,7 @@ describe('connection node half', () => {
       })
     } })
     try {
-      await guard.await()
+      await guard
       const unauthorized = fakeResponse()
       await routes[0]!.handler(fakeRequest({ host: 'localhost' }), unauthorized.response)
       expect(unauthorized.state.status).toBe(401)
@@ -232,7 +232,7 @@ describe('connection node half', () => {
     const ctx = new Context()
     provideBrowserCredentials(ctx)
     const fiber = ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(ctx.get('connection')).toBeInstanceOf(Object)
     await fiber.dispose()
   })
@@ -394,7 +394,7 @@ describe('connection node half', () => {
     provideBrowserCredentials(ctx)
     ctx.provide('webServer', fakeHttpServer(routes, []) as WebServer)
     const fiber = ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(routes).toHaveLength(2)
     expect(routes[0]).toMatchObject({ kind: 'prefix', path: API_PATH })
 
@@ -443,7 +443,7 @@ describe('connection node half', () => {
     provideBrowserCredentials(ctx)
     ctx.provide('webServer', fakeHttpServer(routes, []) as WebServer)
     const fiber = ctx.use({ inject: [...inject], apply }, { trustedHosts: ['harness.example'] })
-    await fiber.await()
+    await fiber
     const connection = ctx.get('connection') as HostConnectionHandle
     const calls: unknown[] = []
     const remove = connection.rpc.intercept(
@@ -569,7 +569,7 @@ describe('connection node half', () => {
     provideBrowserCredentials(ctx)
     ctx.provide('webServer', fakeHttpServer(routes, []) as WebServer)
     const fiber = ctx.use({ inject: [...inject], apply }, { trustedHosts: ['harness.example'] })
-    await fiber.await()
+    await fiber
     const connection = ctx.get('connection') as HostConnectionHandle
     const remove = connection.rpc.handle('/rpc', async (endpoint) => {
       if (endpoint === 'fail') throw new Error('handler broke')

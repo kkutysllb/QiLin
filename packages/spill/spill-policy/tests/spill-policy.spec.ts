@@ -8,6 +8,7 @@
  * result without an `isError`.
  */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Agent } from '@qilin-agent/agent'
 import { Context } from '@qilin-agent/kylin'
@@ -107,7 +108,7 @@ async function setup(
   config: SpillPolicy.Config,
   withSpill = true,
   beforePolicy?: (ctx: Context) => void | Promise<void>,
-): Promise<{ ctx: Context; spill?: StubStore; fiber: Awaited<ReturnType<Context['use']>> }> {
+): Promise<{ ctx: Context; spill?: StubStore; fiber: Fiber }> {
   const ctx = new Context()
   await ctx.use(SystemPrompt)
   await ctx.use(ToolRuntime)
@@ -117,7 +118,8 @@ async function setup(
     spill = ctx.spillStore as StubStore
   }
   await beforePolicy?.(ctx)
-  const fiber = await ctx.use(SpillPolicy, config)
+  const fiber = ctx.use(SpillPolicy, config)
+  await fiber
   return { ctx, fiber, ...spill ? { spill } : {} }
 }
 

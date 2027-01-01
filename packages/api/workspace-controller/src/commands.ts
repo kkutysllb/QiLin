@@ -4,7 +4,6 @@ import type { Context } from '@qilin-agent/kylin'
 import { brandString } from '@qilin-agent/brand'
 import type { Workspace } from '@qilin-agent/workspace'
 import type { EnvironmentId } from '@qilin-agent/workspace/types'
-import type { SessionId } from '@qilin-agent/session'
 import {
   EnvironmentResourcesInvalidError,
   EnvironmentUnknownError,
@@ -304,51 +303,44 @@ export class WorkspaceCommands {
 
   /**
    * Permanently delete one Session together with its subagent and
-   * side-conversation descendants.
-   *
-   * Every refusal names what still holds the deletion set: an unknown Session,
-   * a subagent whose creator still exists, a write lock another holder keeps,
-   * a backend that cannot delete, a stop release that did not finish in time,
-   * and a removal that failed part-way. A refusal leaves the surviving
-   * Sessions' state unchanged.
-   * @param request - Session to delete.
-   * @returns the complete resulting archive set and the members confirmed gone.
+   * side conversations. Registry refusals and failures map to stable Remote
+   * codes: an unknown Session to `session/not-found`, a subagent to
+   * `gateway/bad-request`, an unsupported backend to
+   * `session/delete-unsupported`, a release that did not finish in time or a
+   * member another process holds to `workspace/session-delete-busy`, and a
+   * failure after the stored history removal started to
+   * `workspace/session-delete-failed`.
+   * @param request - Session identity to delete.
+   * @returns the deleted Session ids, the requested Session first.
    */
   async deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
     const { sessionId } = request
-    let deletedSessionIds: readonly SessionId[]
     try {
-      deletedSessionIds = await this.ctx.workspaceRegistry.deleteSession(sessionId)
+      return { deletedSessionIds: [...await this.ctx.workspaceRegistry.deleteSession(sessionId)] }
     } catch (error) {
-      if (error instanceof WorkspaceUnknownSessionError && error.message.startsWith('cannot delete')) {
+      if (error instanceof WorkspaceUnknownSessionError) {
         throw new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
       }
       if (error instanceof WorkspaceSessionDeleteOriginError) {
-        throw new RemoteError('session/delete-origin', error.message, { sessionId }, { cause: error })
+        throw new RemoteError('gateway/bad-request', error.message, {}, { cause: error })
       }
-      if (error instanceof SessionAlreadyOwnedError || error instanceof SessionPersistenceBusyError) {
-        throw new RemoteError('session/delete-busy', error.message, { sessionId }, { cause: error })
-      }
-      if (error instanceof SessionPersistenceDeletionUnsupportedError || error instanceof WorkspaceSessionDeleteUnsupportedError) {
+      if (error instanceof WorkspaceSessionDeleteUnsupportedError || error instanceof SessionPersistenceDeletionUnsupportedError) {
         throw new RemoteError('session/delete-unsupported', error.message, { sessionId }, { cause: error })
       }
-      if (error instanceof WorkspaceSessionReleaseTimeoutError) {
-        throw new RemoteError('session/delete-timeout', error.message, {
-          sessionId,
-          sessionIds: error.sessionIds,
-        }, { cause: error })
+      if (
+        error instanceof WorkspaceSessionReleaseTimeoutError
+        || error instanceof SessionAlreadyOwnedError
+        || error instanceof SessionPersistenceBusyError
+      ) {
+        throw new RemoteError('workspace/session-delete-busy', error.message, { sessionId }, { cause: error })
       }
       if (error instanceof WorkspaceSessionDeleteFailedError) {
-        throw new RemoteError('session/delete-failed', error.message, {
+        throw new RemoteError('workspace/session-delete-failed', error.message, {
           sessionId,
           remainingSessionIds: error.remainingSessionIds,
         }, { cause: error })
       }
       throw error
-    }
-    return {
-      archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
-      deletedSessionIds: [...deletedSessionIds],
     }
   }
 

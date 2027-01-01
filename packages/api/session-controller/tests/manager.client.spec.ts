@@ -39,6 +39,17 @@ function summary(sessionId: SessionId, over: SummaryOver = {}) {
   return { agentAvailable: true, sessionId, updatedAt: 100, running: false, blank: false, ...over }
 }
 
+/** The Host's release notification for a stored Session: its row re-listed cold. */
+function released(manager: SessionManager, sessionId: SessionId): void {
+  const row = manager.getListSnapshot().items.find(item => item.sessionId === sessionId)
+  if (row === undefined) throw new Error(`no listed row for ${sessionId}`)
+  manager.handleSessionAdded(summary(sessionId, {
+    running: false, agentAvailable: false, updatedAt: row.updatedAt, blank: row.blank,
+    ...(row.origin === 'subagent' ? { origin: row.origin } : {}),
+    ...(row.parentSessionId === undefined ? {} : { parentSessionId: row.parentSessionId }),
+  }))
+}
+
 function makeManager(
   mock: RemoteMock,
   remote: ClientTestFixtures['remote'],
@@ -844,7 +855,7 @@ describe('subagent catalogs', () => {
     })
     expect(remote.session.projections.mock.calls.map(([request]) => request)).toHaveLength(listCalls)
 
-    manager.handleSessionRemoved(S2)
+    released(manager, S2)
     expect(manager.getListSnapshot().items.find(item => item.sessionId === S2)).toMatchObject({
       origin: 'subagent', parentSessionId: S1, running: false,
     })
@@ -985,7 +996,7 @@ describe('subagent catalogs', () => {
     manager.handleSessionAdded(summary(S2, { origin: 'subagent', parentSessionId: S1, running: true }))
     manager.handleControlFrame({ type: 'projection', sessionId: S2, seq: 2, changes: [{ key: 'title', val: 'finished child' }] })
     manager.handleControlFrame({ type: 'projection', sessionId: S1, seq: 1, changes: [{ key: 'subagentCatalog', val: [{ id: S2, createdAt: 1, mode: 'one-shot' }] }] })
-    manager.handleSessionRemoved(S2)
+    released(manager, S2)
     expect(manager.getListSnapshot().items[0]).toMatchObject({ title: 'finished child', running: false })
     expect(manager.getListSnapshot().items.find(item => item.sessionId === S2)?.running).toBe(false)
   })

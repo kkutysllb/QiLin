@@ -27,7 +27,7 @@ import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
 import type {} from '@qilin-agent/client-ui-sidebar-right/client'
 import { FILES_ID, filesDefinition } from './definition.tsx'
-import { FILE_ID, fileDefinition } from './file-definition.ts'
+import { FILE_ID, FILE_KIND, fileDefinition } from './file-definition.ts'
 import { createList, createSearch, filesFace, navigatorFace } from './face.ts'
 import { FileNavigator } from './FileNavigator.tsx'
 import { NavigatorToggle } from './NavigatorToggle.tsx'
@@ -44,6 +44,7 @@ import { FilesTitle } from './FilesTitle.tsx'
 import { FileBody } from './FileBody.tsx'
 import { FileTitle } from './FileTitle.tsx'
 import { en, zh } from './locales.ts'
+import { UnsavedTabs, type FileDirtyInjected } from './unsaved.ts'
 import { createFilesStore } from './store.ts'
 
 declare module '@qilin-agent/client-ui-slots' {
@@ -125,6 +126,20 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.sidebarRightTabs.register(filesDefinition(t)), 'ui-sidebar-files: files type')
   ctx.effect(() => ctx.sidebarRightTabs.register(fileDefinition(t)), 'ui-sidebar-files: file type')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-sidebar-files: dictionaries')
+  const unsaved = new UnsavedTabs()
+  ctx.effect(() => unsaved.guardPage(), 'ui-sidebar-files: leaving the page')
+  ctx.effect(() => ctx.sidebarRight.registerCloseHandler(FILE_KIND, (sessionId, tab) => {
+    const confirmed = unsaved.confirm(sessionId, tab.id)
+    if (confirmed === undefined) return undefined
+    // The prompt shows in the tab's body, which only the selected tab renders.
+    if (ctx.sidebarRight.mounted.getSnapshot() === sessionId) ctx.sidebarRight.focus(tab.id)
+    void confirmed.then((ok) => {
+      if (!ok) return
+      unsaved.discard(sessionId, tab.id)
+      ctx.sidebarRight.closeIn(sessionId, tab.id)
+    })
+    return false
+  }), 'ui-sidebar-files: closing an unsaved tab')
 
   // One store instance per session, shared by both seats: the editor's tree
   // pane and the files page keep their buckets apart by tab id.
@@ -178,11 +193,14 @@ export function apply(ctx: ClientContext): void {
     },
   })
   const workbenchFace = (sessionId: SessionId, actions: BoundActions<ReturnType<typeof createFilesStore>>):
-    FilesInjected & { readonly hosts: FilesHostsInjected } & FileEditorInjected & FilePreviewInjected => ({
+    FilesInjected & { readonly hosts: FilesHostsInjected } & FileEditorInjected & FilePreviewInjected & FileDirtyInjected => ({
     ...treeFace(sessionId, actions),
     ...hostsFace(sessionId, actions),
     ...editFace(sessionId, actions),
     ...previewFace(),
+    markDirty: tabId => ctx.sidebarRight.tabDomain.occurrence(sessionId, { id: tabId }).markDirty(),
+    trackUnsaved: (tabId, setAsking) => unsaved.add(sessionId, tabId, { setAsking, discard: () => {} }),
+    answerUnsaved: (tabId, confirmed) => { unsaved.answer(sessionId, tabId, confirmed) },
   })
   // The reusable navigator: ui-sidebar-right renders it beside every preview it
   // hosts, and the toggle at that preview's header end shows or hides it.

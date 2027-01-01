@@ -36,7 +36,7 @@ Nine source files under `src/client/`: `definition.tsx` (the type), `sidechat-mo
 
 **The transcript** follows the open thread through `session.follow` on its subagent address (`continuable` child of the current Session). The opening snapshot replays the thread's own events — user messages, the inheritance boundary, and assistant replies — and committed frames append as they arrive. The inherited parent prefix never appears: it is reference context on the Host, not part of the thread's own log slice.
 
-**The composer** sends its draft as a sidechat prompt (`session/sidechatPrompt`), Enter to send. A running thread offers cancel (`session/sidechatCancel`); a live idle thread offers release (`session/sidechatRelease`); the rail's button forks a new thread (`session/sidechatStart`), optionally naming it from a first question.
+**The composer** sends its draft as a sidechat prompt (`session/sidechatPrompt`), Enter to send. A running thread offers cancel (`session/sidechatCancel`); a live idle thread offers release (`session/sidechatRelease`), after which an unused thread is permanently deleted through `session/sidechatDeleteUnused` and leaves the roster, while a used or busy one stays; the rail's button forks a new thread (`session/sidechatStart`), optionally naming it from a first question.
 
 <a id="model-experience"></a>
 ## Model Experience

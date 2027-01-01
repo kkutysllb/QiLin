@@ -374,8 +374,9 @@ export function createFlowMotion(driver: () => InputFoldDriver | null, foldingCh
       return
     }
     const { style } = element
-    // A running batch owns the scrollport; a row closing now keeps its size until the next batch drives it.
-    const held = batch
+    // A running batch owns the scrollport; a row closing now keeps its size until the next batch drives it. Without a
+    // running batch, the one scheduled below drives the row, and a transition of its own would cost a layout to start.
+    const held = batch || driver() !== null
     element.dataset.chatMotion = 'collapse'
     foldStarted()
     scheduleBatch()

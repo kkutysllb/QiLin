@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Context } from '@qilin-agent/kylin'
 import { installModelSelection } from '@qilin-agent/agent'
 import type {
-  Agent, AgentOptions, AgentSetup, ModelSelection as AgentModelSelection, ModelSelectionRef,
+  Agent, AgentHandle, AgentOptions, AgentSetup, ModelSelection as AgentModelSelection, ModelSelectionRef,
 } from '@qilin-agent/agent'
 import type {} from '@qilin-agent/agent-default-model'
 import type {} from '@qilin-agent/agent-presets'
@@ -138,13 +138,19 @@ export async function inspectApiSession(
 
 /** Owns every operation that may create, resume, or configure a Web Agent. */
 export class ApiSessionAgentController {
+  /** Disposers of the Agents this controller created, resumed, or forked, keyed by Session. */
+  private readonly handles = new Map<SessionId, AgentHandle>()
   private readonly resumes = new Map<SessionId, Promise<Agent>>()
   private readonly creations = new Map<SessionId, Promise<Agent>>()
+  private readonly claims = new Map<SessionId, Promise<void>>()
   private readonly selections = new WeakMap<Agent, InstalledSelection>()
   private readonly imageAdmissionChains = new WeakMap<Agent, Promise<void>>()
 
   /** @param ctx - Host context carrying Agent, model, persistence, and Typert services. */
   constructor(private readonly ctx: Context) {
+    ctx.on('agent/disposed', ({ agent }) => {
+      if (this.handles.get(agent.id)?.agent === agent) this.handles.delete(agent.id)
+    })
     ctx.typert.lookups.configure('agent', async (sessionId: SessionId) => {
       const found = await this.resolveAgent(sessionId)
       if ('error' in found) throw found.error
@@ -159,6 +165,64 @@ export class ApiSessionAgentController {
       const found = await this.resolveAgent(sessionId)
       if ('error' in found) throw found.error
       return found.agent.ctx
+    })
+  }
+
+  /**
+   * Keep the disposer of an Agent this controller published, so a Session
+   * deletion can release it.
+   * @param handle - the owned Agent and its disposer.
+   * @returns the handle's Agent.
+   */
+  retain(handle: AgentHandle): Agent {
+    this.handles.set(handle.agent.id, handle)
+    return handle.agent
+  }
+
+  /**
+   * Release the Agents this controller holds for stopped Sessions. Waits
+   * for creations and resumes of those Sessions that are in flight, forgets the
+   * handles, and disposes each Agent, which stops its turn, cancels its owned
+   * background work, and closes its write handle.
+   * @param sessionIds - the stopped Sessions.
+   * @returns resolution once every held Agent is disposed.
+   * @throws {AggregateError} naming the disposal failures; every Agent is still disposed.
+   */
+  async release(sessionIds: readonly SessionId[]): Promise<void> {
+    await Promise.allSettled(sessionIds.flatMap(id => [this.claims.get(id), this.creations.get(id), this.resumes.get(id)]
+      .filter(pending => pending !== undefined)))
+    const targets: AgentHandle[] = []
+    for (const id of sessionIds) {
+      const handle = this.handles.get(id)
+      if (handle === undefined) continue
+      this.handles.delete(id)
+      targets.push(handle)
+    }
+    if (targets.length === 0) return
+    const failures: unknown[] = []
+    for (const result of await Promise.allSettled(targets.map(handle => handle.dispose()))) {
+      if (result.status === 'rejected') failures.push(result.reason)
+    }
+    if (failures.length > 0) {
+      throw /* plain-error: Groups independent release failures; the Workspace registry logs them. */ new AggregateError(
+        failures, `releasing the Agents of session(s) ${sessionIds.join(', ')} failed`,
+      )
+    }
+  }
+
+  /**
+   * Run one operation against a Session id after that id's earlier claims settle, so a stop's `release()`
+   * waits for every in-flight creation and resume of the id it deletes.
+   * @param sessionId - Session identity whose operations serialize.
+   * @param operation - work admitted after earlier claims of the same id settle.
+   * @returns the operation result.
+   */
+  async inOrder<Value>(sessionId: SessionId, operation: () => Promise<Value>): Promise<Value> {
+    const result = (this.claims.get(sessionId) ?? Promise.resolve()).then(operation)
+    const settled = result.then(() => undefined, () => undefined)
+    this.claims.set(sessionId, settled)
+    return result.finally(() => {
+      if (this.claims.get(sessionId) === settled) this.claims.delete(sessionId)
     })
   }
 
@@ -434,11 +498,11 @@ export class ApiSessionAgentController {
     if (published !== undefined && hasApiSessionSubagentOwner(this.ctx, published, live)) {
       throw new ApiSessionSubagentOwnership(sessionId)
     }
-    return (await this.ctx.agents.resume({
+    return this.retain(await this.ctx.agents.resume({
       resumeSessionId: sessionId,
       agentOptions: this.agentOptions(),
       setup: composition.setup,
-    })).agent
+    }))
   }
 
   private async createOrAdopt(
@@ -466,11 +530,11 @@ export class ApiSessionAgentController {
         const storedPreset = this.presetForObservation(observation)
         this.assertPresetUnchanged(sessionId, presetId, storedPreset)
         const composition = await this.composeAgent(storedPreset)
-        return (await this.ctx.agents.resume({
+        return this.retain(await this.ctx.agents.resume({
           resumeSessionId: sessionId,
           agentOptions: this.agentOptions(),
           setup: composition.setup,
-        })).agent
+        }))
       } catch (error: unknown) {
         if (!(error instanceof SessionQueryError)
           || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
@@ -483,7 +547,7 @@ export class ApiSessionAgentController {
       throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
     }
     const composition = await this.composeAgent(presetId)
-    return (await this.ctx.agents.create({
+    return this.retain(await this.ctx.agents.create({
       sessionId,
       agentOptions: this.agentOptions(),
       meta: {
@@ -491,7 +555,7 @@ export class ApiSessionAgentController {
         ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
       },
       setup: composition.setup,
-    })).agent
+    }))
   }
 
   private agentOptions(): AgentOptions {

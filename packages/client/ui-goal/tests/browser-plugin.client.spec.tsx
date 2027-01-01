@@ -132,7 +132,7 @@ async function bench(options: {
     get resume() { return activeGoals?.resume },
     get clear() { return activeGoals?.clear },
   })
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   ctx.slots.register({
     name: 'root', children: {
       'conversation.input.dock': { kind: 'list', scope: 'session' },
@@ -165,7 +165,7 @@ async function bench(options: {
 describe('ui-goal browser plugin', () => {
   it('registers the GoalBar dock, command input Definition, and keyed Chat renderer', async () => {
     const b = await bench()
-    await b.fiber.await()
+    await b.fiber
     expect(b.entry()).toMatchObject({ id: 'goal', order: 10, locale: 'goal' })
     expect(b.entry()?.inject).toBeTypeOf('function')
     expect(() => b.entry()!.inject!(sid('missing'))).toThrow(/unavailable/)
@@ -176,7 +176,7 @@ describe('ui-goal browser plugin', () => {
 
   it('verbs read the CAS ref from the current projected value at call time', async () => {
     const b = await bench({ projection: makeProjection(5) })
-    await b.fiber.await()
+    await b.fiber
     const verbs = b.entry()!.inject!(sid('s1'))
     // The strip forwards the Remote value verbatim; `answered` is the fake's
     // reply, unrelated to the CAS ref the call carries.
@@ -195,7 +195,7 @@ describe('ui-goal browser plugin', () => {
 
   it('verbs read a remounted Remote namespace at action time', async () => {
     const b = await bench({ projection: makeProjection() })
-    await b.fiber.await()
+    await b.fiber
     const verbs = b.entry()!.inject!(sid('s1'))
     b.remountGoals()
 
@@ -205,7 +205,7 @@ describe('ui-goal browser plugin', () => {
 
   it('binds the activation hook and forwards only this session activation events', async () => {
     const b = await bench({ projection: makeProjection(), activation: 'disarmed' })
-    await b.fiber.await()
+    await b.fiber
     const injected = b.entry()!.inject!(sid('s1'))
     const source = injected.hooks.goalActivation
     const seen: unknown[] = []
@@ -225,7 +225,7 @@ describe('ui-goal browser plugin', () => {
 
   it('rejects every verb once the Remote namespace is gone', async () => {
     const b = await bench({ projection: makeProjection() })
-    await b.fiber.await()
+    await b.fiber
     const verbs = b.entry()!.inject!(sid('s1'))
     b.unmountGoals()
 
@@ -242,7 +242,7 @@ describe('ui-goal browser plugin', () => {
   it('a null or absent projection short-circuits every verb without touching the wire', async () => {
     for (const projection of [null, undefined]) {
       const b = await bench({ projection })
-      await b.fiber.await()
+      await b.fiber
       const verbs = b.entry()!.inject!(sid('s1'))
       for (const result of [await verbs.onEdit('x'), await verbs.onPause(), await verbs.onResume(), await verbs.onClear()]) {
         expect(result).toEqual({ ok: false, error: { code: 'no-current-goal', message: 'no current goal to mutate' } })
@@ -256,14 +256,14 @@ describe('ui-goal browser plugin', () => {
       projection: makeProjection(),
       failWith: new RemoteError('gateway/internal', 'stale revision', {}),
     })
-    await b.fiber.await()
+    await b.fiber
     const verbs = b.entry()!.inject!(sid('s1'))
     expect(await verbs.onEdit('x')).toMatchObject({ ok: false, error: { code: 'gateway/internal', message: 'stale revision' } })
   })
 
   it('drops the dock entry when the plugin fiber unloads (HMR safety)', async () => {
     const b = await bench()
-    await b.fiber.await()
+    await b.fiber
     expect(b.entry()).toBeDefined()
     expect(b.chatEntry()).toBeDefined()
     expect(b.definitions()).toHaveLength(1)

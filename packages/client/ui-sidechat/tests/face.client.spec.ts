@@ -65,6 +65,32 @@ describe('sidechat face', () => {
     expect(source.getSnapshot().threads).toEqual([row()])
   })
 
+  it('drops a released thread the Host permanently deleted as unused', async () => {
+    const source = createSidechatSource()
+    const deleting = fakeRemote({
+      sidechatDeleteUnused: async () => ok({ deleted: true }),
+    })
+    const face = sidechatFace(source, deleting)
+    await face.refresh(PARENT)
+    face.openTranscript(PARENT, sid('session-sidechat-thread'))
+    expect(source.getSnapshot().selectedId).toBe(sid('session-sidechat-thread'))
+    await face.release(PARENT, sid('session-sidechat-thread'))
+    expect(source.getSnapshot().threads).toEqual([])
+    expect(source.getSnapshot().selectedId).toBeUndefined()
+    expect(source.getSnapshot().entries[sid('session-sidechat-thread')]).toBeUndefined()
+  })
+
+  it('keeps a released thread the Host declined to delete', async () => {
+    const source = createSidechatSource()
+    const keeping = fakeRemote({
+      sidechatDeleteUnused: async () => ok({ deleted: false }),
+    })
+    const face = sidechatFace(source, keeping)
+    await face.refresh(PARENT)
+    await face.release(PARENT, sid('session-sidechat-thread'))
+    expect(source.getSnapshot().threads).toEqual([row()])
+  })
+
   it('replays the snapshot on open, appends committed frames, and stops on dispose', async () => {
     const source = createSidechatSource()
     let released = false

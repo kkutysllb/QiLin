@@ -72,16 +72,23 @@ declare module '@qilin-agent/typert-protocol' {
     'workspace/environment-resources-invalid': { readonly resources: readonly EnvironmentResource[] }
     /** No live Session or stored log carries that identity. */
     'session/not-found': { readonly sessionId: SessionId }
-    /** The Session is a subagent deleted only together with the Session that created it. */
-    'session/delete-origin': { readonly sessionId: SessionId }
-    /** This process or another holds a member's write lock. */
-    'session/delete-busy': { readonly sessionId: SessionId }
-    /** The composed storage backend cannot delete stored Sessions. */
+    /** The Host's session persistence backend cannot delete Sessions; nothing changed. */
     'session/delete-unsupported': { readonly sessionId: SessionId }
-    /** Releasing the deletion set's live holders did not finish in time; nothing was written. */
-    'session/delete-timeout': { readonly sessionId: SessionId; readonly sessionIds: readonly SessionId[] }
-    /** Removing stored history or registry references failed; surviving members keep their state. */
-    'session/delete-failed': { readonly sessionId: SessionId; readonly remainingSessionIds: readonly SessionId[] }
+    /**
+     * Work in this Host did not release a member in time, or another process
+     * holds one; nothing was removed, and the request can be retried once the
+     * holder lets go.
+     */
+    'workspace/session-delete-busy': { readonly sessionId: SessionId }
+    /**
+     * The deletion failed after removing stored history started: Sessions in
+     * `remainingSessionIds` still exist and keep their archive and pin state.
+     * Work the deletion stopped stays stopped.
+     */
+    'workspace/session-delete-failed': {
+      readonly sessionId: SessionId
+      readonly remainingSessionIds: readonly SessionId[]
+    }
     /** The Session or its anchor is not in the Workspace's manual order. */
     'workspace/move-invalid': {
       readonly workspaceId: WorkspaceId
@@ -216,9 +223,9 @@ export interface WorkspaceArchiveValue {
   readonly archivedSessionIds: readonly SessionId[]
 }
 
-/** Result of one permanent deletion: the members confirmed gone, root first. */
+/** Sessions a completed permanent deletion removed. */
 export interface WorkspaceDeleteSessionValue {
-  readonly archivedSessionIds: readonly SessionId[]
+  /** The requested Session first, then its subagent and side-conversation descendants. */
   readonly deletedSessionIds: readonly SessionId[]
 }
 
@@ -245,6 +252,14 @@ export interface WorkspaceBaseline {
   readonly archivedSessionIds: readonly SessionId[]
   /** Registry-global pin set, most recently pinned first. */
   readonly pinnedSessionIds: readonly SessionId[]
+  /** Workspace operations the Host supports. */
+  readonly capabilities: WorkspaceCapabilities
+}
+
+/** Workspace operations whose support depends on the Host composition. */
+export interface WorkspaceCapabilities {
+  /** Whether `deleteSession` can delete Sessions with the composed session persistence backend. */
+  readonly sessionDelete: boolean
 }
 
 /** One ordered Workspace change after a generation's baseline. */

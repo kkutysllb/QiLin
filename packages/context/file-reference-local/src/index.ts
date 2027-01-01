@@ -4,7 +4,7 @@
  * @module @qilin-agent/file-reference-local
  */
 
-import { Context } from '@qilin-agent/kylin'
+import { Context, type FiberState } from '@qilin-agent/kylin'
 import z from '@qilin-agent/schemastery'
 import type { Agent } from '@qilin-agent/agent'
 import FileReferenceService, {
@@ -19,6 +19,9 @@ import {
   WorkspaceFileSearch,
   type FileSearchConfig,
 } from './search.ts'
+
+/** Value mirror of the `FiberState.FAILED` const enum member, which has no runtime object to import. */
+const FIBER_FAILED = 3 as FiberState.FAILED
 
 export {
   DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,
@@ -89,7 +92,11 @@ export class LocalFileReferenceService extends FileReferenceService {
       })
     }
     for (const agent of ctx.agents.list()) installPrompt(agent)
-    ctx.on('agent/created', async ({ agent }) => { await installPrompt(agent) })
+    // An Agent without `systemPrompt` leaves its prompt pending; only a failed installation is reported.
+    ctx.on('agent/created', async ({ agent }) => {
+      const settled = await installPrompt(agent).settle()
+      if (settled.state === FIBER_FAILED) throw settled.reason
+    })
     ctx.on('agent/disposed', ({ agent }) => {
       this.searches.get(agent)?.dispose()
       this.searches.delete(agent)

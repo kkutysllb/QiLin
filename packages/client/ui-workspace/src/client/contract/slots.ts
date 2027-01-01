@@ -61,6 +61,17 @@ export type WorkspaceActionRequest = {
   readonly currentTitle: string
 }
 
+/** One menu request for the Session permanent-delete confirmation dialog. */
+export type SessionDeleteConfirmRequest = {
+  readonly sessionId: SessionId
+  /** Stored title trimmed; empty when the Session has no title yet. */
+  readonly title: string
+  /** True while the Session is the provisional blank row. */
+  readonly blank: boolean
+  /** True for a side conversation, which names its own deletion copy. */
+  readonly sideConversation: boolean
+}
+
 /**
  * Owner share of the directory-flow holes: the complete conversation between
  * the trigger surface and the picking interaction. The occupant reads `open`
@@ -306,7 +317,28 @@ export type WorkspaceBrowserInjected = {
   settleSessionRename: () => void
   /** Consume a menu-originated Workspace delete request once its dialog is open. */
   settleWorkspaceAction: () => void
+  /** Ask the user to confirm the permanent deletion of one Session. */
+  requestSessionDelete: (sessionId: SessionId) => void
 }
+
+/** Share of the Session permanent-delete confirmation dialog entry. */
+export type SessionDeleteConfirmInjected = {
+  hooks: {
+    /** The deletion awaiting confirmation, or none. */
+    deleteRequest: HostObservable<SessionDeleteConfirmRequest | null>
+  }
+  /** Consume or cancel the pending request. */
+  settleSessionDelete: () => void
+  /** Start the permanent deletion and report its outcome through the Workspace notice. */
+  deleteSession: (sessionId: SessionId) => void
+}
+
+/** Props of the Session permanent-delete confirmation dialog entry in `shell.overlay`. */
+export type SessionDeleteConfirmProps =
+  PropsRuntime<'shell.overlay'>
+  & PropsLocale<'workspace'>
+  & PropsHooks<SessionDeleteConfirmInjected['hooks']>
+  & Omit<SessionDeleteConfirmInjected, 'hooks'>
 
 /**
  * Edit workspace dialog share: the pending request, its settlement, and the
@@ -369,6 +401,9 @@ export type EditProjectDialogProps =
 export type RowToast =
   | { kind: 'sessionIdCopied' }
   | { kind: 'sessionIdCopyFailed' }
+  | { kind: 'sessionDeleted' }
+  | { kind: 'sessionDeleteBusy' }
+  | { kind: 'sessionDeleteFailed' }
   | { kind: 'createFailed'; message: string }
 
 /** The notice on display; `seq` keys remounts so a repeated notice restarts its hold. */

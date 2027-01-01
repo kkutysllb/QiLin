@@ -233,19 +233,19 @@ export class TestWorkspaces implements IWorkspaces {
   /**
    * Permanently delete a session with its descendants (recorded). The default
    * mirrors the production face's observable effect: the id leaves the list
-   * state's archive set.
+   * state's archive set and stays hidden through the deleting set.
    * @param sessionId - session to delete.
+   * @returns the deleted session ids.
    */
-  async deleteSession(sessionId: SessionId): Promise<void> {
+  async deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
     this.calls.push({ method: 'deleteSession', args: [sessionId] })
     const stub = this.stubs.get('deleteSession')
-    if (stub !== undefined) {
-      await (stub(sessionId) as Promise<void>)
-      return
-    }
+    if (stub !== undefined) return await (stub(sessionId) as Promise<readonly SessionId[]>)
     await this.update((draft) => {
       draft.archivedSessionIds = draft.archivedSessionIds.filter(id => id !== sessionId)
+      draft.deletingSessionIds = [...new Set([...draft.deletingSessionIds, sessionId])]
     })
+    return [sessionId]
   }
 
   /**

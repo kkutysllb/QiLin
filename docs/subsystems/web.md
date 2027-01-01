@@ -2,7 +2,7 @@
 
 English | [中文](web.zh.md)
 
-The web access seam — a [capability seam](../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) that spans **two operations** (search and fetch) on one `ctx.web` service, split across packages: Service Definition ([qilin-web](../../packages/web/web), `ctx.web` + the provider registries), Service Providers ([qilin-web-search-deepseek](../../packages/web/web-search-deepseek), [qilin-web-deepseek-api](../../packages/web/web-deepseek-api), [qilin-web-fetch-http](../../packages/web/web-fetch-http)), and Consumer ([qilin-tool-web](../../packages/web/tool-web), the `web_search`/`web_fetch` tool schemas). Web is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A search-provider swap does not change how the model asks for a query, and a fetch-provider swap does not change how the model asks for a URL.
+The web access seam — a [capability seam](../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) that spans **two operations** (search and fetch) on one `ctx.web` service, with image search as an optional operation of a search provider, split across packages: Service Definition ([qilin-web](../../packages/web/web), `ctx.web` + the provider registries), Service Providers ([qilin-web-search-deepseek](../../packages/web/web-search-deepseek), [qilin-web-deepseek-api](../../packages/web/web-deepseek-api), [qilin-web-fetch-http](../../packages/web/web-fetch-http)), and Consumer ([qilin-tool-web](../../packages/web/tool-web), the `web_search`/`web_fetch` tool schemas). Web is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A search-provider swap does not change how the model asks for a query, and a fetch-provider swap does not change how the model asks for a URL.
 
 Source: [`packages/web/web/src/types.ts`](../../packages/web/web/src/types.ts)
 
@@ -12,7 +12,7 @@ Search and fetch share no request schema and no business logic, but they are del
 
 ## Search request and result
 
-Each seam request carries exactly one `query`. The `qilin-tool-web` consumer accepts a required `queries` array and fans it out into separate seam requests; a one-item array performs one search. `maxResults` is a consumer-owned bound (`qilin-tool-web`'s `searchMaxResults` config, default `8`) passed through the seam and enforced on the way back — if a provider over-returns, the seam truncates `sources[]` and sets `truncated`.
+Each seam request carries exactly one `query`. The `qilin-tool-web` consumer accepts a `queries` array and fans it out into separate seam requests; a one-item array performs one search. `maxResults` is a consumer-owned bound (`qilin-tool-web`'s `searchMaxResults` config, default `10`) passed through the seam and enforced on the way back — if a provider over-returns, the seam truncates `sources[]` and sets `truncated`.
 
 ```ts type-equiv
 /**
@@ -26,25 +26,19 @@ interface WebSearchRequest {
   /**
    * Upper bound on returned sources; the seam truncates to it. Omitted = no
    * bound. `qilin-tool-web` always sets it. A provider whose API supports a
-   * result-count control (Exa's `numResults`) should apply it at the request
-   * layer as a cost/latency optimization; the seam enforces the bound
-   * regardless.
+   * result-count control (the DeepSeek Search API's `count`) should apply it
+   * at the request layer as a cost/latency optimization; the seam enforces the
+   * bound regardless.
    */
   readonly maxResults?: number
-  /**
-   * Provider route id of the model request this search serves. While no search
-   * provider is configured, the seam prefers the DeepSeek search provider this
-   * route assigns; omitted = the search serves no model request.
-   */
-  readonly llmProvider?: string
 }
 ```
 
 ```ts type-equiv
 /**
  * Normalized search outcome. `content` is optional provider-generated answer
- * text or summary (Exa and DeepSeek return none; Perplexity returns a
- * generated answer).
+ * text or summary (DeepSeek returns none; a provider whose API generates an
+ * answer returns it here).
  * `sources[]` is the portable citation shape. `truncated` is set by the seam
  * when it cut `sources[]` down to `maxResults`.
  */
@@ -61,18 +55,91 @@ interface WebSearchResult {
 ```ts type-equiv
 /**
  * One citeable source. A source always has a URL; `title`, `snippet`, and
- * `publishedAt` are optional because not every provider returns them — forcing
- * adapters to invent them would make the seam lie (Perplexity citations may be
- * URL-only). `qilin-tool-web` renders `title ?? hostname(url)` for display.
+ * `publishedAt`, `summary` are optional because not every provider returns them — forcing
+ * adapters to invent them would make the seam lie (some providers return
+ * URL-only citations). `qilin-tool-web` renders `title ?? hostname(url)` for display.
  */
 interface WebSearchSource {
   readonly url: string
   readonly title?: string
+  /** Short excerpt suited to display. */
   readonly snippet?: string
   /** Longer excerpt suited to model reading; consumers bound its length. */
   readonly summary?: string
   /** Publication/crawl timestamp as a provider-supplied ISO-8601 string. */
   readonly publishedAt?: string
+  /** The matched image on the page at `url`; present on every source of an image search. */
+  readonly image?: WebSearchSourceImage
+}
+```
+
+## Image search request and result
+
+A search provider serves image search by implementing the optional `searchImages`. `ctx.web.searchImages()` runs it on the provider `search()` would select and fails with `WEB_IMAGE_SEARCH_UNSUPPORTED` when that provider has none; it tries no other provider. A request names a text `query`, a query `image`, or both, where the query narrows the image match. The query image is an address the provider downloads or the image bytes, with an optional `region` in fractions of the image measured from its top-left corner. Every source of the result carries the `image` it matched beside the page fields of a search source, and the seam truncates to `maxResults` as it does for `search()`. `qilin-tool-web` sends these requests for a `web_search` call that sets `type: "image"` or `image`.
+
+```ts type-equiv
+/**
+ * What one image-search-capable backend is asked to find: images matching
+ * `query`, images matching `image`, or images matching `image` narrowed by
+ * `query`. At least one of the two is present. `maxResults` bounds the sources
+ * as in {@link WebSearchRequest}.
+ */
+type WebImageSearchRequest = { readonly maxResults?: number } & (
+  | { readonly query: string; readonly image?: WebSearchQueryImage }
+  | { readonly query?: string; readonly image: WebSearchQueryImage }
+)
+```
+
+```ts type-equiv
+/**
+ * The image an image search matches against: an address the provider downloads,
+ * or the bytes of a PNG, JPEG, GIF, or WebP image. `region` restricts the match
+ * to that part of the image; omitted = the whole image.
+ */
+type WebSearchQueryImage = (
+  | { readonly kind: 'url'; readonly url: string }
+  | { readonly kind: 'bytes'; readonly data: Uint8Array }
+) & { readonly region?: WebSearchImageRegion }
+```
+
+```ts type-equiv
+/**
+ * Part of a query image as fractions of its width and height, from 0 at the
+ * left and top edges to 1 at the right and bottom edges. `xMin < xMax` and
+ * `yMin < yMax`.
+ */
+interface WebSearchImageRegion {
+  readonly xMin: number
+  readonly yMin: number
+  readonly xMax: number
+  readonly yMax: number
+}
+```
+
+```ts type-equiv
+/** Normalized image-search outcome: every source carries the image it matched. */
+interface WebImageSearchResult {
+  /** Matched images with their source pages, already truncated to the request's `maxResults`. */
+  readonly sources: readonly (WebSearchSource & { readonly image: WebSearchSourceImage })[]
+  /** True when the seam dropped sources to honor `maxResults`. */
+  readonly truncated: boolean
+}
+```
+
+```ts type-equiv
+/** The image one image-search source matched. */
+interface WebSearchSourceImage {
+  /**
+   * Address the image loads from: a provider-hosted copy when the provider has
+   * one, which can expire, otherwise the address on the origin site.
+   */
+  readonly url: string
+  /** Provider-hosted reduced copy; can expire. */
+  readonly thumbnailUrl?: string
+  /** Address on the origin site when it differs from `url`; it can be unreachable. */
+  readonly originUrl?: string
+  /** Alternative text of the image on its page. */
+  readonly alt?: string
 }
 ```
 
@@ -130,7 +197,7 @@ type WebFetchBody =
 
 A provider's `available(): boolean` is a cheap LOCAL check (credential presence, parseable config) and **must not make network calls**. It is an input to execution-time selection, not a health system: `search()`/`fetch()` read it to pick a usable provider, and a selection failure surfaces as the structured `WebError` the caller routes on — which carries the branchable detail (the missing id or ambiguous candidate set) in its code and message.
 
-Selection never depends on registration, config, or HMR order: a capability has an explicit provider id (config `searchProvider`/`fetchProvider`, or the matching env var feeding the same field), or auto-selects when exactly one usable provider is registered; multiple usable providers with no configured id is `WEB_PROVIDER_AMBIGUOUS`, not first-wins. Each operation reads the configured id when it runs, so a saved settings change applies to the next search or fetch without remounting `ctx.web`.
+Selection never depends on registration, config, or HMR order: a capability has an explicit provider id (config `searchProvider`/`fetchProvider`, or the matching env var feeding the same field), or auto-selects when exactly one usable provider is registered; multiple usable providers with no configured id is `WEB_PROVIDER_AMBIGUOUS`, not first-wins. One fixed preference precedes that rule for search: with no configured id, a search or image search runs `deepseek-search-api` (the DeepSeek Search API) on every model route and outside a model request, whenever that provider is registered and usable. `searchReady(llmProvider)` selects the same provider and passes `llmProvider` to its `ready()`. Each operation reads the configured id when it runs, so a saved settings change applies to the next search or fetch without remounting `ctx.web`.
 
 ## Fetch network policy
 
@@ -140,7 +207,7 @@ The HTTP provider resolves each actual request, rejects non-public answers inclu
 
 ## Errors
 
-`WebError extends HarnessError` ([core.md](core.md) error taxonomy) with a `code: string` (open, like every other seam's error — `LlmError`, `SubagentError`), not a closed union: a provider may raise its own codes without editing `qilin-web`, and consumers must tolerate an unknown code. The codes split by owner. Seam-neutral codes are raised by the shared `WebRuntime` contract: `WEB_PROVIDER_UNAVAILABLE`, `WEB_PROVIDER_CONFIGURED_MISSING`, `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`, `WEB_PROVIDER_AMBIGUOUS`, `WEB_DUPLICATE_PROVIDER` (a registration-time programming error, the analogue of `LlmRuntime`'s `DUPLICATE_ADAPTER`), `WEB_ABORTED`, and `WEB_PROVIDER_ERROR` (the catch-all for a provider's own failure surfaced through the seam, including network/transport failure — DNS, connection refused, TLS). Fetch-transport codes are owned by the `qilin-web-fetch-http` implementation and a different fetch backend need not raise them: `WEB_INVALID_URL`, `WEB_BLOCKED_URL`, `WEB_REDIRECT_BLOCKED`, `WEB_FETCH_TOO_LARGE`, `WEB_FETCH_TIMEOUT`, `WEB_UNSUPPORTED_CONTENT_TYPE`.
+`WebError extends HarnessError` ([core.md](core.md) error taxonomy) with a `code: string` (open, like every other seam's error — `LlmError`, `SubagentError`), not a closed union: a provider may raise its own codes without editing `qilin-web`, and consumers must tolerate an unknown code. The codes split by owner. Seam-neutral codes are raised by the shared `WebRuntime` contract: `WEB_PROVIDER_UNAVAILABLE`, `WEB_PROVIDER_CONFIGURED_MISSING`, `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`, `WEB_PROVIDER_AMBIGUOUS`, `WEB_DUPLICATE_PROVIDER` (a registration-time programming error, the analogue of `LlmRuntime`'s `DUPLICATE_ADAPTER`), `WEB_ABORTED`, `WEB_IMAGE_SEARCH_UNSUPPORTED` (the selected search provider has no image search; a provider that refuses image search raises it as well), and `WEB_PROVIDER_ERROR` (the catch-all for a provider's own failure surfaced through the seam, including network/transport failure — DNS, connection refused, TLS). `qilin-web` also names `WEB_SEARCH_IMAGE_UNREACHABLE`, which an image-search provider raises when its service could not download the query image from its URL. Fetch-transport codes are owned by the `qilin-web-fetch-http` implementation and a different fetch backend need not raise them: `WEB_INVALID_URL`, `WEB_BLOCKED_URL`, `WEB_REDIRECT_BLOCKED`, `WEB_FETCH_TOO_LARGE`, `WEB_FETCH_TIMEOUT`, `WEB_UNSUPPORTED_CONTENT_TYPE`.
 
 ## The service
 
@@ -165,7 +232,7 @@ Selection semantics (resolved at execution time, never order-dependent):
 - A configured id that is registered and `available()` → that provider.
 - A configured id not registered → `WEB_PROVIDER_CONFIGURED_MISSING`.
 - A configured id registered but unavailable → `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`.
-- No search id configured, and the provider assigned to the route of the model request the search serves is usable → that provider: `deepseek-official` (Messages search) on the `deepseek-official` and `deepseek-account` routes, `deepseek-search-api` on every other route and outside a model request.
+- No search id configured, and `deepseek-search-api` (DeepSeek Search API) is usable → that provider.
 - No id configured, exactly one registered usable provider → that provider.
 - No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.
 - No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.
@@ -203,11 +270,22 @@ registerFetchProvider(provider: WebFetchProvider): () => void
  * time with the selection rules above; throws {@link WebError} when the
  * capability cannot run. The seam enforces `request.maxResults` on the result:
  * if the provider over-returns, `sources[]` is truncated and `truncated` set.
- * @param request - the query, the optional result limit, and the route of the model request the search serves.
+ * @param request - the query and the optional result limit.
  * @param signal - optional cancellation signal forwarded to the provider.
  * @returns the provider's results, capped to `request.maxResults`.
  */
 async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
+
+/**
+ * Run one image search through the provider `search()` would select. Throws
+ * {@link WebError} when the capability cannot run, and `WEB_IMAGE_SEARCH_UNSUPPORTED`
+ * when the selected provider has no image search; no other provider is tried.
+ * The seam enforces `request.maxResults` as `search()` does.
+ * @param request - the query text, the query image, or both, and the optional result limit.
+ * @param signal - optional cancellation signal forwarded to the provider.
+ * @returns the matched images with their source pages, capped to `request.maxResults`.
+ */
+async searchImages(request: WebImageSearchRequest, signal?: AbortSignal): Promise<WebImageSearchResult>
 
 /**
  * Whether the provider `search()` would select can authenticate a search made for a

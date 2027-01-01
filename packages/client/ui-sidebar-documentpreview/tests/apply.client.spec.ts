@@ -88,7 +88,7 @@ async function boot() {
   } as never)
   const fiber = ctx.use({ inject: [...inject], apply })
   onTestFinished(async () => { await fiber.dispose() })
-  await fiber.await()
+  await fiber
   return { tabs, registered, dictionaries, fiber, workspaceFiles, drafts }
 }
 

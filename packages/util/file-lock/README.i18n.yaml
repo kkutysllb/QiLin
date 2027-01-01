@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/util/file-lock/README.md
+/:
+  en: 1450338eb802c447
+  zh: 5c4bd7330680f634
+/qilin-agent-file-lock:
+  en: d01e5269cf3af20c
+  zh: c4cb58a33f0c4d3d
+/qilin-agent-file-lock/summary:
+  en: e9f9065dab5d312f
+  zh: 3dee0274e0564fe5
+/qilin-agent-file-lock/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 01e3cf191d4bd47d
+/qilin-agent-file-lock/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/qilin-agent-file-lock/use-this-package/when-to-use-it:
+  en: ee0b7392688d89be
+  zh: e66e8094d6bfb077
+/qilin-agent-file-lock/use-this-package/taking-a-lock:
+  en: 6eb4a39a417232d5
+  zh: 20c15665a66a5993
+/qilin-agent-file-lock/use-this-package/choosing-between-this-lock-and-withfilelock:
+  en: 8de828ac4629c904
+  zh: 69b9d90e26976b9a
+/qilin-agent-file-lock/use-this-package/failures-to-plan-for:
+  en: cb884c23ab6b2039
+  zh: eab1b49271a9a06d
+/qilin-agent-file-lock/understand-the-implementation:
+  en: 4b963208bc3eae97
+  zh: efe99013c89f5a3a
+/qilin-agent-file-lock/understand-the-implementation/source-map:
+  en: c4f67f7a5f06bba5
+  zh: 7401ddc14927df72
+/qilin-agent-file-lock/understand-the-implementation/posix-acquisition:
+  en: 10f2e98bc2d15a98
+  zh: 9e520ef1546a5e4b
+/qilin-agent-file-lock/understand-the-implementation/windows-acquisition:
+  en: 457340dc223701f1
+  zh: 216131f5371a678a
+/qilin-agent-file-lock/further-exploration:
+  en: bbd4814fcd2fb42b
+  zh: c384e1c847e060f8
+/qilin-agent-file-lock/model-experience:
+  en: 9417c3d8fc1f8808
+  zh: c51dff0654b99239
+/qilin-agent-file-lock/model-experience/kv-cache-effect:
+  en: 815e93723a98919c
+  zh: 44880f79afe95ed5
+/qilin-agent-file-lock/known-limitations-and-deferred-work:
+  en: 5fd75796f4915a3c
+  zh: e35c91b9eacf9dd9
+/qilin-agent-file-lock/known-limitations-and-deferred-work/dev-note:
+  en: df02716d0661de25
+  zh: d6149dba8b73d17e

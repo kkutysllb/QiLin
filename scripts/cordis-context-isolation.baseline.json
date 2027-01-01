@@ -20,8 +20,6 @@
   "packages/api/session-controller/tests/event-script.client.ts -> packages/llm/llm/src/index.ts",
   "packages/api/session-controller/tests/inbox-projection.client.spec.ts -> packages/llm/llm/src/index.ts",
   "packages/api/session-controller/tests/remote/session.client.ts -> packages/attachment/attachment/src/index.ts",
-  "packages/api/session-controller/tests/session-pending-submissions.client.spec.ts -> packages/attachment/attachment/src/index.ts",
-  "packages/api/session-controller/tests/session-pending-submissions.client.spec.ts -> packages/llm/llm/src/index.ts",
   "packages/api/session-controller/tests/session.client.spec.ts -> packages/attachment/attachment/src/index.ts",
   "packages/api/session-controller/tests/sessions-service.client.spec.ts -> packages/llm/llm/src/index.ts",
   "packages/api/session-controller/tests/transport.client.spec.ts -> packages/llm/llm/src/index.ts",

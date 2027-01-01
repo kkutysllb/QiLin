@@ -55,7 +55,8 @@ describe('bundled Office skill', () => {
     const ctx = new Context()
     try {
       await ctx.use(SkillRegistry)
-      const fiber = await ctx.use(SkillOffice)
+      const fiber = ctx.use(SkillOffice)
+      await fiber
       const catalog = await ctx.skills.list()
       expect(catalog.map(skill => skill.name)).toEqual(names)
       for (const skill of catalog) {
@@ -200,18 +201,21 @@ it('validates operation paths on loading while authoring remains available', asy
   try {
     await ctx.use(SkillRegistry)
     for (const config of [{ node: 'node' }, { cli: 'cli.js' }, { node: assets }, { cli: assets }, { cli: join(assets, 'missing.js') }]) {
-      const fiber = await ctx.use(SkillOffice, config)
+      const fiber = ctx.use(SkillOffice, config)
+      await fiber
       await expect(ctx.skills.get('office')).rejects.toThrow()
       await fiber.dispose()
     }
-    const carrier = await ctx.use(SkillOffice)
+    const carrier = ctx.use(SkillOffice)
+    await carrier
     vi.mocked(isSea).mockReturnValue(true)
     await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     vi.mocked(isSea).mockReturnValue(false)
     Object.defineProperty(process.versions, 'electron', { value: '44.0.0', configurable: true })
     await expect(ctx.skills.get('office')).rejects.toThrow('standalone Node')
     await carrier.dispose()
-    const disabled = await ctx.use(SkillOffice, { cli: false })
+    const disabled = ctx.use(SkillOffice, { cli: false })
+    await disabled
     expect((await ctx.skills.get('office'))?.content).toContain('disabled in this deployment')
     await disabled.dispose()
     await ctx.use(SkillOffice, { node: process.execPath })

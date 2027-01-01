@@ -18,6 +18,22 @@ export class WorkspaceCreateError extends Error {
 }
 
 /**
+ * Permanent Session deletion failed on the Host. `rpcError.code` distinguishes
+ * `session/not-found` (already gone), `session/delete-unsupported`,
+ * `workspace/session-delete-busy` (a member is still held; retry later),
+ * `workspace/session-delete-failed` (details name the Sessions that remain),
+ * and a carrier fault.
+ */
+export class WorkspaceSessionDeleteError extends /* plain-error: Client carrier of a Remote failure whose code is rpcError.code. */ Error {
+  override readonly name = 'WorkspaceSessionDeleteError'
+
+  /** @param rpcError - Host business or folded carrier failure. */
+  constructor(readonly rpcError: RemoteFailure) {
+    super(`workspace session delete failed: ${rpcError.code}: ${rpcError.message}`)
+  }
+}
+
+/**
  * A Workspace command the Host refused. `rpcError.code` is the Host's business
  * code or a folded carrier failure, so a surface can explain the refusal in its
  * own words instead of showing the message.
@@ -161,10 +177,12 @@ export interface IWorkspaces {
   unarchiveSession(sessionId: SessionId): Promise<void>
   /**
    * Permanently delete one Session together with its subagent and side
-   * descendants, removing their stored history.
+   * conversations.
    * @param sessionId - Session to delete.
+   * @returns every Session the deletion removed.
+   * @throws {WorkspaceSessionDeleteError} when the Host refuses or the deletion fails.
    */
-  deleteSession(sessionId: SessionId): Promise<void>
+  deleteSession(sessionId: SessionId): Promise<readonly SessionId[]>
   /**
    * Pin a Session ahead of unpinned Sessions on Workspace grouping surfaces.
    * @param sessionId - Session to pin.
@@ -271,9 +289,10 @@ export class WorkspaceController extends Service implements IWorkspaces {
     if (!result.ok) throw commandError('session unarchive', result.error)
   }
 
-  async deleteSession(sessionId: SessionId): Promise<void> {
+  async deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
     const result = await this.model.deleteSession(sessionId)
-    if (!result.ok) throw commandError('session delete', result.error)
+    if (!result.ok) throw new WorkspaceSessionDeleteError(result.error)
+    return result.value.deletedSessionIds
   }
 
   async pinSession(sessionId: SessionId): Promise<void> {

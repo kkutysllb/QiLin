@@ -83,12 +83,14 @@ describe('MCP resource tools', () => {
   it('keeps shared tools until the last provider unloads and accepts a replacement', async () => {
     const ctx = await setup()
     const request = vi.fn<McpResourceProvider['request']>().mockResolvedValue({ resources: [] })
-    const first = await ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
+    const first = ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
       inner.mcpResources.register('first', { request })
     } })
-    const second = await ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
+    await first
+    const second = ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
       inner.mcpResources.register('second', { request })
     } })
+    await second
     expect(visibleResourceTools(ctx)).toEqual([...resourceToolNames].sort())
     await first.dispose()
     expect(visibleResourceTools(ctx)).toEqual([...resourceToolNames].sort())
@@ -115,9 +117,9 @@ describe('MCP resource tools', () => {
     const request = vi.fn<McpResourceProvider['request']>().mockResolvedValue({ resources: [] })
     const providers = await Promise.all(['first', 'second'].map(async server => ({
       server,
-      fiber: await ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
+      fiber: (await (async () => { const __fiber = ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
         createScope(inner, owner).ctx.mcpResources.register(server, { request })
-      } }),
+      } }); await __fiber; return [__fiber] })())[0]!,
     })))
     if (reverse) providers.reverse()
     await providers[0]!.fiber.dispose()
@@ -134,8 +136,8 @@ describe('MCP resource tools', () => {
     const cleanupStarted = Promise.withResolvers<undefined>()
     const cleanupGate = Promise.withResolvers<undefined>()
     const disposalOrder: string[] = []
-    const stopObserving = ctx.on('internal/plugin', (fiber) => {
-      if (fiber.name !== 'scope') return
+    const stopObserving = ctx.on('internal/status', (fiber) => {
+      if (fiber.name !== 'scope' || !fiber.isLive) return
       fiber.ctx.effect(() => async () => {
         cleanupStarted.resolve(undefined)
         await cleanupGate.promise
@@ -262,11 +264,12 @@ describe('MCP resource tools', () => {
     const other = {} as Agent
     const provider = { request: async () => ({ resources: [] }) }
     const disposeGlobal = ctx.mcpResources.register('docs', provider)
-    const fiber = await ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
+    const fiber = ctx.use({ inject: ['mcpResources'], apply(inner: Context) {
       const scope = createScope(inner, owner)
       scope.ctx.mcpResources.register('docs', provider)
       scope.ctx.mcpResources.register('private', provider)
     } })
+    await fiber
 
     expect(renderPrompt(await ctx.systemPrompt.assemble({ scope: owner })))
       .toContain('server argument: ["docs","private"]')
@@ -284,7 +287,8 @@ describe('MCP resource tools', () => {
     roots.push(ctx)
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
-    const fiber = await ctx.use(McpResources)
+    const fiber = ctx.use(McpResources)
+    await fiber
     ctx.mcpResources.register('docs', { request: async () => ({ resources: [] }) })
     expect(renderPrompt(await ctx.systemPrompt.assemble())).toContain('MCP resource servers')
 

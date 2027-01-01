@@ -33,6 +33,7 @@ import { sessionFileOf } from './file-guard.ts'
 import type { FilesInjected } from './face.ts'
 import type { FileEditorInjected } from './file-face.ts'
 import type { FilePreviewInjected } from './file-preview.ts'
+import type { FileDirtyInjected } from './unsaved.ts'
 import type {} from './locales.ts'
 import type { FileEditState, createFilesStore } from './store.ts'
 import css from './FileBody.module.css'
@@ -44,6 +45,7 @@ export type FileBodyProps =
   & FilesInjected
   & FileEditorInjected
   & FilePreviewInjected
+  & FileDirtyInjected
   & PropsLocale<'sidebarFiles'>
 
 /** The status line one editor state deserves, or an empty string for none. */
@@ -60,7 +62,7 @@ function statusLine(edit: FileEditState, t: FileBodyProps['t']): string {
 /** The file editor's body: the tree pane and the open file's editor pane. */
 export function FileBody({
   useTabInfo, sessionId, useSessions, useStore, actions, start, toggle, createEntry, renameEntry, removeEntry,
-  readFile, saveFile, openPreview, t,
+  readFile, saveFile, openPreview, markDirty, trackUnsaved, answerUnsaved, t,
 }: FileBodyProps): ReactNode {
   const { tab } = useTabInfo()
   const { signal, actions: tabActions } = tab
@@ -77,6 +79,13 @@ export function FileBody({
   // The live bucket for callbacks that outlive one render: reads always see
   // the latest.
   const editRef = useRef<FileEditState | undefined>(undefined)
+  const [askingClose, setAskingClose] = useState(false)
+  // Saving and a conflict both still hold unsaved work, so the tab stays marked
+  // dirty until it is clean again or the occurrence ends.
+  const dirty = edit !== undefined && (edit.dirty || edit.saving || edit.conflict)
+
+  useEffect(() => dirty ? markDirty(tab.id) : undefined, [dirty, markDirty, tab.id])
+  useEffect(() => dirty ? trackUnsaved(tab.id, setAskingClose) : undefined, [dirty, trackUnsaved, tab.id])
 
   // One save decision, rebuilt each render: the store bucket it reads through
   // `editRef` is what makes a stale caller (the keymap below) safe.
@@ -257,6 +266,27 @@ export function FileBody({
           </button>
           <button type="button" className={css.bannerButton} data-file-confirm-cancel onClick={() => { setConfirmReload(false) }}>
             {t('file.reloadDirty.cancel')}
+          </button>
+        </div>
+      )}
+      {askingClose && (
+        <div className={css.banner} data-file-close-confirm>
+          <span className={css.bannerText}>{t('file.closeDirty')}</span>
+          <button
+            type="button"
+            className={css.bannerButton}
+            data-file-close-confirm-discard
+            onClick={() => { setAskingClose(false); answerUnsaved(tab.id, true) }}
+          >
+            {t('file.closeDirty.confirm')}
+          </button>
+          <button
+            type="button"
+            className={css.bannerButton}
+            data-file-close-confirm-cancel
+            onClick={() => { setAskingClose(false); answerUnsaved(tab.id, false) }}
+          >
+            {t('file.closeDirty.cancel')}
           </button>
         </div>
       )}

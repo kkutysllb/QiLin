@@ -17,7 +17,7 @@ describe('desktop file-reference prompt', () => {
     ctx = new Context()
     await ctx.use(SystemPrompt, { personaPrefix: '' })
     const mounted = ctx.use({ apply, inject })
-    await mounted.await()
+    await mounted
 
     const section = (await ctx.systemPrompt.assemble()).sections
       .find(entry => entry.name === 'ui:deliverable-file-references')

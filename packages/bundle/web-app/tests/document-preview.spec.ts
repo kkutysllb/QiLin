@@ -93,7 +93,7 @@ it('loads the shipped Office rows with separately patched settings and authorize
   await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })
   await ctx.loader.await()
   const entries = new Map([...ctx.loader.entries()].map(entry => [entry.options.id, entry]))
-  for (const row of configured) await entries.get(row.id)!.fiber!.await()
+  for (const row of configured) await entries.get(row.id)!.fiber!
   const injections: IndexInjection[] = []
   ctx.emit('webserver/index-inject', injections)
   expect(injections).toHaveLength(1)

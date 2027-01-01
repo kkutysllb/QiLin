@@ -84,7 +84,8 @@ async function setup(script: ConstructorParameters<typeof MockAdapter>[0], legac
   await ctx.use(SubagentSpawn, { providerName: 'spawn' })
   await ctx.use(SubagentFork, { providerName: 'fork' })
   await ctx.use(TeamService)
-  const fiber = await ctx.use(toolTeam)
+  const fiber = ctx.use(toolTeam)
+  await fiber
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   const lead = await ctx.agentLoop.create(SessionId('tool-team-lead'), { provider: 'mock', model: 'mock' })
@@ -718,7 +719,8 @@ describe('qilin-tool-team', () => {
       expect((await assembly(ctx, agent)).contexts.some(context => context.name === 'team:identity')).toBe(false)
     }
 
-    const disabled = await ctx.use(toolTeam, { interrupt: false })
+    const disabled = ctx.use(toolTeam, { interrupt: false })
+    await disabled
     for (const agent of [lead, child]) {
       const assembled = await assembly(ctx, agent)
       expect(assembled.tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
@@ -728,7 +730,8 @@ describe('qilin-tool-team', () => {
     expect(child.status).toBe('running')
     await disabled.dispose()
 
-    const replacement = await ctx.use(toolTeam)
+    const replacement = ctx.use(toolTeam)
+    await replacement
     expect((await assembly(ctx, lead)).tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())
       .toEqual(TOOL_NAMES)
     expect((await assembly(ctx, child)).tools.map(schema => schema.name).filter(name => TOOL_NAMES.includes(name)).sort())

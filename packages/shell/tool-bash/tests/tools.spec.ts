@@ -440,7 +440,8 @@ describe('bash tool', () => {
     await ctx.use(LocalSubprocessRuntime)
     await ctx.use(LocalBashExecutor, {})
     await ctx.use(BashEnvPlugin)
-    const fiber = await ctx.use(ToolBash)
+    const fiber = ctx.use(ToolBash)
+    await fiber
     expect(ctx.tools.schemas()).toHaveLength(1)
     expect((await ctx.systemPrompt.assemble()).sections.map(s => s.name)).toEqual(['harness:identity', 'deployment:persona-prefix', 'tool:bash', 'deployment:persona-suffix'])
     await fiber.dispose()

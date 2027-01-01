@@ -64,4 +64,15 @@ describe('web-search-deepseek settings section', () => {
     await bench.ctx.fiber.dispose()
   })
 
+  it('refuses an image search through the seam and names the provider the user can select', async () => {
+    const bench = await boot()
+    await expect(bench.ctx.web.searchImages({ query: 'poster' })).rejects.toMatchObject({
+      code: 'WEB_IMAGE_SEARCH_UNSUPPORTED',
+      message: 'Image search is not available with the selected search provider, DeepSeek server-side search. Guide the user to'
+        + ' Plugins > Built-in plugin settings > Web search and fetch, and select DeepSeek Search API under Search. Only the'
+        + ' user should change the provider.',
+    })
+    await bench.ctx.fiber.dispose()
+  })
+
 })

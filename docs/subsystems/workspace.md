@@ -143,6 +143,18 @@ Ownership is the record's ordered `sessionIds` alone: an attach accepts any exis
 
 Sessions get their cwd at create time from whoever creates them, not from this registry — the API gateway resolves a new session's cwd from the chosen workspace's default environment (`environments.mainDirectory`; falling back to an explicit or default cwd), creates the session so the cwd lands in its immutable [`SessionHeader`](persistence.md#sessionheader--metadata-beside-the-log), then calls `attachSession`, which compares no directory and only refuses a Session another workspace already accounts. On the first successful start, the registry bootstraps history from persisted headers alone (`id`, `cwd`, `createdAt` — never event bodies), grouping sessions with a valid canonical cwd into per-directory workspaces, newest first; the initialized marker is written last so an interrupted bootstrap resumes safely. The bootstrap is one-time: cwd-less legacy sessions stay Ungrouped, and sessions created afterwards join a workspace only through `attachSession`.
 
+## Session deletion
+
+`deleteSession(sessionId, options?)` permanently deletes one Session together with its subagent and side-conversation descendants and resolves the deleted ids, root first (or none when `options.precondition` declines). The deletion set follows `parentSession` from the root only into children whose `origin` is `subagent` or `side`. Deletions run one at a time on a chain of their own; only the final registry update enters the registry write queue, so archive and pin calls for other Sessions do not wait for a deletion.
+
+1. **Checks.** The root must be known (`WorkspaceUnknownSessionError`) and must not be a subagent whose creator still exists (`WorkspaceSessionDeleteOriginError`); session persistence must report `capabilities().delete` (`WorkspaceSessionDeleteUnsupportedError`). Nothing is written.
+2. **Stop and reservation.** `workspace/session-stop` (parallel) is dispatched once with every member, and the registry waits up to `deleteReleaseTimeoutMs` (default 3000) for holders to release; a timeout fails the deletion with `WorkspaceSessionReleaseTimeoutError` without changing registry state, while listeners continue in the background. The registry then takes every member's deletion reservation; a member another process still owns throws `SessionAlreadyOwnedError`, and any failure releases prior reservations without writing registry state.
+3. **Precondition.** With every reservation held, a live-only root that ended during release rejects with `WorkspaceUnknownSessionError`; the optional `options.precondition` runs next, and resolving false removes nothing, releases the reservations, dispatches no `workspace/session-deleted`, and resolves with no ids. A rejecting precondition rejects the call.
+4. **Removal and registry update.** Each reservation deletes its stored history, descendants first, so a failed child leaves the root as the retry entry. Members that no longer exist leave the header index, every Workspace account, and the archive and pin sets; members that still exist keep their registry state, and the call rejects with `WorkspaceSessionDeleteFailedError` whose `remainingSessionIds` lists the survivors. Gone members' cached projections are relinquished through `ctx.get('sessionProjectionCache')?.forget()`.
+5. **Announcement.** After the registry update, `workspace/session-deleted` (parallel) is dispatched once with the members that are gone and is not awaited; owners remove their data for those members, and the registry logs listener failures. A deletion that removes no member dispatches no announcement; a retry that removes the survivors announces them then.
+
+Deletion dispatches no `workspace/session-archived` and asks no `workspace/session-activity` provider: the stop event stops the work. An interrupted deletion is not recovered and dispatches no announcement, so owner clean-up for it does not run; accounts of removed Sessions are filtered on read. Released Agents and cancelled work are not undone when a deletion fails. The [permanent Session deletion Agent Note](../../.agents/notes/implemented/feature/2026-12-03-permanent-session-deletion.md) records the rejected alternatives.
+
 ## Consumers
 
 [`qilin-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD and environment resource edits to GUI clients over `ctx.workspaceRegistry` (the `environment`/`environmentRemoved` follow frames carry the saved environments), [`qilin-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above, and [`qilin-session-environment`](../../packages/session/session-environment) records which environment a Session follows (`environment/change` at the Session's first turn) and lists the followed environment's other directories in the model context. [qilin-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
@@ -469,10 +481,13 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('unarchiveSession') unarchiveSession(request: WorkspaceUnarchiveSessionRequest): Promise<WorkspaceArchiveValue>
 
 /**
- * Permanently delete one Session together with its subagent and side-conversation
- * descendants, freeing the disk space their stored history holds.
+ * Permanently delete one Session together with its subagents and side
+ * conversations; ordinary forks stay. Refusals and failures use
+ * `session/not-found`, `gateway/bad-request` (a subagent),
+ * `session/delete-unsupported`, `workspace/session-delete-busy` (a member
+ * is still held), and `workspace/session-delete-failed`.
  * @param request - Session identity to delete.
- * @returns the complete resulting archive set and the members confirmed gone.
+ * @returns the deleted Session ids, the requested Session first.
  */
 @Remote('deleteSession') deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue>
 
@@ -1053,17 +1068,19 @@ unpinSession(sessionId: SessionId): Promise<void>
  * set, waits up to `deleteReleaseTimeoutMs`, and then takes each member's
  * write lock; a stop that does not finish in time or a member still owned
  * by another process refuses the deletion before any state changes. With
- * every lock held it removes the stored history, descendants first. It
- * then checks which members are gone and removes those from the header
- * index, their Workspace accounts, and the archive and pin sets; members
- * that still exist keep their registry state. `workspace/session-deleted`
- * announces the gone members, which is a subset of the set when some
- * member survives. The registry writes no state while
+ * every lock held it runs the optional precondition, which can end the
+ * deletion without removing anything, then removes the stored history,
+ * descendants first. It then checks which members are gone and removes
+ * those from the header index, their Workspace accounts, and the archive
+ * and pin sets; members that still exist keep their registry state.
+ * `workspace/session-deleted` announces the gone members, which is a
+ * subset of the set when some member survives. The registry writes no state while
  * the deletion runs, so admission is not blocked, and a crash mid-deletion
  * is not recovered. The deletion dispatches no `workspace/session-archived`
  * and asks no `workspace/session-activity` provider.
  * @param sessionId - The Session to delete.
- * @returns the deleted Session ids, root first.
+ * @param options - An optional precondition checked once every write lock is held.
+ * @returns the deleted Session ids, root first, or none when the precondition declined.
  * @throws {WorkspaceUnknownSessionError} when the root does not exist.
  * @throws {WorkspaceSessionDeleteOriginError} when the root is a subagent whose creator still exists.
  * @throws {WorkspaceSessionDeleteUnsupportedError} when session persistence cannot delete.
@@ -1071,7 +1088,7 @@ unpinSession(sessionId: SessionId): Promise<void>
  * @throws {SessionAlreadyOwnedError} when another process holds a member's write lock.
  * @throws {WorkspaceSessionDeleteFailedError} when removing stored history or registry references fails.
  */
-deleteSession(sessionId: SessionId): Promise<readonly SessionId[]>
+deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<readonly SessionId[]>
 
 /**
  * Find the workspace new Sessions in a directory belong to, without creating
@@ -1128,7 +1145,7 @@ Ask the composed providers what still runs for a session before it is archived. 
 'workspace/session-activity'( request: SessionActivityRequest, next: () => Promise<readonly SessionActivity[]>, ): Promise<readonly SessionActivity[]>
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-archived--parallel"></a>
 
@@ -1148,7 +1165,7 @@ Release what a provider holds for a Session that is durably archived. The archiv
 'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-deleted--parallel"></a>
 
@@ -1170,7 +1187,7 @@ Announce the members of a permanent deletion that are gone from session persiste
 'workspace/session-deleted'(request: SessionDeletionRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-stop--parallel"></a>
 
@@ -1197,7 +1214,7 @@ Stop the work of Sessions and release their holders. Dispatched for the Session 
 'workspace/session-stop'(request: SessionStopRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 
 <a id="workspacesession-unarchiving--parallel"></a>
 
@@ -1215,5 +1232,5 @@ Cancel or settle archive follow-up work before making a Session available again.
 'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void
 ```
 
-Source: [`packages/workspace/workspace/src/index.ts`](../../packages/workspace/workspace/src/index.ts)
+Source: [`packages/workspace/workspace/src/types.ts`](../../packages/workspace/workspace/src/types.ts)
 <!-- END GENERATED kylin-surface -->

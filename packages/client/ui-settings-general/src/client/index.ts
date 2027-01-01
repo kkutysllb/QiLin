@@ -7,7 +7,7 @@
  * Feature-owned rows and sections stay with their features.
  * Export discipline: packages/client/AGENTS.md.
  */
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 import type { ConnectionHandle } from '@qilin-agent/client-connection/client'
 import { resolveSlotLabel } from '@qilin-agent/client-ui-slots'
 import { closeTopModal } from '@qilin-agent/client-ui-primitives'
@@ -108,7 +108,7 @@ export function apply(ctx: ClientContext): void {
   // The open channel other surfaces call: the shell occupant registers its own
   // reveal action here while it is mounted, and an unclaimed channel is a no-op.
   let revealPanel: ((sectionId?: string) => void) | undefined
-  ctx.reflect.provide('settingsShell', {
+  ctx[ClientContext.services].provide('settingsShell', {
     open: (sectionId?: string) => { revealPanel?.(sectionId) },
   } satisfies SettingsShell)
   const shellInjected = (): SettingsRootInjected => ({

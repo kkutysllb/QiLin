@@ -4,7 +4,7 @@
  * `RemoteMock` bound to that client's Connection plugin instance.
  * @module @qilin-agent/client-test-runtime/src/assembly/test-client
  */
-import { Context, type Plugin } from '@qilin-agent/kylin'
+import { Context, type Component } from '@qilin-agent/kylin'
 import type { Entry } from '@qilin-agent/kylin-plugin-loader'
 import { tearDownEntryFiber } from '@qilin-agent/client-modules/client'
 import {
@@ -239,7 +239,7 @@ export class TestClient {
       mountPoint = resolveMountPoint(options.mount)
       release = sharedJsdomShims.acquire()
       const system = createInProcessModules(graphFromRoster(roster.rows), modules)
-      ctx.use(remoteProxiesPlugin(remoteNamespacesOf(modules.values(), mock), mock) as unknown as Plugin)
+      ctx.use(remoteProxiesPlugin(remoteNamespacesOf(modules.values(), mock), mock) as unknown as Component)
       await bootClient({ ctx, modules: system, manifest: system.manifest })
       if (mountPoint.element !== undefined) {
         if (ctx.get('uiRenderer') === undefined) {

@@ -12,7 +12,7 @@ import { en, NS, zh } from '../src/client/locales.ts'
 
 async function bench(): Promise<{ ctx: Context; locale: LocaleRuntime; slots: SlotRegistry }> {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -43,7 +43,7 @@ describe('ui-usage apply', () => {
   it('seats the usage page as a settings section with its own order and a locale-following label', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
 
     const entry = b.slots.entries('settings.section')[0]
     if (entry === undefined) throw new Error('the usage section was not registered')
@@ -62,7 +62,7 @@ describe('ui-usage apply', () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.slots.entries('settings.section')).toHaveLength(1)
 
     await fiber.dispose()

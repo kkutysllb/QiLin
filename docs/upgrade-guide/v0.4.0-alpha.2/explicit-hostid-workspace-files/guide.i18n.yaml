@@ -2,12 +2,18 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.md
-/explicit-hostid-workspace-files:
-  en: f62c68435b1e6acd
-  zh: 5ca21f0447f72119
-/explicit-hostid-workspace-files/what-changed:
-  en: 0840e0e128231a7b
-  zh: dfefd76219e75e7f
-/explicit-hostid-workspace-files/what-you-must-do:
-  en: d183050c7b8b7c77
-  zh: f6141dd5c8bc71cd
+/:
+  en: 7b1f0cc7292bb979
+  zh: ec3e280bb0b32851
+/pass-explicit-workspacelocation-coordinates-to-workspace-files:
+  en: 2dd38f39e6fc9db6
+  zh: ccf98d03738f03ba
+/pass-explicit-workspacelocation-coordinates-to-workspace-files/change:
+  en: a3dc642cab248fa9
+  zh: fc96310e6ef34a9c
+/pass-explicit-workspacelocation-coordinates-to-workspace-files/migration:
+  en: e8d03e117fabe323
+  zh: 19c3ea18e0f506ab
+/pass-explicit-workspacelocation-coordinates-to-workspace-files/limitations:
+  en: 462237197bdb147e
+  zh: 6e6ef6a8fdd7d6fd

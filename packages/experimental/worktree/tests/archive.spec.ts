@@ -359,6 +359,36 @@ describe('archive-triggered worktree cleanup', () => {
     expect(await settled(f)).toMatchObject({ status: 'retained' })
   })
 
+  it('reclaims a deleted cold Session checkout through the stop prefetch and keeps its branch', async () => {
+    const f = await fixture()
+    const owner = detachable(f, 'cold-deleted', { cwd: f.root })
+    const agent = agentFor(f.ctx, owner.session)
+    const registration = f.ctx.agents.register(agent)
+    await registration
+    const worktree = await f.ctx.worktrees.create(agent, { name: 'cold-deleted' })
+    await persisted(f, owner.session)
+    await registration()
+    owner.detach()
+    const statuses: WorktreeCleanup['status'][] = []
+    f.ctx.on('worktree/cleanup', ({ cleanup }) => { statuses.push(cleanup.status) })
+
+    await expect(f.ctx.workspaceRegistry.deleteSession(owner.session.id)).resolves.toEqual([owner.session.id])
+
+    expect(await settled(f, owner.session)).toMatchObject({ status: 'removed' })
+    expect(statuses).toContain('removed')
+    await expect(access(worktree.path)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('registers no cleanup for a deleted member without creations', async () => {
+    const f = await fixture()
+    const plain = detachable(f, 'plain-deleted', { cwd: f.root })
+    await persisted(f, plain.session)
+    plain.detach()
+    await f.ctx.parallel('workspace/session-stop', { sessionIds: [plain.session.id] })
+    await f.ctx.parallel('workspace/session-deleted', { sessionIds: [plain.session.id] })
+    expect(await f.ctx.worktrees.cleanupOf(plain.session.id, null)).toBeNull()
+  })
+
   it('does not wait for the archived Session\'s own stopping work', async () => {
     const f = await fixture()
     f.ctx.on('workspace/session-activity', async (_request, next) => [{ kind: 'turn' }, ...await next()])

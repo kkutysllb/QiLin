@@ -766,8 +766,10 @@ describe('registration surface', () => {
     await ctx.use(ToolRuntime, { mode: 'native' })
     await ctx.use(LocalFileSystem, { cwd: dir })
     await ctx.use(FsPolicy)
-    const attachmentsFiber = await ctx.use(LocalAttachmentStore, { qilinHome: home })
-    const toolFsFiber = await ctx.use(ToolFs)
+    const attachmentsFiber = ctx.use(LocalAttachmentStore, { qilinHome: home })
+    await attachmentsFiber
+    const toolFsFiber = ctx.use(ToolFs)
+    await toolFsFiber
     const names = () => ctx.tools.schemas().map(schema => schema.name).sort()
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'write'])
 
@@ -777,7 +779,8 @@ describe('registration surface', () => {
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'write'])
 
     // Remounting the store restores the conditional registration.
-    const remounted = await ctx.use(LocalAttachmentStore, { qilinHome: home })
+    const remounted = ctx.use(LocalAttachmentStore, { qilinHome: home })
+    await remounted
     expect(names()).toEqual(['apply_patch', 'edit', 'read', 'read_image', 'write'])
 
     // Disposing the whole plugin withdraws every tool, read_image included.

@@ -60,7 +60,7 @@ async function agent(ctx: Context, cwd: string | undefined): Promise<Agent> {
     whenIdle: async () => {},
     runMaintenance: task => task(new AbortController().signal),
   }
-  await ctx.use(AgentRegistry).await()
+  await ctx.use(AgentRegistry)
   ctx.agents.register(value)
   return value
 }

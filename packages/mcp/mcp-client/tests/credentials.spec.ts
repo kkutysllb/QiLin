@@ -24,7 +24,7 @@ describe('McpTemplateBinding', () => {
 
   beforeEach(async () => {
     ctx = new Context()
-    providerFiber = await ctx.use(TestCredentials)
+    providerFiber = (await (async () => { const __fiber = ctx.use(TestCredentials); await __fiber; return [__fiber] })())[0]!
     provider = ctx.credentials as TestCredentials
     provider.values.set(ref, 'first-token')
   })

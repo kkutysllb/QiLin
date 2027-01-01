@@ -99,9 +99,12 @@ ctx.workspaceRegistry.list() // shows the project, newest first
 
 该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档、恢复或删除会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。会话置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。工作区置顶状态连同 `pinnedAt` 时间戳保存在记录上，最多置顶五个工作区（超出时抛出 `WorkspacePinLimitError`），重复置顶或取消置顶都是幂等的。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
 
-`deleteSession(sessionId)` 永久删除一个会话及其 subagent 与 side 后代（普通 fork 与 rewind 子会话保留）。写入任何状态之前：根会话必须存在、不能是创建者仍存在的 subagent、持久化后端必须支持删除；随后注册表对整个集合派发 `workspace/session-stop`，并在 `deleteReleaseTimeoutMs`（配置项，默认 3000）内等待持有者释放——超时或成员写锁被其他进程持有时原样拒绝、不写任何状态，超时的释放仍在后台继续，因此重试可能成功。全部成员写锁到手后，先删后代再删根的顺序移除存储历史，然后在一次写入中把已移除成员从 header 索引、其 Workspace 记账与归档/置顶集合中清掉；已移除成员的缓存投影经 `ctx.get('sessionProjectionCache')?.forget()` 弃置。仍然存在的成员保留其注册表状态；`workspace/session-deleted` 通告确认移除的成员。删除在操作链之外逐个执行，其他注册表写入不受阻塞；取得锁之后的失败会报告仍存活的成员，且不重启已停止的工作。
-
 归档准入是本包声明并派发的四个宿主事件之上的能力接缝：`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel，载荷 `{ sessionIds }`）请它们停止这些工作，`workspace/session-archived`（parallel）在归档落盘后上报，让提供方在安全时释放仍为其持有的资源（例如 worktree），`workspace/session-deleted`（parallel，不被等待）通告永久删除中确认移除的成员；提供方抛错只记日志，归档保留。`archiveSession(sessionId)` 只询问一次活动 waterfall，对非空答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再以该单个 id 派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。两种询问都在存在性检查之后进行，对已归档 id 从不发生。随附的提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。
+
+<a id="deleting-sessions"></a>
+### 删除会话
+
+`deleteSession(sessionId, options?)` 永久删除一个会话及其 subagent 与 side 后代（普通 fork 与 rewind 子会话保留）。写入任何状态之前：根会话必须存在、不能是创建者仍存在的 subagent、持久化后端必须支持删除；随后注册表对整个集合派发 `workspace/session-stop`，并在 `deleteReleaseTimeoutMs`（配置项，默认 3000）内等待持有者释放——超时或成员写锁被其他进程持有时原样拒绝、不写任何状态，超时的释放仍在后台继续，因此重试可能成功。全部成员写锁到手后，若仅存在于内存中的根会话已在释放期间结束，先以 `WorkspaceUnknownSessionError` 拒绝且不移除任何内容；随后运行可选的 `options.precondition`，确保在检查期间没有进程能向成员追加事件。precondition 解析为 false 时，调用不删除任何内容、释放预留、不派发 `workspace/session-deleted`，并解析为空 id 列表；其拒绝则拒绝整个调用。之后注册表先删后代再删根的顺序移除存储历史，然后在一次写入中把已移除成员从 header 索引、其 Workspace 记账与归档/置顶集合中清掉；已移除成员的缓存投影经 `ctx.get('sessionProjectionCache')?.forget()` 弃置。仍然存在的成员保留其注册表状态；`workspace/session-deleted` 通告确认移除的成员。删除在操作链之外逐个执行，其他注册表写入不受阻塞；取得锁之后的失败会以 `WorkspaceSessionDeleteFailedError`（其 `remainingSessionIds` 列出仍存活成员）报告，且不重启已停止的工作。
 
 ### 源码地图
 
@@ -139,6 +142,7 @@ ctx.workspaceRegistry.list() // shows the project, newest first
 - [领域 KV 存储 Agent Note](../../../.agents/notes/proposed/architecture/2026-07-24-domain-kv-storage-and-workspace.zh.md)——为什么项目记录使用领域数据形式。
 - [Workspace UI 产品流 Agent Note](../../../.agents/notes/archived/feature/2026-07-25-workspace-ui-product-flow.md)——首次启动如何从会话历史构建项目，以及 GUI 如何排序。
 - [删除 Workspace 注册记录决策](../../../.agents/notes/implemented/feature/2026-07-27-workspace-registration-deletion.zh.md)——为什么移除项目绝不会删除其文件夹或会话。
+- [永久删除会话 Agent Note](../../../.agents/notes/implemented/feature/2026-12-03-permanent-session-deletion.zh.md)——为什么删除按准备事件、预留、移除、注册表更新与结算执行，以及否决了哪些备选方案。
 
 -----
 

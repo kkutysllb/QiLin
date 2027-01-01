@@ -18,8 +18,8 @@
   en: d05391a8325db7e5
   zh: 57c9d735a9fd0d02
 /qilin-agent-mcp-client/use-this-package/minimal-configuration:
-  en: 0d0655e840411449
-  zh: c4431f99b07d1e95
+  en: b94751da0e130987
+  zh: 1d71d8d511c124e4
 /qilin-agent-mcp-client/use-this-package/oauth-authorization:
   en: 861c425963f57acf
   zh: de613ac96c3a3443
@@ -93,11 +93,11 @@
   en: a3cb7c5760a8c141
   zh: ec9fc8d4f00a5eb6
 /qilin-agent-mcp-client/model-experience/server-instructions/what-the-model-sees:
-  en: d3e9d53702f9c494
-  zh: 62bd2b185abbd38c
+  en: 780355a32ffe2f74
+  zh: a45421aacf7ac14c
 /qilin-agent-mcp-client/model-experience/server-instructions/token-effect:
-  en: 082214331ebf38d7
-  zh: 2251c4f8e4d2e05c
+  en: 713d57afe4ce63a8
+  zh: d50835f02329ca61
 /qilin-agent-mcp-client/model-experience/server-instructions/kv-cache-effect:
   en: 189198f7ace2a991
   zh: 00948145a803d614
@@ -114,8 +114,8 @@
   en: 56225a32318e562e
   zh: c14e47e7138fcad1
 /qilin-agent-mcp-client/known-limitations-and-deferred-work:
-  en: 689a4df4997e6de7
-  zh: e2dfae219ec67864
+  en: 84b5ff4f41306226
+  zh: 337dace6d02a673f
 /qilin-agent-mcp-client/known-limitations-and-deferred-work/dev-note:
   en: f3dc24d564dc91e9
   zh: bebfa83aa4754c5d

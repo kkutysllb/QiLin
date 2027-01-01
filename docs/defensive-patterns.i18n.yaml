@@ -29,3 +29,6 @@
 /defensive-patterns/read-fiber-liveness-through-getters-not-the-state-enum:
   en: 54126052feaf31a5
   zh: a787bea7a73c048a
+/defensive-patterns/cordis-internal-events-are-framework-hooks:
+  en: f39fb1ddb5ddd330
+  zh: 3d677256ec49c896

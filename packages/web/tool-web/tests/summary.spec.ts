@@ -26,7 +26,8 @@ async function mount(search: WebSearchProvider, config: ToolWeb.Config = {}) {
   await ctx.use(ToolRuntime)
   await ctx.use(WebRuntime, { searchProvider: search.id })
   ctx.web.registerSearchProvider(search)
-  const fiber = await ctx.use(ToolWeb, config)
+  const fiber = ctx.use(ToolWeb, config)
+  await fiber
   let counter = 0
   const call = (name: string, args: unknown) => ctx.tools.execute({
     signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args, agent: stubAgent,
@@ -122,7 +123,7 @@ describe('structured argument and context errors', () => {
     try { parseSearchArgs({ queries: [] }, 10); throw new Error('expected a throw') }
     catch (error) {
       expect(error).toBeInstanceOf(ToolArgsError)
-      expect((error as ToolArgsError).violations).toEqual(['queries must contain at least one query'])
+      expect((error as ToolArgsError).violations).toEqual(['queries must contain at least one query unless image is set'])
     }
   })
 

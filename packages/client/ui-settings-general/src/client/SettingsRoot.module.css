@@ -208,6 +208,17 @@
   flex: none;
 }
 
+/* A plugin may mark its own nav row and paint its glyph through a pseudo-element
+   while hiding the shell glyph; the now-empty icon slot would still spend one
+   flex gap. Drop the slot and the gap on that row alone. */
+.navCell:global([data-kimg-nav-images]) {
+  gap: 0;
+}
+
+.navCell:global([data-kimg-nav-images]) .navIcon {
+  display: none;
+}
+
 .navLabel {
   flex: 1;
   min-width: 0;

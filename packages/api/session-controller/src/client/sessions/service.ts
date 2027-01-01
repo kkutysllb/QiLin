@@ -1,5 +1,5 @@
 /** Client catalog and source-labelled ownership of exact Session generations. */
-import type { Context, Fiber } from '@qilin-agent/kylin'
+import { Context, type Fiber } from '@qilin-agent/kylin'
 import type { SubagentAddress } from '@qilin-agent/subagent/client'
 import { SessionSeq, type SessionId, type SessionOrigin } from '@qilin-agent/session/types'
 import { workspaceTitleOf } from '@qilin-agent/util-workspace-path'
@@ -285,7 +285,7 @@ export class ClientSessions implements ISessions {
       await this.drainScopeDrops()
       await managerDisposal
     }, 'session-controller.client.sessions')
-    rootCtx.reflect.provide('sessions', this, undefined)
+    rootCtx[Context.services].provide('sessions', this, undefined)
   }
 
   retain(target: SessionTarget, options: SessionRetainOptions): SessionReference {
@@ -391,7 +391,7 @@ export class ClientSessions implements ISessions {
   }
 
   /**
-   * Apply one remotely forwarded Session removal.
+   * Apply one remotely forwarded permanent Session deletion.
    * @param sessionId - removed Session identity.
    */
   handleSessionRemoved(sessionId: Parameters<SessionManager['handleSessionRemoved']>[0]): void {

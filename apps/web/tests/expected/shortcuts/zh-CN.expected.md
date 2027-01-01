@@ -54,7 +54,7 @@
       - listitem: 发送消息 ⌘ Enter
       - listitem: 引用文件 @
       - listitem: 插入换行 ⇧ Enter
-      - listitem: 发送消息 Enter
+      - listitem: 发送（输入框收起时） Enter
       - listitem: 命令面板 /
       - listitem: 停止生成 Esc Esc
   - region "菜单与弹层":

@@ -158,7 +158,7 @@ export type SessionActivityKind = keyof SessionActivityKindMap
 export interface SessionActivityItem {
   /** Family-specific identity: a session id, a job id, or a schedule id. */
   readonly id: string
-  /** Display label when the family carries one (a job label, a subagent label). */
+  /** Display label when the family carries one (a job's description or label, a subagent label). */
   readonly label?: string
 }
 
@@ -277,4 +277,85 @@ export interface Workspace {
    * @returns resolution after durability.
    */
   detachSession(sessionId: SessionId): Promise<void>
+}
+
+declare module '@qilin-agent/kylin' {
+  interface Events {
+    /**
+     * Ask the composed providers what still runs for a session before it is
+     * archived. A listener prepends its own {@link SessionActivity} entries to
+     * the result of `next()`; the registry's innermost callback returns an
+     * empty list, so a composition without providers archives freely. Any
+     * non-empty result refuses the archive without a write.
+     * @param request - the session about to be archived.
+     * @param next - delegate to the remaining providers.
+     * @mode waterfall
+     */
+    'workspace/session-activity'(
+      request: SessionActivityRequest,
+      next: () => Promise<readonly SessionActivity[]>,
+    ): Promise<readonly SessionActivity[]>
+    /**
+     * Stop the work of Sessions and release their holders. Dispatched for the
+     * Session that an archive with `stopActivity` made durable, and for every
+     * member of a permanent deletion before any write lock is taken; a
+     * listener handles both the same way. Each provider stops its own
+     * families: cancelling a turn, disposing subagent descendants, killing
+     * owned jobs, or removing active schedules. A holder of an Agent for a
+     * Session disposes it, which closes the write handle, and an owner that
+     * needs a Session's log for later clean-up reads it now. An archive logs
+     * a rejection without undoing the archive and does not bound the wait; a
+     * deletion waits up to `deleteReleaseTimeoutMs`, logs a rejection, and
+     * fails when a holder is still open.
+     * @param request - the Sessions to stop.
+     * @mode parallel
+     */
+    'workspace/session-stop'(request: SessionStopRequest): Promise<void> | void
+    /**
+     * Release what a provider holds for a Session that is durably archived.
+     * The archive set is durable when this dispatches; listeners release only
+     * what is safe to release (a worktree still carrying local changes stays),
+     * and a rejection is logged without undoing the archive.
+     * @param request - the archived session.
+     * @mode parallel
+     */
+    'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void
+    /**
+     * Cancel or settle archive follow-up work before making a Session available again.
+     * A rejection retains the archived state.
+     * @param request - Session about to leave the archive set.
+     * @mode parallel
+     */
+    'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void
+    /**
+     * Announce the members of a permanent deletion that are gone from session
+     * persistence and from the registry, so owners remove their data about
+     * them. Dispatched once per deletion with that subset; not dispatched when
+     * no member is gone, including a deletion refused before removal. A
+     * deletion interrupted by a process exit announces nothing. The registry
+     * does not await listeners; a rejection is logged.
+     * @param request - the deleted Sessions.
+     * @mode parallel
+     */
+    'workspace/session-deleted'(request: SessionDeletionRequest): Promise<void> | void
+  }
+}
+
+/** The session an archive request is about to write into the archive set. */
+export interface SessionActivityRequest {
+  readonly sessionId: SessionId
+}
+
+/**
+ * The Sessions one `workspace/session-stop` dispatch stops: the archived
+ * Session, or every member of a deletion set, root first.
+ */
+export interface SessionStopRequest {
+  readonly sessionIds: readonly SessionId[]
+}
+
+/** The members of one permanent deletion that are gone. */
+export interface SessionDeletionRequest {
+  /** Members gone from session persistence and from the registry, root first. */
+  readonly sessionIds: readonly SessionId[]
 }

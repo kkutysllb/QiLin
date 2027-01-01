@@ -306,7 +306,8 @@ it('registers exact and abstract search behavior under one ctx key', async () =>
   const ctx = new Context()
   await ctx.use(SessionStore)
   await ctx.use(SessionProjectionRegistry)
-  const fiber = await ctx.use(TestSessionQueryEngine)
+  const fiber = ctx.use(TestSessionQueryEngine)
+  await fiber
   const session = ctx.sessions.create(id)
   await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
   await expect(ctx.sessionQuery.searchEvents({ sessionId: id, query: 'AI' }))

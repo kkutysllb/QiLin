@@ -80,7 +80,7 @@ async function bench(over: {
   } as never)
   const actions = over.actions ?? actionsWith()
   const fiber = ctx.use({ name: 'file-actions-test', apply: (child) => { registerFileMenus(child, actions, t) } })
-  await fiber.await()
+  await fiber
   const contribution = (id: string): Contribution => {
     const found = contributions.find(entry => entry.id === id)
     if (found === undefined) throw new Error('missing contribution ' + id)

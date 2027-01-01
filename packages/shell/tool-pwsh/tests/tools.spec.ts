@@ -11,7 +11,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve as resolvePath } from 'node:path'
@@ -370,7 +370,7 @@ describe('registration', () => {
     const ctx = new Context()
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
-    await ctx.use(ToolPwsh)
+    expect(await ctx.use(ToolPwsh).settle()).toMatchObject({ state: FiberState.PENDING })
     expect(ctx.tools.schemas()).toHaveLength(0)
   })
 
@@ -380,7 +380,8 @@ describe('registration', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(BashEnvPlugin)
     await ctx.use(FakeBash)
-    const fiber = await ctx.use(ToolPwsh)
+    const fiber = ctx.use(ToolPwsh)
+    await fiber
     expect(ctx.tools.schemas()).toHaveLength(1)
     await fiber.dispose()
     expect(ctx.tools.schemas()).toHaveLength(0)

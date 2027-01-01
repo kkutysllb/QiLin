@@ -64,6 +64,8 @@ export interface DockSurfaceProps {
    * slot, and nothing outside that embedder is expected to supply it.
    */
   readonly renderTabTitle?: TabRenderer
+  /** Subscribe to whether one tab holds unsaved changes, marked with a dot. Keep the same hook throughout the surface's lifetime. */
+  readonly useTabDirty?: (tabId: TabId) => boolean | undefined
   /**
    * A chip's leading glyph; omit for a chip whose title carries the whole
    * identity. An embedder-internal seam like `renderTabTitle`.
@@ -182,7 +184,7 @@ function sameSizes(a: readonly number[], b: readonly number[]): boolean {
 /** The split tree and the gestures over it, drawn by the caller's one tree. */
 function Surface({
   state, canSplit, canAddTab, canCloseTab, intents, labels, renderTab, renderTabTitle, renderTabIcon, renderTabBadge,
-  renderTabMenuItems, getTabTriggerProps, tabMenuOpen, chrome, onRoom,
+  renderTabMenuItems, useTabDirty, getTabTriggerProps, tabMenuOpen, chrome, onRoom,
   dropZones = 'edges', minPaneFraction = MIN_PANE_FRACTION, hideSplitWhenBlocked = false,
   draw,
 }: DockSurfaceProps & { readonly draw: (callbacks: PaneCallbacks, preview: SizePreview | undefined) => ReactNode }): ReactNode {
@@ -306,6 +308,7 @@ function Surface({
     renderTabIcon,
     renderTabBadge,
     renderTabMenuItems,
+    useTabDirty,
     getTabTriggerProps, tabMenuOpen,
     chromePaneId: topRightPaneId(state),
     chrome,

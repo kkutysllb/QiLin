@@ -31,7 +31,8 @@ import type {
 
 export type {
   DirectoryResource, Environment, EnvironmentId, EnvironmentStore, EnvironmentResource,
-  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, Workspace,
+  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
+  SessionActivityRequest, SessionDeletionRequest, SessionStopRequest, Workspace,
 } from './types.ts'
 export { workspaceDomainState, workspaceRecord, environmentRecord, directoryWorkspaceRecord, workspaceDomainSpec } from './spec.ts'
 export type { WorkspaceDomainState, WorkspaceRecord, EnvironmentRecord, StoredWorkspaceRecord, DirectoryWorkspaceRecord } from './spec.ts'
@@ -169,25 +170,6 @@ export class WorkspaceOrderInvalidError extends Error {
   }
 }
 
-/** The session an archive request is about to write into the archive set. */
-export interface SessionActivityRequest {
-  readonly sessionId: SessionId
-}
-
-/**
- * The Sessions one `workspace/session-stop` dispatch stops: the archived
- * Session, or every member of a deletion set, root first.
- */
-export interface SessionStopRequest {
-  readonly sessionIds: readonly SessionId[]
-}
-
-/** The members of one permanent deletion that are gone. */
-export interface SessionDeletionRequest {
-  /** Members gone from session persistence and from the registry, root first. */
-  readonly sessionIds: readonly SessionId[]
-}
-
 /** Caller choices for {@link WorkspaceRegistry.archiveSession}. */
 export interface ArchiveSessionOptions {
   /**
@@ -199,69 +181,23 @@ export interface ArchiveSessionOptions {
   readonly stopActivity?: boolean
 }
 
+/** Caller choices for {@link WorkspaceRegistry.deleteSession}. */
+export interface DeleteSessionOptions {
+  /**
+   * Last check before removal, run after every refusal check once the
+   * members' holders are released and their write locks are held, so no
+   * process can append to a member while it is pending. Other registry
+   * writes, such as archiving a member, can still run. Resolving false
+   * removes nothing, releases the locks, dispatches no
+   * `workspace/session-deleted`, and resolves the deletion with no ids; a rejection
+   * rejects the deletion with that error before anything is removed.
+   */
+  readonly precondition?: () => Promise<boolean>
+}
+
 declare module '@qilin-agent/kylin' {
   interface Context {
     workspaceRegistry: WorkspaceRegistry
-  }
-
-  interface Events {
-    /**
-     * Ask the composed providers what still runs for a session before it is
-     * archived. A listener prepends its own {@link SessionActivity} entries to
-     * the result of `next()`; the registry's innermost callback returns an
-     * empty list, so a composition without providers archives freely. Any
-     * non-empty result refuses the archive without a write.
-     * @param request - the session about to be archived.
-     * @param next - delegate to the remaining providers.
-     * @mode waterfall
-     */
-    'workspace/session-activity'(
-      request: SessionActivityRequest,
-      next: () => Promise<readonly SessionActivity[]>,
-    ): Promise<readonly SessionActivity[]>
-    /**
-     * Stop the work of Sessions and release their holders. Dispatched for the
-     * Session that an archive with `stopActivity` made durable, and for every
-     * member of a permanent deletion before any write lock is taken; a
-     * listener handles both the same way. Each provider stops its own
-     * families: cancelling a turn, disposing subagent descendants, killing
-     * owned jobs, or removing active schedules. A holder of an Agent for a
-     * Session disposes it, which closes the write handle, and an owner that
-     * needs a Session's log for later clean-up reads it now. An archive logs
-     * a rejection without undoing the archive and does not bound the wait; a
-     * deletion waits up to `deleteReleaseTimeoutMs`, logs a rejection, and
-     * fails when a holder is still open.
-     * @param request - the Sessions to stop.
-     * @mode parallel
-     */
-    'workspace/session-stop'(request: SessionStopRequest): Promise<void> | void
-    /**
-     * Release what a provider holds for a Session that is durably archived.
-     * The archive set is durable when this dispatches; listeners release only
-     * what is safe to release (a worktree still carrying local changes stays),
-     * and a rejection is logged without undoing the archive.
-     * @param request - the archived session.
-     * @mode parallel
-     */
-    'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void
-    /**
-     * Cancel or settle archive follow-up work before making a Session available again.
-     * A rejection retains the archived state.
-     * @param request - Session about to leave the archive set.
-     * @mode parallel
-     */
-    'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void
-    /**
-     * Announce the members of a permanent deletion that are gone from session
-     * persistence and from the registry, so owners remove their data about
-     * them. Dispatched once per deletion with that subset; not dispatched when
-     * no member is gone, including a deletion refused before removal. A
-     * deletion interrupted by a process exit announces nothing. The registry
-     * does not await listeners; a rejection is logged.
-     * @param request - the deleted Sessions.
-     * @mode parallel
-     */
-    'workspace/session-deleted'(request: SessionDeletionRequest): Promise<void> | void
   }
 }
 
@@ -551,6 +487,14 @@ export class WorkspaceRegistry extends Service {
   }
 
   /**
+   * Whether the session persistence backend supports permanent deletion.
+   * @returns `capabilities().delete` of the composed backend.
+   */
+  get canDeleteSessions(): boolean {
+    return this.ctx.sessionPersistence.capabilities().delete
+  }
+
+  /**
    * Archive one session durably. The session must exist (live or in session
    * persistence); its workspace accounting — or lack of one — is irrelevant.
    * Without `stopActivity` the session must also be inactive: the
@@ -697,17 +641,19 @@ export class WorkspaceRegistry extends Service {
    * set, waits up to `deleteReleaseTimeoutMs`, and then takes each member's
    * write lock; a stop that does not finish in time or a member still owned
    * by another process refuses the deletion before any state changes. With
-   * every lock held it removes the stored history, descendants first. It
-   * then checks which members are gone and removes those from the header
-   * index, their Workspace accounts, and the archive and pin sets; members
-   * that still exist keep their registry state. `workspace/session-deleted`
-   * announces the gone members, which is a subset of the set when some
-   * member survives. The registry writes no state while
+   * every lock held it runs the optional precondition, which can end the
+   * deletion without removing anything, then removes the stored history,
+   * descendants first. It then checks which members are gone and removes
+   * those from the header index, their Workspace accounts, and the archive
+   * and pin sets; members that still exist keep their registry state.
+   * `workspace/session-deleted` announces the gone members, which is a
+   * subset of the set when some member survives. The registry writes no state while
    * the deletion runs, so admission is not blocked, and a crash mid-deletion
    * is not recovered. The deletion dispatches no `workspace/session-archived`
    * and asks no `workspace/session-activity` provider.
    * @param sessionId - The Session to delete.
-   * @returns the deleted Session ids, root first.
+   * @param options - An optional precondition checked once every write lock is held.
+   * @returns the deleted Session ids, root first, or none when the precondition declined.
    * @throws {WorkspaceUnknownSessionError} when the root does not exist.
    * @throws {WorkspaceSessionDeleteOriginError} when the root is a subagent whose creator still exists.
    * @throws {WorkspaceSessionDeleteUnsupportedError} when session persistence cannot delete.
@@ -715,13 +661,13 @@ export class WorkspaceRegistry extends Service {
    * @throws {SessionAlreadyOwnedError} when another process holds a member's write lock.
    * @throws {WorkspaceSessionDeleteFailedError} when removing stored history or registry references fails.
    */
-  deleteSession(sessionId: SessionId): Promise<readonly SessionId[]> {
-    const result = this.deletionTail.then(() => this.deleteSerialized(sessionId))
+  deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<readonly SessionId[]> {
+    const result = this.deletionTail.then(() => this.deleteSerialized(sessionId, options))
     this.deletionTail = result.then(() => {}, () => {})
     return result
   }
 
-  private async deleteSerialized(rootId: SessionId): Promise<readonly SessionId[]> {
+  private async deleteSerialized(rootId: SessionId, options: DeleteSessionOptions): Promise<readonly SessionId[]> {
     const persistence = this.ctx.sessionPersistence
     const root = await this.knownHeader(rootId)
     if (root === undefined) throw new WorkspaceUnknownSessionError(rootId, 'delete')
@@ -738,6 +684,7 @@ export class WorkspaceRegistry extends Service {
       reservations = await this.acquireDeletionReservations(rootId, sessionIds)
       // A live-only root can end during its release; nothing is left to delete.
       if (!(await this.sessionKnown(rootId))) throw new WorkspaceUnknownSessionError(rootId, 'delete')
+      if (options.precondition !== undefined && !(await options.precondition())) return []
       let failure: { readonly cause: unknown } | undefined
       try {
         // Descendants go first: a failed child leaves the root as the retry entry.

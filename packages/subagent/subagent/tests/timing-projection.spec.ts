@@ -43,7 +43,8 @@ describe('subagent timing projection', () => {
     await ctx.use(SessionStore)
     await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
-    const serviceFiber = await ctx.use(SubagentRuntime)
+    const serviceFiber = ctx.use(SubagentRuntime)
+    await serviceFiber
 
     const before = ctx.sessionProjections.snapshot(ctx.sessions.create()).values
     expect(before.subagentTiming).toEqual({ settledMs: 0 })

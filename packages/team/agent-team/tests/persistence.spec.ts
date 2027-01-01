@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context } from '@qilin-agent/kylin'
+import { Context, type Fiber } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
 import AgentLoop from '@qilin-agent/agent-loop'
 import { mountAgentLoopTestDependencies } from '@qilin-agent/agent-loop-testkit'
@@ -81,13 +81,13 @@ afterEach(async () => {
 
 interface PersistenceMount {
   readonly name: string
-  mount(ctx: Context, root: string): Promise<{ dispose(): Promise<void> }>
+  mount(ctx: Context, root: string): Fiber
 }
 
 const backends: PersistenceMount[] = [
   {
     name: 'JSONL',
-    mount: async (ctx, root) => await ctx.use(JsonlSessionPersistence, {
+    mount: (ctx, root) => ctx.use(JsonlSessionPersistence, {
       root: join(root, 'jsonl'),
       compression: 'none',
     }),

@@ -54,7 +54,7 @@
       - listitem: Send message Ctrl + Enter
       - listitem: Mention a file @
       - listitem: Insert a line break Shift + Enter
-      - listitem: Send message Enter
+      - listitem: Send (collapsed composer) Enter
       - listitem: Command surface /
       - listitem: Stop generating Esc Esc
   - region "Menus and dialogs":

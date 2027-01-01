@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Context, type Plugin } from '@qilin-agent/kylin'
+import { Context, type Component } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import Timer from '@qilin-agent/kylin-plugin-timer'
 import { FSWatcher, type ChokidarOptions } from 'chokidar'
@@ -63,7 +63,7 @@ async function fixture(source = plugin('a'), options: { lateHmr?: boolean; packa
   await ctx.use(Timer)
   const startHmr = async () => {
     const start = watchers.length
-    const fiber = (await ctx.use(Hmr, { root: ['../plugins'], ignored: [], debounce: 0 })).ctx.fiber
+    const fiber = ((await (async () => { const __fiber = ctx.use(Hmr, { root: ['../plugins'], ignored: [], debounce: 0 }); await __fiber; return [__fiber] })())[0]!).ctx.fiber
     return { fiber, watcher: watchers.slice(start).at(-1)! }
   }
   const initialHmr = options.lateHmr ? undefined : await startHmr()
@@ -435,7 +435,7 @@ function cachedNamespace(f: DispatchFixture, filename: string): unknown {
   return job!.module!.getNamespace()
 }
 
-function liveFibers(runtime: Plugin.Runtime | null | undefined) {
+function liveFibers(runtime: Component.Runtime | null | undefined) {
   expect(runtime).toBeDefined()
   expect(runtime).not.toBeNull()
   return [...runtime!.fibers].filter(fiber => !fiber.isDisposed)
@@ -449,8 +449,8 @@ async function sharedEntryFixture(kind: 'default' | 'named') {
   const secondFile = kind === 'default' ? 'c.mjs' : 'b.mjs'
   if (kind === 'default') file(join(f.pkg, secondFile), source)
   const second = await addConfiguredEntry(f, 'shared-second', pathToFileURL(join(f.pkg, secondFile)).href)
-  const firstPlugin = f.ctx.loader.unwrapExports(f.entry.moduleNamespace) as Plugin
-  const secondPlugin = f.ctx.loader.unwrapExports(second.moduleNamespace) as Plugin
+  const firstPlugin = f.ctx.loader.unwrapExports(f.entry.moduleNamespace) as Component
+  const secondPlugin = f.ctx.loader.unwrapExports(second.moduleNamespace) as Component
   expect(f.entry.moduleNamespace).not.toBe(second.moduleNamespace)
   expect(f.entry.moduleNamespace).toBe(cachedNamespace(f, 'a.mjs'))
   expect(second.moduleNamespace).toBe(cachedNamespace(f, secondFile))
@@ -577,7 +577,7 @@ it('restores shared entries and a programmatic instance when split replacements 
   const f = await sharedEntryFixture('default')
   const firstNamespace = f.entry.moduleNamespace
   const secondNamespace = f.second.moduleNamespace
-  const programmatic = (await f.ctx.use(f.firstPlugin)).ctx.fiber
+  const programmatic = ((await (async () => { const __fiber = f.ctx.use(f.firstPlugin); await __fiber; return [__fiber] })())[0]!).ctx.fiber
   expect(programmatic.entry).toBeUndefined()
   expect(liveFibers(f.ctx.registry.get(f.firstPlugin))).toHaveLength(3)
   file(join(f.pkg, 'a.mjs'), plugin('a-split'))

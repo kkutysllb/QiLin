@@ -60,7 +60,20 @@ async function boot() {
   }
   const workspaceFiles = { list: vi.fn(), read: vi.fn(), write: vi.fn() }
   const fileHosts = { list: vi.fn(), bind: vi.fn() }
-  const sidebarRight = { openResource: vi.fn() }
+  const closeHandlers = new Map<string, (sessionId: string, tab: { id: string }) => false | undefined>()
+  const sidebarRight = {
+    openResource: vi.fn(),
+    mounted: { getSnapshot: () => undefined },
+    focus: vi.fn(),
+    closeIn: vi.fn(),
+    registerCloseHandler: vi.fn((kind: string, handler: (sessionId: string, tab: { id: string }) => false | undefined) => {
+      closeHandlers.set(kind, handler)
+      return () => { if (closeHandlers.get(kind) === handler) closeHandlers.delete(kind) }
+    }),
+    tabDomain: {
+      occurrence: vi.fn(() => ({ markDirty: () => vi.fn() })),
+    },
+  }
   ctx.provide('sidebarRightTabs', tabs as never)
   ctx.provide('sidebarRight', sidebarRight as never)
   ctx.provide('slots', slots as never)
@@ -69,8 +82,8 @@ async function boot() {
   ctx.provide('remote:workspaceFiles', workspaceFiles as never)
   ctx.provide('remote:fileHosts', fileHosts as never)
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
-  return { tabs, registered, factories, dictionaries, fiber }
+  await fiber
+  return { tabs, registered, factories, dictionaries, fiber, closeHandlers, sidebarRight }
 }
 
 describe('ui-sidebar-files apply', () => {
@@ -117,13 +130,49 @@ describe('ui-sidebar-files apply', () => {
       's-1', storeInstance.actions,
     )
     expect(Object.keys(face).sort()).toEqual([
-      'createEntry', 'hosts', 'load', 'openPreview', 'readFile', 'removeEntry', 'renameEntry', 'saveFile', 'search', 'start',
-      'toggle',
+      'answerUnsaved', 'createEntry', 'hosts', 'load', 'markDirty', 'openPreview', 'readFile', 'removeEntry', 'renameEntry',
+      'saveFile', 'search', 'start', 'toggle', 'trackUnsaved',
     ])
     const file = tabs.get(FILE_KIND)
     expect(file?.id).toBe(FILE_ID)
     expect(file?.title('qilin-resource://file/session/s-1/x/a.ts')).toBe('a.ts')
     expect(file?.label!()).toBe('file.type.label')
+  })
+
+  it('asks before closing an unsaved editor tab, closes once confirmed, and marks the tab dirty through its occurrence', async () => {
+    const { registered, closeHandlers, sidebarRight } = await boot()
+    const handler = closeHandlers.get(FILE_KIND)!
+    expect(handler).toBeDefined()
+    expect(handler('s-1', { id: 'tab-f' })).toBeUndefined()
+    const storeInstance = (registered[2]?.store as { create(): { actions: object } }).create()
+    const face = (registered[2]?.inject as (sessionId: string, actions: object) => Record<string, unknown>)(
+      's-1', storeInstance.actions,
+    ) as {
+      markDirty: (tabId: string) => () => void
+      trackUnsaved: (tabId: string, setAsking: (asking: boolean) => void) => () => void
+      answerUnsaved: (tabId: string, confirmed: boolean) => void
+    }
+    const releaseMark = face.markDirty('tab-f')
+    expect(sidebarRight.tabDomain.occurrence).toHaveBeenCalledWith('s-1', { id: 'tab-f' })
+    releaseMark()
+
+    const setAsking = vi.fn()
+    const releaseUnsaved = face.trackUnsaved('tab-f', setAsking)
+    expect(handler('s-1', { id: 'tab-f' })).toBe(false)
+    expect(setAsking).toHaveBeenCalledWith(true)
+    face.answerUnsaved('tab-f', true)
+    await vi.waitFor(() => { expect(sidebarRight.closeIn).toHaveBeenCalledWith('s-1', 'tab-f') })
+    // The confirmed tab's record is gone, so a retried close proceeds directly.
+    expect(handler('s-1', { id: 'tab-f' })).toBeUndefined()
+    releaseUnsaved()
+
+    const tab2 = 'tab-g'
+    const keep2 = face.trackUnsaved(tab2, setAsking)
+    expect(handler('s-1', { id: tab2 })).toBe(false)
+    face.answerUnsaved(tab2, false)
+    await Promise.resolve()
+    expect(sidebarRight.closeIn).not.toHaveBeenCalledWith('s-1', tab2)
+    keep2()
   })
 
   it('binds the read and write adapters to the Remote face unchanged', async () => {

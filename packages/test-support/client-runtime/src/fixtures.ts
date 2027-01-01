@@ -118,6 +118,8 @@ export function workspaceSnapshot(): WorkspaceSnapshot {
     items: [],
     archivedSessionIds: [],
     pinnedSessionIds: [],
+    deletingSessionIds: [],
+    capabilities: { sessionDelete: true },
     state: 'idle',
     phase: 'ready',
     error: null,

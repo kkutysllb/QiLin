@@ -283,9 +283,14 @@ export class ForgePanelController extends TypertRemoteService {
     const reviewChanges = ctx.on('forge/review-changed', (ref: ChangeRequestRef, change: ForgeReviewChange) => {
       this.reviewChanged(ref, change)
     })
-    const services = ctx.on('internal/service', (name: string) => {
-      if (name !== 'worktrees') return
+    const refreshWorktrees = (): void => {
       for (const panel of this.panels.values()) panel.updateWorktree()
+    }
+    const worktreeService = ctx.inject(['worktrees'], (scope) => {
+      scope.effect(() => {
+        refreshWorktrees()
+        return refreshWorktrees
+      }, 'forge-panel: worktree service availability')
     })
     const { creations, stopPanels, stopStates } = this
     ctx.effect(function* () {
@@ -295,7 +300,7 @@ export class ForgePanelController extends TypertRemoteService {
       yield disposed
       yield reviewChanges
       yield providers
-      yield services
+      yield worktreeService.dispose
       yield stopPanels
       yield stopStates
       yield creations.dispose

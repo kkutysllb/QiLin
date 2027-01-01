@@ -38,7 +38,13 @@
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
-    "@qilin-agent/storage-domain": "workspace:*"
+    "@qilin-agent/storage-domain": "workspace:*",
+    "@qilin-agent/workspace": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@qilin-agent/workspace": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
@@ -46,6 +52,7 @@
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/storage": "workspace:*",
     "@qilin-agent/storage-domain": "workspace:*",
-    "@qilin-agent/storage-json": "workspace:*"
+    "@qilin-agent/storage-json": "workspace:*",
+    "@qilin-agent/workspace": "workspace:*"
   }
 }

@@ -963,7 +963,8 @@ describe('session-query exact reads', () => {
       }),
       { surfaceOp: 'append' },
     )
-    const persistence = await ctx.use(TestPersistence)
+    const persistence = ctx.use(TestPersistence)
+    await persistence
 
     const ids = [durable.id]
     const filtered = ctx.sessionQuery.filterSessions([{ kind: 'id', values: ids }])
@@ -1149,7 +1150,8 @@ describe('session-query exact reads', () => {
       }),
       { surfaceOp: 'append' },
     )
-    const persistence = await ctx.use(TestPersistence)
+    const persistence = ctx.use(TestPersistence)
+    await persistence
 
     expect((await ctx.sessionQuery.listSessions()).map(record => [record.header.id, record.live, record.persisted]))
       .toEqual([[shared.id, true, true], [durable.id, false, true]])
@@ -1294,7 +1296,8 @@ describe('session-query exact reads', () => {
         }),
       }] as unknown as SessionEvent[],
     }])
-    const persistence = await ctx.use(TestPersistence)
+    const persistence = ctx.use(TestPersistence)
+    await persistence
     await expect(ctx.sessionQuery.listEvents(persisted.id))
       .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_SURFACE'))
     await persistence.dispose()
@@ -1330,7 +1333,8 @@ describe('session-query exact reads', () => {
     const ctx = new Context()
     await ctx.use(SessionStore)
     await ctx.use(SessionProjectionRegistry)
-    const fiber = await ctx.use(TestSessionQueryEngine)
+    const fiber = ctx.use(TestSessionQueryEngine)
+    await fiber
     expect(ctx.sessionQuery).toBeInstanceOf(TestSessionQueryEngine)
     await fiber.dispose()
     expect(ctx.sessionQuery).toBeUndefined()
@@ -1341,8 +1345,10 @@ describe('session-query exact reads', () => {
     const ctx = new Context()
     await ctx.use(SessionStore)
     await ctx.use(SessionProjectionRegistry)
-    const query = await ctx.use(TestSessionQueryEngine)
-    const persistence = await ctx.use(TestPersistence)
+    const query = ctx.use(TestSessionQueryEngine)
+    await query
+    const persistence = ctx.use(TestPersistence)
+    await persistence
     const optional = (ctx.sessionQuery as unknown as {
       _corpus: { _optionalPersistenceFiber: Fiber }
     })._corpus._optionalPersistenceFiber

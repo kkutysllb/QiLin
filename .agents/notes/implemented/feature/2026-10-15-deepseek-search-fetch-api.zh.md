@@ -10,13 +10,13 @@ Status: implemented
 
 ## 决策
 
-[DeepSeek Search 与 Fetch 指南](https://api-docs.deepseek.com/zh-cn/guides/search)（2026-10-16 核对）定义了上游 API。[web-deepseek-api 插件](../../../../packages/web/web-deepseek-api/README.zh.md)在既有 `web_search` 与 `web_fetch` 工具背后实现它，[web-search-deepseek](../../../../packages/web/web-search-deepseek/README.zh.md) 保留 Messages 搜索。[web 能力决策](../architecture/2026-06-24-web-capability-seam.zh.md)继续负责提供方选择、工具职责与抓取结果字段。
+[DeepSeek Search 与 Fetch 指南](https://api-docs.deepseek.com/zh-cn/guides/search)（2026-10-16 核对）定义了上游 API。[web-deepseek-api 插件](../../../../packages/web/web-deepseek-api/README.zh.md)在既有 `web_search` 与 `web_fetch` 工具背后实现它，[web-search-deepseek](../../../../packages/web/web-search-deepseek/README.zh.md) 保留 Messages 搜索。[web 能力决策](../architecture/2026-06-24-web-capability-seam.zh.md)继续负责提供方注册表、工具职责与抓取结果字段；[Search API 默认决策](2026-12-26-search-api-default-and-web-search-image-search.zh.md)负责默认提供方选择以及通过同一提供方的图片搜索。
 
 ### 协议选择与部署
 
-两个 API 注册为 `deepseek-search-api` 与 `deepseek-fetch-api`；Messages 搜索保留 `deepseek-official`。网页搜索页上的 **启用新版 Web 搜索 API**（**Use the new Web Search API**）设置会同时写入 `web.searchProvider` 与 `web.fetchProvider`：打开即选中两个 API，关闭则恢复 Messages 搜索与本地 HTTP 抓取，即随包选择。开关默认关闭，保存后生效，因为 web 服务会在每次操作读取这两项选择。在 Search API 正式发布公告之前，Messages 仍是默认值，因此现有用户无需配置即可继续搜索。每次操作解析一份设置快照，包括其端点与凭据。两个 API 读取同一凭据与同一 API 基础地址，因为指南由同一基础地址提供它们，且开关会同时选中两者。
+两个 API 注册为 `deepseek-search-api` 与 `deepseek-fetch-api`；Messages 搜索保留 `deepseek-official`，本地 HTTP 抓取提供方保留 `http`。网页搜索与获取设置页为每项能力提供各自的提供方菜单：搜索下是 DeepSeek Search API 与 Messages 搜索，获取下是 DeepSeek Fetch API 与直连抓取，部署未组合某项能力的提供方时提供 Automatic。保存会写入 `web.searchProvider` 或 `web.fetchProvider`；选择在下一次搜索或抓取时生效，因为 web 服务会在每次操作读取该选择。随包 base 不设置 `searchProvider`，并把 `fetchProvider` 固定为 `http`；未配置的搜索在 `deepseek-search-api` 已注册且可用时运行它，选择 `deepseek-official` 或设置 `QILIN_WEB_SEARCH_PROVIDER=deepseek-official` 是显式回退（[Search API 默认决策](2026-12-26-search-api-default-and-web-search-image-search.zh.md)）。每次操作解析一份设置快照，包括其端点与凭据。两个 API 读取同一凭据与同一 API 基础地址，因为指南由同一基础地址提供它们。
 
-两种协议保留独立的 API 基础地址。Messages 保留 `https://api.deepseek.com/anthropic/v1` 并追加 `/messages`。直接检索使用 `web-deepseek-api.baseURL`，默认为指南的公开地址 `https://api.deepseek.com/v1/tools`，并追加 `/search` 或 `/fetch`。这些前缀不同，且从不从主机名推断，因此其他部署需填写自己的完整地址。开关本身就是显式选择，因此文档中的公开部署作为其默认值。基础地址为空或不可解析会使两个提供方都不可用。
+两种协议保留独立的 API 基础地址。Messages 保留 `https://api.deepseek.com/anthropic/v1` 并追加 `/messages`。直接检索使用 `web-deepseek-api.baseURL`，默认为指南的公开地址 `https://api.deepseek.com/v1/tools`，并追加 `/search` 或 `/fetch`。这些前缀不同，且从不从主机名推断，因此其他部署需填写自己的完整地址。文档中的公开部署作为默认基础地址，其他部署可覆盖它。基础地址为空或不可解析会使该提供方不可用。
 
 指南规定 API Key Bearer 认证，请求只发送文档规定的授权头与 JSON 内容类型。QiLin 的账号面是自有的 `ui-account` 登录门，未采用上游的 `deepseek-account` 栈，因此这里不存在账号令牌路径：每个直接检索请求都用 API Key 认证。2026-10-16 核对的一个 Anthropic 兼容网关提供 Messages 网页搜索，但没有 `/v1/tools` 路由；此类部署保留 Messages 搜索。
 
@@ -34,9 +34,9 @@ Fetch 发送一个 URL 并返回 Markdown，不产生额外的 Harness 摘要请
 
 HTTP 提供方保留自己的公开地址校验、连接固定与资源限制。选择 DeepSeek 会把页面检索与目标访问策略委托给该服务；Harness 拒绝 API 请求的重定向，并保留取消与受限的工具输出。因此报告的 HTTP 200 表示该服务检索到了页面，而不是 Harness 观察到了目标响应。指南中的 Fetch 403 表示爬虫策略拒绝，404 表示没有可用的页面内容。
 
-### 默认值迁移
+### 默认提供方选择
 
-在发布公告之后把默认值改为 Search API 是另一项变更。网关没有 `/v1/tools` 路由的部署需要在默认值改变之前显式设置 `web.searchProvider: deepseek-official`，已保存的 Messages 选择会继续使用 Messages。
+[Search API 默认决策](2026-12-26-search-api-default-and-web-search-image-search.zh.md)负责当前默认值：未配置搜索提供方时，`deepseek-search-api` 在已注册且可用时于所有模型路由上以及模型请求之外运行。网关没有 `/v1/tools` 路由的部署选择 `web.searchProvider: deepseek-official` 或设置 `QILIN_WEB_SEARCH_PROVIDER=deepseek-official`，已保存的 Messages 选择会继续使用 Messages。
 
 ### 附带的 Messages 修正
 
@@ -46,7 +46,7 @@ HTTP 提供方保留自己的公开地址校验、连接固定与资源限制。
 
 **只保留 Messages 作为唯一搜索实现。** 即使调用方只需要来源，它也会保留辅助生成与响应提取。直接 Search 消除了那次 Harness 模型请求，同时保留 Messages 作为一种显式模式。
 
-**现在就改用 Search API 作为默认值。** 发布尚未公告，部分网关只暴露 Messages；这些用户会失去可用的搜索。
+**立即改用 Search API 作为默认值。** 采用时发布尚未公告，部分网关只暴露 Messages；这一默认切换后来与 Search API 默认决策记录的显式 `deepseek-official` 与 `QILIN_WEB_SEARCH_PROVIDER` 回退一起交付。
 
 **复用 Messages 地址或推断路由前缀。** 协议与已部署前缀不同。独立基础地址保留现有配置，并避免把有效请求发到错误路由。
 

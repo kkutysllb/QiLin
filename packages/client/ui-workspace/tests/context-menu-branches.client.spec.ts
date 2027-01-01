@@ -56,6 +56,7 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
   } as never)
   const list = createSnapshotStore<WorkspaceSnapshot>({
     items: [], archivedSessionIds: [], pinnedSessionIds: [...over.pinned ?? []].map(id => SessionId(id)),
+    deletingSessionIds: [], capabilities: { sessionDelete: true },
     state: 'idle', phase: 'ready', error: null,
   })
   ctx.provide('workspaces', { list } as never)
@@ -85,11 +86,12 @@ async function bench(over: { pinned?: readonly string[] } = {}) {
     pinWorkspace: vi.fn(),
     unpinWorkspace: vi.fn(),
     requestWorkspaceDelete: vi.fn(),
+    requestSessionDelete: vi.fn(),
   }
   const fiber = ctx.use({ name: 'workspace-menus', apply: (child) => {
     registerWorkspaceMenus(child, actions)
   } })
-  await fiber.await()
+  await fiber
   const contribution = (id: string): Contribution => {
     const found = contributions.find(entry => entry.id === id)
     if (found === undefined) throw new Error('missing contribution ' + id)
@@ -163,12 +165,12 @@ it('opens the edit dialog, archives all sessions, and deletes the clicked Worksp
     expect(b.resolve('workspace.pin', workspace)).toEqual([])
 
     const item = { workspaceId: 'ws-1' as WorkspaceId, defaultEnvironmentId: 'env-1' as WorkspaceView['defaultEnvironmentId'], path: '/projects/one', kind: 'directory' as const, title: 'Project', sessionIds: [SessionId('s1'), SessionId('s2')], pinned: false, createdAt: '', updatedAt: '' }
-    b.list.set({ items: [item], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [item], archivedSessionIds: [], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null })
     const [pin] = b.resolve('workspace.pin', workspace)
     expect(pin).toMatchObject({ id: 'pin', label: 'Pin workspace', icon: { key: 'workspace.pin' } })
     pin?.run?.()
     expect(b.actions.pinWorkspace).toHaveBeenCalledWith('ws-1')
-    b.list.set({ items: [{ ...item, pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z' }], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [{ ...item, pinned: true, pinnedAt: '2026-01-02T00:00:00.000Z' }], archivedSessionIds: [], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null })
     const [unpin] = b.resolve('workspace.pin', workspace)
     expect(unpin).toMatchObject({ id: 'pin', label: 'Unpin workspace', icon: { key: 'workspace.unpin' } })
     unpin?.run?.()
@@ -203,7 +205,7 @@ it('marks a Session read or unread and restores archived Sessions', async () => 
     markRead?.run?.()
     expect(b.actions.markSession).toHaveBeenCalledWith(SessionId('s1'), false)
 
-    b.list.set({ items: [], archivedSessionIds: [SessionId('s1')], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [], archivedSessionIds: [SessionId('s1')], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null })
     expect(b.resolve('workspace.session.pin')).toEqual([])
     expect(b.resolve('workspace.session.read')).toEqual([])
     const [archive] = b.resolve('workspace.session.archive')
@@ -234,12 +236,13 @@ it('refreshes the pin label from the observed workspace snapshot', async () => {
     const label = (): string | undefined => occurrence.source.getSnapshot()
       .find(action => action.id === 'workspace.session.pin/pin')?.label
     expect(label()).toBe('Pin session')
-    b.list.set({ items: [], archivedSessionIds: [], pinnedSessionIds: [SessionId('s1')], state: 'idle', phase: 'ready', error: null })
+    b.list.set({ items: [], archivedSessionIds: [], pinnedSessionIds: [SessionId('s1')], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null })
     await vi.waitFor(() => { expect(label()).toBe('Unpin session') })
     // Every contribution shares the one Session occurrence and disposes with it.
     expect(occurrence.source.getSnapshot().map(action => action.id)).toEqual([
       'workspace.session.pin/pin', 'workspace.session.rename/rename', 'workspace.session.read/mark',
       'workspace.session.fork/fork', 'workspace.session.id/copy', 'workspace.session.archive/archive',
+      'workspace.session.delete/delete',
     ])
     occurrence.dispose()
     expect(b.failed).not.toHaveBeenCalled()

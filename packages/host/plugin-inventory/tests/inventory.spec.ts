@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Context, FiberState, type Plugin } from '@qilin-agent/kylin'
+import { Context, FiberState, type Component } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import { remoteMethods } from '@qilin-agent/typert-protocol'
 import type { AgentPresets } from '@qilin-agent/agent-presets'
@@ -14,8 +14,8 @@ afterEach(async () => {
   await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose()))
 })
 
-const activePlugin: Plugin.Function = () => {}
-const pendingPlugin: Plugin.Object = {
+const activePlugin: Component.Function = () => {}
+const pendingPlugin: Component.Object = {
   inject: ['neverReady'],
   apply() {},
 }

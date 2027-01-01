@@ -15,7 +15,15 @@ import type { SidechatSource } from './sidechat-source.ts'
 export type SidechatRemote = Pick<
   ClientRemote['session'],
   'sidechatStart' | 'sidechatPrompt' | 'sidechatCancel' | 'sidechatSnapshot' | 'sidechatRelease' | 'sidechatThreads' | 'follow'
->
+> & {
+  /**
+   * Delete a side conversation when its own log shows no usage. Optional until
+   * the generated Host Remote assembly includes the endpoint; when absent a
+   * release keeps the persisted thread.
+   */
+  sidechatDeleteUnused?: (request: { readonly sessionId: SessionId }) =>
+  Promise<{ readonly ok: true; readonly value: { readonly deleted: boolean } } | { readonly ok: false; readonly error: unknown }>
+}
 
 /** The panel's injected face, as the body receives it. */
 export interface SidechatInjected {
@@ -138,7 +146,11 @@ export function sidechatFace(source: SidechatSource, remote: SidechatRemote): Si
     },
     release: async (parentSessionId, threadId) => {
       await remote.sidechatRelease({ sessionId: threadId })
-      await refresh(parentSessionId)
+      // Closing an unused side conversation removes it for good; a used or
+      // busy one stays in the roster.
+      const deleted = await remote.sidechatDeleteUnused?.({ sessionId: threadId })
+      if (deleted?.ok === true && deleted.value.deleted) source.removeThread(threadId)
+      else await refresh(parentSessionId)
     },
     openTranscript,
   }

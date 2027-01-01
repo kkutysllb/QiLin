@@ -548,12 +548,13 @@ describe('SessionProjectionRegistry drive', () => {
   it('removes registrations and change listeners when their owning fiber unloads (HMR safety)', async () => {
     const { ctx, session } = await harness()
     const notifications: string[] = []
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.sessionProjections.register(marksUnit())
       inner.sessionProjections.onChanged((_session, key) => {
         notifications.push(key)
       })
     }, { inject: ['sessionProjections'] }))
+    await fiber
     mark(session, ['live'])
     expect(notifications).toEqual(['test/marks'])
     await fiber.dispose()
@@ -883,11 +884,12 @@ describe('SessionProjectionRegistry drive', () => {
     const { ctx, session } = await harness()
     ctx.sessionProjections.register(marksUnit())
     const notifications: (readonly string[])[] = []
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.sessionProjections.onEventChanged((_session, changes) => {
         notifications.push(changes.map(change => change.key))
       })
     }, { inject: ['sessionProjections'] }))
+    await fiber
     mark(session, ['live'])
     await fiber.dispose()
     mark(session, ['after-dispose'])

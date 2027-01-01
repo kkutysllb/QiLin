@@ -45,7 +45,7 @@ async function bench(over: {
   menus: unknown[]
 }> {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   ctx.slots.register({
     name: 'root',
     children: {
@@ -92,7 +92,7 @@ async function bench(over: {
   } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   return { ctx, fiber, commands, menus }
 }
 

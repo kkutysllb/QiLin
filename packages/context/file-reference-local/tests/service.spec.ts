@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState, type Fiber } from '@qilin-agent/kylin'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AgentRegistry from '@qilin-agent/agent'
 import type { Agent } from '@qilin-agent/agent'
@@ -12,6 +12,9 @@ import { FILE_REFERENCE_PROMPT } from '@qilin-agent/file-reference'
 import LocalFileReferenceService, { WorkspaceFileSearch } from '../src/index.ts'
 
 const roots: string[] = []
+
+/** `settle()` of a faked prompt fiber: the installation succeeded. */
+const settledActive = (): Promise<Fiber.Settled> => Promise.resolve({ state: FiberState.ACTIVE, value: undefined })
 
 afterEach(async () => {
   vi.restoreAllMocks()
@@ -163,10 +166,10 @@ describe('LocalFileReferenceService', () => {
     await fiber
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     const inject = vi.spyOn(ctx, 'inject')
-      .mockReturnValueOnce({ dispose: () => Promise.reject(new Error('error cleanup')) } as never)
+      .mockReturnValueOnce({ settle: settledActive, dispose: () => Promise.reject(new Error('error cleanup')) } as never)
       // Deliberately proves cleanup tolerates JavaScript callers rejecting non-Error values.
       // oxlint-disable-next-line typescript/prefer-promise-reject-errors
-      .mockReturnValueOnce({ dispose: () => Promise.reject('string cleanup') } as never)
+      .mockReturnValueOnce({ settle: settledActive, dispose: () => Promise.reject('string cleanup') } as never)
     const first = await stubAgent(ctx, 'cleanup-one')
     const second = await stubAgent(ctx, 'cleanup-two')
     expect(inject).toHaveBeenCalledTimes(2)

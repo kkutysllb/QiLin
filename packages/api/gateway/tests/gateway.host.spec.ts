@@ -517,7 +517,8 @@ describe('TypertGatewayService', () => {
 
   it('skips a reflected Service whose provider is no longer active', async () => {
     const ctx = await setupGateway()
-    const fiber = await ctx.use(ExportedMethodService)
+    const fiber = ctx.use(ExportedMethodService)
+    await fiber
     await fiber.dispose()
 
     // Reflection still lists the service, but its provider fiber is gone, so

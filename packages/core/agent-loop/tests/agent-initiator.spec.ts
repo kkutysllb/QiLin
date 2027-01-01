@@ -25,8 +25,10 @@ async function harness(adapter: LlmAdapter): Promise<Harness> {
   await ctx.use(SessionProjectionRegistry)
   await ctx.use(SystemPrompt)
   await ctx.use(ToolRuntime)
-  const agentsFiber = await ctx.use(AgentRegistry)
-  const loopFiber = await ctx.use(AgentLoop, { agents: [] })
+  const agentsFiber = ctx.use(AgentRegistry)
+  await agentsFiber
+  const loopFiber = ctx.use(AgentLoop, { agents: [] })
+  await loopFiber
   ctx.llm.registerAdapter(['mock'], adapter)
   return { ctx, agentsFiber, loopFiber }
 }
@@ -359,7 +361,7 @@ describe('AgentLoop initiator scope', () => {
     await adapter.firstStarted.promise
 
     await agentsFiber.restart()
-    await loopFiber.await()
+    await loopFiber
     expect(adapter.firstAgentDuringAbort?.id).toBe(oldAgent.id)
     expect(adapter.firstAgentDuringAbort?.session).toBe(oldAgent.session)
     expect(() => oldService.currentInitiator()).toThrow('agent initiator scope is disposed')

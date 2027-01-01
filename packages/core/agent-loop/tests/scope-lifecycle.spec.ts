@@ -1,6 +1,6 @@
 import { createUserMessage } from '@qilin-agent/llm'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { Context, symbols, type EffectMeta, type Fiber } from '@qilin-agent/kylin'
+import { Context, FiberState, symbols, type EffectMeta, type Fiber } from '@qilin-agent/kylin'
 import LlmRuntime from '@qilin-agent/llm'
 import SessionStore, { SessionId, type SessionEvent } from '@qilin-agent/session'
 import SystemPrompt from '@qilin-agent/system-prompt'
@@ -22,7 +22,8 @@ async function harnessWithLoop(adapter: MockAdapter = new MockAdapter([textRespo
   await ctx.use(SystemPrompt, { personaPrefix: 'You are the deployment.' })
   await ctx.use(ToolRuntime)
   await ctx.use(AgentRegistry)
-  const loopFiber = await ctx.use(AgentLoop, { agents: [] })
+  const loopFiber = ctx.use(AgentLoop, { agents: [] })
+  await loopFiber
   ctx.llm.registerAdapter(['mock'], adapter)
   return { ctx, loopFiber }
 }
@@ -94,7 +95,8 @@ describe('agent scope lifecycle', () => {
     const entered = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     let ownerCtx!: Context
-    const owner = await ctx.use(Object.assign((inner: Context) => { ownerCtx = inner }, { inject: ['agents'] }))
+    const owner = ctx.use(Object.assign((inner: Context) => { ownerCtx = inner }, { inject: ['agents'] }))
+    await owner
     const order: string[] = []
     const id = SessionId('serial-owner-dispose')
     ctx.on('agent/created', async ({ agent }) => {
@@ -291,18 +293,20 @@ describe('agent scope lifecycle', () => {
     expect(ctx.sessionProjections.stateOf(cold, 'inbox')).toEqual({ 'next-turn': [], 'next-step': [] })
     let first!: Awaited<ReturnType<typeof ctx.agents.create>>
     let second!: Awaited<ReturnType<typeof ctx.agents.create>>
-    const firstOwner = await ctx.use(Object.assign(async (inner: Context) => {
+    const firstOwner = ctx.use(Object.assign(async (inner: Context) => {
       first = await inner.agents.create({
         sessionId: SessionId('projection-owner-first'),
         agentOptions: { provider: 'mock', model: 'mock' },
       })
     }, { inject: ['agents'] }))
-    const secondOwner = await ctx.use(Object.assign(async (inner: Context) => {
+    await firstOwner
+    const secondOwner = ctx.use(Object.assign(async (inner: Context) => {
       second = await inner.agents.create({
         sessionId: SessionId('projection-owner-second'),
         agentOptions: { provider: 'mock', model: 'mock' },
       })
     }, { inject: ['agents'] }))
+    await secondOwner
 
     expect(ctx.sessionProjections.stateOf(first.agent.session, 'inbox')).toBeDefined()
     await firstOwner.dispose()
@@ -493,7 +497,7 @@ describe('agent scope lifecycle', () => {
     ctx.on('agent/created', () => void published.push('agent/created'))
 
     let creating!: ReturnType<typeof ctx.agents.create>
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       creating = inner.agents.create({
         sessionId: SessionId('owner-race-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
@@ -503,6 +507,7 @@ describe('agent scope lifecycle', () => {
         },
       })
     }, { inject: ['agents'] }))
+    await owner
     await setupStarted.promise
 
     await owner.dispose()
@@ -520,7 +525,7 @@ describe('agent scope lifecycle', () => {
     const gate2 = Promise.withResolvers<undefined>()
     const setupStarted2 = Promise.withResolvers<undefined>()
     let creating2!: ReturnType<typeof ctx.agents.create>
-    const owner2 = await ctx.use(Object.assign((inner: Context) => {
+    const owner2 = ctx.use(Object.assign((inner: Context) => {
       creating2 = inner.agents.create({
         sessionId: SessionId('owner-race-s-2'),
         agentOptions: { provider: 'mock', model: 'mock' },
@@ -530,6 +535,7 @@ describe('agent scope lifecycle', () => {
         },
       })
     }, { inject: ['agents'] }))
+    await owner2
     await setupStarted2.promise
     gate2.resolve(undefined)
     const unload2 = owner2.dispose()
@@ -626,7 +632,7 @@ describe('agent scope lifecycle', () => {
     gate.resolve(undefined)
     await expect(creating).rejects.toThrow(/owner disposed during setup/)
     await ownerDisposal
-    await owner
+    expect(await owner.settle()).toEqual({ state: FiberState.DISPOSED })
     expect(scopeFiber?.isDisposed).toBe(true)
     expect(ctx.agents.get(SessionId('caller-scope-race-s'))).toBeUndefined()
     expect(ctx.sessions.get(SessionId('caller-scope-race-s'))).toBeUndefined()
@@ -717,7 +723,7 @@ describe('agent scope lifecycle', () => {
   it('keeps AgentLoop dependencies available when the caller injects only agents', async () => {
     const ctx = await harness()
     let creating!: ReturnType<typeof ctx.agents.create>
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       creating = inner.agents.create({
         sessionId: SessionId('dependency-origin-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
@@ -736,6 +742,7 @@ describe('agent scope lifecycle', () => {
         },
       })
     }, { inject: ['agents'] }))
+    await owner
 
     const handle = await creating
     const assembly = await ctx.systemPrompt.assemble(assembleContextFor(handle.agent))
@@ -770,13 +777,14 @@ describe('agent scope lifecycle', () => {
       if (session.id === SessionId('session-created-barrier-s')) lifecycle.push('session-disposed')
     })
 
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       ownerCtx = inner
       creating = inner.agents.create({
         sessionId: SessionId('session-created-barrier-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
       })
     }, { inject: ['agents'] }))
+    await owner
 
     await expect(creating).rejects.toThrow(/owner disposed during setup/)
     await owner.dispose()
@@ -818,13 +826,14 @@ describe('agent scope lifecycle', () => {
       if (session.id === SessionId('agent-created-barrier-s')) lifecycle.push('session-disposed')
     })
 
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       ownerCtx = inner
       creating = inner.agents.create({
         sessionId: SessionId('agent-created-barrier-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
       })
     }, { inject: ['agents'] }))
+    await owner
 
     await expect(creating).rejects.toThrow(/owner disposed during setup/)
     await owner.dispose()
@@ -865,13 +874,14 @@ describe('agent scope lifecycle', () => {
       observerSawLive = true
     })
 
-    const owner = await ctx.use(Object.assign((inner: Context) => {
+    const owner = ctx.use(Object.assign((inner: Context) => {
       ownerCtx = inner
       creating = inner.agents.create({
         sessionId: SessionId('agent/created-dispose-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
       })
     }, { inject: ['agents'] }))
+    await owner
 
     await expect(creating).rejects.toThrow(/owner disposed during setup/)
     await owner.dispose()
@@ -1020,9 +1030,10 @@ describe('agent scope lifecycle', () => {
   it('owner unload honors the documented teardown order: unregistration AFTER the drain, before detach', async () => {
     const ctx = await harness()
     let handle!: Awaited<ReturnType<typeof ctx.agents.create>>
-    const owner = await ctx.use(Object.assign(async (inner: Context) => {
+    const owner = ctx.use(Object.assign(async (inner: Context) => {
       handle = await inner.agents.create({ sessionId: SessionId('o1-s'), agentOptions: { provider: 'mock', model: 'mock' } })
     }, { inject: ['agents'] }))
+    await owner
     const { agent } = handle
 
     const order: string[] = []
@@ -1056,9 +1067,10 @@ describe('agent scope lifecycle', () => {
   it('handle.dispose() during owner unload still awaits true quiescence (shared boundary)', async () => {
     const ctx = await harness()
     let handle!: Awaited<ReturnType<typeof ctx.agents.create>>
-    const owner = await ctx.use(Object.assign(async (inner: Context) => {
+    const owner = ctx.use(Object.assign(async (inner: Context) => {
       handle = await inner.agents.create({ sessionId: SessionId('h1-s'), agentOptions: { provider: 'mock', model: 'mock' } })
     }, { inject: ['agents'] }))
+    await owner
 
     const teardownDone: string[] = []
     ctx.on('agent/disposed', () => void teardownDone.push('unregistered'))
@@ -1093,7 +1105,7 @@ describe('agent scope lifecycle', () => {
     const gate = Promise.withResolvers<undefined>()
     const cleanupStarted = Promise.withResolvers<undefined>()
     let handle!: Awaited<ReturnType<typeof ctx.agents.create>>
-    const owner = await ctx.use(Object.assign(async (inner: Context) => {
+    const owner = ctx.use(Object.assign(async (inner: Context) => {
       handle = await inner.agents.create({
         sessionId: SessionId('manual-first-s'),
         agentOptions: { provider: 'mock', model: 'mock' },
@@ -1105,6 +1117,7 @@ describe('agent scope lifecycle', () => {
         },
       })
     }, { inject: ['agents'] }))
+    await owner
 
     const disposing = handle.dispose()
     await cleanupStarted.promise

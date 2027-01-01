@@ -142,7 +142,7 @@ export class WorkspaceFeed {
    * Read the complete current projection, classifying every directory first so
    * a browser can group the projects it receives in one pass.
    * @param signal - optional cancellation for the directory classification.
-   * @returns all active Workspaces, archived Session identities, and the pin set.
+   * @returns all active Workspaces, archived and pinned Session identities, and the capabilities.
    */
   async baseline(signal?: AbortSignal): Promise<WorkspaceBaseline> {
     const environments = this.ctx.workspaceRegistry.environments
@@ -155,6 +155,7 @@ export class WorkspaceFeed {
       environments: workspaces.map(workspace => environmentView(environments.require(workspace.defaultEnvironmentId))),
       archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
       pinnedSessionIds: [...this.ctx.workspaceRegistry.pinnedSessionIds],
+      capabilities: { sessionDelete: this.ctx.workspaceRegistry.canDeleteSessions },
     }
   }
 

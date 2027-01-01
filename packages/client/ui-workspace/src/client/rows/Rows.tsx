@@ -771,7 +771,7 @@ function highlightedSnippet(
  * @returns the session row.
  */
 export function SessionNodeItem({
-  node, currentId, now, onOpen, onRename, onFork, onArchive, onCopyId, onPin, onUnpin, onReveal, drag, renderSlot, menu,
+  node, currentId, now, onOpen, onRename, onFork, onArchive, onDelete, onCopyId, onPin, onUnpin, onReveal, drag, renderSlot, menu,
   archived = false, unread = false, onUnarchive, onMarkRead, onMarkUnread, t,
 }: {
   node: SessionNode
@@ -784,6 +784,8 @@ export function SessionNodeItem({
   onFork: (id: SessionNode['id']) => void
   /** Archive this session (row menu action; commits without a dialog). */
   onArchive: (id: SessionNode['id']) => void
+  /** Ask for this session's permanent-delete confirmation (row menu action, offered when the Host supports deletion). */
+  onDelete?: ((id: SessionNode['id']) => void) | undefined
   /** Copy this session's complete id without opening it (row menu action). */
   onCopyId: (id: SessionNode['id']) => void
   /** Pin this session ahead of unpinned rows (row menu and hover action). */
@@ -850,6 +852,9 @@ export function SessionNodeItem({
     archived
       ? { id: 'unarchive', label: t('menu.unarchiveSession'), icon: <IconUnarchiveOutlineRegular size={16} /> }
       : { id: 'archive', label: t('menu.archiveSession'), icon: <IconArchiveOutlineRegular size={16} /> },
+    ...(onDelete === undefined ? [] : [{
+      id: 'delete', label: t('menu.deleteSession'), icon: <IconTrashOutlineRegular size={16} />, danger: true,
+    }]),
   ]
   const ownRow = (
     <div
@@ -931,6 +936,7 @@ export function SessionNodeItem({
               if (id === 'fork') onFork(node.id)
               if (id === 'archive') onArchive(node.id)
               if (id === 'unarchive') onUnarchive?.(node.id)
+              if (id === 'delete') onDelete?.(node.id)
               if (id === 'copyId') onCopyId(node.id)
             }}
             portal

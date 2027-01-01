@@ -640,7 +640,8 @@ describe('mode-aware wire contribution', () => {
     provideWorkingDirectoryFixture(ctx)
     await ctx.use(SystemPrompt, {})
     await ctx.use(FakeRuntime, {})
-    const fiber = await ctx.use(ToolRuntime, { mode: 'coding' })
+    const fiber = ctx.use(ToolRuntime, { mode: 'coding' })
+    await fiber
     expect(ctx.tools.get(RUN_CODE_NAME)).toBeDefined()
     await fiber.dispose()
     const assembly = await ctx.systemPrompt.assemble()

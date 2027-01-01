@@ -73,7 +73,8 @@ vi.mock('node:fs', async (importOriginal) => {
  */
 async function setup(config: Config = {}) {
   const ctx = await createRuntimeContext()
-  const fiber = await ctx.use(PythonPtcRuntime, config)
+  const fiber = ctx.use(PythonPtcRuntime, config)
+  await fiber
   const runtime = ctx.codingRuntime as PythonPtcRuntime
   return { ctx, fiber, runtime }
 }
@@ -179,9 +180,11 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
       .rejects.toThrow(/cpuSeconds must be at most \d+ .*exact integers/)
     // The boundary values still load: the bound rejects what cannot be encoded,
     // not everything large.
-    const okMb = await ctx.use(PythonPtcRuntime, { addressSpaceMb: Math.floor(Number.MAX_SAFE_INTEGER / (1024 * 1024)) })
+    const okMb = ctx.use(PythonPtcRuntime, { addressSpaceMb: Math.floor(Number.MAX_SAFE_INTEGER / (1024 * 1024)) })
+    await okMb
     await okMb.dispose()
-    const okCpu = await ctx.use(PythonPtcRuntime, { cpuSeconds: Number.MAX_SAFE_INTEGER - 1 })
+    const okCpu = ctx.use(PythonPtcRuntime, { cpuSeconds: Number.MAX_SAFE_INTEGER - 1 })
+    await okCpu
     await okCpu.dispose()
   })
 
@@ -208,7 +211,8 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
     // clear the separate maxValueBytes/addressSpaceMb worst-case gate (the cap
     // times the 12x Unicode expansion must fit), so this pairs it with a 4 GiB
     // addressSpaceMb — the two load-time bounds are independent.
-    const boundary = await ctx.use(PythonPtcRuntime, { maxValueBytes: admissible, addressSpaceMb: 4096 })
+    const boundary = ctx.use(PythonPtcRuntime, { maxValueBytes: admissible, addressSpaceMb: 4096 })
+    await boundary
     await boundary.dispose()
   })
 
@@ -352,7 +356,8 @@ describe('PythonPtcRuntime — seam descriptors and misuse', () => {
       await expect(outdated.use(PythonPtcRuntime, { pythonBin: old }))
         .rejects.toThrow(/must be CPython 3\.10 or newer, got cpython 3\.9\.6/)
       const forwardCompatible = await createRuntimeContext()
-      const fiber = await forwardCompatible.use(PythonPtcRuntime, { pythonBin: future })
+      const fiber = forwardCompatible.use(PythonPtcRuntime, { pythonBin: future })
+      await fiber
       await fiber.dispose()
       const alternative = await createRuntimeContext()
       await expect(alternative.use(PythonPtcRuntime, { pythonBin: pypy }))
@@ -1546,7 +1551,8 @@ describe('PythonPtcRuntime — programs and bindings', () => {
       .rejects.toThrow(/addressSpaceMb must exceed the 67108864-byte interpreter baseline/)
     // The default caps against the default 512 MiB address space load.
     const ok = await createRuntimeContext()
-    const fiber = await ok.use(PythonPtcRuntime, { maxLogBytes: 65536, maxValueBytes: 32768, addressSpaceMb: 512 })
+    const fiber = ok.use(PythonPtcRuntime, { maxLogBytes: 65536, maxValueBytes: 32768, addressSpaceMb: 512 })
+    await fiber
     await fiber.dispose()
   })
 

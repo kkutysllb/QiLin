@@ -161,5 +161,6 @@ export function apply(ctx: Context, config: Config): void {
     available: () => provider.available(),
     ready: () => searchConfigured(ctx, config.apiKey.get(), config.apiKeyEnv.get()),
     search: (request, signal) => provider.search(request, signal),
+    searchImages: () => provider.searchImages(),
   })
 }

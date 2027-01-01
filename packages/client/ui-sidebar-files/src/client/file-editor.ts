@@ -9,7 +9,7 @@
  */
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, redo } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
 import { langForPath } from './file-lang.ts'
@@ -132,6 +132,10 @@ export function mountFileEditor(host: HTMLElement, options: FileEditorOptions): 
             options.onSave()
             return true
           },
+        }, {
+          key: 'Mod-Shift-z',
+          preventDefault: true,
+          run: redo,
         }, ...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) options.onDocumentChange(update.state.doc.toString())

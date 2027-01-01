@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import { createMessage, createUserMessage } from '@qilin-agent/llm'
@@ -27,12 +28,13 @@ const ZERO: TokenUsageProjection = {
 async function harness(): Promise<{
   ctx: Context
   session: Session
-  meterFiber: Awaited<ReturnType<Context['use']>>
+  meterFiber: Fiber
 }> {
   const ctx = new Context()
   await ctx.use(SessionStore)
   await ctx.use(SessionProjectionRegistry)
-  const meterFiber = await ctx.use(TokenMeter)
+  const meterFiber = ctx.use(TokenMeter)
+  await meterFiber
   return { ctx, session: ctx.sessions.create(), meterFiber }
 }
 

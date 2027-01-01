@@ -282,16 +282,23 @@ export function apply(ctx: Context, config: Config): void {
   }
   if (config.printUrl || handoffBrowser) {
     ctx.inject(['connection'], (connectionCtx) => {
+      const root = connectionCtx[Context.root]
+      // The injected server remains accessible while dependents delay our disposer.
+      const stopping = (): boolean => connectionCtx.fiber.signal.aborted || !ctx.fiber.isLive || !root.fiber.isLive
       // The URL line and browser handoff are readiness signals: supervisors RPC
       // as soon as they observe the line, while a browser requests the page as
       // soon as it opens. Neither may run while sibling rows such as the /api
       // route owner are still mounting. Await Loader settlement first; a
       // hand-built tree without a Loader is already the complete tree.
       const announceReady = (): void => {
-        if (ANNOUNCED_ROOTS.has(connectionCtx[Context.root])) return
+        if (stopping() || ANNOUNCED_ROOTS.has(root)) return
+        // The launcher can withdraw the server value while the audit is pending.
+        const server = connectionCtx.get('webServer')
+        if (connectionCtx.get('connection') === undefined) return
+        if (publicUrl === undefined && server === undefined) return
         const webUrl = appRootUrl(connectionCtx, publicUrl)
         const authenticatedUrl = connectionCtx.connection.authenticatedUrl(webUrl)
-        ANNOUNCED_ROOTS.add(connectionCtx[Context.root])
+        ANNOUNCED_ROOTS.add(root)
         if (config.printUrl) {
           console.log(`${config.label}: ${authenticatedUrl}`)
         }
@@ -314,12 +321,14 @@ export function apply(ctx: Context, config: Config): void {
       const webServer = connectionCtx.get('webServer')
       const settled = connectionCtx.get('loader')?.await()
       const announceWhenBound = async (): Promise<void> => {
-        await auditStartupEntries(connectionCtx[Context.root], 'qilin web', () => {})
+        if (stopping()) return
+        await auditStartupEntries(root, 'qilin web', () => {})
         // The tree can be disposed while the boot was in flight (early
         // SIGTERM); a URL line or browser tab for a dead server would only
         // mislead, and reading torn-down services would turn a clean shutdown
         // into a crash.
-        if (connectionCtx.get('webServer') === undefined
+        if (stopping()
+          || connectionCtx.get('webServer') === undefined
           || connectionCtx.get('connection') === undefined) return
         await connectionCtx.get('webServer')?.whenListened()
         announceReady()

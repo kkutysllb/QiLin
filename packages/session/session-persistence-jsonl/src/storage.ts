@@ -110,6 +110,14 @@ export class JsonlSessionHandle implements SessionHandle {
   }
 
   /**
+   * Completion of a close that has started, or undefined while the handle is open.
+   * @returns the close settlement, when close was called.
+   */
+  get closeCompletion(): Promise<void> | undefined {
+    return this.closing
+  }
+
+  /**
    * Read a slice of the valid contiguous logical log; see the seam contract.
    * @param offset - first logical seq to include (default 0).
    * @param length - maximum events returned (default: the rest).
@@ -496,6 +504,32 @@ export class JsonlBackendTracker {
   }
 
   /**
+   * Store everything an open writer of one Session has accepted: join its
+   * close when one has started, otherwise drain its routed live buffer and
+   * flush. Does nothing when this process holds no writer for the Session.
+   * @param id - Session a `session/flush` caller or a fork needs stored.
+   * @returns settlement of the writer's drain; rejects when the drain or flush fails.
+   */
+  async settleWriter(id: SessionId): Promise<void> {
+    const writer = this.writers.get(id)
+    if (writer === null || writer === undefined) return
+    const closing = writer.closeCompletion
+    if (closing !== undefined) return closing
+    await writer.drainLive()
+    try {
+      await writer.flush()
+    } catch (error: unknown) {
+      // A close that started during drainLive() or while flush() waited on the
+      // chain refuses flush(), while close itself finishes the durable drain.
+      if (error instanceof SessionHandleClosedError) {
+        await writer.closeCompletion
+        return
+      }
+      throw error
+    }
+  }
+
+  /**
    * Iterate the pending sessions for listing.
    * @returns the pending entries, keyed by session id.
    */
@@ -573,19 +607,13 @@ export class JsonlBackendTracker {
    *   fiber disposes its effects concurrently rather than in order.
    */
   install(ctx: Context, afterClose?: () => void): void {
+    const settleWriter = (id: SessionId): Promise<void> => this.settleWriter(id)
     ctx.on('session/event', (session: Session, event) => {
       this.writers.get(session.id)?.enqueueLive(event, (error) => {
         ctx.logger.warn(`session-persistence: background write for session "${session.id}" failed (buffered events retained): ${String(error)}`)
       })
     })
-    ctx.on('session/flush', (session: Session) => {
-      const writer = this.writers.get(session.id)
-      if (writer === null || writer === undefined) return undefined
-      return (async () => {
-        await writer.drainLive()
-        await writer.flush()
-      })()
-    })
+    ctx.on('session/flush', (session: Session) => settleWriter(session.id))
     ctx.on('session/disposed', (session: Session) => {
       const writer = this.writers.get(session.id)
       if (writer === null || writer === undefined) return

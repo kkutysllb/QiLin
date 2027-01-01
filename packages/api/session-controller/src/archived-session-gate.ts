@@ -7,7 +7,7 @@
  * through the Workspace registry's archive-admission events.
  */
 
-import type { Context, Plugin } from '@qilin-agent/kylin'
+import type { Context, Component } from '@qilin-agent/kylin'
 import type { Agent } from '@qilin-agent/agent'
 import type { SessionId } from '@qilin-agent/session'
 import type {} from '@qilin-agent/workspace'
@@ -20,7 +20,7 @@ import type {} from '@qilin-agent/workspace'
  * which the loop ends as `blocked` without a request; unarchiving lifts the
  * gate for the whole lineage.
  */
-export const ArchivedSessionGate: Plugin.Object<void> = {
+export const ArchivedSessionGate: Component.Object<void> = {
   name: 'archived-session-gate',
   inject: ['agents', 'sessions', 'workspaceRegistry'],
   apply(ctx: Context): void {

@@ -3,8 +3,11 @@
  * remounts the application. Shared by `AppWebEntry` and the test carrier.
  * @module @qilin-agent/client-web/src/mount
  */
-import type { Context } from '@qilin-agent/kylin'
+import type { Context, FiberState } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/client-ui-renderer/client'
+
+/** Value mirror of the `FiberState.FAILED` const enum member, which has no runtime object to import. */
+const FIBER_FAILED = 3 as FiberState.FAILED
 
 /**
  * Mount the UI renderer into `container` through a dependency fiber on
@@ -20,5 +23,7 @@ export async function mountClient(ctx: Context, container: HTMLElement): Promise
   const mounted = ctx.inject(['uiRenderer'], (scope) => {
     scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')
   })
-  await mounted
+  // A missing `uiRenderer` leaves the mount pending until the service arrives; only a failed mount rejects.
+  const settled = await mounted.settle()
+  if (settled.state === FIBER_FAILED) throw settled.reason
 }

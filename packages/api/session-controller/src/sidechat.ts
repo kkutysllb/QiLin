@@ -23,6 +23,7 @@ import {
 import type {
   SessionEvent, SessionId, SessionSeq as SessionSeqType,
 } from '@qilin-agent/session'
+import type { UserMessage } from '@qilin-agent/llm'
 import { RemoteError } from '@qilin-agent/typert-protocol'
 import type { ApiSessionAgentController } from './agent.ts'
 import { prepareForkSeed } from './commands.ts'
@@ -30,7 +31,9 @@ import { pageRecords } from './history.ts'
 import type {
   SessionHistoryRecord, SessionSidechatModelFollow, SessionSidechatPromptRequest,
   SessionSidechatPromptValue, SessionSidechatSnapshotRequest, SessionSidechatSnapshotValue,
-  SessionSidechatStartRequest, SessionSidechatStartValue, SidechatThreadInfo, SidechatThreadRow,
+  SessionSidechatStartRequest, SessionSidechatStartValue,
+  SessionSidechatDeleteUnusedRequest, SessionSidechatDeleteUnusedValue,
+  SidechatThreadInfo, SidechatThreadRow,
 } from './types.ts'
 
 declare module '@qilin-agent/typert-protocol' {
@@ -120,6 +123,24 @@ export function sidechatOwnEvents(
   return events.length <= cut ? [] : events.slice(cut)
 }
 
+function isUserPrompt(message: UserMessage): boolean {
+  return message.source.kind === 'user'
+}
+
+/**
+ * Whether one post-fork Session event represents user or turn activity in a side conversation.
+ * @param event - post-fork event to classify.
+ * @returns true for a started turn, user message, logged command, compaction event, or user inbox prompt.
+ */
+export function isSideUsageEvent(event: SessionEvent): boolean {
+  if (event.type === 'turn/start' || event.type === 'user/message') return true
+  // Logged commands live in the optional `@qilin-agent/commands` event map.
+  if ((event.type as string) === 'command/run') return true
+  if (event.type === 'agent/inbox/spliced') return event.data.inserted.some(isUserPrompt)
+  // Merge-extensible SessionEventMap: `compaction/*` events live in optional `@qilin-agent/compaction`.
+  return (event.type as string).startsWith('compaction/')
+}
+
 /**
  * Thread-listing order: oldest first, with the opaque id as the stable
  * tiebreak so equal creation timestamps keep a deterministic order.
@@ -165,7 +186,7 @@ export class SessionSidechatController {
    */
   constructor(
     private readonly ctx: Context,
-    private readonly agents: Pick<ApiSessionAgentController, 'composeAgent' | 'presetForObservation' | 'selectForNextRequest' | 'selectionFor' | 'serializeImageAdmission'>,
+    private readonly agents: Pick<ApiSessionAgentController, 'composeAgent' | 'presetForObservation' | 'selectForNextRequest' | 'selectionFor' | 'serializeImageAdmission' | 'retain'>,
     limits: SessionSidechatLimitsInput,
   ) {
     this.limits = {
@@ -178,6 +199,67 @@ export class SessionSidechatController {
       this.resumes.clear()
       await Promise.allSettled(handles.map(handle => handle.dispose()))
     }, 'session-controller.sidechat-threads')
+    ctx.on('agent/disposed', ({ agent }) => {
+      if (this.threadHandles.get(agent.id)?.agent === agent) this.threadHandles.delete(agent.id)
+    })
+  }
+
+  /**
+   * Permanently delete one side conversation when its post-fork Host log contains no usage event
+   * (`isSideUsageEvent`). Restore `session/end-seed` markers, descriptor records, and
+   * `session/title` renames do not count as usage. An archived side conversation, a backend
+   * without Session deletion, a side conversation whose release does not finish in time, and one
+   * another process holds are left as they are. The registry repeats the archive, activity, and
+   * usage checks once it holds the side conversation's write lock.
+   * @param request - side conversation Session identity.
+   * @returns whether the Host deleted the side conversation.
+   */
+  async deleteUnused(request: SessionSidechatDeleteUnusedRequest): Promise<SessionSidechatDeleteUnusedValue> {
+    const { sessionId } = request
+    const registry = this.ctx.workspaceRegistry
+    const archived = (): boolean => registry.archivedSessionIds.includes(sessionId)
+    const isIdle = async (): Promise<boolean> => {
+      const activity = await this.ctx.waterfall('workspace/session-activity', { sessionId }, () => Promise.resolve([]))
+      return activity.length === 0
+    }
+    const isUnused = async (): Promise<boolean> => {
+      const observation = await this.observeThread(sessionId)
+      try {
+        const ownEvents = sidechatOwnEvents(observation.events, observation.inheritedEventCount)
+        const descriptor = foldOwnSidechatDescriptor(ownEvents)
+        if (observation.header.origin !== 'subagent'
+          || descriptor === undefined
+          || descriptor.provider !== SIDECHAT_PROVIDER
+          || descriptor.mode !== 'continuable') {
+          throw notThreadError(sessionId)
+        }
+        return !ownEvents.some(isSideUsageEvent)
+      } finally {
+        observation[Symbol.dispose]()
+      }
+    }
+    if (!registry.canDeleteSessions || archived() || !(await isUnused())) {
+      return { deleted: false }
+    }
+    let deleted: readonly SessionId[]
+    try {
+      deleted = await registry.deleteSession(sessionId, {
+        precondition: async () => !archived()
+          && await isIdle()
+          && await isUnused(),
+      })
+    } catch (error) {
+      if (error instanceof RemoteError) throw error
+      if (error instanceof Error
+        && (error.name === 'SessionAlreadyOwnedError' || error.name === 'WorkspaceSessionReleaseTimeoutError')) {
+        return { deleted: false }
+      }
+      if (error instanceof Error && error.name === 'WorkspaceUnknownSessionError') {
+        throw new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
+      }
+      throw new RemoteError('gateway/internal', `failed to delete unused session "${sessionId}": ${String(error)}`, {})
+    }
+    return { deleted: deleted.length > 0 }
   }
 
   /**
@@ -242,6 +324,7 @@ export class SessionSidechatController {
       )
     }
     this.threadHandles.set(childId, handle)
+    this.agents.retain(handle)
     if (question !== undefined) {
       try {
         await this.deliverFirstContact(handle.agent, question, signal)
@@ -573,6 +656,7 @@ export class SessionSidechatController {
         signal,
       })
       this.threadHandles.set(sessionId, handle)
+      this.agents.retain(handle)
       return handle
     } catch (error: unknown) {
       throw new RemoteError(

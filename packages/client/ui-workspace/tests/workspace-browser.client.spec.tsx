@@ -71,7 +71,10 @@ const workspaceState = (
   items: readonly WorkspaceView[],
   archivedSessionIds: readonly SessionId[] = [],
   pinnedSessionIds: readonly SessionId[] = [],
-): WorkspaceSnapshot => ({ items, archivedSessionIds, pinnedSessionIds, state: 'idle', phase: 'ready', error: null })
+): WorkspaceSnapshot => ({
+  items, archivedSessionIds, pinnedSessionIds, deletingSessionIds: [], capabilities: { sessionDelete: true },
+  state: 'idle', phase: 'ready', error: null,
+})
 const noPendingInteraction: SessionStatusSnapshot = new Map()
 function hook<T>(snapshot: T) {
   return function select<S>(selector: (state: T) => S): S { return selector(snapshot) }
@@ -146,6 +149,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useWorkspaceActionRequest: bindSnapshotSelector({ getSnapshot: () => null, subscribe: () => () => {} }),
     settleSessionRename: vi.fn(),
     settleWorkspaceAction: vi.fn(),
+    requestSessionDelete: vi.fn(),
     requestSearch: shortcutChannel.requestSearch,
     requestAddWorkspace: shortcutChannel.requestAddWorkspace,
     closeAddWorkspace: shortcutChannel.closeAddWorkspace,

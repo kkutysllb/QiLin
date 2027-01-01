@@ -55,7 +55,7 @@ describe('qilin brand theme plugin', () => {
     ctx.provide('themeBoot', boot)
     expect(hostInject).toEqual(['themeBoot'])
     const fiber = ctx.use({ inject: [...hostInject], apply: hostApply })
-    await fiber.await()
+    await fiber
     for (const pack of SKIN_PACKS) expect(boot.resolve(pack.id)).toEqual(pack.boot)
     await fiber.dispose()
     for (const pack of SKIN_PACKS) expect(boot.resolve(pack.id)).toEqual(PLATFORM_BOOT_COLORS)
@@ -122,7 +122,7 @@ describe('qilin brand theme plugin', () => {
     expect(theme.getTheme().active.tokens[BRAND]).toBeUndefined()
 
     const fiber = ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(theme.getTheme().skins.map(entry => entry.id)).toEqual(SKIN_PACKS.map(pack => pack.id))
     const skin = theme.getTheme().skins.find(entry => entry.id === QILIN_SKIN_ID)
     expect(skin?.label).toEqual(QILIN_SKIN_LABEL)

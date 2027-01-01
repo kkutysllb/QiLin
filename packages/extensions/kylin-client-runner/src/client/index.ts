@@ -15,8 +15,8 @@ import type {
   ApprovalRequestId, CordisDynamicPluginId, DynamicCordisInvokeResult,
   DynamicCordisInventoryRow,
 } from '@qilin-agent/api-remotes/client'
-import type { ClientModuleSystem } from '@qilin-agent/client-modules/client'
-import type { SlotRegistry } from '@qilin-agent/client-ui-renderer/client'
+import type {} from '@qilin-agent/client-modules/client'
+import type {} from '@qilin-agent/client-ui-renderer/client'
 import type { JsonValue } from '@qilin-agent/util-values'
 // The Client Remote assembly is the one place the two planes meet: it mounts the
 // `dynamicCordisRunner` namespace and re-exports its payload vocabulary, so this
@@ -206,8 +206,8 @@ export function apply(ctx: Context): void {
   const runner = new DynamicCordisPackageRunner({
     ctx,
     loader: ctx.loader,
-    modules: ctx.get('modules') as ClientModuleSystem,
-    slots: ctx.get('slots') as SlotRegistry,
+    modules: ctx.modules,
+    slots: ctx.slots,
     invoke: async (pluginId, pluginRunId, method, args) => {
       // Model-authored arguments reach this boundary untyped; the namespace's
       // generated codec is what validates them as JSON, and its rejection is a

@@ -243,7 +243,9 @@ export class HarnessSdkJsonRpcServer {
       : ReasoningEffortId(params.reasoningEffort)
     if (!this.hasAdapterFor(provider)) {
       if (provider !== 'deepseek-official') throw new Error(`no adapter registered for provider "${provider}"`)
-      this.llmFiber = await this.ctx.use(LlmDeepSeek)
+      const llm = this.ctx.use(LlmDeepSeek)
+      await llm
+      this.llmFiber = llm
     }
     // Adapter presence was read from this service above; a successful fallback mount also requires it.
     const llm = this.ctx.get('llm') as LlmRuntime
@@ -408,9 +410,13 @@ export class HarnessSdkJsonRpcServer {
   }
 
   private assertLiveAgent(rec: SessionRecord, sessionId: string): void {
-    if (this.ctx.agents.get(rec.handle.agent.id) !== rec.handle.agent) {
-      throw new Error(`session agent was disposed outside the server: ${sessionId}`)
+    // The plugin retains its registry during teardown. A standalone server
+    // has no injection and can outlive an independently unloaded registry.
+    if (this.ctx.fiber.isLive) {
+      const agents = this.ctx.fiber.runtime ? this.ctx.agents : this.ctx.get('agents')
+      if (agents?.get(rec.handle.agent.id) === rec.handle.agent) return
     }
+    throw new Error(`session agent was disposed outside the server: ${sessionId}`)
   }
 
   /**

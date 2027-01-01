@@ -1167,7 +1167,7 @@ describe('headless recorded-session snapshots', () => {
             // The corpus recorded the native tool surface; headless now defaults to PTC.
             QILIN_TOOLS_MODE: scenario.manifest.environment?.QILIN_TOOLS_MODE ?? 'native',
             ...scenario.manifest.environment,
-            ...(scenario.name === 'mcp-resources' || scenario.name === 'mcp-resources-ptc' ? {
+            ...(scenario.manifest.composition === 'mcp-resources' || scenario.manifest.composition === 'mcp-resources-ptc' ? {
               QILIN_MCP_RESOURCES_FIXTURE: join(repoRoot, 'packages/mcp/mcp-client/tests/fixtures/resources-server.ts'),
             } : {}),
             NODE_OPTIONS: [process.env.NODE_OPTIONS, '--disable-warning=ExperimentalWarning'].filter(Boolean).join(' '),
@@ -1210,8 +1210,8 @@ describe('headless recorded-session snapshots', () => {
             if (scenario.name === 'session-query-spill') {
               await verifySessionQuerySpill(actualLogs[0]!.content, spillRoot, locatorRoot)
             }
-            if (scenario.name === 'mcp-resources' || scenario.name === 'mcp-resources-ptc') {
-              verifyMcpResources(actualLogs[0]!.content, scenario.name === 'mcp-resources-ptc')
+            if (scenario.manifest.composition === 'mcp-resources' || scenario.manifest.composition === 'mcp-resources-ptc') {
+              verifyMcpResources(actualLogs[0]!.content, scenario.manifest.composition === 'mcp-resources-ptc')
             }
             if (scenario.name === 'mcp-empty' || scenario.name === 'mcp-empty-ptc') {
               verifyNoMcpServers(actualLogs[0]!.content, scenario.name === 'mcp-empty-ptc')

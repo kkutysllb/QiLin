@@ -136,6 +136,7 @@ export type {
   WebSearchResultView,
   WebFetchResultView,
   WebSource,
+  WebSourceImage,
 } from './presentation.ts'
 
 declare module '@qilin-agent/kylin' {

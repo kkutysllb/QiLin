@@ -651,7 +651,10 @@ declare class Session {
      *   of truth, so a bad event fails at the append site rather than later during
      *   a backend flush. A synchronous internal dispatch validation failure or an
      *   append reentered while this acceptance/publication boundary is open also
-     *   rejects before the log changes.
+     *   rejects before the log changes. For a store-owned, announced Session, the
+     *   frozen candidate is checked synchronously through the owner carrier's
+     *   `session/before-append` bail before the log changes: the first returned
+     *   `Error` rejects the append, and an unexpected throw propagates unchanged.
      */
   append<T extends SessionEventType>(
       type: T,
@@ -1092,6 +1095,15 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('sidechatRelease') sidechatRelease(request: SessionSidechatReleaseRequest): Promise<SessionSidechatReleaseValue>
 
 /**
+ * Permanently delete one side conversation when its post-fork Host log contains no usage event;
+ * an archived side conversation, a backend without Session deletion, and one that is not
+ * released in time or that another process holds are left as they are.
+ * @param request - side conversation Session identity.
+ * @returns whether the Host deleted the side conversation.
+ */
+@Remote('sidechatDeleteUnused') sidechatDeleteUnused(request: SessionSidechatDeleteUnusedRequest): Promise<SessionSidechatDeleteUnusedValue>
+
+/**
  * List a parent Session's sidechat threads in creation order.
  * @param request - parent Session identity.
  * @param signal - caller cancellation for persistence reads.
@@ -1338,11 +1350,12 @@ Source: [`packages/api/session-controller/src/types.ts`](../../packages/api/sess
 
 #### `api-session/added` — emit
 
-A Session became visible or its Agent was created or disposed. Consumers upsert the summary and replace its current running and availability state.
+A Session became visible, its Agent was created or disposed, or it left the Host registry while storage still holds it, which lists it as a cold row. Consumers upsert the summary and replace its current running and availability state.
 
 ```ts cordis-catalog
 /**
- * A Session became visible or its Agent was created or disposed.
+ * A Session became visible, its Agent was created or disposed, or it left the
+ * Host registry while storage still holds it, which lists it as a cold row.
  * Consumers upsert the summary and replace its current running and availability state.
  * @mode emit
  * @param summary - current list row for the Session.
@@ -1376,11 +1389,13 @@ Source: [`packages/api/session-controller/src/types.ts`](../../packages/api/sess
 
 #### `api-session/removed` — emit
 
-A Session left the live Host registry.
+A Session is gone for clients: its stored history was permanently deleted, or it left the Host registry without a listable stored record. Clients drop the row in every case, including a durable subagent row.
 
 ```ts cordis-catalog
 /**
- * A Session left the live Host registry.
+ * A Session is gone for clients: its stored history was permanently deleted,
+ * or it left the Host registry without a listable stored record. Clients drop
+ * the row in every case, including a durable subagent row.
  * @mode emit
  * @param sessionId - removed Session identity.
  */
@@ -1414,6 +1429,36 @@ Source: [`packages/api/session-controller/src/types.ts`](../../packages/api/sess
 <a id="session-events"></a>
 
 ### `session/*` events
+
+<a id="sessionbefore-append--bail"></a>
+
+#### `session/before-append` — bail
+
+Synchronous admission check before an append changes the log or surface. Listeners run in registration order with the next deeply frozen candidate; the first `Error` wins and rejects the append, while an unexpected throw propagates unchanged. Returning `undefined` accepts the candidate. An array append checks every frozen candidate before writing any member, so one rejection rejects the whole group. Detachment requested during dispatch is deferred through publication. Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners receive only candidates for sessions entered through that agent's context.
+
+```ts cordis-catalog
+/**
+ * Synchronous admission check before an append changes the log or surface.
+ * Listeners run in registration order with the next deeply frozen candidate;
+ * the first `Error` wins and rejects the append, while an unexpected throw
+ * propagates unchanged. Returning `undefined` accepts the candidate.
+ * An array append checks every frozen candidate before writing any member,
+ * so one rejection rejects the whole group. Detachment requested during
+ * dispatch is deferred through publication.
+ * Scope-filtered dispatch (`@qilin-agent/scope`): agent-scoped listeners
+ * receive only candidates for sessions entered through that agent's context.
+ * @param session - the session that would receive the candidate.
+ * @param event - the frozen candidate at its prospective sequence number.
+ * @returns the first rejection, or undefined to accept.
+ * @qilinScopeScan unsupported
+ * @mode bail
+ */
+'session/before-append'(this: Scoped<Session>, session: Session, event: SessionEvent): Error | undefined
+```
+
+Types: [Scoped](scope.zh.md)
+
+Source: [`packages/core/session/src/index.ts`](../../packages/core/session/src/index.ts)
 
 <a id="sessioncreated--emit"></a>
 

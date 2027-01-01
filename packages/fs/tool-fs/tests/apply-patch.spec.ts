@@ -5,6 +5,7 @@
  * metadata, and the pure call/result presentation.
  */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -23,7 +24,7 @@ const session = { header: {} }
 
 let dir: string
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['use']>>
+let fiber: Fiber
 
 let callCounter = 0
 function call(name: string, args: unknown) {
@@ -56,7 +57,7 @@ async function boot(options: ToolFs.Config = { applyPatch: true }, policy = true
   await ctx.use(ToolRuntime)
   await ctx.use(LocalFileSystem, { cwd: dir })
   if (policy) await ctx.use(FsPolicy)
-  fiber = await ctx.use(ToolFs, options)
+  fiber = (await (async () => { const __fiber = ctx.use(ToolFs, options); await __fiber; return [__fiber] })())[0]!
 }
 
 const seed = (path: string, content = 'old\n') => writeFile(join(dir, path), content)

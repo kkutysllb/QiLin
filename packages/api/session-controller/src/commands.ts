@@ -333,7 +333,9 @@ export class SessionCommandController {
     const composition = await this.agents.composeAgent(prepared.presetId)
     try {
       const { provider, model } = this.ctx.agentDefaultModel.currentSelection()
-      await this.ctx.agents.create({
+      // A fork publishes its Session before the Agent is retained, so claim the id first: a deletion that arrives
+      // in between then waits for this creation instead of skipping it.
+      await this.agents.inOrder(childId, async () => this.agents.retain(await this.ctx.agents.create({
         sessionId: childId,
         seed: prepared.seed,
         inheritedEventCount: SessionLogOffset(prepared.boundary + 1),
@@ -347,7 +349,7 @@ export class SessionCommandController {
         },
         agentOptions: { provider, model },
         setup: composition.setup,
-      })
+      })))
     } catch (error) {
       throw new RemoteError(
         'gateway/internal',

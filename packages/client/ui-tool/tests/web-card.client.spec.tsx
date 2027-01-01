@@ -116,14 +116,14 @@ describe('webCardModel', () => {
     expect(webCardModel(runningSearch())).toBeNull()
   })
 
-  it('returns null for missing calls, errors, malformed args/meta, unrelated tools, and children', () => {
+  it('returns null for missing calls, errors, malformed args/meta, and unrelated tools, and derives nested calls with metadata', () => {
     expect(webCardModel(settledSearch({ call: null }))).toBeNull()
     expect(webCardModel(settledSearch({ isError: true }))).toBeNull()
     expect(webCardModel(settledSearch({ call: { name: 'web_search', argsRaw: '{' } }))).toBeNull()
     expect(webCardModel(settledSearch({ meta: undefined }))).toBeNull()
     expect(webCardModel(settledSearch({ meta: { sources: [], truncated: 'yes' } }))).toBeNull()
     expect(webCardModel(settledSearch({ call: { name: 'echo', argsRaw: '{}' } }))).toBeNull()
-    expect(webCardModel(settledSearch({ parentCallId: 'parent' }))).toBeNull()
+    expect(webCardModel(settledSearch({ parentCallId: 'parent' }))).not.toBeNull()
   })
 
   it('accepts open-root extensions while validating declared web arguments', () => {
@@ -151,7 +151,7 @@ describe('chat row web body', () => {
   // seat; the standard kit is unused, so the cast supplies the owner slice and
   // `t` alone (as BashRow's tests do for the terminal card).
   const rowProps = (block: StartedToolCall | ToolResultNode, toolName: string): Parameters<typeof WebRow>[0] =>
-    ({ ...ownerProps(block, toolName), t } as unknown as Parameters<typeof WebRow>[0])
+    ({ ...ownerProps(block, toolName), t, renderFactorySlot: vi.fn(() => null) } as never)
 
   /** The whole summary row is the expand toggle (ToolRow's unified interaction). */
   const toggleRow = (view: { container: HTMLElement }) => {

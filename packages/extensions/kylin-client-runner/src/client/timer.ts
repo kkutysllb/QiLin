@@ -1,7 +1,6 @@
 /** Browser implementation of the Cordis timer Service. */
 
-import { Service } from '@qilin-agent/kylin'
-import type { Context } from '@qilin-agent/kylin'
+import { Context, Service } from '@qilin-agent/kylin'
 
 /*
  * The browser Service preserves the vendored Host TimerService's erased callback tuples and arbitrary
@@ -31,7 +30,7 @@ export class ClientTimerService extends Service {
   /** Register the Service and mix its lifecycle-safe helpers onto Context. */
   constructor(ctx: Context) {
     super(ctx, 'std:timer')
-    ctx.mixin('std:timer', ['timeout', 'interval', 'throttle', 'debounce', 'setTimeout', 'setInterval'])
+    ctx[Context.services].mixin('std:timer', ['timeout', 'interval', 'throttle', 'debounce', 'setTimeout', 'setInterval'])
   }
 
   /**

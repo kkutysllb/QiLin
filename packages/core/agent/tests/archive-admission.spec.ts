@@ -76,7 +76,8 @@ describe('Turn archive admission', () => {
 
   it('stops answering once the registry fiber is disposed', async () => {
     const ctx = new Context()
-    const fiber = await ctx.use(AgentRegistry)
+    const fiber = ctx.use(AgentRegistry)
+    await fiber
     const agent = await liveAgent(ctx, 'watched', 'running')
     expect(await ask(ctx, agent.id)).toEqual([{ kind: 'turn' }])
     await fiber.dispose()

@@ -1,5 +1,6 @@
 /** In-memory ACP transport fixture over the real agent factory and loop. */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { Context } from '@qilin-agent/kylin'
 import { createHash } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -209,9 +210,9 @@ export interface BridgeHarness {
   replacePrimaryProviders: (providers: string[]) => void
   closeClientTransport: () => Promise<void>
   abortClientTransport: () => Promise<void>
-  acpFiber: Awaited<ReturnType<Context['use']>>
+  acpFiber: Fiber
   /** The AgentLoop fiber, so a test can reload the loop out from under the bridge. */
-  loopFiber: Awaited<ReturnType<Context['use']>>
+  loopFiber: Fiber
   dispose: () => Promise<void>
 }
 
@@ -234,7 +235,8 @@ export async function makeBridgeHarness(options: {
   await ctx.use(JsonlSessionPersistence, { root: persistenceRoot, compression: 'none' })
   await ctx.use(TokenMeter)
   if (options.attachments !== false) await ctx.use(MemoryAttachmentStore)
-  const loopFiber = await ctx.use(AgentLoop, { agents: [] })
+  const loopFiber = ctx.use(AgentLoop, { agents: [] })
+  await loopFiber
   const primaryAdapter = ctx.llm.registerAdapter(['mock'], adapter)
 
   const agentToClient = new TransformStream<Uint8Array, Uint8Array>()
@@ -287,11 +289,11 @@ export async function makeBridgeHarness(options: {
   const config = { stream: agentStream, ...options.config } as AcpConfig
   if (!(options.config && 'provider' in options.config)) config.provider = 'mock'
   if (!(options.config && 'model' in options.config)) config.model = 'mock'
-  harness.acpFiber = await ctx.use({
+  harness.acpFiber = (await (async () => { const __fiber = ctx.use({
     name: 'acp-test',
     inject: [...AcpPlugin.inject],
     apply: (inner: Context) => { AcpPlugin.apply(inner, config) },
-  })
+  }); await __fiber; return [__fiber] })())[0]!
   const clientConnection = clientApp.connect(clientStream)
   const client = clientConnection.agent
   harness.client = {

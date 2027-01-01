@@ -2333,9 +2333,10 @@ describe('ToolRuntime', () => {
     ctx.tools.register(echoTool)
     expect(() => ctx.tools.register(echoTool)).toThrow('already registered')
 
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.tools.register({ ...echoTool, name: 'scoped' })
     }, { inject: ['tools'] }))
+    await fiber
     expect(ctx.tools.schemas().map(t => t.name)).toEqual(['echo', 'scoped'])
 
     await fiber.dispose()
@@ -2382,7 +2383,7 @@ describe('ToolRuntime', () => {
     // probe yields during earlier teardown and would then observe the tool already removed.
     const ctx = await setup()
     const order: string[] = []
-    const fiber = await ctx.use(Object.assign((inner: Context) => {
+    const fiber = ctx.use(Object.assign((inner: Context) => {
       inner.effect(function* () {
         yield () => { order.push('disposed-last') }
         yield inner.tools.register({ ...echoTool, name: 'nested' })
@@ -2393,6 +2394,7 @@ describe('ToolRuntime', () => {
         }
       })
     }, { inject: ['tools'] }))
+    await fiber
     await fiber.dispose()
     expect(order).toEqual(['registered', 'first: still registered', 'disposed-last'])
     expect(ctx.tools.get('nested')).toBeUndefined()

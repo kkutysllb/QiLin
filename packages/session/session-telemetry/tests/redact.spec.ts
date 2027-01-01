@@ -28,11 +28,12 @@ async function setup() {
   const backend = new CollectingBackend()
   const ctx = new Context()
   await ctx.use(SessionStore)
-  const fiber = await ctx.use({
+  const fiber = ctx.use({
     name: 'fake-telemetry',
     inject: ['sessions'],
     apply: (inner: Context) => void new SessionTelemetryCoordinator(inner, backend),
   })
+  await fiber
   return { ctx, backend, fiber }
 }
 

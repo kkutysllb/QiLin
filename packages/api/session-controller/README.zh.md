@@ -50,6 +50,8 @@ Session 对象还持有纯客户端收件箱展示对账函数，将本地提交
 
 恢复会话时若已有写句柄占用，返回 `session/writer-held`，并携带会话 id；其他恢复失败仍返回 `gateway/internal`。
 
+停止一个会话（归档或[永久删除](../../workspace/workspace/README.zh.md#deleting-sessions)）会释放本控制器创建或恢复的 Agent；之后再次打开会重新恢复它们。收到 `workspace/session-stop` 时，控制器先等待这些会话仍在进行中的创建与恢复，然后释放它们；某个监听器失败会拒绝该监听器，其余 Agent 仍会被释放。收到 `workspace/session-deleted` 时，它会为每个已移除成员各发出一次 `api-session/removed`，因此即使某次释放原本会让持久子代理行保持可读，客户端也会丢弃该行及其缓存投影。
+
 <a id="client-references"></a>
 ## Client 引用
 
@@ -60,7 +62,7 @@ Session 对象还持有纯客户端收件箱展示对账函数，将本地提交
 <a id="session-media-references"></a>
 ## 会话媒体引用
 
-当 `connection`、`fs` 与 `attachments` 均被组合时，`SessionMediaReferences` 在鉴权 `connection.fetch` 通道上挂载 `GET|HEAD /api/file?path=<绝对路径>`。它通过 `ctx.fs` 读取普通文件，包括已注册工作区之外的临时路径与远程提供方中的文件。目录包含关系与 MIME 类别均不限制访问；`mime-types` 提供响应类型，未知扩展名使用 `application/octet-stream`。GET 复用 `readBytes` 执行读取前及读取中的字节限制；HEAD 只读取元数据。所有文件均使用 `ctx.attachments.imageLimits.maxImageBytes`（通常为 20 MiB）；超过此上限返回 413。响应包含完整文件，忽略 Range，并携带 `private, no-store`、`nosniff` 与沙箱 CSP，使直接打开的 HTML/SVG 无法以 API 源身份执行脚本。客户端重写位于 `ui-chat`（`AssistantMarkdown`）；音视频文件响应已可用，Markdown 音视频播放器节点仍是独立工作。
+当 `connection`、`fs` 与 `attachments` 均被组合时，`SessionMediaReferences` 在鉴权 `connection.fetch` 通道上挂载 `GET|HEAD /api/file?path=<绝对路径>[&sessionId=<id>][&host=<hostId>][&v=<ver>]`。不带 `sessionId` 与 `host` 时，它通过 `ctx.fs` 读取普通文件，包括已注册工作区之外的临时路径。带上任一参数时，它要求非空的 `sessionId`（否则返回 400），通过 `ctx.workspaceFiles.scopeOf` 解析会话范围（未知会话返回 404），并以 `{ path, hostId }` 调用 `ctx.workspaceFiles.stat` 与 `ctx.workspaceFiles.readFileBytes` 读取。省略 `host` 表示本地主机。会话未获授权访问的主机会返回 403，因此远程会话不带 `host` 的请求绝不会读取本地文件；组合中没有 `workspaceFiles` 时返回 503。对执行主机，`readFileBytes` 会把传输拆成不超过执行主机消息上限的块，并将每块固定到一个文件版本。文件在传输前或传输中发生变化时，路由会重新检查它：已删除返回 404，不再是普通文件返回 403，否则返回带 `private, no-store` 的 302 指向当前版本，因此旧版本的字节绝不会获得不可变缓存头。目录包含关系与 MIME 类别均不限制访问；`mime-types` 提供响应类型，未知扩展名使用 `application/octet-stream`。GET 与 HEAD 会在重定向前拒绝已知超过上限的文件。HEAD 只读取元数据；GET 还会在传输过程中执行上限。本地与远程文件都使用 `ctx.attachments.imageLimits.maxImageBytes`（通常为 20 MiB）；超过该限制返回 413。请求的 `v` 参数与文件当前版本不同时（包括未带该参数），会收到带 `private, no-store` 的 302，指向同一路由并携带 `path`、当前 `v`，以及存在时的 `sessionId` 与 `host`；带版本的响应使用 `private, max-age=31536000, immutable`，因此浏览器会复用缓存字节直到文件变化，私有文件内容可能进入浏览器磁盘缓存。响应包含完整文件、忽略 Range，并携带 `nosniff` 与沙箱 CSP，使直接打开的 HTML/SVG 无法以 API 源执行。客户端改写位于 `ui-chat`（`AssistantMarkdown`）；音频/视频响应可用，但 Markdown 音频/视频播放器节点仍是独立的工作。
 
 -----
 

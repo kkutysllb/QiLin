@@ -24,8 +24,10 @@ function controllerAgents(overrides: object = {}): ApiSessionAgentController {
     composeAgent: () => Promise.resolve({ setup: () => {} }),
     presetForSession: () => undefined,
     presetForObservation: () => undefined,
+    inOrder: (_sessionId: SessionId, operation: () => Promise<unknown>) => operation(),
+    retain: (handle: AgentHandle) => handle.agent,
     ...overrides,
-  } as unknown as ApiSessionAgentController
+  } as never
 }
 
 async function baseContext(): Promise<Context> {

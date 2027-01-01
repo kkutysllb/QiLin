@@ -1,10 +1,9 @@
 /** Workspace-backed Session creation for one settled webhook rule result. */
 
 import type { Context } from '@qilin-agent/kylin'
-import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { brandString } from '@qilin-agent/brand'
-import type { ModelSelection } from '@qilin-agent/agent'
+import type { AgentHandle, ModelSelection } from '@qilin-agent/agent'
 import type {} from '@qilin-agent/agent-default-model'
 import type {} from '@qilin-agent/agent-presets'
 import { boundContextSummary, createUserMessage, errorChain, type LlmCallConfig } from '@qilin-agent/llm'
@@ -147,22 +146,25 @@ function installInitialModelSelection(agentCtx: Context, selection: ModelSelecti
 
 /**
  * Create, attach, title, configure, and prompt one ordinary root Session.
- * Successful prompt admission ends webhook ownership of the operation; the
- * Agent remains lifecycle-owned by `ctx` and follows normal Session behavior.
+ * Prompt admission ends the creation transaction; the returned handle stays
+ * with the caller, which releases it when the Session is permanently deleted.
  *
  * @param ctx - untraced runtime context that owns the resulting Agent.
  * @param delivery - exact verified provider delivery recorded in the message source.
  * @param ruleId - rule that returned the request.
  * @param request - same-process rule result.
+ * @param sessionId - id the caller minted, so it can track the creation before it settles.
  * @param signal - registration lifetime cancellation through publication.
+ * @returns the created Agent's handle, which the caller releases on deletion.
  */
 export async function createWebhookSession(
   ctx: Context,
   delivery: VerifiedWebhookDelivery,
   ruleId: WebhookRuleId,
   request: WebhookSessionRequest,
+  sessionId: SessionId,
   signal: AbortSignal,
-): Promise<void> {
+): Promise<AgentHandle> {
   const resolved = resolveRequest(ctx, request)
   ctx.permissionPresets.resolve(resolved.permissionPreset)
   const preset = await ctx.agentPresets.resolve(resolved.agentPreset)
@@ -170,7 +172,6 @@ export async function createWebhookSession(
 
   const workspace = await workspaceOf(ctx, resolved.workspace)
   signal.throwIfAborted()
-  const sessionId = brandString<SessionId>(`webhook-${randomUUID()}`)
   const handle = await ctx.agents.create({
     sessionId,
     signal,
@@ -217,4 +218,5 @@ export async function createWebhookSession(
     }
     throw error
   }
+  return handle
 }

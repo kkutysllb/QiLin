@@ -123,7 +123,8 @@ function backend(type = 'stub') {
 async function harness() {
   const ctx = new Context()
   await ctx.use(AgentRegistry)
-  const fiber = await ctx.use(TerminalSessionService)
+  const fiber = ctx.use(TerminalSessionService)
+  await fiber
   ptyServiceDisposers.set(ctx, async () => { await fiber.dispose() })
   return ctx
 }

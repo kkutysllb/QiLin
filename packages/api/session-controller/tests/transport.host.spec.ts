@@ -120,7 +120,7 @@ describe('SessionHistoryController', () => {
       },
       { inject: ['sessions', 'sessionQuery'] },
     ))
-    await owner.await()
+    await owner
     const session = ctx.sessions.create(SessionId('controller-unload'), { meta: { cwd: '/workspace' } })
     const iterator = transport.follow(
       { address: { kind: 'session', sessionId: session.id } },

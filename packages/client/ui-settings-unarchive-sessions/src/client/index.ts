@@ -36,17 +36,16 @@ declare module '@qilin-agent/client-ui-slots' {
 const NS = 'settings.archivedSessions'
 
 /**
- * Stable Remote failure codes a deletion can report. The workspace command
- * wraps its failure in an Error whose message carries the code, so this page
- * maps the code back to a reason the copy can explain.
+ * Stable Remote failure codes a deletion can report through
+ * `WorkspaceSessionDeleteError.rpcError.code`. The same codes and copy serve
+ * the main Session menu's delete confirmation.
  */
 const DELETE_FAILURE_CODES: readonly [string, ArchivedSessionDeleteFailure][] = [
   ['session/not-found', 'not-found'],
-  ['session/delete-origin', 'origin'],
-  ['session/delete-busy', 'busy'],
+  ['gateway/bad-request', 'origin'],
   ['session/delete-unsupported', 'unsupported'],
-  ['session/delete-timeout', 'timeout'],
-  ['session/delete-failed', 'failed'],
+  ['workspace/session-delete-busy', 'busy'],
+  ['workspace/session-delete-failed', 'failed'],
 ]
 
 /**
@@ -55,8 +54,11 @@ const DELETE_FAILURE_CODES: readonly [string, ArchivedSessionDeleteFailure][] = 
  * @returns the mapped reason, or `unknown` for a fault the page cannot explain.
  */
 function deleteFailureOf(error: unknown): ArchivedSessionDeleteFailure {
-  const message = error instanceof Error ? error.message : String(error)
-  return DELETE_FAILURE_CODES.find(([code]) => message.includes(code))?.[1] ?? 'unknown'
+  // Client plugin bundles do not share error-class identity, so the check goes by name.
+  const code = error instanceof Error && error.name === 'WorkspaceSessionDeleteError'
+    ? (error as { rpcError?: { code?: string } }).rpcError?.code
+    : undefined
+  return DELETE_FAILURE_CODES.find(([candidate]) => candidate === code)?.[1] ?? 'unknown'
 }
 
 /** Services required by the Settings registration and the archive writes. */

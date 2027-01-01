@@ -158,7 +158,8 @@ runPersistenceContract('jsonl-zstd', async () => {
   const root = await mkdtemp(join(tmpdir(), 'qilin-jsonl-zstd-contract-'))
   const instance = async (): Promise<{ persistence: SessionPersistence; dispose: () => Promise<void>; context: Context }> => {
     const ctx = new Context()
-    const fiber = await ctx.use(JsonlSessionPersistence, { root })
+    const fiber = ctx.use(JsonlSessionPersistence, { root })
+    await fiber
     return {
       persistence: ctx.sessionPersistence,
       dispose: async () => { await fiber.dispose() },

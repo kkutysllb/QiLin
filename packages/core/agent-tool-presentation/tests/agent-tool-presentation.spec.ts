@@ -52,9 +52,9 @@ async function mount(ctx: Context, config: Config, id = 'agent') {
   const fiber = ctx.use(Object.assign((host: Context) => {
     inner = createScope(host, agent).ctx
   }, { inject: ['tools', 'systemPrompt'] }))
-  await fiber.await()
+  await fiber
   const row = inner.use({ name, inject: [...inject], Config, apply }, config)
-  await row.await()
+  await row
   return { agent, fiber, row }
 }
 

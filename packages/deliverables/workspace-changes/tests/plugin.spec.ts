@@ -24,7 +24,8 @@ async function boot(config: Partial<WorkspaceChanges.Config> = {}) {
   cleanups.push(() => ctx.fiber.dispose())
   await ctx.use(SessionStore)
   await ctx.use(LocalSubprocessRuntime)
-  const fiber = await ctx.use(WorkspaceChanges, config as WorkspaceChanges.Config)
+  const fiber = ctx.use(WorkspaceChanges, config as WorkspaceChanges.Config)
+  await fiber
   return { ctx, fiber }
 }
 

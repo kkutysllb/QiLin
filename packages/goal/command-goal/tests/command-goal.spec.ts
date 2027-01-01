@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
@@ -15,7 +16,7 @@ interface Harness {
   readonly ctx: Context
   readonly agent: Agent
   readonly session: Session
-  readonly plugin: Awaited<ReturnType<Context['use']>>
+  readonly plugin: Fiber
 }
 
 /** Build a live idle agent accepted by the exact-identity goal service. */
@@ -52,7 +53,8 @@ async function harness(): Promise<Harness> {
   await ctx.use(CommandRuntime)
   await ctx.use(AgentRegistry)
   await ctx.use(GoalService)
-  const plugin = await ctx.use(commandGoal)
+  const plugin = ctx.use(commandGoal)
+  await plugin
   const { agent, session } = stubAgent(ctx, `command-goal-${Math.random()}`)
   await ctx.agents.register(agent)
   return { ctx, agent, session, plugin }

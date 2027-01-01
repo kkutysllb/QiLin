@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-通过 DeepSeek Search 与 Fetch API 搜索网页、抓取网页正文：每个操作一次直接请求，不需要辅助模型轮次。插件注册 `deepseek-search-api` 与 `deepseek-fetch-api`，两者共享同一凭据与同一 API 基础地址，并在每次操作解析 API Key 完成认证。搜索返回标题、URL、可用的摘要与可用的发布日期；Fetch 返回网页 Markdown。Messages 搜索仍由 [qilin-web-search-deepseek](../web-search-deepseek/README.zh.md) 提供；面向模型的工具位于 [qilin-tool-web](../tool-web/README.zh.md)。
+通过 DeepSeek Search 与 Fetch API 搜索网页、抓取网页正文：每个操作一次直接请求，不需要辅助模型轮次。插件注册 `deepseek-search-api` 与 `deepseek-fetch-api`，两者共享同一凭据与同一 API 基础地址，并在每次操作解析 API Key 完成认证。搜索返回标题、URL、可用的摘要、可用的发布日期，图片搜索另有图片地址；Fetch 返回网页 Markdown。Messages 搜索仍由 [qilin-web-search-deepseek](../web-search-deepseek/README.zh.md) 提供；面向模型的工具位于 [qilin-tool-web](../tool-web/README.zh.md)。
 
 ## 目录
 
@@ -64,7 +64,11 @@ kind: "package-reference"
 
 ### 结果与失败
 
-Search API 接收 `query`、`count`（配置的条数，或请求上更小的 `maxResults`）、`need_content: false`，以及 `ori_question`（`sendOriginalQuestion` 关闭时省略）：发起 Session 最近一条人类提示词的文本，空白折叠后截断到 128 个字符。不在 Session 内或没有此类提示词时省略。提供方直接映射 `results[].snippet`，把可为 null 的 `date` 映射为可选 `publishedAt`。结果数组为空视为成功。Fetch 发送 `url`，把原始 Markdown 作为文本主体返回，状态码为 HTTP 200，因为目标没有可用内容时 API 会以错误状态应答。其 URL 就是请求的 URL：API 不报告最终重定向地址。
+Search API 接收 `query`、`count`（配置的条数，或请求上更小的 `maxResults`）、`need_content: false`，以及 `ori_question`（`sendOriginalQuestion` 关闭时省略）：发起 Session 最近一条人类提示词的文本，空白折叠后截断到 128 个字符。不在 Session 内或没有此类提示词时省略。提供方直接映射 `results[].snippet`，把可为 null 的 `date` 映射为可选 `publishedAt`。结果数组为空视为成功。
+
+`searchImages()` 在请求不带图片时发送 `type: "text_to_image"` 与 `query`，带图片时发送 `type: "image_to_image"`：地址用 `image.url`，字节由本提供者编码后放入 `image.base64`，可选的 `image.region` 写作 `x_min`、`y_min`、`x_max` 与 `y_max`，另有可选的 `query`。两者都像文本搜索一样发送 `count`、`need_content: false` 与 `ori_question`，使用文本搜索的端点与凭据，并共用它的请求速率窗口。每条结果按文本结果映射，并增加 `image`：`url` 是托管的 `image.url`，服务未返回托管副本时为 `image.originurl`；`thumbnailUrl` 是 `image.thumbnail_url`；`originUrl` 是与 `url` 不同时的 `image.originurl`；`alt` 是 `image.image_alt`。两个图片地址都没有的结果会被丢弃。托管地址是临时的：按 [Search 指南](https://api-docs.deepseek.com/guides/search)，它们 7 天内有效，之后返回 HTTP 410。服务无法下载查询图片地址时返回 HTTP 400，搜索以 `WEB_SEARCH_IMAGE_UNREACHABLE` 失败并带上服务的消息，不附端点指引。API 没有给这种失败单独的错误码，因此请求依据 HTTP 400 状态码加 JSON 响应体中的错误文本来识别它；其他状态码即使带有相同文本仍是 `WEB_PROVIDER_ERROR`，被网关替换了文本的响应也是如此。
+
+Fetch 发送 `url`，把原始 Markdown 作为文本主体返回，状态码为 HTTP 200，因为目标没有可用内容时 API 会以错误状态应答。其 URL 就是请求的 URL：API 不报告最终重定向地址。
 
 能力的基础地址（或共享基础地址）为空或不可解析会使该提供方不可用；`count` 超出 1 到 50 会使搜索不可用。凭据缺失以 `WEB_PROVIDER_CREDENTIAL_MISSING` 失败；取消使用 `WEB_ABORTED`；传输、HTTP 与畸形响应失败使用 `WEB_PROVIDER_ERROR`。重定向会在接触目标之前被拒绝。Fetch API 的非成功状态是检索失败，不是目标页面的状态。请求发出后的失败会指出端点与能力的 `searchBaseURL` 或 `fetchBaseURL` 设置字段（共享时指出 `baseURL`）。不进行自动重试，也不回落到其他提供方。
 
@@ -91,7 +95,7 @@ Search API 接收 `query`、`count`（配置的条数，或请求上更小的 `m
 
 #### 模型看到的内容
 
-`web_search` 与 `web_fetch` 工具会附带外部内容提示渲染来源或 Markdown。Fetch 结果携带请求的 URL 与 HTTP 200。错误保留可执行的凭据或端点指引。搜索把查询与触发问题直接发送给 Search API。
+`web_search` 与 `web_fetch` 工具会附带外部内容提示渲染来源或 Markdown。Fetch 结果携带请求的 URL 与 HTTP 200。错误保留可执行的凭据或端点指引。搜索把查询与触发问题直接发送给 Search API。图片搜索为每个来源增加图片地址与替代文本，并把查询图片的地址或字节发送给 Search API。
 
 #### Token 影响
 
@@ -106,6 +110,7 @@ Search API 接收 `query`、`count`（配置的条数，或请求上更小的 `m
 <a id="known-limitations-and-deferred-work"></a>
 
 - 共享的搜索请求不暴露 `localization`；提供方只请求摘要，不使用 `summary`、`site_name`、`site_icon` 或完整搜索内容。
+- 图片搜索返回的是地址，不是图片字节。托管的 `image.url` 与 `image.thumbnail_url` 在搜索 7 天后失效，`image.originurl` 可能无法访问。查询图片地址由 Search API 自行下载；传入图片字节可以避免这次下载。
 - 提供方发送 `ori_question`，因为指南把它记录为意图信号；适配器不消费任何按它排序的响应项。
 - API 的查询与 URL 约束由远端服务执行。Fetch 不暴露目标状态，也不暴露最终重定向 URL，因此结果报告 HTTP 200 与请求的 URL；提供方丢弃 API 的页面标题。
 - 可用性检查无法查询异步凭据存储。已配置的解析器在调用时仍可能以凭据缺失错误失败。

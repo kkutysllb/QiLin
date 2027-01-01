@@ -138,7 +138,7 @@ async function bench(opts: BenchOptions = {}) {
     },
   })
   const fiber = ctx.use(CommandUiRuntime)
-  await fiber.await()
+  await fiber
   const command = ctx.get('commandUi') as CommandUiRuntime
   const source = registered.get('/ command')
   if (source === undefined) throw new Error('command source not registered')

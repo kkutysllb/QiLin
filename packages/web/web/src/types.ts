@@ -33,23 +33,17 @@ export interface WebSearchRequest {
   /**
    * Upper bound on returned sources; the seam truncates to it. Omitted = no
    * bound. `qilin-tool-web` always sets it. A provider whose API supports a
-   * result-count control (Exa's `numResults`) should apply it at the request
-   * layer as a cost/latency optimization; the seam enforces the bound
-   * regardless.
+   * result-count control (the DeepSeek Search API's `count`) should apply it
+   * at the request layer as a cost/latency optimization; the seam enforces the
+   * bound regardless.
    */
   readonly maxResults?: number
-  /**
-   * Provider route id of the model request this search serves. While no search
-   * provider is configured, the seam prefers the DeepSeek search provider this
-   * route assigns; omitted = the search serves no model request.
-   */
-  readonly llmProvider?: string
 }
 
 /**
  * Normalized search outcome. `content` is optional provider-generated answer
- * text or summary (Exa and DeepSeek return none; Perplexity returns a
- * generated answer).
+ * text or summary (DeepSeek returns none; a provider whose API generates an
+ * answer returns it here).
  * `sources[]` is the portable citation shape. `truncated` is set by the seam
  * when it cut `sources[]` down to `maxResults`.
  */
@@ -64,18 +58,77 @@ export interface WebSearchResult {
 
 /**
  * One citeable source. A source always has a URL; `title`, `snippet`, and
- * `publishedAt` are optional because not every provider returns them — forcing
- * adapters to invent them would make the seam lie (Perplexity citations may be
- * URL-only). `qilin-tool-web` renders `title ?? hostname(url)` for display.
+ * `publishedAt`, `summary` are optional because not every provider returns them — forcing
+ * adapters to invent them would make the seam lie (some providers return
+ * URL-only citations). `qilin-tool-web` renders `title ?? hostname(url)` for display.
  */
 export interface WebSearchSource {
   readonly url: string
   readonly title?: string
+  /** Short excerpt suited to display. */
   readonly snippet?: string
   /** Longer excerpt suited to model reading; consumers bound its length. */
   readonly summary?: string
   /** Publication/crawl timestamp as a provider-supplied ISO-8601 string. */
   readonly publishedAt?: string
+  /** The matched image on the page at `url`; present on every source of an image search. */
+  readonly image?: WebSearchSourceImage
+}
+
+/** The image one image-search source matched. */
+export interface WebSearchSourceImage {
+  /**
+   * Address the image loads from: a provider-hosted copy when the provider has
+   * one, which can expire, otherwise the address on the origin site.
+   */
+  readonly url: string
+  /** Provider-hosted reduced copy; can expire. */
+  readonly thumbnailUrl?: string
+  /** Address on the origin site when it differs from `url`; it can be unreachable. */
+  readonly originUrl?: string
+  /** Alternative text of the image on its page. */
+  readonly alt?: string
+}
+
+/**
+ * Part of a query image as fractions of its width and height, from 0 at the
+ * left and top edges to 1 at the right and bottom edges. `xMin < xMax` and
+ * `yMin < yMax`.
+ */
+export interface WebSearchImageRegion {
+  readonly xMin: number
+  readonly yMin: number
+  readonly xMax: number
+  readonly yMax: number
+}
+
+/**
+ * The image an image search matches against: an address the provider downloads,
+ * or the bytes of a PNG, JPEG, GIF, or WebP image. `region` restricts the match
+ * to that part of the image; omitted = the whole image.
+ */
+export type WebSearchQueryImage = (
+  | { readonly kind: 'url'; readonly url: string }
+  | { readonly kind: 'bytes'; readonly data: Uint8Array }
+) & { readonly region?: WebSearchImageRegion }
+
+/**
+ * What one image-search-capable backend is asked to find: images matching
+ * `query`, images matching `image`, or images matching `image` narrowed by
+ * `query`. At least one of the two is present. `maxResults` bounds the sources
+ * as in {@link WebSearchRequest}.
+ */
+export type WebImageSearchRequest = { readonly maxResults?: number } & (
+  | { readonly query: string; readonly image?: WebSearchQueryImage }
+  | { readonly query?: string; readonly image: WebSearchQueryImage }
+)
+
+/** Normalized image-search outcome: every source carries the image it matched. */
+export interface WebImageSearchResult {
+  /** Matched images with their source pages, already truncated to the request's `maxResults`. */
+  readonly sources: readonly (WebSearchSource & { readonly image: WebSearchSourceImage })[]
+  /** True when the seam dropped sources to honor `maxResults`. */
+  readonly truncated: boolean
 }
 
 /**
@@ -144,6 +197,12 @@ export interface WebSearchProvider {
   ready?(llmProvider: string | undefined): Promise<boolean>
   /** Run one search; honor `signal` for cancellation. */
   search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
+  /**
+   * Run one image search; honor `signal` for cancellation. Omitted = the
+   * provider has no image search, and the seam fails an image search that
+   * selects it with `WEB_IMAGE_SEARCH_UNSUPPORTED`.
+   */
+  searchImages?(request: WebImageSearchRequest, signal?: AbortSignal): Promise<WebImageSearchResult>
 }
 
 /**
@@ -199,7 +258,9 @@ export interface WebProviderList {
 /**
  * Typed web error with a machine-routable, open-string `code` and chained `cause`.
  * Consumers must tolerate provider-specific codes. Shared codes cover unavailable,
- * missing, unusable, ambiguous, or duplicate providers, cancellation, and provider failure;
+ * missing, unusable, ambiguous, or duplicate providers, a selected provider without image
+ * search (`WEB_IMAGE_SEARCH_UNSUPPORTED`), a query image URL the provider could not download
+ * (`WEB_SEARCH_IMAGE_UNREACHABLE`), cancellation, and provider failure;
  * the local fetch provider additionally distinguishes invalid or blocked URLs, redirects,
  * size and timeout limits, and unsupported content types. Tool execution exposes the code in
  * structured error metadata.

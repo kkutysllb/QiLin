@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-**网页搜索提供方**先把 DeepSeek Search API 与 DeepSeek 服务端搜索列出，再列出其他已注册的搜索提供方。选择 DeepSeek Search API 显示**每次搜索结果数**（1–50）；选择传统服务端搜索显示其 API Key、Messages **Base URL** 与**单次请求最多搜索次数**。**网页获取提供方**列出本机直接获取与 DeepSeek Fetch API；Fetch API 在此没有自己的设置项。注册时带描述的提供方会在菜单下方展示描述；Host 不再注册的已选 id 保持可选并标注「未加载」。自动搜索会说明当前会话模型选用的提供方，并附搜索与获取指南链接。
+**网页搜索提供方**先把 DeepSeek Search API 与 DeepSeek 服务端搜索列出，再列出其他已注册的搜索提供方。选择 DeepSeek Search API 显示**每次搜索结果数**（1–50）；选择传统服务端搜索显示其 API Key、Messages **Base URL** 与**单次请求最多搜索次数**。**网页获取提供方**列出本机直接获取与 DeepSeek Fetch API；Fetch API 在此没有自己的设置项。注册时带描述的提供方会在菜单下方展示描述；Host 不再注册的已选 id 保持可选并标注「未加载」。自动搜索使用 DeepSeek Search API，并说明每次搜索按所配置的 DeepSeek API Key 计费，附搜索与获取指南链接。
 
 API Key 不经过设置响应：页面通过凭据域写入旧版小节所引用的名称（默认 `DEEPSEEK_API_KEY`），并报告 Host 是否已持有。YAML 中设置的端点字段（`searchBaseURL`/`searchApiKeyEnv`/`fetchBaseURL`/`fetchApiKeyEnv`）在此只读：以标签列出覆盖字段，不提供控件。一次**保存**按「API 小节 → 传统小节 → 选择」的顺序写入，选择只在其使用的设置落盘后生效；被拒绝的小节保留全部草稿供修改。选择的提供方与部署组合值相同时清除用户覆盖，而不是存一份副本。
 

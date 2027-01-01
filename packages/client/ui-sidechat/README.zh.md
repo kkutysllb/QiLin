@@ -36,7 +36,7 @@ kind: "package-reference"
 
 **转录** 通过 `session.follow` 在线程的子代理地址（当前会话的 `continuable` 子级）上跟随打开的线程。开场快照回放线程自有事件——用户消息、继承边界与助手回复——提交帧到达时追加。继承的父前缀不会出现：它是宿主侧的参考上下文，不属于线程自有日志切片。
 
-**输入框** 将草稿作为侧聊 prompt 发送（`session/sidechatPrompt`），Enter 发送。运行中的线程提供取消（`session/sidechatCancel`）；活跃空闲的线程提供释放（`session/sidechatRelease`）；侧栏按钮从当前会话分叉新线程（`session/sidechatStart`），可用第一个问题命名。
+**输入框** 将草稿作为侧聊 prompt 发送（`session/sidechatPrompt`），Enter 发送。运行中的线程提供取消（`session/sidechatCancel`）；活跃空闲的线程提供释放（`session/sidechatRelease`），释放后未使用的线程会经 `session/sidechatDeleteUnused` 永久删除并从名单中移除，已使用或忙碌的线程则保留；侧栏按钮从当前会话分叉新线程（`session/sidechatStart`），可用第一个问题命名。
 
 <a id="model-experience"></a>
 ## 模型体验

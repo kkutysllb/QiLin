@@ -17,7 +17,7 @@ interface RegisteredCommand {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   ctx.slots.register({
     name: 'root',
     children: {
@@ -52,7 +52,7 @@ async function bench() {
   locale.setLocale('en')
   ctx.provide('locale', locale)
   const fiber = ctx.use({ inject, apply })
-  await fiber.await()
+  await fiber
   return { ctx, fiber, commands, contributions, locale }
 }
 

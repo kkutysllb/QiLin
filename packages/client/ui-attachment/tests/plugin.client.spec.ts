@@ -8,7 +8,7 @@ import { MessageImages } from '../src/client/MessageImages.tsx'
 
 async function bench() {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   ctx.slots.register({
     name: 'root',
     children: {
@@ -20,7 +20,7 @@ async function bench() {
     },
   } as never, () => null)
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
+  await fiber
   return { ctx, fiber }
 }
 

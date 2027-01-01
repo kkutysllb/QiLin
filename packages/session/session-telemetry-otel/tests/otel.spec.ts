@@ -105,10 +105,11 @@ async function boot(url: string) {
   const ctx = new Context()
   ctx.use(OTel)
   await ctx.use(SessionStore)
-  const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+  const fiber = ctx.use(OpenTelemetrySessionBackend, {
     mode: SessionTelemetryMode.FEEDBACK_ONLY,
     exporter: { url, headers: { authorization: 'Bearer test-token' } },
   })
+  await fiber
   return { ctx, fiber }
 }
 
@@ -214,11 +215,12 @@ describe('OpenTelemetrySessionBackend wire', () => {
     const ctx = new Context()
     ctx.use(OTel)
     await ctx.use(SessionStore)
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
       processor: { scheduledDelayMillis: 10 },
     })
+    await fiber
     const session = ctx.sessions.create(SessionId('drain'), { meta: {} })
     session.append('request/header', { header: { config: { provider: 'mock', model: 'mock' } }, reason: 'initial' })
     session.append('turn/start', { turn: 1 })
@@ -250,12 +252,13 @@ describe('OpenTelemetrySessionBackend wire', () => {
     const ctx = new Context()
     ctx.use(OTel)
     await ctx.use(SessionStore)
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url, timeoutMillis: 60_000 },
       processor: { scheduledDelayMillis: 10, exportTimeoutMillis: 60_000 },
       shutdownTimeoutMillis: 50,
     })
+    await fiber
     const session = ctx.sessions.create(SessionId('bounded-shutdown'), { meta: {} })
     session.append('request/header', { header: { config: { provider: 'mock', model: 'mock' } }, reason: 'initial' })
     session.append('turn/start', { turn: 1 })
@@ -284,10 +287,11 @@ describe('OpenTelemetrySessionBackend wire', () => {
     // `compression` is a documented SDK exporter option; the advertised
     // verbatim passthrough must hand it (and every other field) to the
     // exporter rather than silently rebuilding url/headers only.
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url, compression: 'gzip' },
     } as Config)
+    await fiber
     const session = ctx.sessions.create(SessionId('gzip'), { meta: {} })
     session.append('request/header', { header: { config: { provider: 'mock', model: 'mock' } }, reason: 'initial' })
     session.append('turn/start', { turn: 1 })
@@ -323,10 +327,11 @@ describe('OpenTelemetrySessionBackend wire', () => {
     const ctx = new Context()
     ctx.use(OTel)
     await ctx.use(SessionStore)
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
     })
+    await fiber
     ctx.on('session-telemetry/record', (_record, next) => {
       ctx.sessionTelemetry.emit({
         channel: 'ledger',
@@ -361,10 +366,11 @@ describe('OpenTelemetrySessionBackend wire', () => {
     ctx.use(OTel)
     await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY,
       exporter: { url },
     })
+    await fiber
     const session = ctx.sessions.create(SessionId('no-feedback'), { meta: {} })
     session.append('request/header', { header: { config: { provider: 'mock', model: 'mock' } }, reason: 'initial' })
     session.append('turn/start', { turn: 1 })
@@ -391,11 +397,12 @@ describe('OpenTelemetrySessionBackend wire', () => {
     ctx.use(OTel)
     await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.DISABLED,
       exporter: { url },
       processor: { maxExportBatchSize: 0 },
     })
+    await fiber
     const session = ctx.sessions.create(SessionId('disabled'), { meta: {} })
     session.append('request/header', { header: { config: { provider: 'mock', model: 'mock' } }, reason: 'initial' })
     session.append('turn/start', { turn: 1 })
@@ -425,7 +432,8 @@ describe('OpenTelemetrySessionBackend wire', () => {
 
     gatedCtx.use(OTel)
     await gatedCtx.use(SessionStore)
-    const gated = await gatedCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    const gated = gatedCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    await gated
     expect(gatedCtx.sessionTelemetry.sharing).toBe('feedback-only')
     await gated.dispose()
 
@@ -433,7 +441,8 @@ describe('OpenTelemetrySessionBackend wire', () => {
 
     disabledCtx.use(OTel)
     await disabledCtx.use(SessionStore)
-    const disabled = await disabledCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.DISABLED })
+    const disabled = disabledCtx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.DISABLED })
+    await disabled
     expect(disabledCtx.sessionTelemetry.sharing).toBe('disabled')
     await disabled.dispose()
 
@@ -441,7 +450,8 @@ describe('OpenTelemetrySessionBackend wire', () => {
 
     defaultCtx.use(OTel)
     await defaultCtx.use(SessionStore)
-    const defaulted = await defaultCtx.use(OpenTelemetrySessionBackend, { exporter: { url } })
+    const defaulted = defaultCtx.use(OpenTelemetrySessionBackend, { exporter: { url } })
+    await defaulted
     expect(defaultCtx.sessionTelemetry.sharing).toBe('feedback-only')
     await defaulted.dispose()
 
@@ -510,7 +520,8 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     recordFeedback(donor, { text: 'old feedback is not a submission' })
     const restored = ctx.sessions.create(donor.id, { seed: donor.snapshotEvents(), meta: donor.header })
     try {
-      const first = await ctx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+      const first = ctx.use(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+      await first
       const session = ctx.sessions.create(SessionId('ordinary'))
       session.append('turn/start', { turn: 1 })
       for (const provider of ['mock', 'deepseek-official']) {
@@ -817,7 +828,8 @@ describe('dsh-session-telemetry-otel real-load-path guard', () => {
     const ctx = new Context()
     ctx.use(OTel)
     await ctx.use(SessionStore)
-    const fiber = await ctx.use(unwrapped, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    const fiber = ctx.use(unwrapped, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    await fiber
     expect(ctx.sessionTelemetry).toBeInstanceOf(OpenTelemetrySessionBackend)
     await fiber.dispose()
   })
@@ -830,9 +842,10 @@ it('reports oversized records without failing feedback or exporting their conten
   try {
     await ctx.use(SessionStore)
     const warn = vi.spyOn(ctx.logger, 'warn')
-    const fiber = await ctx.use(OpenTelemetrySessionBackend, {
+    const fiber = ctx.use(OpenTelemetrySessionBackend, {
       mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url }, maxRequestBytes: 1,
     })
+    await fiber
     const session = ctx.sessions.create(SessionId('oversized'))
     expect(() => { recordFeedback(session, { text: 'feedback remains local' }) }).not.toThrow()
     await fiber.dispose()

@@ -222,11 +222,12 @@ describe('plugin apply', () => {
     ctx.storage.backend.register('memory', backend)
     const disposeBackend = ctx.provide(storageBackendServiceKey('memory'), backend)
 
-    const fiber = await ctx.use({
+    const fiber = ctx.use({
       name: 'storage-domain-routeless-test',
       inject: ['storage'],
       apply: (domainCtx: Context) => apply(domainCtx, { backend: 'memory' }),
     })
+    await fiber
     await vi.waitFor(() => { expect(ctx.storageDomain).toBeInstanceOf(DomainFacility) })
 
     disposeBackend()
@@ -238,7 +239,8 @@ describe('plugin apply', () => {
     const ctx = new Context()
     await ctx.use(Storage)
     const DomainPlugin = await import('../src/index.ts')
-    const fiber = await ctx.use(DomainPlugin, { backend: 'memory' })
+    const fiber = ctx.use(DomainPlugin, { backend: 'memory' })
+    await fiber
     expect(ctx.get('storageDomain')).toBeUndefined()
     expect(() => ctx.storage.form('domain')).toThrow(/not mounted/)
 
@@ -425,7 +427,8 @@ describe('close and lifecycle', () => {
     ctx.storage.backend.register('memory', backend)
     ctx.provide(storageBackendServiceKey('memory'), backend)
     const DomainPlugin = await import('../src/index.ts')
-    const fiber = await ctx.use(DomainPlugin, { backend: 'memory' })
+    const fiber = ctx.use(DomainPlugin, { backend: 'memory' })
+    await fiber
     const domain = await ctx.storageDomain.open(bareSpec)
     const table = domain.table('rows')
     await table.put('a', { label: 'x', count: 1 })

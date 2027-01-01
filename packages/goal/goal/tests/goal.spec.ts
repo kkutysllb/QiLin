@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import AgentRegistry, { agentEvents } from '@qilin-agent/agent'
 import type { Agent } from '@qilin-agent/agent'
 import { createUserMessage, HarnessError } from '@qilin-agent/llm'
@@ -116,7 +116,7 @@ describe('GoalService creation and replay', () => {
   it('does not activate without the required projection registry', async () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
-    await ctx.use(GoalService)
+    expect(await ctx.use(GoalService).settle()).toEqual({ state: FiberState.PENDING, inject: ['sessionProjections'] })
     expect(ctx.get('goals')).toBeUndefined()
   })
 
@@ -271,7 +271,8 @@ describe('GoalService creation and replay', () => {
     const ctx = new Context()
     await ctx.use(AgentRegistry)
     await ctx.use(SessionProjectionRegistry)
-    const fiber = await ctx.use(GoalService)
+    const fiber = ctx.use(GoalService)
+    await fiber
     const first = ctx.goals
     const stub = stubAgent('goal-hmr')
     await ctx.agents.register(stub.agent)

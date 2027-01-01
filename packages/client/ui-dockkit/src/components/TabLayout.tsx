@@ -16,6 +16,8 @@ import css from './dockkit.module.css'
 export interface TabRetention {
   /** Whether a visited body survives hiding; omitted means visibility-mounted. */
   readonly keepMounted?: (tab: TabRecord) => boolean
+  /** Subscribe to whether one tab's visited body survives hiding. Keep the same hook throughout the layout's lifetime. */
+  readonly useTabKeepMounted?: (tabId: TabId) => boolean | undefined
   /** Whether this layout's Session is on screen; defaults to true. */
   readonly active?: boolean
 }
@@ -51,12 +53,17 @@ interface TabHostProps extends LayoutProps {
  * @param props.active - whether the owning Session is on screen.
  * @returns the tab's cell.
  */
+function useNoTabKeepMounted(): undefined {
+  return undefined
+}
+
 function TabHost({ state, callbacks, intents, tab, pane, column, floats, focusRequest, keepMounted,
-  active = true }: TabHostProps): ReactNode {
+  useTabKeepMounted = useNoTabKeepMounted, active = true }: TabHostProps): ReactNode {
   const floating = pane.host === 'float'
   const selected = floating || pane.activeTabId === tab.id
   const visible = active && selected && (floating || state.expanded)
-  const retained = keepMounted?.(tab) ?? false
+  const dynamicKeepMounted = useTabKeepMounted(tab.id) === true
+  const retained = (keepMounted?.(tab) ?? false) || dynamicKeepMounted
   const [visited, setVisited] = useState(visible)
   if (visible && !visited) setVisited(true)
   const host = useRef<HTMLElement | null>(null)
@@ -119,7 +126,7 @@ function TabHost({ state, callbacks, intents, tab, pane, column, floats, focusRe
             ? <FloatHeader
               paneId={pane.id} tab={tab} labels={callbacks.labels} intents={intents}
               renderTabTitle={callbacks.renderTabTitle} renderTabIcon={callbacks.renderTabIcon}
-              canCloseTab={callbacks.canCloseTab} drag={floats.drag}
+              canCloseTab={callbacks.canCloseTab} useTabDirty={callbacks.useTabDirty} drag={floats.drag}
             />
             : <TabStrip state={state} pane={pane} callbacks={callbacks} />)}
         </div>

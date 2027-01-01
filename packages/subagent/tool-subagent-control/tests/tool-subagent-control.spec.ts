@@ -345,7 +345,8 @@ describe('dsh-tool-subagent-control', () => {
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const fiber = await ctx.use(tool)
+    const fiber = ctx.use(tool)
+    await fiber
     expect(ctx.tools.schemas().some(schema => schema.name === 'send_message')).toBe(true)
     expect(ctx.tools.schemas().some(schema => schema.name === 'interrupt_agent')).toBe(true)
     await fiber.dispose()
@@ -360,7 +361,8 @@ describe('dsh-tool-subagent-control', () => {
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const fiber = await ctx.use(tool, { interrupt: false })
+    const fiber = ctx.use(tool, { interrupt: false })
+    await fiber
     expect(ctx.tools.schemas().some(schema => schema.name === 'send_message')).toBe(true)
     expect(ctx.tools.schemas().some(schema => schema.name === 'interrupt_agent')).toBe(false)
     await fiber.dispose()

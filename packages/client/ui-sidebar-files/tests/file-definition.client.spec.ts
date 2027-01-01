@@ -44,6 +44,7 @@ describe('fileDefinition', () => {
     expect(definition.single).toBeUndefined()
     expect(definition.guide).toBeUndefined()
     expect(definition.icon).toBeUndefined()
+    expect(definition.keepMounted).toBe(true)
     expect(definition.patterns).toEqual(['qilin-resource://file/**'])
   })
 

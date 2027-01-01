@@ -33,7 +33,7 @@ function deferred<T>() {
 
 async function bench(isLoopback = true) {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -59,7 +59,7 @@ async function bench(isLoopback = true) {
   })
   const events = new TestRemote(ctx, { settings: { describe, mutate } })
   events.$host = { home: undefined, isLoopback }
-  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply })
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, locale, describe, mutate, events,
     setHostSection: (next: Record<string, unknown>) => { Object.assign(section, next) },
@@ -122,7 +122,7 @@ describe('ui-theme apply', () => {
   it('presents both desktop font actions with their accepted physical combinations', async () => {
     const b = await bench()
     const keyboard = fontKeyboard(b.ctx)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     expect(keyboard.registry.fixedCatalog.getSnapshot().map(row => ({
       label: row.label, keys: row.keys, bindings: row.bindings.map(bindingKey),
     }))).toEqual([
@@ -137,7 +137,7 @@ describe('ui-theme apply', () => {
     const keyboard = fontKeyboard(b.ctx)
     declareItems(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     const theme = b.ctx.get('theme') as ThemeRuntime
     const { instance } = rowFaceOf(b.slots, FontSettingsGroup)
 
@@ -162,7 +162,7 @@ describe('ui-theme apply', () => {
   it('consumes font shortcuts at a size limit without persisting another write', async () => {
     const b = await bench()
     const keyboard = fontKeyboard(b.ctx)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     theme.setFontSize('text', 22)
     theme.setFontSize('code', 16)
@@ -177,14 +177,14 @@ describe('ui-theme apply', () => {
   it('leaves browser zoom and locally owned input unchanged', async () => {
     const browser = await bench()
     const web = fontKeyboard(browser.ctx, 'web')
-    await browser.ctx.use({ inject: [...inject], apply }).await()
+    await browser.ctx.use({ inject: [...inject], apply })
     expect(web.registry.fixedCatalog.getSnapshot()).toEqual([])
     expect(web.press()).not.toHaveBeenCalled()
     await browser.ctx.fiber.dispose()
 
     const b = await bench()
     const keyboard = fontKeyboard(b.ctx)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     for (const gesture of [
       { composing: true }, { defaultPrevented: true }, { repeat: true }, { alt: true },
       { meta: false }, { control: true }, { code: 'KeyA' }, { code: 'Minus', shift: true },
@@ -203,7 +203,7 @@ describe('ui-theme apply', () => {
   it('provides the service, registers localized copy, and registers the appearance and typography rows (declaration before or after apply)', async () => {
     const before = await bench()
     declareItems(before.slots)
-    await before.ctx.use({ inject: [...inject], apply }).await()
+    await before.ctx.use({ inject: [...inject], apply })
     expect(before.locale.bind(SETTINGS_NS)('appearance.title')).toBe('外观')
     expect(before.locale.bind(SETTINGS_NS)('fontSize.text.title')).toBe('字号大小')
     before.locale.setLocale('en')
@@ -217,7 +217,7 @@ describe('ui-theme apply', () => {
 
     const after = await bench()
     const fiber = after.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(after.slots.entries(SLOT)).toHaveLength(0)
     declareItems(after.slots)
     await Promise.resolve()
@@ -228,7 +228,7 @@ describe('ui-theme apply', () => {
   it('mirrors the persisted preference into the appearance row and routes face writes back', async () => {
     const b = await bench()
     declareItems(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     theme.setTheme('dark')
 
@@ -248,7 +248,7 @@ describe('ui-theme apply', () => {
   it('mirrors registered skins, re-resolves their labels on a language switch, and routes skin writes back', async () => {
     const b = await bench()
     declareItems(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     const entry = b.slots.entries(SLOT).find(e => e.component === AppearanceRow)!
     const handle = entry.store as ReturnType<typeof createAppearanceRowStore>
@@ -273,7 +273,7 @@ describe('ui-theme apply', () => {
   it('projects theme snapshots into both row stores and routes face writes back', async () => {
     const b = await bench()
     declareItems(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     // An event ahead of any inject hits the unbound-actions arm.
     theme.setFontSize('text', 16)
@@ -300,7 +300,7 @@ describe('ui-theme apply', () => {
     b.setHostSection({ preference: 'dark', fontSize: 17 })
     b.events.emit('settings/document-updated', [THEME_SETTINGS_NAMESPACE, 0])
     declareItems(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     await vi.waitFor(() => { expect(theme.getTheme().preference).toBe('dark') })
     expect(theme.getTheme().fontSizes.text).toBe(17)
@@ -318,7 +318,7 @@ describe('ui-theme apply', () => {
 
     const remote = await bench(false)
     declareItems(remote.slots)
-    await remote.ctx.use({ inject: [...inject], apply }).await()
+    await remote.ctx.use({ inject: [...inject], apply })
     const remoteTheme = remote.ctx.get('theme') as ThemeRuntime
     remoteTheme.setTheme('dark')
     await Promise.resolve()
@@ -336,7 +336,7 @@ describe('ui-theme apply', () => {
     // answer, so activation never blocks on the settings transport.
     b.events.emit('settings/document-updated', [THEME_SETTINGS_NAMESPACE, 0])
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     const theme = b.ctx.get('theme') as ThemeRuntime
     expect(theme.getTheme().preference).toBe('system')
     pending.resolve(await describe())
@@ -348,7 +348,7 @@ describe('ui-theme apply', () => {
     const b = await bench()
     b.setHostSection({ preference: 'sepia' })
     b.events.emit('settings/document-updated', [THEME_SETTINGS_NAMESPACE, 0])
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const theme = b.ctx.get('theme') as ThemeRuntime
     await vi.waitFor(() => { expect(b.describe).toHaveBeenCalledTimes(2) })
     expect(theme.getTheme().preference).toBe('system')
@@ -357,7 +357,7 @@ describe('ui-theme apply', () => {
   it('recovers after an HMR collapse of the declaring entry (stale disposer must not block)', async () => {
     const b = await bench()
     const host = declareItems(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     expect(b.slots.entries(SLOT)).toHaveLength(2)
 
     // Collapse: the declarer dies, the cascade removes our entries while the
@@ -374,7 +374,7 @@ describe('ui-theme apply', () => {
     const b = await bench()
     declareItems(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.slots.entries(SLOT)).toHaveLength(2)
     await fiber.dispose()
     expect(b.slots.entries(SLOT)).toHaveLength(0)
@@ -384,7 +384,7 @@ describe('ui-theme apply', () => {
     // Never-declared bench: the effect disposer's dispose arm stays undefined.
     const quiet = await bench()
     const f2 = quiet.ctx.use({ inject: [...inject], apply })
-    await f2.await()
+    await f2
     await f2.dispose()
     expect(quiet.slots.entries(SLOT)).toHaveLength(0)
   })

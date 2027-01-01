@@ -449,7 +449,7 @@ export class AgentLoop extends Service implements AgentFactory {
     const ctx = this.runtime.ctx
     const active = ctx.get('sessionPersistence')
     if (active !== undefined) return active
-    if (ctx.reflect.get('sessionPersistence', false) === undefined) return undefined
+    if (ctx[Context.services]._getImpl('sessionPersistence', false) === undefined) return undefined
     const ready = Promise.withResolvers<SessionPersistence>()
     const fiber = ctx.inject(['sessionPersistence'], (childCtx: Context) => {
       ready.resolve(childCtx.sessionPersistence)

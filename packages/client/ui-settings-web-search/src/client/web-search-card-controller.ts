@@ -319,8 +319,19 @@ export class WebSearchCardController {
     return this.providers === undefined || this.providers[capability].some(info => info.id === id)
   }
 
-  private searchKind(): WebSearchKind {
+  /**
+   * The search provider the Host runs while Automatic names none: the
+   * shipped DeepSeek Search API whenever the deployment composes it.
+   */
+  private shownSearchProvider(): string {
     const id = this.selected('searchProvider')
+    if (id !== '' || !this.selection.shell().available) return id
+    const composed = (this.scopes.web.getSnapshot().base as WebProviderSelection | undefined)?.searchProvider
+    return composed === undefined ? PROVIDER_IDS.apiSearch : ''
+  }
+
+  private searchKind(): WebSearchKind {
+    const id = this.shownSearchProvider()
     if (id === '' || !this.registered('search', id)) return 'none'
     if (id === PROVIDER_IDS.apiSearch) return this.api.shell().available ? 'deepseek' : 'none'
     if (id === PROVIDER_IDS.legacySearch) return this.legacy.shell().available ? 'legacy' : 'none'

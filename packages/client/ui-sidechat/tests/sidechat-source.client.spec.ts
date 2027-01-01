@@ -66,4 +66,17 @@ describe('sidechat source', () => {
     expect(listener).toHaveBeenCalledTimes(2)
     expect(source.getSnapshot().busy).toBe(false)
   })
+
+  it('removes a deleted thread and keeps another selected thread', () => {
+    const source = createSidechatSource()
+    const gone = sid('session-gone')
+    const kept = sid('session-kept')
+    source.setThreads([row({ id: gone }), row({ id: kept })])
+    source.select(kept)
+    source.resetEntries(kept, [{ seq: 1, kind: 'user', text: 'kept' }])
+    source.removeThread(gone)
+    expect(source.getSnapshot().threads.map(entry => entry.id)).toEqual([kept])
+    expect(source.getSnapshot().selectedId).toBe(kept)
+    expect(source.getSnapshot().entries[kept]).toHaveLength(1)
+  })
 })

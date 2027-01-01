@@ -47,7 +47,8 @@ async function mount(ready: (provider: string | undefined) => Promise<boolean>) 
   await ctx.use(WebRuntime, { searchProvider: 'stub' })
   ctx.web.registerSearchProvider(search)
   await ctx.use(AgentRegistry)
-  const fiber = await ctx.use(ToolWeb)
+  const fiber = ctx.use(ToolWeb)
+  await fiber
   return { ctx, fiber }
 }
 

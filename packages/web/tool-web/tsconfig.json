@@ -31,6 +31,12 @@
       "path": "../../credentials/credentials"
     },
     {
+      "path": "../../fs/fs"
+    },
+    {
+      "path": "../../attachment/attachment"
+    },
+    {
       "path": "../../core/system-prompt"
     },
     {

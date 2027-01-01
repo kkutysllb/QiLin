@@ -620,7 +620,8 @@ describe('terminal-bash plugin shape', () => {
     await ctx.use(SessionProjectionRegistry)
     await ctx.use(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     await ctx.use(StubSubprocessRuntime)
-    const fiber = await ctx.use(ptyLocal, config())
+    const fiber = ctx.use(ptyLocal, config())
+    await fiber
     expect(ctx.terminals.listBackends()).toEqual(['shell'])
     await fiber.dispose()
     expect(ctx.terminals.listBackends()).toEqual([])
@@ -655,7 +656,8 @@ describe('terminal-bash plugin shape', () => {
     await ctx.use(StubSubprocessRuntime)
 
     const session = ctx.sessions.create(SessionId('mode-owner'))
-    const ownerFiber = await ctx.use(() => {})
+    const ownerFiber = ctx.use(() => {})
+    await ownerFiber
     const owner: Agent = {
       id: session.id, options: {}, session, inbox: unsupportedInbox(),
       status: 'idle',
@@ -666,7 +668,8 @@ describe('terminal-bash plugin shape', () => {
       whenIdle: () => Promise.resolve(),
     }
     await ctx.agents.register(owner)
-    const providerFiber = await registerStubLocalBackend(ctx, () => stubLocalSession())
+    const providerFiber = registerStubLocalBackend(ctx, () => stubLocalSession())
+    await providerFiber
     const created = await ctx.terminals.spawn(owner, { type: 'stub' })
 
     const unrelated = ctx.sessions.create(SessionId('unrelated-mode'))
@@ -678,19 +681,17 @@ describe('terminal-bash plugin shape', () => {
     expect(() => { setSandboxMode(session, 'danger-full-access') }).not.toThrow()
     await providerFiber.dispose()
     expect(ctx.terminals.listBackends()).toEqual([])
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
-      errors: expect.arrayContaining([expect.objectContaining({
-        message: expect.stringContaining('cannot change sandbox mode from "danger-full-access" to "read-only" while persistent terminal sessions are open or being created; wait for creation to settle and close them first'),
-      })]),
-    }))
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(
+      'cannot change sandbox mode from "danger-full-access" to "read-only" while persistent terminal sessions are open '
+      + 'or being created; wait for creation to settle and close them first',
+    )
     expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode')).toHaveLength(1)
 
-    const replacementFiber = await registerStubLocalBackend(ctx, () => stubLocalSession())
+    const replacementFiber = registerStubLocalBackend(ctx, () => stubLocalSession())
+    await replacementFiber
     const second = await ctx.terminals.spawn(owner, { type: 'stub' })
     await replacementFiber.dispose()
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
-      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('open or being created') })]),
-    }))
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow('open or being created')
 
     await ctx.terminals.kill(owner, created.sessionId)
     await ctx.terminals.kill(owner, second.sessionId)
@@ -709,7 +710,8 @@ describe('terminal-bash plugin shape', () => {
     await ctx.use(StubSubprocessRuntime)
 
     const session = ctx.sessions.create(SessionId('pending-mode-owner'))
-    const ownerFiber = await ctx.use(() => {})
+    const ownerFiber = ctx.use(() => {})
+    await ownerFiber
     const owner: Agent = {
       id: session.id, options: {}, session, inbox: unsupportedInbox(),
       status: 'idle',
@@ -725,9 +727,7 @@ describe('terminal-bash plugin shape', () => {
     const spawning = ctx.terminals.spawn(owner, { type: 'stub' })
 
     expect(ctx.terminals.hasOwnerActivity(owner)).toBe(true)
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
-      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('open or being created') })]),
-    }))
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow('open or being created')
     gate.resolve(undefined)
     const created = await spawning
     await ctx.terminals.kill(owner, created.sessionId)

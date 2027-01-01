@@ -27,7 +27,7 @@ import type {} from '@qilin-agent/client-ui-context-menu/client'
 import { IconCloseOutlineRegular } from '@qilin-agent/client-ui-primitives'
 import { observeSidebarFocus } from './focus.ts'
 import { registerSidebarShortcuts } from './shortcuts.ts'
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/client-resources/client'
 import type {} from '@qilin-agent/client-ui-renderer/client'
 import type {} from '@qilin-agent/client-ui-session/client'
@@ -170,8 +170,8 @@ export function apply(ctx: ClientContext): void {
       present(undefined)
     }
   }, 'ui-sidebar-right: on-screen Session')
-  const disposeRegistry = ctx.reflect.provide('sidebarRightTabs', tabs)
-  const disposeService = ctx.reflect.provide('sidebarRight', controller)
+  const disposeRegistry = ctx[ClientContext.services].provide('sidebarRightTabs', tabs)
+  const disposeService = ctx[ClientContext.services].provide('sidebarRight', controller)
   // Registered first, so it tears down last: the faces outlive every seat and
   // type that reaches for them. provide()'s disposer settles asynchronously;
   // teardown is synchronous fire-and-forget, matching ui-layout's root entry.
@@ -296,7 +296,11 @@ export function apply(ctx: ClientContext): void {
             try { controller.closeIn(sessionId, tabId) }
             catch (error) { console.error('Sidebar tab close failed:', error) }
           },
-          keyedHooks: { tabNavigation: key => controller.tabDomain.occurrence(sessionId, { id: key as TabId }).navigation },
+          keyedHooks: {
+            tabNavigation: key => controller.tabDomain.occurrence(sessionId, { id: key as TabId }).navigation,
+            tabKeepMounted: key => controller.tabDomain.occurrence(sessionId, { id: key as TabId }).keepMounted,
+            tabDirty: key => controller.tabDomain.occurrence(sessionId, { id: key as TabId }).dirty,
+          },
           occurrence: tab => controller.tabDomain.occurrence(sessionId, tab),
         }),
       }, RightbarSeat)

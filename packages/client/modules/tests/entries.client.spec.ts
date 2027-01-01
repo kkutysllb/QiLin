@@ -9,7 +9,7 @@ const contexts: Context[] = []
 afterEach(async () => {
   for (const ctx of contexts.splice(0)) {
     await ctx.fiber.dispose()
-    await ctx.fiber.await()
+    await ctx.fiber
   }
   document.head.querySelectorAll('style').forEach((el) => { el.remove() })
   document.body.replaceChildren()
@@ -365,6 +365,15 @@ it('reports Loader import failures and recovers the same entry after the importe
   broken = true
   await expect(b.modules.entries.reload('a', 'r1')).rejects.toThrow('import failed')
   expect(b.modules.entries.state.getSnapshot().failures[0]?.id).toBe('a')
+})
+
+it('rejects a rebuilt module whose replacement fails to activate', async () => {
+  let broken = false
+  const b = await bench(graph(row('flaky')), {
+    flaky: () => ({ apply() { if (broken) throw new Error('replacement apply failed') } }),
+  })
+  broken = true
+  await expect(b.modules.entries.reload('flaky', 'r1')).rejects.toThrow('replacement apply failed')
 })
 
 it.each([false, true])('does not mount a materialized factory after a newer removal (rebuild: %s)', async (rebuild) => {

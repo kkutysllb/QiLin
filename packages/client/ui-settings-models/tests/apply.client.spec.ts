@@ -19,7 +19,7 @@ import type { IndexInjection } from '@qilin-agent/host-webserver'
 
 async function bench(isLoopback = true, settings?: object, services: object = {}) {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -42,7 +42,7 @@ async function bench(isLoopback = true, settings?: object, services: object = {}
   })
   // The fixed Host facts the settings provider reads its persistence from.
   remote.$host = { home: undefined, isLoopback }
-  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply })
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, remote }
 }
 
@@ -66,7 +66,7 @@ describe('ui-settings-models apply', () => {
     const ctx = new Context()
     try {
       const host = ctx.use(hostPlugin, { credentialOnboarding: false })
-      await host.await()
+      await host
       const rows: IndexInjection[] = []
       ctx.emit('webserver/index-inject', rows)
       expect(rows).toEqual([{ kind: 'global', name: ONBOARDING_CONFIG_GLOBAL, value: { credentialOnboarding: false } }])
@@ -94,20 +94,20 @@ describe('ui-settings-models apply', () => {
     const explicit = await bench()
     declare(explicit.slots)
     vi.stubGlobal(ONBOARDING_CONFIG_GLOBAL, { credentialOnboarding: true })
-    await explicit.ctx.use({ inject: [...inject], apply }).await()
+    await explicit.ctx.use({ inject: [...inject], apply })
     expect(explicit.slots.entries('settings.onboarding').map(entry => entry.options.id)).toEqual(['deepseek-official'])
 
     const absent = await bench()
     declare(absent.slots)
     vi.unstubAllGlobals()
-    await absent.ctx.use({ inject: [...inject], apply }).await()
+    await absent.ctx.use({ inject: [...inject], apply })
     // No published payload keeps the browser step: the Host default is true.
     expect(absent.slots.entries('settings.onboarding').map(entry => entry.options.id)).toEqual(['deepseek-official'])
 
     const disabled = await bench()
     declare(disabled.slots)
     vi.stubGlobal(ONBOARDING_CONFIG_GLOBAL, { credentialOnboarding: false })
-    await disabled.ctx.use({ inject: [...inject], apply }).await()
+    await disabled.ctx.use({ inject: [...inject], apply })
     expect(disabled.slots.entries('settings.onboarding')).toEqual([])
     expect(disabled.slots.entries('settings.section').map(entry => entry.options.id)).toEqual(['models'])
   })
@@ -122,7 +122,7 @@ describe('ui-settings-models apply', () => {
   it('registers the models nav entry for declarations before or after apply', async () => {
     const before = await bench()
     declare(before.slots)
-    await before.ctx.use({ inject: [...inject], apply }).await()
+    await before.ctx.use({ inject: [...inject], apply })
     const entry = before.slots.entries('settings.section')[0]!
     expect(entry.component).toBe(ModelsSection)
     expect(entry.options).toMatchObject({ id: 'models', order: 10 })
@@ -149,7 +149,7 @@ describe('ui-settings-models apply', () => {
     expect(typeof deepSeekInjected.operations.storeCredential).toBe('function')
 
     const after = await bench()
-    await after.ctx.use({ inject: [...inject], apply }).await()
+    await after.ctx.use({ inject: [...inject], apply })
     expect(after.slots.entries('settings.section')).toHaveLength(0)
     expect(after.slots.entries('settings.onboarding')).toHaveLength(0)
     declare(after.slots)
@@ -163,7 +163,7 @@ describe('ui-settings-models apply', () => {
   it('the label thunk follows the active locale without re-registration', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     b.locale.setLocale('en')
     expect(resolveSlotLabel(b.slots.entries('settings.section')[0]!.options.label)).toBe('Models')
     const injected = b.slots.entries('settings.section')[0]!.inject as unknown as () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected
@@ -175,7 +175,7 @@ describe('ui-settings-models apply', () => {
 
   it('locale change while the slot is undeclared stays a no-op', async () => {
     const b = await bench()
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     b.locale.setLocale('en')
     expect(b.slots.entries('settings.section')).toHaveLength(0)
     b.locale.setLocale('zh')
@@ -184,7 +184,7 @@ describe('ui-settings-models apply', () => {
   it('re-registers after an HMR collapse re-declares the slot (stale disposer must not block)', async () => {
     const b = await bench()
     const redeclare = declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     expect(b.slots.entries('settings.section')).toHaveLength(1)
     // Declarer unload: the cascade removes our entry while our local
     // disposer variable goes stale.
@@ -205,7 +205,7 @@ describe('ui-settings-models apply', () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     // A keyed card extension and a footer entry register through the ordinary
     // ledger once the section's registration declared the seats.
     const disposeCard = b.slots.register(
@@ -227,7 +227,7 @@ describe('ui-settings-models apply', () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.locale.bind('settings.models')('nav')).toBe('模型管理')
     await fiber.dispose()
     expect(b.slots.entries('settings.section')).toHaveLength(0)
@@ -243,7 +243,7 @@ describe('pushed invalidations', () => {
   it('ignores invalidations before the page ever loaded', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     // The fake wire face has no methods: a fetch attempt would throw.
     b.remote.emit('settings/document-updated', ['llm-pi-ai', 1])
     b.remote.emit('credentials/reference-updated', ['OPENAI_API_KEY'])
@@ -270,7 +270,7 @@ describe('pushed invalidations', () => {
   it('routes pushed credential invalidation into the shared onboarding join', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const entry = b.slots.entries('settings.onboarding')
       .find(candidate => candidate.options.id === 'deepseek-official')!
     const injected = (
@@ -302,7 +302,7 @@ describe('pushed invalidations', () => {
     const listProviders = vi.fn(() => Promise.resolve({ ok: true as const, value: [] }))
     const b = await bench(true, { describe }, { listProviders })
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const entry = b.slots.entries('settings.section')
       .find(candidate => candidate.options.id === 'models')!
     const injected = (

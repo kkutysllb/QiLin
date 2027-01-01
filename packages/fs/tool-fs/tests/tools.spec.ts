@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import { CodingRuntime } from '@qilin-agent/coding-runtime'
 import { createScope, type Scope } from '@qilin-agent/scope'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
@@ -223,7 +223,8 @@ describe('registration', () => {
     const ctx = new Context()
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
-    await ctx.use(ToolFs) // no fs provider
+    expect(await ctx.use(ToolFs).settle())
+      .toMatchObject({ state: FiberState.PENDING, inject: ['fs'] }) // no fs provider
     expect(ctx.tools.schemas()).toHaveLength(0)
   })
 
@@ -248,7 +249,8 @@ describe('registration', () => {
     await ctx.use(ToolRuntime)
     await ctx.use(FakeFs)
     await ctx.use(FsPolicy)
-    const fiber = await ctx.use(ToolFs)
+    const fiber = ctx.use(ToolFs)
+    await fiber
     // Each tool contributes BOTH a schema and a prompt section; disposal must
     // withdraw both, not just the schemas.
     expect(ctx.tools.schemas()).toHaveLength(4)

@@ -117,6 +117,8 @@ Sidebar 声明五个扩展 slot；其文档 tab 另行声明下表中的 keyed �
 
 `navigation.revision` 在每次导航到该 tab 时递增，`params` 不变也递增，正文可仅凭「又被导航了」行动；按地址打开的 tab 为 `1`，没有人按地址打开的记录——种入的引导、撤销恢复的 tab——为 `0`。Tab 域为每条打开的记录保有一个 occurrence：记录出现即在资源模型里钉住，因此切换 tab 卸载正文也不丢内容；记录消失即中止并丢弃；撤销恢复的记录是新的 occurrence（[Tab 域](../../packages/client/ui-sidebar-right/README.zh.md#the-tab-domain)）。
 
+`TabOccurrence.retain()` 在该标签页被隐藏或显示其他 Session 时，让单个标签页已初始化的正文及其 Session View 保持挂载，无论其类型声明了什么；`TabOccurrence.keepMounted` 发布当前是否仍有持有。`TabOccurrence.markDirty()` 与 `TabOccurrence.dirty` 对未保存改动做同样的持有，标签页的 chip 或浮窗头部会以圆点标记该状态；关闭 handler 可以返回 `false` 来保留标签页并作废关闭或替换请求，让所有者先询问未保存的改动。返回的 disposer 都是幂等的，标签记录结束时释放所有持有（[Tab 域](../../packages/client/ui-sidebar-right/README.zh.md#the-tab-domain)）。
+
 <a id="tab-switches"></a>
 ## 标签页开关与持久化
 

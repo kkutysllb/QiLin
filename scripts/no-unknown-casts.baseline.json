@@ -250,7 +250,6 @@
   },
   "packages/api/session-controller/tests/commands-create-fork.host.spec.ts": {
     "9910c2717b4be0b1d931a81447639094b314012297de3133d0557df9d2f76401": 1,
-    "d961dc67779f636692251bbcf8c152c886f273e0f821202e9d13a4ee4ed063f7": 1,
     "e929814f19128d947cc0188ecfe39833ffd5cf3f2c7155ddfef94ba9740d2bfd": 1
   },
   "packages/api/session-controller/tests/commands-queue-attachment.host.spec.ts": {
@@ -535,7 +534,6 @@
     "f5a208f3ac88b7d5c0de75f72c4a4652b85e21f4ebddf397bd2ff3265a66f6e2": 2
   },
   "packages/client/ui-chat/tests/chat-view.client.spec.tsx": {
-    "6061de0a1e01547eb1abf9d4e1b5fa79fda112fa35dda980775491123413dcce": 3,
     "6787497d471fc8faaa78ffcbd497c36ceba82c1b8ee16d0d450b405ad4dddc25": 1
   },
   "packages/client/ui-chat/tests/conversation-node-definitions.client.spec.ts": {
@@ -887,7 +885,6 @@
     "89928b6d47434837e0ff1afc56684d1138d649bd9affb7d7f63fda485cd84b57": 1
   },
   "packages/client/ui-tool/tests/image-card.client.spec.tsx": {
-    "1a5ae4c2528dae3d43a3decbe30410647b6e60104341e070fd4de2c6a668a607": 1,
     "243adbaaccfd67bbb9294fd50402e79b23a9b3dbdd75571a4cf62a15a5ecf52d": 1,
     "a4968fcd795d3444b0896dcd7e9688e84335d4fcc72e138c46f951d157a421c7": 1
   },
@@ -908,7 +905,6 @@
     "f5818e65d60cbb0c16df2dd6ab9b372fbe70ef24b16ddd62737e38f846bdc1c4": 1
   },
   "packages/client/ui-tool/tests/web-card.client.spec.tsx": {
-    "61421a6a2be4d3ea3ad36fcacdc9a6e29c9c2c4f2b29d69cf739123f9dfb4257": 1,
     "eda02ef24697e9665ce4c1f6b3d701854bc9083574011e0f3bbd21161206b32b": 1
   },
   "packages/client/ui-trajectory/src/client/trajectory-compaction-definition.ts": {
@@ -969,7 +965,6 @@
     "b467270b0c2a95d6b29939f6baf4d5c8e5031e99a1d15437a3060f35735d8d37": 1
   },
   "packages/client/ui-workspace/tests/toast.client.spec.tsx": {
-    "37759ea5cbc583206a8f6f57b1742231a73ec03f481efb6d0eaf2ef49da7213f": 1,
     "59f2c955d91bb2fe815d5fc50ecc66efee7612dfccd2f1dd57d26b0d4338d326": 1
   },
   "packages/client/web/tests/boot-client.client.spec.ts": {
@@ -1389,7 +1384,6 @@
     "2f3ce020f446ca3e9010d0ad7fe1aa5b9fd99614dc19272211056ce39331c8d0": 1
   },
   "packages/extensions/kylin-client-runner/tests/runner.client.spec.ts": {
-    "463dd61bf42165d77fd5d1d62cf689b2d41531528254cd4865f01f4fa1d96092": 1,
     "d470f11b9753557d36e52dcc1e2ce1157944fe476c3cc0d430cf9575d7bc5305": 1,
     "d513598748767304a49e495ac89be92ab699e22deb9d57e25d3cc8b1d6d19b29": 1,
     "e9ed591c66dcf1bd6eac4a95f1cd595cc54f32eb88c0dc366aa81d1c2c28f947": 1

@@ -8,6 +8,7 @@
  * denied write leaves no file on disk.
  */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -27,13 +28,13 @@ let workspace: string
 let outside: string
 let ctx: Context
 let fs: SandboxedFileSystem
-let fiber: Awaited<ReturnType<Context['use']>>
+let fiber: Fiber
 
 async function boot(mode: SandboxMode): Promise<void> {
   ctx = new Context()
   await ctx.use(SessionProjectionRegistry)
   await ctx.use(SandboxPolicyService, { mode, workspaceRoot: workspace })
-  fiber = await ctx.use(SandboxedFileSystem, { cwd: workspace })
+  fiber = (await (async () => { const __fiber = ctx.use(SandboxedFileSystem, { cwd: workspace }); await __fiber; return [__fiber] })())[0]!
   fs = ctx.fs as SandboxedFileSystem
 }
 
@@ -199,7 +200,8 @@ describe('workspace-write with the filesystem root as the workspace (a root endi
     const rootCtx = new Context()
     await rootCtx.use(SessionProjectionRegistry)
     await rootCtx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: parse(base).root })
-    const rootFiber = await rootCtx.use(SandboxedFileSystem, { cwd: workspace })
+    const rootFiber = rootCtx.use(SandboxedFileSystem, { cwd: workspace })
+    await rootFiber
     const rootFs = rootCtx.fs as SandboxedFileSystem
     try {
       const path = join(base, 'anywhere.txt') // outside temp — allowed only via the filesystem root
@@ -349,7 +351,8 @@ describe('registration and HMR safety', () => {
     await fiber.dispose()
     expect(ctx.get('fs')).toBeUndefined()
     // Re-mount below the disposed one to prove no lingering registration.
-    fiber = await ctx.use(SandboxedFileSystem, { cwd: workspace })
+    fiber = ctx.use(SandboxedFileSystem, { cwd: workspace })
+    await fiber
     expect(ctx.fs).toBeInstanceOf(SandboxedFileSystem)
   })
 })

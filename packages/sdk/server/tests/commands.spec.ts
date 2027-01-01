@@ -41,7 +41,8 @@ async function setup(registry = true, peer?: JsonRpcTransportPeer) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
-  const loop = await ctx.use(AgentLoop, { agents: [] })
+  const loop = ctx.use(AgentLoop, { agents: [] })
+  await loop
   if (registry) await ctx.use(CommandRuntime)
   ctx.llm.registerAdapter(['mock'], new UnusedModel())
   const transport: JsonRpcTransportPeer = peer ?? {

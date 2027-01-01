@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Search and fetch the web through the DeepSeek Search and Fetch APIs: one direct request per operation, without an auxiliary model request. The plugin registers `deepseek-search-api` and `deepseek-fetch-api`, which share one credential and one API base, and authenticates with an API key resolved per operation. Search returns titles, URLs, available snippets, and available publication dates; Fetch returns page Markdown. Messages search stays in [qilin-web-search-deepseek](../web-search-deepseek/README.md); the model-facing tools live in [qilin-tool-web](../tool-web/README.md).
+Search and fetch the web through the DeepSeek Search and Fetch APIs: one direct request per operation, without an auxiliary model request. The plugin registers `deepseek-search-api` and `deepseek-fetch-api`, which share one credential and one API base, and authenticates with an API key resolved per operation. Search returns titles, URLs, available snippets, available publication dates, and image addresses for image search; Fetch returns page Markdown. Messages search stays in [qilin-web-search-deepseek](../web-search-deepseek/README.md); the model-facing tools live in [qilin-tool-web](../tool-web/README.md).
 
 ## Table of Contents
 
@@ -64,7 +64,11 @@ A non-empty literal `apiKey` wins over `apiKeyEnv`; the reference resolves throu
 
 ### Results and failures
 
-The Search API receives `query`, `count` (the configured count, or the request's smaller `maxResults`), `need_content: false`, and, unless `sendOriginalQuestion` is off, `ori_question`: the text of the initiating Session's latest human prompt with whitespace collapsed and cut to 128 characters. A search outside a Session or without such a prompt omits it. The provider maps `results[].snippet` directly and maps nullable `date` to optional `publishedAt`. An empty results array is successful. Fetch sends `url` and returns the original Markdown as a text body with HTTP status 200, because the API answers with an error status when the target yields no usable content. Its URL is the requested URL: the API reports no final redirected URL.
+The Search API receives `query`, `count` (the configured count, or the request's smaller `maxResults`), `need_content: false`, and, unless `sendOriginalQuestion` is off, `ori_question`: the text of the initiating Session's latest human prompt with whitespace collapsed and cut to 128 characters. A search outside a Session or without such a prompt omits it. The provider maps `results[].snippet` directly and maps nullable `date` to optional `publishedAt`. An empty results array is successful.
+
+`searchImages()` sends `type: "text_to_image"` with `query` when the request carries no image, and `type: "image_to_image"` when it does: `image.url` for an address, or `image.base64` with the bytes this provider encodes, the optional `image.region` as `x_min`, `y_min`, `x_max`, and `y_max`, and the optional `query`. Both send `count`, `need_content: false`, and `ori_question` as a text search does, use its endpoint and credential, and share its request-rate window. Each result maps as a text result and adds `image`: `url` is the hosted `image.url`, or `image.originurl` when the service returns no hosted copy; `thumbnailUrl` is `image.thumbnail_url`; `originUrl` is `image.originurl` when it differs from `url`; `alt` is `image.image_alt`. A result that names neither image address is dropped. The hosted addresses are temporary: per the [Search guide](https://api-docs.deepseek.com/guides/search), they stay valid for 7 days and answer HTTP 410 afterwards. When the service cannot download a query image address, it answers HTTP 400 and the search fails with `WEB_SEARCH_IMAGE_UNREACHABLE` and the service's message, without endpoint guidance. The API gives this failure no error code, so the request names it from the HTTP 400 status together with the error text of the JSON body; another status with the same text stays `WEB_PROVIDER_ERROR`, and so does a gateway response that replaced the text.
+
+Fetch sends `url` and returns the original Markdown as a text body with HTTP status 200, because the API answers with an error status when the target yields no usable content. Its URL is the requested URL: the API reports no final redirected URL.
 
 A blank or unparseable capability base (or the shared base) makes that provider unavailable, and a `count` outside 1 to 50 makes Search unavailable. Missing credentials fail with `WEB_PROVIDER_CREDENTIAL_MISSING`; cancellation uses `WEB_ABORTED`; transport, HTTP, and malformed response failures use `WEB_PROVIDER_ERROR`. Redirects are rejected before contacting their target. Non-success Fetch API statuses are retrieval failures, not target-page statuses. Dispatch failures identify the endpoint and the capability’s `searchBaseURL` or `fetchBaseURL` settings field (or `baseURL` when shared). No automatic retry or provider fallback occurs.
 
@@ -91,7 +95,7 @@ See the [web subsystem](../../../docs/subsystems/web.md) for service types and [
 
 #### What the model sees
 
-The `web_search` and `web_fetch` tools render sources or Markdown with an external-content notice. Fetch results carry the requested URL and HTTP 200. Errors retain actionable credential or endpoint guidance. Search sends the query, with the triggering question, directly to the Search API.
+The `web_search` and `web_fetch` tools render sources or Markdown with an external-content notice. Fetch results carry the requested URL and HTTP 200. Errors retain actionable credential or endpoint guidance. Search sends the query, with the triggering question, directly to the Search API. An image search adds each source's image address and alt text, and sends the query image address or bytes to the Search API.
 
 #### Token effect
 
@@ -106,6 +110,7 @@ Tool results append after the existing conversation prefix. Provider registratio
 <a id="known-limitations-and-deferred-work"></a>
 
 - The shared search request does not expose `localization`; the provider requests snippets only and does not consume `summary`, `site_name`, `site_icon`, or full search content.
+- An image search returns addresses, not image bytes. The hosted `image.url` and `image.thumbnail_url` expire 7 days after the search, and `image.originurl` can be unreachable. The Search API downloads a query image address itself; passing the image bytes avoids that download.
 - The provider sends `ori_question` because the guide documents it as an intent signal; the adapter ignores any response term that would rank by it.
 - API query and URL constraints are enforced by the remote service. Fetch exposes neither the target status nor the final redirect URL, so results report HTTP 200 and the requested URL; the provider discards the API's page title.
 - Availability checks cannot query asynchronous credential stores. A configured resolver can still fail with a missing-credential error when called.

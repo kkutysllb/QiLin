@@ -3,17 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-07-31-web-default-search.md
 /agent-note-default-web-search-in-shipped-compositions:
-  en: a31cf4dce11f09bf
-  zh: 9d77cbbe5ccbf74d
+  en: bbf69b6cff5f4cc0
+  zh: 377cb4b5e1c23bf7
 /agent-note-default-web-search-in-shipped-compositions/problem:
   en: cd5af0c73d578874
   zh: 29e14c7ff1c77391
 /agent-note-default-web-search-in-shipped-compositions/decision:
-  en: 1ddb97cd602ba44f
-  zh: cc3138d64cbfb51e
+  en: 697f1b2006e6c2c3
+  zh: 16bec48b53b481af
 /agent-note-default-web-search-in-shipped-compositions/alternatives-considered:
   en: 00c45a90b6fc58cc
   zh: 5b375ccaac0f9214
 /agent-note-default-web-search-in-shipped-compositions/consequences:
-  en: d69965f3be327186
-  zh: 4e2b10bb0a227f0a
+  en: 630b9da6a6e90981
+  zh: cbd7a1d711408332

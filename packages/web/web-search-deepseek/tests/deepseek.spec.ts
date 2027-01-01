@@ -445,7 +445,8 @@ describe('web-search-deepseek plugin registration', () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(searchResponse())))
     const ctx = new Context()
     await ctx.use(WebRuntime, { searchProvider: DEEPSEEK_PROVIDER_ID })
-    const fiber = await ctx.use(deepseekPlugin, { apiKey: 'ds-key' })
+    const fiber = ctx.use(deepseekPlugin, { apiKey: 'ds-key' })
+    await fiber
     await expect(ctx.web.search({ query: 'q' })).resolves.toMatchObject({ truncated: false })
     await fiber.dispose()
     await expect(ctx.web.search({ query: 'q' }))
@@ -495,7 +496,8 @@ describe('web-search-deepseek plugin registration', () => {
     const loader = Object.create(Loader.prototype) as Loader
     const unwrapped = loader.unwrapExports(deepseekPlugin) as Parameters<Context['use']>[0]
     // A collapsed export shape (dropped inject) would throw "without inject" here.
-    const fiber = await ctx.use(unwrapped, { apiKey: 'ds-key' })
+    const fiber = ctx.use(unwrapped, { apiKey: 'ds-key' })
+    await fiber
     await expect(ctx.web.search({ query: 'q' })).resolves.toMatchObject({ truncated: false })
     await fiber.dispose()
   })

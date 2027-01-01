@@ -27,7 +27,7 @@ export function installJobArchiveAdmission(ctx: Context, registry: JobRegistry):
     const jobs = runningJobs(registry, sessionId)
     const rest = await next()
     if (jobs.length === 0) return rest
-    const own: SessionActivity = { kind: 'job', items: jobs.map(job => ({ id: job.id, label: job.label })) }
+    const own: SessionActivity = { kind: 'job', items: jobs.map(job => ({ id: job.id, label: job.description ?? job.label })) }
     return [own, ...rest]
   })
   ctx.on('workspace/session-stop', ({ sessionIds }) => {

@@ -538,6 +538,7 @@
       "@qilin-agent/dingtalk": ["./packages/connector/dingtalk/src"],
       "@qilin-agent/dsh-compat": ["./packages/util/dsh-compat/src"],
       "@qilin-agent/feishu": ["./packages/connector/feishu/src"],
+      "@qilin-agent/file-lock": ["./packages/util/file-lock/src"],
       "@qilin-agent/file-reference": ["./packages/context/file-reference/src"],
       "@qilin-agent/file-reference-local": ["./packages/context/file-reference-local/src"],
       "@qilin-agent/fs": ["./packages/fs/fs/src"],

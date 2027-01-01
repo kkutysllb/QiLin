@@ -576,8 +576,8 @@ export async function runtime(cwd: string, options: BenchOptions = {}): Promise<
   const sandbox = sandboxRecord()
   try {
     await ctx.use(SessionStore)
-    await ctx.use(AgentRegistry)
     await ctx.use(SessionProjectionRegistry)
+    await ctx.use(AgentRegistry)
     await ctx.use(SystemPrompt)
     await ctx.use(LocalFileSystem, { cwd })
     await ctx.use(LocalSubprocessRuntime)

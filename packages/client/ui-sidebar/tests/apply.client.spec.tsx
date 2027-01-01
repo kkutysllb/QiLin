@@ -29,9 +29,9 @@ async function bench(declare = true) {
   let ctx: Context | undefined
   const owner = root.use((owned: Context) => { ctx = owned })
   owners.add(owner)
-  await owner.await()
+  await owner
   if (ctx === undefined) throw new Error('the sidebar fixture owner did not activate')
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const layout = { toggleSidebar: vi.fn(), selectPanel: vi.fn() }
   const uiWorkspace = { startSession: vi.fn() }
   ctx.provide('layout', layout)
@@ -70,7 +70,7 @@ describe('ui-sidebar apply', () => {
 
   it('registers the shell and declares its child seats', async () => {
     const b = await bench()
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     expect(b.slots.entries('sidebar')).toHaveLength(1)
     expect(b.slots.spec('sidebar.brand.mark')).toEqual({ kind: 'single', scope: 'root' })
     expect(b.slots.spec('sidebar.brand.name')).toEqual({ kind: 'single', scope: 'root' })
@@ -114,7 +114,7 @@ describe('ui-sidebar apply', () => {
   it('waits for the sidebar declaration before registering', async () => {
     const b = await bench(false)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.slots.entries('sidebar')).toHaveLength(0)
     const disposeRoot = b.slots.register({
       name: 'root',
@@ -128,7 +128,7 @@ describe('ui-sidebar apply', () => {
   it('projects plugin-owned panel entries and removes them with their owner', async () => {
     const b = await bench()
     const sidebar = b.ctx.use({ inject: [...inject], apply })
-    await sidebar.await()
+    await sidebar
     const injected = (b.slots.entries('sidebar')[0]!.inject as () => SidebarRootInjected)()
     const panel = b.ctx.use({
       inject: ['slots'],
@@ -140,7 +140,7 @@ describe('ui-sidebar apply', () => {
       },
     })
     try {
-      await panel.await()
+      await panel
       await vi.waitFor(() => {
         expect(injected.hooks.panels.getSnapshot()).toEqual([
           { id: 'custom-panel', order: 20, label: 'Custom panel', section: 'Extensions' },
@@ -159,7 +159,7 @@ describe('ui-sidebar apply', () => {
   it('assigns the workspace model manager to the General section', async () => {
     const b = await bench()
     const sidebar = b.ctx.use({ inject: [...inject], apply })
-    await sidebar.await()
+    await sidebar
     try {
       const assignment = (b.slots.entries('sidebar.section.assignments')[0]!.inject as () => { assignments: Record<string, string> })()
       expect(assignment.assignments['model-manager']).toBe(assignment.assignments.schedules)
@@ -171,7 +171,7 @@ describe('ui-sidebar apply', () => {
   it('applies deployment section assignments over panel rows', async () => {
     const b = await bench()
     const sidebar = b.ctx.use({ inject: [...inject], apply })
-    await sidebar.await()
+    await sidebar
     const injected = (b.slots.entries('sidebar')[0]!.inject as () => SidebarRootInjected)()
     const panel = b.ctx.use({
       inject: ['slots'],
@@ -187,7 +187,7 @@ describe('ui-sidebar apply', () => {
       },
     })
     try {
-      await panel.await()
+      await panel
       await vi.waitFor(() => {
         expect(injected.hooks.panels.getSnapshot()).toEqual([
           { id: 'schedules', order: 10, label: 'Automation tasks', section: '系统功能' },
@@ -202,7 +202,7 @@ describe('ui-sidebar apply', () => {
   it('removes the entry and child declaration on teardown', async () => {
     const b = await bench()
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     await fiber.dispose()
     expect(b.slots.entries('sidebar')).toHaveLength(0)
     expect(b.slots.entries('conversation.header.leading')).toHaveLength(0)

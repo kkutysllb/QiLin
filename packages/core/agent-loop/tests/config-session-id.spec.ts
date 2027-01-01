@@ -136,14 +136,16 @@ describe('config-driven session id', () => {
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('first'), textResponse('second')]))
     const config = { agents: [{ id: 'main', sessionId: SessionId('config-exact-reload'), provider: 'mock', model: 'mock' }] }
 
-    const firstLoop = await ctx.use(AgentLoop, config)
+    const firstLoop = ctx.use(AgentLoop, config)
+    await firstLoop
     await expect.poll(() => ctx.agents.get(SessionId('config-exact-reload')), { timeout: 5_000 }).toBeDefined()
     const first = ctx.agents.get(SessionId('config-exact-reload'))!
     first.followup(createUserMessage({ content: [{ type: 'text', text: 'remember me' }], source: { kind: 'user' } }))
     await waitForIdle(ctx, first)
     await firstLoop.dispose()
 
-    const secondLoop = await ctx.use(AgentLoop, config)
+    const secondLoop = ctx.use(AgentLoop, config)
+    await secondLoop
     await expect.poll(() => ctx.agents.get(SessionId('config-exact-reload')), { timeout: 5_000 }).toBeDefined()
     const second = ctx.agents.get(SessionId('config-exact-reload'))!
     expect(JSON.stringify(second.session.deriveMessages())).toContain('remember me')
@@ -165,7 +167,8 @@ describe('config-driven session id', () => {
     ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('saved')]))
     const sessionId = SessionId('config-exact-overlap')
     const config = { agents: [{ id: 'main', sessionId, provider: 'mock', model: 'mock' }] }
-    const firstLoop = await ctx.use(AgentLoop, config)
+    const firstLoop = ctx.use(AgentLoop, config)
+    await firstLoop
     await expect.poll(() => ctx.agents.get(sessionId)).toBeDefined()
     const first = ctx.agents.get(sessionId) as Agent
 
@@ -187,7 +190,8 @@ describe('config-driven session id', () => {
     expect(first.status).toBe('idle')
     const failures: unknown[] = []
     ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
-    const secondLoop = await ctx.use(AgentLoop, config)
+    const secondLoop = ctx.use(AgentLoop, config)
+    await secondLoop
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(ctx.agents.get(sessionId)).toBe(first)
     expect(failures).toEqual([])
@@ -211,7 +215,8 @@ describe('config-driven session id', () => {
     await ctx.use(JsonlSessionPersistence, { root })
     const sessionId = SessionId('config-exact-cancel')
     const config = { agents: [{ id: 'main', sessionId, model: 'mock' }] }
-    const firstLoop = await ctx.use(AgentLoop, config)
+    const firstLoop = ctx.use(AgentLoop, config)
+    await firstLoop
     await expect.poll(() => ctx.agents.get(sessionId)).toBeDefined()
     const first = ctx.agents.get(sessionId) as Agent
 
@@ -229,7 +234,8 @@ describe('config-driven session id', () => {
     const firstDisposal = firstLoop.dispose()
     await cleanupStarted.promise
     expect(first.status).toBe('idle')
-    const secondLoop = await ctx.use(AgentLoop, config)
+    const secondLoop = ctx.use(AgentLoop, config)
+    await secondLoop
     await secondLoop.dispose()
     expect(ctx.agents.get(sessionId)).toBe(first)
 
@@ -346,9 +352,10 @@ describe('config-driven session id', () => {
       const failures: unknown[] = []
       ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
 
-      const loop = await ctx.use(AgentLoop, {
+      const loop = ctx.use(AgentLoop, {
         agents: [{ id: 'main', sessionId: SessionId('config-exact-dispose'), model: 'mock' }],
       })
+      await loop
       await loop.dispose()
       if (outcome === 'resolve') {
         opening.resolve({ close: closed } as unknown as SessionHandle)
@@ -374,9 +381,10 @@ describe('config-driven session id', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await ctx.use(AgentRegistry)
-    const loopFiber = await ctx.use(AgentLoop, {
+    const loopFiber = ctx.use(AgentLoop, {
       agents: [{ id: SessionId('main'), provider: 'mock', model: 'mock', resumeSessionId: SessionId('deferred') }],
     })
+    await loopFiber
 
     const resumeEffect = loopFiber.getEffects().find(effect => effect.label === 'agentLoop.resume(main)')
     expect(resumeEffect?.children.map(child => child.label)).toEqual(['ctx.use()'])
@@ -531,9 +539,10 @@ describe('startup reporting after factory teardown', () => {
     ctx.on('agent-loop/config-start-failed', ({ error }) => { failures.push(error) })
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
 
-    const loop = await ctx.use(AgentLoop, {
+    const loop = ctx.use(AgentLoop, {
       agents: [{ id: 'main', sessionId: SessionId('config-disposed-report'), model: 'mock' }],
     })
+    await loop
     const disposal = loop.dispose()
     gate.reject(new Error('backend failed after teardown began'))
     await disposal

@@ -212,7 +212,7 @@ async function load() {
   for (const [specifier, plugin] of modules) ctx.loader.builtins[specifier] = plugin
   await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })
   await ctx.loader.await()
-  for (const entry of ctx.loader.entries()) await entry.fiber?.await()
+  for (const entry of ctx.loader.entries()) await entry.fiber
 
   const path = `PATH=${JSON.stringify(`${bin}:${process.env.PATH ?? ''}`)}`
   return { ctx, path, root }

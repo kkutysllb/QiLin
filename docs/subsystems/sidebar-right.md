@@ -117,6 +117,8 @@ A body, title, badge and guide replacement receive the framework-injected `useTa
 
 `navigation.revision` increments on every navigation to the tab whether or not `params` changed, so a body can act on "navigated again" alone; it is `1` for a tab opened by address and `0` for a record nobody opened by address — a seeded guide, or a tab restored by undo. The Tab domain holds one occurrence per open record: a record that appears is pinned in the resource model, so switching tabs unmounts a body without dropping its content; a record that vanishes is aborted and dropped; a record restored by undo is a new occurrence ([Tab domain](../../packages/client/ui-sidebar-right/README.md#the-tab-domain)).
 
+`TabOccurrence.retain()` keeps a single tab's initialized body and Session View mounted while the tab is hidden or another Session shows, whatever its type declares, and `TabOccurrence.keepMounted` publishes whether any hold remains. `TabOccurrence.markDirty()` and `TabOccurrence.dirty` do the same for unsaved changes, which the tab's chip or floating header marks with a dot; a close handler may return `false` to keep the tab and drop the close or replacement request so the owner can ask about unsaved changes first. The returned disposers are idempotent, and the end of the tab record releases every hold ([Tab domain](../../packages/client/ui-sidebar-right/README.md#the-tab-domain)).
+
 <a id="tab-switches"></a>
 ## Tab switches and persistence
 

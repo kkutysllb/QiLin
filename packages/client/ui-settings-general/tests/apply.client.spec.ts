@@ -30,7 +30,7 @@ const SECTION_COMPONENTS = [GeneralSection, AboutSection] as const
 
 async function bench(isLoopback = true) {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -64,7 +64,7 @@ async function bench(isLoopback = true) {
     dismissRelease,
     releaseChange: { getSnapshot: () => undefined, subscribe: () => () => {} },
   }))
-  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply })
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, settingsDescribe, settingsOpenDocument, dismissRelease }
 }
 
@@ -95,7 +95,7 @@ describe('ui-settings-general apply', () => {
   it('fills every seat for declarations before or after apply', async () => {
     const before = await bench()
     declare(before.slots)
-    await before.ctx.use({ inject: [...inject], apply }).await()
+    await before.ctx.use({ inject: [...inject], apply })
     for (const [name, component] of SEATS) {
       expect(before.slots.entries(name)[0]!.component).toBe(component)
     }
@@ -120,7 +120,7 @@ describe('ui-settings-general apply', () => {
       expect(before.slots.entries(name)[0]!.locale).toBe('settings')
     }
     const after = await bench()
-    await after.ctx.use({ inject: [...inject], apply }).await()
+    await after.ctx.use({ inject: [...inject], apply })
     for (const [name] of SEATS) expect(after.slots.entries(name)).toHaveLength(0)
     declare(after.slots)
     await Promise.resolve()
@@ -139,7 +139,7 @@ describe('ui-settings-general apply', () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.locale.bind('settings')('title')).toBe('设置')
     expect(b.locale.bind('settings')('connection.error')).toBe('连接异常，刷新重试')
     expect(b.locale.bind('settings')('connection.connecting')).toBe('重新连接中')
@@ -158,7 +158,7 @@ describe('ui-settings-general apply', () => {
   it('the nav label thunk follows the active locale without re-registration', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const zhVersions = SEATS.map(([name]) => b.slots.getVersion(name))
     const sectionVersion = b.slots.getVersion('settings.section')
     b.locale.setLocale('en')
@@ -178,7 +178,7 @@ describe('ui-settings-general apply', () => {
   it('re-registers after an HMR collapse of the declaring chain (stale disposers must not block)', async () => {
     const b = await bench()
     const redeclare = declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     // Declarer unload: the cascade removes every seat entry and the item
     // declaration while our local disposers go stale.
     redeclare()
@@ -202,7 +202,7 @@ describe('ui-settings-general apply', () => {
     const b = await bench()
     declare(b.slots)
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.slots.spec('settings.general.item')).toBeDefined()
     await fiber.dispose()
     for (const [name] of SEATS) expect(b.slots.entries(name)).toHaveLength(0)
@@ -211,7 +211,7 @@ describe('ui-settings-general apply', () => {
   it('seats the Host release prompt on the shell overlay with the page decisions', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
     const [overlay] = b.slots.entries('shell.overlay')
     expect(overlay!.component).toBe(HostReleasePrompt)
     expect(overlay!.options).toMatchObject({ id: 'host-release-change' })

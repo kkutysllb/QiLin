@@ -4,7 +4,7 @@
  * activation. `AppWebEntry` and the whole-client test carrier both call it.
  * @module @qilin-agent/client-web/src/boot-client
  */
-import type { Context } from '@qilin-agent/kylin'
+import type { Context, Fiber } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import type { BootManifest, ClientModuleLoader } from '@qilin-agent/client-modules/client'
 import { STATE_LABELS } from './loader-status.ts'
@@ -77,15 +77,14 @@ function reasonText(reason: unknown): string {
 }
 
 /**
- * The reason a failed Loader fiber keeps for itself. The Loader holds it in a
- * private field and logs it through a logger the browser composition does not
- * mount, so the boot audit is the only place a report can read it.
+ * The reason a failed Loader fiber keeps for itself, read from its settled
+ * snapshot; the browser composition mounts no logger that would print it.
  * @param fiber - the entry's fiber.
  * @returns a `: <message>` suffix, or an empty string when no reason is retained.
  */
-function failureReason(fiber: unknown): string {
-  const reason = (fiber as { _error?: unknown })._error
-  return reason === undefined ? '' : `: ${reasonText(reason)}`
+function failureReason(fiber: Pick<Fiber, 'snapshot'>): string {
+  const snapshot = fiber.snapshot
+  return 'reason' in snapshot ? `: ${reasonText(snapshot.reason)}` : ''
 }
 
 /**

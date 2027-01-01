@@ -28,7 +28,7 @@ export const testToolSignal = new AbortController().signal
 
 /** Mount the real tool and service stack around one scripted subagent provider. */
 const setupAgents = new WeakMap<Context, Agent>()
-const setupProviders = new WeakMap<Context, Awaited<ReturnType<typeof mock.mountScriptedProvider>>>()
+const setupProviders = new WeakMap<Context, ReturnType<typeof mock.mountScriptedProvider>>()
 let setupAgentCounter = 0
 
 /** Test-only opt-in translated to the real Host setting and Session path. */
@@ -58,7 +58,8 @@ export async function setup(toolConfig: SetupConfig, mockConfig: Partial<mock.Co
     await ctx.use(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const provider = await mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
+    const provider = mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
+    await provider
     setupProviders.set(ctx, provider)
     const handle = await ctx.agents.create({
       sessionId: SessionId(`model-selection-setup-${++setupAgentCounter}`),
@@ -67,7 +68,7 @@ export async function setup(toolConfig: SetupConfig, mockConfig: Partial<mock.Co
         const fiber = agentCtx.inject(tool.inject, (runtimeCtx) => {
           tool.apply(runtimeCtx, { ...config, modelSelectionSettings: true })
         })
-        await fiber.await()
+        await fiber
       },
     })
     setupAgents.set(ctx, handle.agent)
@@ -77,7 +78,8 @@ export async function setup(toolConfig: SetupConfig, mockConfig: Partial<mock.Co
   await ctx.use(AgentLoop, { agents: [] })
   await mountWorkingDirectoryFixture(ctx)
   await ctx.use(SubagentRuntime)
-  const provider = await mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
+  const provider = mock.mountScriptedProvider(ctx, { name: 'mock', ...mockConfig })
+  await provider
   setupProviders.set(ctx, provider)
   await ctx.use(tool, config)
   const handle = await ctx.agents.create({ sessionId: SessionId(`tool-setup-${++setupAgentCounter}`) })

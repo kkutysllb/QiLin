@@ -2,7 +2,7 @@
  * The `connectors` service streams the MCP server rows of the profile's composition, changes one as a single Host
  * operation that stops at the first refused step, and shows the account of each OAuth server row that is on.
  */
-import { Context, FiberState } from '@qilin-agent/kylin'
+import { Context, FiberState, type Fiber } from '@qilin-agent/kylin'
 import type { ChangeResult } from '@qilin-agent/plugin-manager'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import Connectors from '../src/index.ts'
@@ -41,12 +41,7 @@ interface RowEntry {
   readonly id: string
   readonly options: { readonly id: string; readonly name: string; config?: unknown }
   readonly disabled: boolean
-  readonly fiber: {
-    readonly state: FiberState
-    readonly isReady: boolean
-    readonly isDisposed: boolean
-    await(): Promise<void>
-  } | undefined
+  readonly fiber: Pick<Fiber, 'settle'> | undefined
 }
 
 interface Setup {
@@ -57,15 +52,12 @@ interface Setup {
 }
 
 function entryOf(id: string, seed: Seed): RowEntry {
-  const state = seed.stalled === 'start' ? FiberState.FAILED : seed.stalled === 'waiting' ? FiberState.PENDING : FiberState.ACTIVE
   const fiber = {
-    state,
-    isReady: state === FiberState.ACTIVE,
-    // No seeded fiber is ever disposed; FAILED is a load outcome, not disposal.
-    isDisposed: false,
-    async await(): Promise<void> {
+    async settle(): Promise<Fiber.Settled> {
       await seed.starting
-      if (seed.stalled === 'start') throw new Error('connection refused')
+      if (seed.stalled === 'start') return { state: FiberState.FAILED, reason: new Error('connection refused') }
+      if (seed.stalled === 'waiting') return { state: FiberState.PENDING, inject: ['mcpManager'] }
+      return { state: FiberState.ACTIVE, value: undefined }
     },
   }
   return {

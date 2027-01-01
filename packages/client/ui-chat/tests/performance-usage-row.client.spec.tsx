@@ -28,7 +28,7 @@ function mount(mode: PerformanceUsageMode = 'compact') {
     })),
     useSessionStatus: bindSnapshotSelector(createSnapshotStore<SessionStatusSnapshot>(new Map())),
     useWorkspaces: bindSnapshotSelector(createSnapshotStore<WorkspaceSnapshot>({
-      items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null,
+      items: [], archivedSessionIds: [], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: false }, state: 'idle', phase: 'ready', error: null,
     })),
     useSessionRetainInfo: () => undefined,
     useContextMenu: contextMenuHook(),

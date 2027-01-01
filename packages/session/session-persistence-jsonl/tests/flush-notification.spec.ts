@@ -26,7 +26,8 @@ async function mount() {
   const batches: (readonly SessionId[])[] = []
   ctx.on('session-persistence/flush', (ids) => { batches.push(ids) })
   await ctx.use(SessionStore)
-  const provider = await ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
+  const provider = ctx.use(JsonlSessionPersistence, { root, compression: 'none' })
+  await provider
   return { root, ctx, provider, batches }
 }
 

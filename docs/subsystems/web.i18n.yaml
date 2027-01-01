@@ -3,26 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/web.md
 /web-access:
-  en: 0f74aa002509de83
-  zh: c929f2b0ffac8d79
+  en: 5d7f0f88ddcc6d18
+  zh: 7a8e6a27fe5bc771
 /web-access/why-one-capability-has-two-operations:
   en: 75ad9cd32b43e29c
   zh: ef75f4d20eb56f83
 /web-access/search-request-and-result:
-  en: 2970426fe59e6a3a
-  zh: 924f362ddd6cac0e
+  en: 9c036030ac1a7c47
+  zh: dfe23d3817c8b95e
+/web-access/image-search-request-and-result:
+  en: 0b68cb023345cf4f
+  zh: bd602d3c3bee04d5
 /web-access/fetch-request-and-result:
   en: b96bcdf42ced9eab
   zh: aa927e2450238557
 /web-access/provider-availability:
-  en: da78eb96d684ad47
-  zh: 4b726cc04c92ef13
+  en: 45a29a379a34588d
+  zh: 334de0cd447ea98b
 /web-access/fetch-network-policy:
   en: 39071a8177f2a9c5
   zh: fecb326dba57067b
 /web-access/errors:
-  en: 1c316372890738c5
-  zh: 4f2c268acfe7fb9a
+  en: d0912bf034d28c92
+  zh: 6566664ed017a260
 /web-access/the-service:
   en: c81fdcdfd6e22861
   zh: ac906c9148942041

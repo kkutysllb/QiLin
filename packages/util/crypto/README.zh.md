@@ -37,7 +37,7 @@ import { bytesToBase64, randomUUID, type Uuid } from '@qilin-agent/util-crypto'
 
 | 导出 | 角色 |
 |---|---|
-| `bytesToBase64(data)` | 以有界分片把字节数组编码为标准 base64。 |
+| `bytesToBase64(data)` | 把字节数组编码为标准 base64：运行时提供 `Uint8Array.prototype.toBase64` 时使用它，否则用 `btoa` 做有界分片编码。 |
 | `randomUUID()` | 随机 RFC 9562 v4 UUID 字符串，由 `crypto.getRandomValues` 铸造。可原位替换 `crypto.randomUUID()`。 |
 | `Uuid` | 五段式 UUID 字符串类型，与 `crypto.randomUUID` 声明的返回形状一致。 |
 

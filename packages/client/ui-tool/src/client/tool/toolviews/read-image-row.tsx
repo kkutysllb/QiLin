@@ -5,6 +5,7 @@
  * @see [Rendering contract](../../../../README.md#rendering-contract)
  */
 
+import { useMemo } from 'react'
 import { toolFileInject } from '../file-menu.ts'
 import type { Context } from '@qilin-agent/kylin'
 import { imageCardModel } from '../models/image-card-model.ts'
@@ -19,8 +20,9 @@ import { CONVERSATION_NS as NS } from '../../locale.ts'
 export function ReadImageRow(props: ReadImageRowProps) {
   const { block, renderSlot, loadImage } = props
   const { getTriggerProps } = props.useContextMenu()
+  const image = useMemo(() => imageCardModel(block), [block])
   return readFamilyRow(props, {
-    image: imageCardModel(block),
+    image,
     renderSlot,
     loadImage,
   }, getTriggerProps)

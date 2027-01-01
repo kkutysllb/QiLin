@@ -216,6 +216,15 @@ export class WorkspaceController extends TypertRemoteService {
    * @param request - Session identity to delete.
    * @returns the complete resulting archive set and the members confirmed gone.
    */
+  /**
+   * Permanently delete one Session together with its subagents and side
+   * conversations; ordinary forks stay. Refusals and failures use
+   * `session/not-found`, `gateway/bad-request` (a subagent),
+   * `session/delete-unsupported`, `workspace/session-delete-busy` (a member
+   * is still held), and `workspace/session-delete-failed`.
+   * @param request - Session identity to delete.
+   * @returns the deleted Session ids, the requested Session first.
+   */
   @Remote('deleteSession')
   deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
     return this.commands.deleteSession(request)

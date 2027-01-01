@@ -261,7 +261,7 @@ describe('real Loader composition', () => {
     stubAttendedHost()
     const { ctx } = await loadComposition('127.0.0.1', { failSurface: true })
     const chooser = [...ctx.loader.entries()].find(entry => entry.options.name === AUTO)!
-    await expect(chooser.fiber!.await()).rejects.toThrow(/directory-picker-auto: failed to load/)
+    await expect(chooser.fiber!).rejects.toThrow(/directory-picker-auto: failed to load/)
 
     // Setup owns both entries until it returns its disposer, so a failed surface
     // must take the mounted backend with it: otherwise a retry collides with the

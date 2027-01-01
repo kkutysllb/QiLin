@@ -126,13 +126,14 @@ describe('Cordis effect ownership', () => {
       pendingObserved = true
     })
 
-    const fiber = await ctx.use({
+    const fiber = ctx.use({
       name: 'state-probe',
       apply(inner) {
         expect(inner.fiber.state).toBe(FiberState.LOADING)
         inner.effect(() => () => { loadingCleanup = true }, 'loading-effect')
       },
     })
+    await fiber
     await fiber.dispose()
 
     expect(pendingObserved).toBe(true)
@@ -149,12 +150,13 @@ describe('Cordis effect ownership', () => {
       fiber.inject['lateInject'] = {}
     })
 
-    const fiber = await ctx.use({
+    const fiber = ctx.use({
       name: 'loader-shaped',
       apply() {
         applyCalls += 1
       },
     })
+    await fiber
 
     expect(applyCalls).toBe(1)
     expect(fiber.state).toBe(FiberState.ACTIVE)
@@ -188,7 +190,8 @@ describe('Cordis child publication ownership', () => {
     ctx.on('internal/plugin', (fiber) => {
       if (fiber.name === 'contained-teardown' && fiber.isDisposed) observed.push('disposed')
     })
-    const child = await ctx.use({ name: 'contained-teardown', apply() {} })
+    const child = ctx.use({ name: 'contained-teardown', apply() {} })
+    await child
 
     await expect(child.dispose()).resolves.toBeUndefined()
     expect(observed).toEqual(['disposed'])
@@ -232,7 +235,8 @@ describe('Cordis child publication ownership', () => {
     expect(ownerSettled).toBe(false)
 
     cleanupGate.resolve(undefined)
-    await Promise.all([ownerDisposal, childDisposal, ownerMount])
+    await Promise.all([ownerDisposal, childDisposal])
+    expect(await ownerMount.settle()).toMatchObject({ state: FiberState.DISPOSED })
     expect(childFiber.isDisposed).toBe(true)
     expect(ownerFiber.isDisposed).toBe(true)
   })
@@ -240,12 +244,13 @@ describe('Cordis child publication ownership', () => {
   it('disposes an unpublished child without activating it when its parent stops during internal/plugin', async () => {
     const ctx = new Context()
     let ownerCtx!: Context
-    const owner = await ctx.use({
+    const owner = ctx.use({
       name: 'owner',
       apply(inner) {
         ownerCtx = inner
       },
     })
+    await owner
 
     let childApplyCalls = 0
     let parentDisposal!: Promise<void>

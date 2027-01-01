@@ -119,8 +119,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     },
   }
   const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote, subagents: subagentRemote })
-  ctx.reflect.provide('remote:session', sessionRemote)
-  ctx.reflect.provide('remote:subagents', subagentRemote)
+  ctx[Context.services].provide('remote:session', sessionRemote)
+  ctx[Context.services].provide('remote:subagents', subagentRemote)
   const blocks = new Map<SessionId, { reason: string } | undefined>()
   ctx.provide('conversation', {
     blocks: {
@@ -181,8 +181,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     },
   })
   const fiber = ctx.use({ inject: [...inject], apply })
-  await fiber.await()
-  await ctx.use(function probe() {}).await()
+  await fiber
+  await ctx.use(function probe() {})
   const mint = (key: string) => {
     const id = sid(key)
     const handle = createScope(ctx, id)

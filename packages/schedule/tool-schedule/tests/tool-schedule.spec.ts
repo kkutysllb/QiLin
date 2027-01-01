@@ -180,8 +180,9 @@ describe('Schedule model tools', () => {
     const agent = agentFor(test.ctx, 'restricted')
     const scope = createScope(test.ctx, agent, { parent: test.agent })
     try {
-      const restriction = await scope.ctx.use(Object.assign((ctx: Context) => { ctx.tools.restrict({ allow }) },
+      const restriction = scope.ctx.use(Object.assign((ctx: Context) => { ctx.tools.restrict({ allow }) },
         { inject: ['tools'] }))
+      await restriction
       const assembly = await test.ctx.systemPrompt.assemble({ scope: agent })
       expect(assembly.tools.map(tool => tool.name)).toEqual(allow)
       expect(renderPrompt(assembly).split(AUTHORIZATION)).toHaveLength(visible ? 2 : 1)
@@ -316,6 +317,12 @@ describe('Schedule model tools', () => {
     expect(task.target).toEqual({ kind: 'new', create: { cwd: '/work', agentPreset: 'research' } })
     const bare = await createTask(await setup(), { target: 'new' })
     expect(bare.target).toEqual({ kind: 'new', create: {} })
+  })
+
+  it('names the shared task output union for the coding SDK', async () => {
+    const test = await setup()
+    const output = test.ctx.tools.get('schedule_create', test.agent)?.output.schema
+    expect(JSON.stringify(output)).toContain('"title":"ScheduledTask"')
   })
 
   it.each([

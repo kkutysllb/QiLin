@@ -29,7 +29,8 @@ const { PythonPtcRuntime } = await import('../src/index.ts')
 
 it('seals stray fragments without recopying the sealed prefix', async () => {
   const ctx = await createRuntimeContext()
-  const fiber = await ctx.use(PythonPtcRuntime, { maxLogBytes: 200_000, maxWallMs: 30_000 })
+  const fiber = ctx.use(PythonPtcRuntime, { maxLogBytes: 200_000, maxWallMs: 30_000 })
+  await fiber
   const realConcat = Buffer.concat.bind(Buffer)
   let copied = 0
   let maxFragments = 0
@@ -61,7 +62,8 @@ it.each([
   { name: 'CESU-8 lone surrogates', payload: 'b"\\xed\\xa0\\x80" * 1100' },
 ])('bounds $name by their U+FFFD-decoded cost', async ({ payload }) => {
   const ctx = await createRuntimeContext()
-  const fiber = await ctx.use(PythonPtcRuntime, { maxLogBytes: 3072, maxWallMs: 30_000 })
+  const fiber = ctx.use(PythonPtcRuntime, { maxLogBytes: 3072, maxWallMs: 30_000 })
+  await fiber
   const realConcat = Buffer.concat.bind(Buffer)
   let maxConcat = 0
   const concat = vi.spyOn(Buffer, 'concat').mockImplementation((list, total) => {

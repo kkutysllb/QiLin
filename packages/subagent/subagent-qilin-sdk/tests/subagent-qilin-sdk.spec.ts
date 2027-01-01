@@ -845,7 +845,7 @@ describe('dsh-subagent-qilin-sdk provider', () => {
     await ctx.use(SessionProjectionRegistry)
     await mountWorkingDirectoryFixture(ctx)
     await ctx.use(SubagentRuntime)
-    const fiber = await ctx.use(sdk, {
+    const fiber = ctx.use(sdk, {
       providerName: 'sdk-hmr',
       profile: 'sdk',
       patches: [],
@@ -854,6 +854,7 @@ describe('dsh-subagent-qilin-sdk provider', () => {
       model: 'm',
       env: {},
     })
+    await fiber
     expect(ctx.subagents.getProvider('sdk-hmr')?.name).toBe('sdk-hmr')
     expect(ctx.subagents.getProvider('sdk-hmr')?.inheritsParentContext).toBe(false)
     expect(ctx.subagents.getProvider('sdk-hmr')?.capabilities).toEqual({

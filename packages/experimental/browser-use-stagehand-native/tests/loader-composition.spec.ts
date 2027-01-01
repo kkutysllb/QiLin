@@ -105,7 +105,7 @@ it('loads browser tools from cordis.yml, logs browser results, and admits the sc
   } as unknown as NonNullable<typeof context.loader.internal>
   await context.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })
   await context.loader.await()
-  for (const entry of context.loader.entries()) await entry.fiber?.await()
+  for (const entry of context.loader.entries()) await entry.fiber
   const model = new BrowserModel()
   context.llm.registerAdapter(['fixture'], model)
   const agent = await context.agentLoop.create(SessionId('stagehand-loader'), { provider: 'fixture', model: 'vision' })

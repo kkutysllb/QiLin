@@ -108,7 +108,8 @@ async function harness(config: toolGoal.Config = {}) {
   await ctx.use(ToolRuntime)
   ctx.sessionProjections.register(turnBoundaryProjectionDefinition)
   await ctx.use(GoalService)
-  const fiber = await ctx.use(toolGoal, config)
+  const fiber = ctx.use(toolGoal, config)
+  await fiber
   const root = stubAgent(`goal-tool-root-${Math.random()}`, undefined, ctx)
   await ctx.agents.register(root.agent)
   return { ctx, fiber, root }
@@ -204,6 +205,7 @@ describe('goal tool registration and presentation', () => {
 
   it('fails invalid direct config before registering anything', async () => {
     const ctx = new Context()
+    await ctx.use(SessionProjectionRegistry)
     await ctx.use(SystemPrompt)
     await ctx.use(AgentRegistry)
     await ctx.use(ToolRuntime)
@@ -218,6 +220,7 @@ describe('goal tool registration and presentation', () => {
 
   it('resolves the direct-apply default before registration', async () => {
     const ctx = new Context()
+    await ctx.use(SessionProjectionRegistry)
     await ctx.use(SystemPrompt)
     await ctx.use(AgentRegistry)
     await ctx.use(ToolRuntime)

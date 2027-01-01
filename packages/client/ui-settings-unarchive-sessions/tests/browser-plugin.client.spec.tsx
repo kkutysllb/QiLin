@@ -17,7 +17,7 @@ afterEach(cleanup)
 
 async function bench() {
   const ctx = new Context()
-  await ctx.use(SlotRegistry).await()
+  await ctx.use(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
   const unarchiveSession = vi.fn<(sessionId: SessionId) => Promise<void>>(async () => {})
@@ -44,7 +44,7 @@ describe('ui-settings-unarchive-sessions browser plugin', () => {
   it('registers the archived-session page last with localized copy', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.use({ inject: [...inject], apply }).await()
+    await b.ctx.use({ inject: [...inject], apply })
 
     const entry = b.slots.entries('settings.section')[0]!
     expect(entry.component).toBe(ArchivedSessionsSection)
@@ -64,7 +64,7 @@ describe('ui-settings-unarchive-sessions browser plugin', () => {
   it('follows a late declaration and a declarer reload', async () => {
     const b = await bench()
     const fiber = b.ctx.use({ inject: [...inject], apply })
-    await fiber.await()
+    await fiber
     expect(b.slots.entries('settings.section')).toHaveLength(0)
 
     const stop = declare(b.slots)

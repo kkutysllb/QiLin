@@ -127,7 +127,7 @@ Chat Builder 按节点发布 `bottomSource`：节点可见且属于已加载的�
 
 延后折叠实验在过程行淡出并收起期间暂停自动跟尾和浏览器滚动锚定。底部空间保留可滚动范围，最终正文与新输入一起向上移动。过程行收起后，以原生平滑滚动揭示尚未露出的输入，不保证固定续滚速度。读者手势取消等待中和进行中的跟随动画；卸载 Chat 时取消其等待回调和行过渡。启用减少动态效果偏好时，可见性和定位立即变化。
 
-折叠协调状态由各自的 viewport 持有，空间预留和空闲回调不会广播到其他 Chat 视图。ChatView 通过本次渲染的 `hookContext`，向 `conversation.chat.flow` 交接一次动画能力。Flow 绑定组内容与组头的行为 hook，负责节点和图片渲染，并共享既有 Chat store 与 Session 节点来源。布局节点和行内思考接收绑定后的 hook，不接收动画控制器，也不改变内容的父级。通用的可搜索隐藏在绘制前生效，并负责焦点保护及 beforematch；ChatView 直接渲染 `SessionSnapshot.inbox`，本地仅保留 Turn 进度选择器。
+折叠协调状态由各自的 viewport 持有，空间预留和空闲回调不会广播到其他 Chat 视图。ChatView 通过本次渲染的 `hookContext`，向 `conversation.chat.flow` 交接一次动画能力。Flow 绑定组内容与组头的行为 hook，负责节点和图片渲染，并共享既有 Chat store 与 Session 节点来源。布局节点和行内思考接收绑定后的 hook，不接收动画控制器，也不改变内容的父级。通用的可搜索隐藏在绘制前生效，并负责焦点保护及 beforematch；ChatView 直接渲染 `SessionSnapshot.inbox`，本地仅保留 Turn 进度选择器。 `ChatView` 用 `UserMessageBubble.Group` 包裹 flow 插槽，使启用贴合的用户气泡共享同一个测量观察者；`UserContent` 为纯文本气泡开启 `fit`。折叠批次运行时输入框座位带有 `data-input-fold`，禁用其高度过渡，使会话记录一次性落位。
 
 
 -----

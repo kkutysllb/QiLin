@@ -26,7 +26,7 @@ async function bench(options: { directoryFlow?: boolean } = {}) {
   // package's add command asks about; a bare registry declares none.
   if (options.directoryFlow === true) {
     ctx.provide('slots', { entries: () => [{ id: 'directoryFlow' }] } as never)
-  } else await ctx.use(SlotRegistry).await()
+  } else await ctx.use(SlotRegistry)
   const registered: { id: string; label: () => string; resolve: () => unknown }[] = []
   let sessions: readonly MainViewSession[] = []
   ctx.provide('locale', {

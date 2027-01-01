@@ -31,7 +31,7 @@ function mount() {
       ids: [], byId: {}, phase: 'ready', projectionsBySession: {},
     })),
     useWorkspaces: bindSnapshotSelector(createSnapshotStore<WorkspaceSnapshot>({
-      items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null,
+      items: [], archivedSessionIds: [], pinnedSessionIds: [], deletingSessionIds: [], capabilities: { sessionDelete: true }, state: 'idle', phase: 'ready', error: null,
     })),
     useSessionStatus,
     usePanelInfo,

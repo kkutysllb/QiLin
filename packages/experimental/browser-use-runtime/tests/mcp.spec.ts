@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import Include from '@qilin-agent/kylin-plugin-include'
 import BrowserUse from '@qilin-agent/browser-use'
@@ -28,6 +28,8 @@ const contexts: Context[] = []
 const TOOL = 'mcp__browser-fixture__visit'
 
 afterEach(async () => {
+  // Let gate-mode discovery settle before disposing so a failed assertion cannot leave a pending MCP load.
+  await Promise.allSettled(roots.map(root => writeFile(join(root, 'release'), '')))
   await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose()))
   await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
 })
@@ -155,11 +157,13 @@ it('waits for SystemPrompt and ToolRuntime before reserving the provider', async
       mountSessionMcp(provider, { name: 'browser-fixture', exclusive: true, command: process.execPath, args: [fixture] })
     },
   })
-  await Promise.all([tools, browser])
+  expect(await tools.settle()).toEqual({ state: FiberState.PENDING, inject: ['systemPrompt'] })
+  expect(await browser.settle()).toEqual({ state: FiberState.PENDING, inject: ['tools', 'systemPrompt'] })
   expect(ctx.get('tools')).toBeUndefined()
   expect(ctx.browserUse.providerName).toBeUndefined()
   await ctx.use(SystemPrompt)
-  await Promise.all([tools, browser])
+  await tools
+  await browser
   expect(ctx.browserUse.providerName).toBe('browser-fixture')
 })
 
@@ -249,9 +253,8 @@ describe('Session MCP Loader composition', () => {
   })
 
   it('allows another Session to answer while attached-browser discovery is pending', async () => {
-    const { ctx, root, model, browser } = await load(true, 'hold')
+    const { ctx, root, model, browser } = await load(true, 'gate')
     const first = ctx.agents.create({ sessionId: SessionId('first') })
-    const rejected = expect(first).rejects.toThrow()
     await vi.waitFor(async () => { expect((await events(root)).some(event => event.event === 'probe')).toBe(true) })
     const second = await ctx.agents.create({ sessionId: SessionId('second'), agentOptions: { provider: 'fixture', model: 'fixture' } })
     second.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Answer without using the browser.' }], source: { kind: 'user' } }))
@@ -259,13 +262,14 @@ describe('Session MCP Loader composition', () => {
     expect(model.requests).toHaveLength(1)
     expect(model.requests[0]?.tools ?? []).toEqual([])
     expect((await events(root)).filter(event => event.event === 'start')).toHaveLength(1)
+    await writeFile(join(root, 'release'), '')
+    const firstHandle = await first
     await browser.dispose()
-    await rejected
-    expect(ctx.agents.get(SessionId('first'))).toBeUndefined()
-    expect(ctx.sessions.get(SessionId('first'))).toBeUndefined()
+    expect(ctx.agents.get(SessionId('first'))).toBe(firstHandle.agent)
+    await firstHandle.dispose()
   })
 
-  it('rolls back failed discovery and stops a child when unload interrupts discovery', async () => {
+  it('rolls back failed discovery and unloads after a pending discovery completes', async () => {
     const failed = await load(false, 'fail', undefined, [TOOL, '<unlisted-tools>'])
     let failedAgent!: Agent
     const laterListener = vi.fn()
@@ -287,13 +291,13 @@ describe('Session MCP Loader composition', () => {
     for (const { pid } of failedEvents.filter(event => event.event === 'start')) {
       expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
     }
-    const held = await load(false, 'hold')
+    const held = await load(false, 'gate')
     const pendingOwner = held.ctx.agents.create({ sessionId: SessionId('pending') })
-    const interrupted = expect(pendingOwner).rejects.toThrow()
     await vi.waitFor(async () => { expect((await events(held.root)).some(event => event.event === 'probe')).toBe(true) })
+    await writeFile(join(held.root, 'release'), '')
+    const owner = await pendingOwner
     await held.browser.dispose()
-    await interrupted
-    expect(held.ctx.agents.get(SessionId('pending'))).toBeUndefined()
+    await owner.dispose()
     for (const { pid } of (await events(held.root)).filter(event => event.event === 'start')) {
       expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
     }
@@ -459,6 +463,8 @@ describe('Session MCP Loader composition', () => {
     const rejected = expect(creation).rejects.toThrow('cancel browser startup')
     await vi.waitFor(async () => { expect((await events(root)).some(event => event.event === 'probe')).toBe(true) })
     controller.abort(new Error('cancel browser startup'))
+    // The canceled creation's mount still waits for its in-flight discovery; release it so its cleanup can finish.
+    await writeFile(join(root, 'release'), '')
     await rejected
     expect(model.requests).toEqual([])
     expect(ctx.agents.get(initializing.id)).toBeUndefined()
@@ -468,7 +474,6 @@ describe('Session MCP Loader composition', () => {
     for (const { pid } of (await events(root)).filter(event => event.event === 'start')) {
       expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
     }
-    await writeFile(join(root, 'release'), '')
     const successor = await ctx.agents.create({ sessionId: initializing.id })
     expect((await execute(ctx, successor.agent)).isError).toBe(false)
   })
@@ -538,12 +543,15 @@ describe('Session MCP Loader composition', () => {
     await vi.waitFor(async () => { expect((await events(root)).filter(event => event.event === 'probe')).toHaveLength(2) })
     expect(model.requests).toHaveLength(2)
     controller.abort(new Error('cancel browser resume'))
+    // The canceled resume's mount still waits for its in-flight discovery; release it so its cleanup can finish.
+    await writeFile(join(root, 'release'), '')
     await rejected
     expect(ctx.agents.get(sessionId)).toBeUndefined()
     expect(ctx.sessions.get(sessionId)).toBeUndefined()
     for (const { pid } of (await events(root)).filter(event => event.event === 'start')) {
       expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }))
     }
+    await rm(join(root, 'release'))
 
     let resumed = false
     const resuming = ctx.agents.resume({ resumeSessionId: sessionId }).then((handle) => {

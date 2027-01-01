@@ -30,6 +30,7 @@ import { messageQuoteRanges, quoteTextOf, quotedExcerptOf } from './quote-text.t
 import { SecretText } from './SecretText.tsx'
 import { scanSecrets } from './credential-scanner.ts'
 import { ReferenceIconRegular } from './ReferenceIcon.tsx'
+import { FittedText } from './fitted-text.tsx'
 import css from './user-text.module.css'
 import markdownCss from './markdown/MarkdownText.module.css'
 
@@ -198,7 +199,7 @@ export function projectUserText(
   const parts: ReactNode[] = []
   let cursor = 0
   const pushPlain = (from: number, to: number): void => {
-    parts.push(<span key={`t${from}`} className={css.plainRun}>{text.slice(from, to)}</span>)
+    parts.push(<span key={`t${from}`} className={css.plainRun}><FittedText text={text.slice(from, to)} /></span>)
   }
   for (const range of ranges) {
     if (range.start < cursor) continue
@@ -241,7 +242,7 @@ export function projectUserText(
       {referenceKind !== undefined && (
         <ReferenceIconRegular kind={referenceKind} size={16} className={css.refIcon} />
       )}
-      {displayLabel}
+      <FittedText text={displayLabel} />
     </>
     const open = references === undefined ? undefined
       : referenceKind === 'file'
@@ -271,7 +272,7 @@ export function projectUserText(
       </button>)
     cursor = end
   }
-  if (parts.length === 0) return <span className={css.plainRun}>{text}</span>
+  if (parts.length === 0) return <span className={css.plainRun}><FittedText text={text} /></span>
   if (cursor < text.length) pushPlain(cursor, text.length)
   return <>{parts}</>
 }

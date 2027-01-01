@@ -395,7 +395,8 @@ describe('dsh-tool-workflow', () => {
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
     await ctx.use(StubEngine)
-    const fiber = await ctx.use(toolWorkflow, { toolName: 'orchestrate' })
+    const fiber = ctx.use(toolWorkflow, { toolName: 'orchestrate' })
+    await fiber
     expect(ctx.tools.get('orchestrate')).toBeDefined()
     expect(ctx.tools.get('workflow')).toBeUndefined()
     // The usage-policy prompt section rides the same registration: present

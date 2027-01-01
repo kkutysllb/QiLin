@@ -1,6 +1,6 @@
 /** Tool UI slot declarations and their composed component props. */
 import type {
-  HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, SessionIdOf,
+  HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, SessionIdOf,
 } from '@qilin-agent/client-ui-slots'
 import type { RemoteHostFacts } from '@qilin-agent/api-remotes/client'
 import type {
@@ -63,6 +63,8 @@ export interface ToolImagesOwnerProps {
   loadImage: MessageImageLoader
   /** Horizontal placement inside the owning record. */
   align: 'start' | 'end'
+  /** Draw text-height thumbnails that magnify on hover: the preview at the end of a collapsed row. */
+  inline?: boolean
 }
 
 /** Standard owner currency supplied to every atomic Tool view; `useDisclosure` owns each row's open state. */
@@ -160,5 +162,6 @@ export type ToolHostInfoInjected = {
 /** Full props of the Tool call-tree renderer registered as a `tool-call` Chat Node. */
 export type ToolTreeProps = PropsRuntime<'conversation.chat.node', 'tool-call'>
   & PropsRenderSlots<'tool.call.toolview' | 'tool.call.annotation'>
+  & PropsRenderFactories
   & PropsLocale<'conversation'>
   & InjectFace<ToolHostInfoInjected & ToolFileInjected>

@@ -1,3 +1,4 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
@@ -87,14 +88,15 @@ interface Harness {
   readonly ctx: Context
   readonly compact: StubCompactionEngine
   readonly agent: Agent
-  readonly plugin: Awaited<ReturnType<Context['use']>>
+  readonly plugin: Fiber
 }
 
 async function harness(): Promise<Harness> {
   const ctx = new Context()
   await ctx.use(CommandRuntime)
   const compact = new StubCompactionEngine(ctx)
-  const plugin = await ctx.use(commandCompact)
+  const plugin = ctx.use(commandCompact)
+  await plugin
   const session = Session.create(SessionId('command-compact'))
   const agent = {
     session,

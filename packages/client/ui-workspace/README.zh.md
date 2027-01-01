@@ -53,6 +53,8 @@ Session 行内的 Rename 操作打开一个以该行显示标题预填的对话�
 
 Session 行的**复制 Session ID**操作关闭菜单并直接复制完整 ID 到剪贴板，不 retain 会话、不加载历史、也不调用 Host；它位于归档/取消归档之前。复制成功经提示槽反馈；失败时可从菜单重试。会话页头也提供 More 菜单，包含同一「复制 Session ID」操作。
 
+Session 菜单里位于归档之后的最后一项是「删除」，显示为错误色，并且仅在 Host 的 Session 存储支持删除且访问权限允许 `workspace/deleteSession` 时出现；subagent 与侧聊 Session 没有行，因此这一项只删除普通 Session；其他插件的菜单通过 `uiWorkspace.requestSessionDelete` 触发同一确认框与提示，侧聊插件即以此处理侧聊会话。确认框对普通会话询问「删除此会话？」，来源为 `side` 的 Session 则询问「删除此侧聊会话？」，并说明它来自的主对话不受影响；按下删除后确认框立即关闭。确认删除后，本窗口会从列表、搜索与最近视图中隐藏该 Session，并把显示它的主视图移到其所属 Workspace 的新建会话页；删除完成后，它的 subagent 与侧聊会话也会被隐藏，其他窗口会随 Host 移除这些 Session 而丢弃它们。在主视图中归档或删除 Session，或发现 Host 不再存储它时，会打开列出它的 Workspace 的新建会话页；没有任何 Workspace 列出它时，主视图保持空白。删除成功，或该 Session 已在别处被删除时，会显示「已删除」且不提供撤销；如果该 Session 仍在使用中，或因其他原因删除失败，提示会说明原因，该 Session 会在所有窗口中重新出现。
+
 提示按类型键控：browser 只发布一条 `{ kind, seq }` 提示，`shell.overlay` 条目按类型把它派发到 keyed `workspace.toast` 槽，每种内置类型各自注册本地化显示数据。包内同一个 Factory 经共享 Toast primitive 渲染所有提示，因此新增一种提示只需注册其显示数据。
 
 工作区置顶同样是 Host 持久化状态：已置顶的 Workspace 排在项目列表最前，连同其 Session 默认展开并显示图钉标记（点击图钉即可取消置顶），最多置顶五个，置顶区块与未置顶 Workspace 之间有分界线，取消置顶会清除置顶时间戳。会话置顶是注册表全局事实，而非浏览器的本地排序：行菜单与悬停按钮切换它，被置顶的行领在其分组与单列列表之前，并在尾随格绘制标记；Host 调用会把该 Session 提到每个拥有它的已保存手动排序之前。取消置顶不改动这些已保存位置。已归档的 Session 不可置顶，归档会在同一次持久化写入中丢弃它的置顶。
@@ -136,7 +138,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
 这些限制定义搜索深度、归档界面与选取载体；它们是当前包约束。
 
 - **没有模糊内容搜索或事件深链接**：内容后端采用字面 token/短语匹配，选择结果会打开 Session，而不是匹配的事件。
-- **没有 Session 删除，取消归档位于设置中**：会话可以归档但绝不会被删除；已归档会话的查看与恢复由「已归档会话」设置页（[ui-settings-unarchive-sessions](../ui-settings-unarchive-sessions/README.zh.md)）负责，删除 Workspace 注册记录不会删除 Session。
+- **Session 删除无法撤销，取消归档位于设置中**：已删除的 Session 无法恢复；浏览器持久化的视图记录会保留已删除 Session 的 id，但因 id 永不复用而不会再读取它们。已归档会话的查看与恢复仍由「已归档会话」设置页（[ui-settings-unarchive-sessions](../ui-settings-unarchive-sessions/README.zh.md)）负责；删除 Workspace 注册记录不会删除 Session。
 - **待处理的用户交互不会聚合到折叠的分组上**：折叠分组内正在等待的行不会点亮分组头指示，只有展开该分组后才可见。
 - **原生文件夹选择依赖本地 Host 载体**：在 `-native` 组合下，进程内部署或远程浏览器部署无法打开本地操作系统对话框；可远程的选取是 `-browse` 组合的应用内流程。
 

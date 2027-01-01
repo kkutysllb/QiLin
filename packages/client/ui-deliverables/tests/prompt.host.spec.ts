@@ -25,7 +25,7 @@ describe('ui-deliverables node plugin', () => {
     ctx.provide('sandboxPolicy', {} as never)
     ctx.provide('workspaceChanges', {} as never)
     const mounted = ctx.use({ apply, inject })
-    await mounted.await()
+    await mounted
 
     // The separately mounted deliverable-file-references plugin owns this section.
     expect((await ctx.systemPrompt.assemble()).sections

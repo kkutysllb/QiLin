@@ -511,7 +511,7 @@ describe('provider profile lifecycle', () => {
   it('registers every profile atomically and unregisters on dispose', async () => {
     const ctx = new Context()
     await ctx.use(LlmRuntime)
-    const fiber = await ctx.use(LlmPiAi, {
+    const fiber = ctx.use(LlmPiAi, {
       providers: {
         openai: {
           retryPolicy: {
@@ -522,6 +522,7 @@ describe('provider profile lifecycle', () => {
         anthropic: {},
       },
     })
+    await fiber
     expect(ctx.llm.listProviders()).toEqual([
       { id: 'openai', name: 'openai' },
       { id: 'anthropic', name: 'anthropic' },

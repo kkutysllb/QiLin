@@ -26,7 +26,8 @@ describe('the persona row', () => {
       ctx.systemPrompt.section({ name: 'guidance', order: 100, text: 'Use tools.' })
       const key: ScopeKey = { agent: 'environment' }
       const scope = createScope(ctx, key)
-      const fiber = await scope.ctx.use(Persona, { prefix: 'Preset.', suffix: 'Workspace {{cwd}}.' })
+      const fiber = scope.ctx.use(Persona, { prefix: 'Preset.', suffix: 'Workspace {{cwd}}.' })
+      await fiber
       const assembly = await ctx.systemPrompt.assemble({ scope: key })
       expect(assembly.sections.find(section => section.name === PERSONA_SUFFIX_SECTION)?.text).toBe('Workspace {{cwd}}.')
       expect(renderPrompt(assembly)).toBe('You are an AI agent powered by QiLin.\n\nPreset.\n\nUse tools.\n\nWorkspace /local.')
@@ -101,7 +102,8 @@ describe('the persona row', () => {
     const ctx = await harness('deployment identity')
     const key: ScopeKey = { agent: 'a1' }
     const scope = createScope(ctx, key)
-    const fiber = await scope.ctx.use(Persona, { prefix: 'preset identity' })
+    const fiber = scope.ctx.use(Persona, { prefix: 'preset identity' })
+    await fiber
     expect(await personaText(ctx, key)).toBe('preset identity')
 
     await fiber.dispose()
@@ -146,10 +148,11 @@ describe('the persona row', () => {
     const scope = createScope(ctx, key)
     ctx.systemPrompt.context({ name: 'policy', order: 1, text: 'global policy' })
 
-    const fiber = await scope.ctx.use(Persona, {
+    const fiber = scope.ctx.use(Persona, {
       prefix: 'Only this.',
       includeRuntimeContext: false,
     })
+    await fiber
     const suppressed = await ctx.systemPrompt.assemble({ scope: key })
     expect(suppressed.contexts).toEqual([])
     const global = await ctx.systemPrompt.assemble()

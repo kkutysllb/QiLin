@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { Context, Plugin } from '@qilin-agent/kylin'
+import { Context, type Component } from '@qilin-agent/kylin'
 import type {} from '@qilin-agent/kylin-plugin-loader'
 import type { WebBootGraph } from '@qilin-agent/client-modules/client'
 import type {} from '@qilin-agent/client-modules'
@@ -54,7 +54,7 @@ export function runtimeRoster(ctx: Context): RuntimeRoster {
       if (typeof namespace !== 'object' || namespace === null) continue
       for (const value of Object.values(namespace)) {
         if (typeof value !== 'function' && (typeof value !== 'object' || value === null)) continue
-        const callback = ctx.registry.resolve(value as Plugin)
+        const callback = ctx[Context.components].resolve(value as Component)
         if (callback === undefined) continue
         const urls = callbacks.get(callback) ?? []
         if (!urls.includes(url)) urls.push(url)

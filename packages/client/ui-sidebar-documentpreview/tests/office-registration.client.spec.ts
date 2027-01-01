@@ -70,7 +70,7 @@ async function harness(config: Partial<Config['office']> = {}, missing?: 'remote
   const fiber = ctx.use({ apply: (scope: Context) => {
     apply(scope, Config({ office: config }).office, Config({}).excel)
   } })
-  await fiber.await()
+  await fiber
   const entry = recorded.find(entry => entry.component === OfficeBody)!.options
   const instance = entry.store.create()
   const injected = entry.inject(file.sessionId, instance.actions)

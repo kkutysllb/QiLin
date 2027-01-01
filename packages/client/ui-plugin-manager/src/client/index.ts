@@ -8,7 +8,7 @@
  */
 import type {} from '@qilin-agent/client-product-analytics/client'
 import type {} from '@qilin-agent/client-locale/client'
-import type { Context as ClientContext } from '@qilin-agent/kylin'
+import { Context as ClientContext } from '@qilin-agent/kylin'
 // Type-only: the `shell.overlay` slot the refresh toast registers into, the
 // keyed `main` slot the page occupies, and the layout service it selects.
 import type { MainPanelId } from '@qilin-agent/client-ui-layout/client'
@@ -174,7 +174,7 @@ export function apply(ctx: ClientContext): void {
     if (pkg?.official !== true && !isSwitchedLayer(packageName)) return 'thirdparty'
     return isExperimentalBundle(packageName) ? 'experimental' : 'builtin'
   }
-  ctx.effect(() => ctx.reflect.provide('pluginNavigation', {
+  ctx.effect(() => ctx[ClientContext.services].provide('pluginNavigation', {
     openList: () => {
       instance.actions.setTab('builtin')
       instance.actions.setView({ kind: 'list' })

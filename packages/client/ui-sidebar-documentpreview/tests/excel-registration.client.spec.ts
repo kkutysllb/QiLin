@@ -21,7 +21,7 @@ it('registers complete binary reads and removes the slot and locale on disposal'
   const limits = Config({}).excel
   const fiber = ctx.use({ apply: (scope) => { apply(scope, limits) } })
   try {
-    await fiber.await()
+    await fiber
     for (const path of ['budget.XLSX', 'legacy.xls', 'table.CSV', 'table.tsv']) {
       const candidate = registry.candidates(path)[0]!
       expect(candidate).toMatchObject({ loading: 'bytes-complete', wrap: false, binaryExtensions: ['xlsx', 'xls'] })

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { Context } from '@qilin-agent/kylin'
+import { Context, FiberState } from '@qilin-agent/kylin'
 import { createScope, type Scope } from '@qilin-agent/scope'
 import { join, sep } from 'node:path'
 import { createUserMessage, ToolCallId } from '@qilin-agent/llm'
@@ -205,7 +205,8 @@ async function setup(options: SetupOptions = {}) {
   await ctx.use(FakeSubprocess)
   const subprocess = ctx.subprocess as FakeSubprocess
   if (options.spill === true) await ctx.use(FakeSpill)
-  const fiber = await ctx.use(ToolFsSearch, { ...DEFAULT_CONFIG, ...options.config })
+  const fiber = ctx.use(ToolFsSearch, { ...DEFAULT_CONFIG, ...options.config })
+  await fiber
   const spill = options.spill === true ? ctx.get('spillStore') as FakeSpill : undefined
   return { ctx, subprocess, spill, fiber, warnings }
 }
@@ -260,7 +261,8 @@ describe('registration', () => {
     const ctx = new Context()
     await ctx.use(SystemPrompt)
     await ctx.use(ToolRuntime)
-    await ctx.use(ToolFsSearch, DEFAULT_CONFIG) // no subprocess service
+    expect(await ctx.use(ToolFsSearch, DEFAULT_CONFIG).settle())
+      .toMatchObject({ state: FiberState.PENDING, inject: ['subprocess'] }) // no subprocess service
     expect(ctx.tools.schemas()).toHaveLength(0)
   })
 

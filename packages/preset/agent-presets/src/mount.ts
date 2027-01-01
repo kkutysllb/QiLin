@@ -238,7 +238,7 @@ function withinFiber(fiber: Fiber, root: Fiber): boolean {
  * @returns the leaked service names in lexical order.
  */
 export function leakedServices(ctx: Context, mount: Fiber): string[] {
-  const store = ctx.reflect.store
+  const store = ctx[Context.services].store
   const rootIsolate = ctx[Context.root][Context.isolate]
   const leaked: string[] = []
   for (const key of Object.getOwnPropertySymbols(store)) {
@@ -311,7 +311,7 @@ export function serviceForAgent<K extends string & keyof Context>(
 ): Context[K] | undefined {
   const mount = standingMountFor(agent.ctx)
   if (mount === undefined) return undefined
-  const store = ctx.reflect.store
+  const store = ctx[Context.services].store
   for (const key of Object.getOwnPropertySymbols(store)) {
     const impl = store[key]
     /* v8 ignore next -- cordis deletes a store slot on disposal rather than clearing it */
@@ -340,11 +340,9 @@ export async function inactiveRows(tree: EntryTree): Promise<string[]> {
       lines.push(`${entry.options.id} (${entry.options.name}): never started`)
       continue
     }
-    try {
-      await fiber.await()
-    } catch (error) {
-      const detail = mountDetail(error)
-      lines.push(`${entry.options.id} (${entry.options.name}): ${detail}`)
+    const settled = await fiber.settle()
+    if ('reason' in settled) {
+      lines.push(`${entry.options.id} (${entry.options.name}): ${mountDetail(settled.reason)}`)
       continue
     }
     const missing = Object.keys(fiber.inject).filter(name => fiber.ctx.get(name) === undefined)
@@ -419,9 +417,9 @@ export async function mountPreset(agentCtx: Context, preset: AgentPreset): Promi
   pruneDisposedMounts()
   const handle = agentCtx.use(PresetTree, config)
   try {
-    await handle.await()
+    await handle
     const subtree = mounted.get(config)
-    /* v8 ignore next -- the subclass constructor runs before `await()` settles for every mounted tree */
+    /* v8 ignore next -- the subclass constructor runs before the await settles for every mounted tree */
     if (subtree === undefined) throw new Error('mounted subtree did not publish its entry tree')
     const { tree, fiber } = subtree
     const unusable = await inactiveRows(tree)

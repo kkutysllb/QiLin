@@ -7,6 +7,7 @@
  * Search API provider with only its network boundary stubbed.
  */
 
+import type { Fiber } from '@qilin-agent/kylin'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { AddressInfo } from 'node:net'
@@ -33,7 +34,7 @@ let server: Server
 let base: string
 let handler: Handler
 let ctx: Context
-let fiber: Awaited<ReturnType<Context['use']>>
+let fiber: Fiber
 
 /** Minimal calling Agent stub with no recorded route. */
 const stubAgent = asFixture<Agent>({ session: { requestContext: () => undefined } })
@@ -58,7 +59,7 @@ beforeEach(async () => {
   // the zero-config timeout-policy plugin, set above the provider backstop so the
   // policy normally wins.
   await ctx.use(TimeoutPolicy)
-  fiber = await ctx.use(ToolWeb)
+  fiber = (await (async () => { const __fiber = ctx.use(ToolWeb); await __fiber; return [__fiber] })())[0]!
 })
 
 afterEach(async () => {
@@ -123,8 +124,8 @@ describe('tool-call timeout policy over the migrated web tools', () => {
     const searchParams = byName.get('web_search')!.parameters as { properties: Record<string, unknown>; required?: string[] }
     expect(Object.keys(fetchParams.properties)).toEqual(['url'])
     expect('timeout_ms' in fetchParams.properties).toBe(false)
-    expect(Object.keys(searchParams.properties)).toEqual(['queries'])
-    expect(searchParams.required).toEqual(['queries'])
+    expect(Object.keys(searchParams.properties)).toEqual(['queries', 'type', 'image'])
+    expect(searchParams.required ?? []).toEqual([])
   })
 })
 
@@ -133,7 +134,7 @@ describe('tool-call timeout returns TOOL_TIMEOUT (deadline wins over a slow fetc
   let slowBase: string
   let openSockets: ServerResponse[]
   let tctx: Context
-  let tfiber: Awaited<ReturnType<Context['use']>>
+  let tfiber: Fiber
 
   beforeEach(async () => {
     // A server that never responds: it holds the connection open until the
@@ -152,7 +153,7 @@ describe('tool-call timeout returns TOOL_TIMEOUT (deadline wins over a slow fetc
     await tctx.use(WebFetchLocal, { timeoutMs: 30_000 })
     await tctx.use(TimeoutPolicy)
     // The tool-call budget is declared by tool-web config, enforced by the policy.
-    tfiber = await tctx.use(ToolWeb, { fetchTimeoutMs: 50 })
+    tfiber = (await (async () => { const __fiber = tctx.use(ToolWeb, { fetchTimeoutMs: 50 }); await __fiber; return [__fiber] })())[0]!
   })
 
   afterEach(async () => {

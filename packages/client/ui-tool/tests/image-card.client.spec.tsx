@@ -100,12 +100,14 @@ const stubRenderSlot = (): PropsRenderSlots<'tool.call.images'>['renderSlot'] =>
       {owner.images.map((image, index) => (
         'attachment' in image ? (
           <span key={image.attachment.attachmentId} data-image-id={image.attachment.attachmentId} />
-        ) : (
+        ) : 'preview' in image ? (
           <span key={index} data-preview-url={image.preview.url} />
+        ) : (
+          <span key={index} data-remote-url={image.remote.url} />
         )
       ))}
     </div>
-  )) as unknown as PropsRenderSlots<'tool.call.images'>['renderSlot']
+  )) as PropsRenderSlots<'tool.call.images'>['renderSlot']
 )
 
 /** Session-authorized loader stand-in; the stub gallery never resolves it. */
@@ -311,7 +313,8 @@ describe('ReadImageRow keyed toolview', () => {
   it('expands to the image, dispatched through the tool-owned image slot', () => {
     const renderSlot = stubRenderSlot()
     const view = render(<ReadImageRow {...rowProps(settled(), renderSlot)} />)
-    expect(view.container.querySelector('[data-images]')).toBeNull()
+    // Collapsed rows preview their image inline at the end of the row.
+    expect(view.container.querySelector('[data-images]')).not.toBeNull()
     toggleRow(view)
     expect(view.container.querySelector('[data-images]')).not.toBeNull()
     expect(renderSlot).toHaveBeenLastCalledWith('tool.call.images', {

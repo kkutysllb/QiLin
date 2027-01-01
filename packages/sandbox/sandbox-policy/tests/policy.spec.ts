@@ -151,7 +151,8 @@ describe('SandboxPolicyService', () => {
     const ctx = new Context()
     await ctx.use(SystemPrompt)
     await ctx.use(SessionProjectionRegistry)
-    const fiber = await ctx.use(SandboxPolicyService, {})
+    const fiber = ctx.use(SandboxPolicyService, {})
+    await fiber
     expect(ctx.sandboxPolicy).toBeDefined()
     expect(await policyContext(ctx, session('sess-hmr'))).toContain('read-only')
     await fiber.dispose()

@@ -1,14 +1,16 @@
+import type { Fiber } from '@qilin-agent/kylin'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@qilin-agent/kylin'
 import { createScope, type Scope } from '@qilin-agent/scope'
 import TurndownService from 'turndown'
 import { ToolCallId } from '@qilin-agent/llm'
 import type { Agent } from '@qilin-agent/agent'
-import { SessionId } from '@qilin-agent/session'
 import SystemPrompt, { renderPrompt } from '@qilin-agent/system-prompt'
 import ToolRuntime, { type ToolExecutionResult } from '@qilin-agent/tools'
-import WebRuntime from '@qilin-agent/web'
-import type { WebSearchProvider, WebSearchResult } from '@qilin-agent/web'
+import WebRuntime, { WebError } from '@qilin-agent/web'
+import type {
+  WebImageSearchRequest, WebImageSearchResult, WebSearchProvider, WebSearchResult,
+} from '@qilin-agent/web'
 import * as ToolWeb from '@qilin-agent/tool-web'
 import {
   formatSearchOutput,
@@ -25,7 +27,8 @@ import {
   WEB_SEARCH_MAX_QUERIES,
   WEB_SEARCH_MAX_RESULTS,
 } from '@qilin-agent/tool-web'
-import type { ContentBlock } from '@qilin-agent/llm'
+import { createUserMessage, projectImagesForTextModel, type ContentBlock } from '@qilin-agent/llm'
+import { AttachmentId, type ImageAttachmentRef } from '@qilin-agent/attachment'
 import type { ToolResult } from '@qilin-agent/tools'
 import { parseSearchArgs } from '../src/search.ts'
 
@@ -36,8 +39,13 @@ const testToolSignal = new AbortController().signal
 
 const available = true
 
+/** The part of a derived message the tools read: its content blocks. */
+interface ConversationMessage {
+  readonly content: readonly unknown[]
+}
+
 /** Minimal calling Agent stub: the tools require an Agent, with no recorded route here. */
-const stubAgent = fixture<Agent>({ session: { requestContext: () => undefined } })
+const stubAgent = fixture<Agent>({ session: { requestContext: () => undefined, deriveMessages: () => [] } })
 
 function searchProvider(result: WebSearchResult, isAvailable = available): WebSearchProvider {
   return { id: 'stub-search', available: () => isAvailable, search: () => Promise.resolve(result) }
@@ -49,20 +57,30 @@ async function mountTools(opts: {
   webConfig?: { searchProvider?: string; fetchProvider?: string }
   search?: WebSearchProvider
   fetchProvider?: import('@qilin-agent/web').WebFetchProvider
-} = {}): Promise<{ ctx: Context; fiber: Awaited<ReturnType<Context['use']>>; call: (name: string, args: unknown, agent?: Agent) => Promise<ToolExecutionResult> }> {
+  /** Conversation of the agent's Session. */
+  messages?: readonly ConversationMessage[]
+} = {}): Promise<{
+  ctx: Context
+  fiber: Fiber
+  agent: Agent
+  call: (name: string, args: unknown, agent?: Agent) => Promise<ToolExecutionResult>
+}> {
   const ctx = new Context()
   await ctx.use(SystemPrompt)
   await ctx.use(ToolRuntime)
   await ctx.use(WebRuntime, opts.webConfig ?? {})
   if (opts.search) ctx.web.registerSearchProvider(opts.search)
   if (opts.fetchProvider) ctx.web.registerFetchProvider(opts.fetchProvider)
-  const fiber = await ctx.use(ToolWeb, opts.config ?? {})
+  const fiber = ctx.use(ToolWeb, opts.config ?? {})
+  await fiber
+  const messages = opts.messages ?? []
+  const agent = fixture<Agent>({ session: { requestContext: () => undefined, deriveMessages: () => [...messages] } })
   let counter = 0
-  const call = (name: string, args: unknown, agent: Agent = stubAgent) => ctx.tools.execute({
+  const call = (name: string, args: unknown, runAgent: Agent = agent) => ctx.tools.execute({
     signal: testToolSignal, callId: ToolCallId(`call-${++counter}`), name, arguments: args,
-    ...agent === undefined ? {} : { agent },
+    ...runAgent === undefined ? {} : { agent: runAgent },
   })
-  return { ctx, fiber, call }
+  return { ctx, fiber, agent, call }
 }
 
 describe('search formatting', () => {
@@ -99,9 +117,9 @@ describe('search formatting', () => {
   })
 
   it('validates queries', () => {
-    expect(parseSearchArgs({ queries: ['hi'] }, WEB_SEARCH_MAX_QUERIES)).toEqual(['hi'])
-    expect(parseSearchArgs({ queries: ['one', 'one', ' two '] }, WEB_SEARCH_MAX_QUERIES))
-      .toEqual(['one', ' two '])
+    expect(parseSearchArgs({ queries: ['hi'] }, WEB_SEARCH_MAX_QUERIES)).toEqual({ kind: 'web', queries: ['hi'] })
+    expect(parseSearchArgs({ queries: ['one', 'one', ' two '], type: 'web' }, WEB_SEARCH_MAX_QUERIES))
+      .toEqual({ kind: 'web', queries: ['one', ' two '] })
     expect(() => parseSearchArgs({ queries: [] }, WEB_SEARCH_MAX_QUERIES)).toThrow('at least one query')
     expect(() => parseSearchArgs({ queries: ['one', 'two'] }, 1)).toThrow('at most 1 query')
     expect(() => parseSearchArgs({ queries: ['one', 'two', 'three'] }, 2)).toThrow('at most 2 queries')
@@ -531,24 +549,28 @@ describe('tool-web execution through the real registry', () => {
     await fiber.dispose()
   })
 
-  it('carries the calling model route into every search so the seam prefers that route\'s provider', async () => {
-    const providers: (string | undefined)[] = []
-    const provider: WebSearchProvider = {
-      id: 'stub-search',
-      available: () => available,
-      search: (request) => {
-        providers.push(request.llmProvider)
-        return Promise.resolve({ sources: [{ url: 'https://a.test' }], truncated: false })
-      },
+  it('searches through the DeepSeek Search API on every model route, sending no route in the request', async () => {
+    const requests: unknown[] = []
+    const { ctx, fiber, call } = await mountTools()
+    for (const id of ['deepseek-search-api', 'deepseek-official']) {
+      ctx.web.registerSearchProvider({
+        id, available: () => available,
+        search: (request) => {
+          requests.push(request)
+          return Promise.resolve({ content: id, sources: [], truncated: false })
+        },
+      })
     }
-    const { fiber, call } = await mountTools({ webConfig: { searchProvider: 'stub-search' }, search: provider })
     const agent = fixture<Agent>({
-      id: SessionId('tool-web-route'),
-      session: { requestContext: () => ({ provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 1 }) },
+      session: {
+        requestContext: () => ({ provider: 'deepseek-official', model: 'deepseek-flash', contextWindow: 1 }),
+        deriveMessages: () => [],
+      },
     })
     const out = await call('web_search', { queries: ['one', 'two'] }, agent)
     expect(out.isError).toBe(false)
-    expect(providers).toEqual(['deepseek-official', 'deepseek-official'])
+    expect(out.value).toMatchObject({ content: '### one\n\ndeepseek-search-api\n\n### two\n\ndeepseek-search-api' })
+    expect(requests).toEqual([{ query: 'one', maxResults: 10 }, { query: 'two', maxResults: 10 }])
     await fiber.dispose()
   })
 
@@ -1020,3 +1042,281 @@ describe('scope-aware web guidance', () => {
 function withPersona(...sections: string[]): string {
   return ['You are an AI agent powered by QiLin.', ...sections].join('\n\n')
 }
+
+describe('web_search image search', () => {
+  const IMAGE = { url: 'https://hosted.test/full', thumbnailUrl: 'https://hosted.test/thumb', originUrl: 'https://origin.test/a.png', alt: 'A  poster\nimage' }
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]
+
+  /** A search provider that answers image searches from `answer` and records their requests. */
+  function imageProvider(
+    answer: (request: WebImageSearchRequest) => Promise<WebImageSearchResult>, seen: WebImageSearchRequest[] = [],
+  ): WebSearchProvider {
+    return {
+      id: 'stub-search',
+      available: () => available,
+      search: () => Promise.resolve({ content: 'pages', sources: [], truncated: false }),
+      searchImages: (request) => {
+        seen.push(request)
+        return answer(request)
+      },
+    }
+  }
+
+  /** Mount the tools over `provider` as the configured search provider. */
+  const mountImageTools = (provider: WebSearchProvider, messages: readonly ConversationMessage[] = []) =>
+    mountTools({ webConfig: { searchProvider: 'stub-search' }, search: provider, messages })
+
+  const noImages = (): Promise<WebImageSearchResult> => Promise.resolve({ sources: [], truncated: false })
+
+  it('renders the matched image under its source and asks for markdown images', () => {
+    const out = formatSearchOutput({ truncated: false, sources: [
+      { url: 'https://page.test/a', title: 'A', summary: 'about a', image: IMAGE },
+      { url: 'https://page.test/b', image: { url: 'https://hosted.test/b' } },
+    ] })
+    expect(out).toContain('- [A](https://page.test/a) — about a\n  Image: https://hosted.test/full — "A poster image"')
+    expect(out).toContain('- [page.test](https://page.test/b)\n  Image: https://hosted.test/b')
+    expect(out).toContain('Show relevant images with markdown image syntax and cite their source pages as markdown links.')
+    expect(out).not.toContain('Cite the relevant URLs above')
+  })
+
+  it('validates the type and image arguments', () => {
+    const rule = 'image.source must be an http(s) URL without credentials, or the sha256 id or read-only path of an image in this conversation; '
+      + 'omit image and set type to "image" to find images from a text description'
+    expect(parseSearchArgs({ queries: ['q'], type: 'image' }, 10)).toEqual({ kind: 'image', queries: ['q'] })
+    expect(parseSearchArgs({ image: { source: ' https://img.test/a.png ' } }, 10))
+      .toEqual({ kind: 'by-image', image: { source: { kind: 'url', url: 'https://img.test/a.png' } } })
+    expect(parseSearchArgs({ queries: ['q', 'q'], type: 'image', image: { source: ' sha256:abc ', region: { x_max: 0.5 } } }, 10)).toEqual({
+      kind: 'by-image', query: 'q',
+      image: { source: { kind: 'conversation', name: 'sha256:abc' }, region: { xMin: 0, yMin: 0, xMax: 0.5, yMax: 1 } },
+    })
+    expect(parseSearchArgs({ image: { source: '/store/a', region: { x_min: 0, y_min: 0, x_max: 1, y_max: 1 } } }, 10))
+      .toEqual({ kind: 'by-image', image: { source: { kind: 'conversation', name: '/store/a' } } })
+    expect(() => parseSearchArgs({ type: 'image' }, 10)).toThrow('queries must contain at least one query unless image is set')
+    expect(() => parseSearchArgs({ type: 'web', image: { source: 'sha256:abc' } }, 10)).toThrow('type must be "image" or omitted when image is set')
+    expect(() => parseSearchArgs({ queries: ['night', 'day'], image: { source: 'sha256:abc' } }, 10))
+      .toThrow('queries must contain at most 1 query when image is set')
+    for (const source of [' ', 'https://', 'https://user:pw@img.test/a.png']) {
+      expect(() => parseSearchArgs({ image: { source } }, 10)).toThrow(rule)
+    }
+    for (const region of [{ x_min: -0.1 }, { y_max: 1.2 }, { x_min: 0.6, x_max: 0.6 }, { y_min: 0.9, y_max: 0.2 }]) {
+      expect(() => parseSearchArgs({ image: { source: 'sha256:abc', region } }, 10))
+        .toThrow('image.region bounds must be between 0 and 1, with x_min < x_max and y_min < y_max')
+    }
+  })
+
+  it('titles a call by its queries and its query image', () => {
+    const digest = 'ab'.repeat(32)
+    expect(presentSearchCall({ image: { source: '/store/objects/b9/b970cd' } }).title).toBe('b970cd')
+    expect(presentSearchCall({ image: { source: '/' } }).title).toBe('/')
+    for (const source of [`sha256:${digest}`, digest, `/store/objects/ab/${digest}`]) {
+      expect(presentSearchCall({ image: { source } }).title).toBe('sha256:abababab')
+    }
+    expect(presentSearchCall({ queries: ['night'], image: { source: 'https://img.test/a/b.png' } }).title).toBe('night · img.test')
+  })
+
+  it('carries the matched image through the result meta and rejects a malformed one', () => {
+    const meta = searchMetaFromValue({ truncated: false, sources: [{ url: 'https://page.test/a', summary: 'model only', image: IMAGE }] })
+    expect(meta).toEqual({ truncated: false, sources: [{ url: 'https://page.test/a', image: { url: IMAGE.url, thumbnailUrl: IMAGE.thumbnailUrl, originUrl: IMAGE.originUrl, alt: IMAGE.alt } }] })
+    expect(searchMetaFromResult(meta)).toEqual({ truncated: false, sources: [{ url: 'https://page.test/a', image: { url: IMAGE.url, thumbnailUrl: IMAGE.thumbnailUrl, originUrl: IMAGE.originUrl, alt: IMAGE.alt } }] })
+    for (const image of [null, 'x', {}, { url: 1 }, { url: 'https://hosted.test/a', alt: 1 }]) {
+      expect(searchMetaFromResult({ truncated: false, sources: [{ url: 'https://page.test/a', image }] })).toBeUndefined()
+    }
+  })
+
+  it('searches images by text once per query and merges the results by image address', async () => {
+    const seen: WebImageSearchRequest[] = []
+    const answers: Record<string, WebImageSearchResult['sources']> = {
+      one: [
+        { url: 'https://p.test/1', image: { url: 'https://h.test/1', originUrl: 'https://o.test/shared.png' } },
+        { url: 'https://p.test/2', title: 'Two', summary: 'second', image: IMAGE },
+      ],
+      two: [
+        { url: 'https://p.test/3', image: { url: 'https://h.test/3', originUrl: 'https://o.test/shared.png' } },
+        { url: 'https://p.test/4', image: { url: 'https://h.test/4' } },
+      ],
+    }
+    const { fiber, call } = await mountImageTools(imageProvider(
+      request => Promise.resolve({ truncated: false, sources: answers[request.query ?? ''] ?? [] }), seen,
+    ))
+    const out = await call('web_search', { queries: ['one', 'two'], type: 'image' })
+    expect(out.isError).toBe(false)
+    expect(seen).toEqual([{ query: 'one', maxResults: 10 }, { query: 'two', maxResults: 10 }])
+    expect(out.value).toEqual({ truncated: false, sources: [
+      { url: 'https://p.test/1', image: { url: 'https://h.test/1', originUrl: 'https://o.test/shared.png' } },
+      { url: 'https://p.test/2', title: 'Two', summary: 'second', image: IMAGE },
+      { url: 'https://p.test/4', image: { url: 'https://h.test/4' } },
+    ] })
+    expect(out.meta).toMatchObject({ sources: [{ url: 'https://p.test/1' }, { url: 'https://p.test/2', image: IMAGE }, { url: 'https://p.test/4' }] })
+    expect(out.content.map(block => block.type === 'text' ? block.text : '').join('')).toContain('  Image: https://hosted.test/full — "A poster image"')
+    await fiber.dispose()
+  })
+
+  it('keeps the provider result of a single image search by text', async () => {
+    const seen: WebImageSearchRequest[] = []
+    const result = { truncated: true, sources: [{ url: 'https://p.test/1', image: { url: 'https://h.test/1' } }] }
+    const { fiber, call } = await mountImageTools(imageProvider(() => Promise.resolve(result), seen))
+    const out = await call('web_search', { queries: ['one'], type: 'image' })
+    expect(seen).toEqual([{ query: 'one', maxResults: 10 }])
+    expect(out.value).toEqual(result)
+    await fiber.dispose()
+  })
+
+  it('searches by an image URL alone or with one query, in one request each', async () => {
+    const seen: WebImageSearchRequest[] = []
+    const { fiber, call } = await mountImageTools(imageProvider(noImages, seen))
+    const image = { kind: 'url', url: 'https://img.test/a.png', region: { xMin: 0.2, yMin: 0, xMax: 1, yMax: 1 } }
+    const args = { source: 'https://img.test/a.png', region: { x_min: 0.2 } }
+    expect((await call('web_search', { image: args })).isError).toBe(false)
+    expect((await call('web_search', { queries: ['night'], image: args })).isError).toBe(false)
+    expect(seen).toEqual([{ image, maxResults: 10 }, { query: 'night', image, maxResults: 10 }])
+    const several = await call('web_search', { queries: ['night', 'day'], image: args })
+    expect(several.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    expect(several.error?.message).toContain('queries must contain at most 1 query when image is set')
+    expect(seen).toHaveLength(2)
+    await fiber.dispose()
+  })
+
+  it('keeps a text search on search() and off the image search', async () => {
+    const seen: WebImageSearchRequest[] = []
+    const { fiber, call } = await mountImageTools(imageProvider(noImages, seen))
+    expect((await call('web_search', { queries: ['q'], type: 'web' })).value).toMatchObject({ content: 'pages' })
+    expect(seen).toEqual([])
+    await fiber.dispose()
+  })
+
+  describe('with an image of the conversation', () => {
+    const ID = `sha256:${'ab'.repeat(32)}`
+    const REF = { attachmentId: ID, mediaType: 'image/png', bytes: PNG.length, width: 2, height: 2 }
+    const HUGE = { ...REF, attachmentId: `sha256:${'cd'.repeat(32)}`, bytes: 32 * 1024 * 1024 + 1 }
+
+    /**
+     * Mount the tools with an attachment store and a conversation, by default one that holds REF in a user message
+     * and HUGE in a tool result. The store keeps an image at `/store/<first eight id digits>`; with `shown`, the
+     * filesystem shows that file to the model under `/mnt`.
+     */
+    async function mountWithImages(seen: WebImageSearchRequest[], shown = false, messages: readonly ConversationMessage[] = [
+      { content: [{ type: 'text', text: 'what is this?' }, { type: 'image', attachment: REF }] },
+      { content: [{ type: 'image', attachment: HUGE }] },
+    ]) {
+      const read: unknown[] = []
+      const mounted = await mountImageTools(imageProvider(noImages, seen), messages)
+      mounted.ctx.provide('attachments', {
+        imageHostPath: (ref: typeof REF) => `/store/${ref.attachmentId.slice('sha256:'.length, 'sha256:'.length + 8)}`,
+        readImage: (ref: typeof REF) => {
+          read.push(ref)
+          return Promise.resolve({ ref, data: Uint8Array.from(PNG) })
+        },
+      } as never)
+      if (shown) mounted.ctx.provide('fs', { processPathFromHostPath: (hostPath: string) => `/mnt${hostPath}` } as never)
+      return { ...mounted, read }
+    }
+
+    it.each([
+      ['its sha256 id', ID, false],
+      ['its sha256 id without the prefix', ID.slice('sha256:'.length), false],
+      ['its sha256 id beside a shown path', ID, true],
+      ['the read-only path shown with it', '/mnt/store/abababab', true],
+    ])('sends the stored bytes of the image named by %s', async (_form, source, shown) => {
+      const seen: WebImageSearchRequest[] = []
+      const { call, read, fiber } = await mountWithImages(seen, shown)
+      expect((await call('web_search', { queries: ['similar'], image: { source, region: { x_min: 0.5 } } })).isError).toBe(false)
+      expect(read).toEqual([REF])
+      expect(seen).toEqual([{
+        query: 'similar', maxResults: 10,
+        image: { kind: 'bytes', data: Uint8Array.from(PNG), region: { xMin: 0.5, yMin: 0, xMax: 1, yMax: 1 } },
+      }])
+      await fiber.dispose()
+    })
+
+    it.each([
+      ['a workspace path', 'shots/a.png', true],
+      ['the text of a query', 'red panda', true],
+      ['the id of an image outside the conversation', `sha256:${'ef'.repeat(32)}`, true],
+      ['the leading digits of an id', 'sha256:abababab', true],
+      ['the store path the model was not shown', '/store/abababab', true],
+      ['a path while the filesystem shows none', '/store/abababab', false],
+    ])('refuses %s without reading or searching', async (_case, source, shown) => {
+      const seen: WebImageSearchRequest[] = []
+      const { call, read, fiber } = await mountWithImages(seen, shown)
+      const out = await call('web_search', { image: { source } })
+      expect(out.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+      expect(out.error?.message).toContain(`image.source: "${source}" is neither an http(s) URL nor an image in this conversation; `
+        + 'pass the sha256 id or the read-only path shown with an image the user attached or a tool returned, '
+        + 'or omit image and set type to "image" to find images from a text description')
+      expect(read).toEqual([])
+      expect(seen).toEqual([])
+      await fiber.dispose()
+    })
+
+    it('sends the image a model that accepts text only names by the id its request shows', async () => {
+      const attachment: ImageAttachmentRef = {
+        attachmentId: AttachmentId(ID), mediaType: 'image/png', bytes: PNG.length, width: 2, height: 2,
+      }
+      const [projected] = projectImagesForTextModel([
+        createUserMessage({ content: [{ type: 'image', attachment }], source: { kind: 'user' } }),
+      ])
+      const shown = projected?.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n') ?? ''
+      const source = /sha256:[0-9a-f]+/u.exec(shown)?.[0]
+      expect(source).toBe(ID)
+      const seen: WebImageSearchRequest[] = []
+      const { call, read, fiber } = await mountWithImages(seen)
+      expect((await call('web_search', { image: { source } })).isError).toBe(false)
+      expect(read).toEqual([REF])
+      expect(seen.map(request => request.image)).toEqual([{ kind: 'bytes', data: Uint8Array.from(PNG) }])
+      await fiber.dispose()
+    })
+
+    it('sends the image named by a whole attachment id that is not a sha256 digest', async () => {
+      const OPAQUE = { ...REF, attachmentId: 'store:image-1' }
+      const seen: WebImageSearchRequest[] = []
+      const { call, read, fiber } = await mountWithImages(seen, false, [{ content: [{ type: 'image', attachment: OPAQUE }] }])
+      expect((await call('web_search', { image: { source: 'store:image-1' } })).isError).toBe(false)
+      expect(read).toEqual([OPAQUE])
+      await fiber.dispose()
+    })
+
+    it('refuses a conversation image over the query image limit without reading it', async () => {
+      const seen: WebImageSearchRequest[] = []
+      const { call, read, fiber } = await mountWithImages(seen)
+      const out = await call('web_search', { image: { source: HUGE.attachmentId } })
+      expect(out.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+      expect(out.error?.message).toContain('image.source: the image exceeds the 33554432-byte query image limit')
+      expect(read).toEqual([])
+      expect(seen).toEqual([])
+      await fiber.dispose()
+    })
+
+    it('refuses a conversation image without an attachment store and still serves a URL', async () => {
+      const seen: WebImageSearchRequest[] = []
+      const { fiber, call } = await mountImageTools(imageProvider(noImages, seen), [{ content: [{ type: 'image', attachment: REF }] }])
+      const out = await call('web_search', { image: { source: ID } })
+      expect(out.isError).toBe(true)
+      expect(out.error?.message).toContain('no attachment service is mounted; pass an http(s) image URL instead')
+      expect(seen).toEqual([])
+      expect((await call('web_search', { image: { source: 'https://img.test/a.png' } })).isError).toBe(false)
+      expect(seen).toEqual([{ image: { kind: 'url', url: 'https://img.test/a.png' }, maxResults: 10 }])
+      await fiber.dispose()
+    })
+  })
+
+  it('reports a selected provider without image search as WEB_IMAGE_SEARCH_UNSUPPORTED', async () => {
+    const { fiber, call } = await mountImageTools(searchProvider({ sources: [], truncated: false }))
+    const out = await call('web_search', { queries: ['q'], type: 'image' })
+    expect(out.isError).toBe(true)
+    expect(out.error?.info?.code).toBe('WEB_IMAGE_SEARCH_UNSUPPORTED')
+    await fiber.dispose()
+  })
+
+  it('tells the model what to pass when the provider could not download the image URL', async () => {
+    const unreachable = 'DeepSeek API error (HTTP 400): unable to fetch image\n\nThe search service could not download the query image from its URL.'
+    const { fiber, call } = await mountImageTools(imageProvider(() => Promise.reject(new WebError(unreachable, 'WEB_SEARCH_IMAGE_UNREACHABLE'))))
+    const out = await call('web_search', { image: { source: 'https://img.test/a.png' } })
+    expect(out.error?.info?.code).toBe('WEB_SEARCH_IMAGE_UNREACHABLE')
+    expect(out.error?.message).toBe(`${unreachable} Pass an image in this conversation as image.source instead.`
+      + ' To find images from a text description, omit image and set type to "image".')
+    const other = await mountImageTools(imageProvider(() => Promise.reject(new WebError('rate limited', 'WEB_PROVIDER_ERROR'))))
+    expect((await other.call('web_search', { image: { source: 'https://img.test/a.png' } })).error?.message).toBe('rate limited')
+    await fiber.dispose()
+    await other.fiber.dispose()
+  })
+})

@@ -5,7 +5,7 @@
  * cast keeps the harness to what is actually exercised.
  */
 import { useSyncExternalStore } from 'react'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { Mock } from 'vitest'
@@ -67,6 +67,14 @@ export interface MountedFile {
   readonly tabActions: MockedTabActions
   /** The Sidebar controller mock the preview open records on. */
   readonly sidebarRight: { readonly openResource: Mock<ISidebarRight['openResource']> }
+  /** Dirty-state and close-confirmation callbacks the body drives. */
+  readonly dirty: {
+    readonly markDirty: Mock<(tabId: TabId) => () => void>
+    readonly trackUnsaved: Mock<(tabId: TabId, setAsking: (asking: boolean) => void) => () => void>
+    readonly answerUnsaved: Mock<(tabId: TabId, confirmed: boolean) => void>
+    /** Show or hide the close-confirmation prompt, as the Sidebar close handler would. */
+    askClose: (asking: boolean) => void
+  }
   /**
    * Drive one navigation to the tab (bumps the revision), as the surface's
    * owner would. The next re-render observes it.
@@ -97,6 +105,13 @@ function harness(cwd: string | null, initialParams: Record<string, unknown> | un
     close: vi.fn<SidebarRightTabActions['close']>(),
   }
   const sidebarRight = { openResource: vi.fn<ISidebarRight['openResource']>() }
+  const markDirty = vi.fn<(tabId: TabId) => () => void>(() => vi.fn())
+  const asking: { set?: ((asking: boolean) => void) | undefined } = {}
+  const trackUnsaved = vi.fn<(tabId: TabId, setAsking: (asking: boolean) => void) => () => void>((_tabId, setAsking) => {
+    asking.set = setAsking
+    return () => { if (asking.set === setAsking) asking.set = undefined }
+  })
+  const answerUnsaved = vi.fn<(tabId: TabId, confirmed: boolean) => void>()
   const sessions = { byId: cwd === null ? {} : { [SESSION]: { cwd } } } as unknown as SessionListState
   // The navigation record is a mutable box: `navigate` rewrites it and the
   // spec's re-render observes it, as the framework's dispatch would.
@@ -120,9 +135,15 @@ function harness(cwd: string | null, initialParams: Record<string, unknown> | un
     ...treeFace,
     ...editFace,
     ...filePreviewFace(sidebarRight as unknown as ISidebarRight)(),
+    markDirty,
+    trackUnsaved,
+    answerUnsaved,
     t: makeTranslate(zh),
   }
-  return { instance, script, edits, mutations, tabs, controller, tabActions, sidebarRight, navigation, shared }
+  return {
+    instance, script, edits, mutations, tabs, controller, tabActions, sidebarRight, navigation, shared, asking,
+    markDirty, trackUnsaved, answerUnsaved,
+  }
 }
 
 /**
@@ -138,6 +159,12 @@ export function mountFileBody(cwd: string | null = ROOT, initialParams?: Record<
   return {
     ...hands,
     view,
+    dirty: {
+      markDirty: hands.markDirty,
+      trackUnsaved: hands.trackUnsaved,
+      answerUnsaved: hands.answerUnsaved,
+      askClose: (asking) => { act(() => { hands.asking.set?.(asking) }) },
+    },
     navigate: (params) => {
       navigation.params = params
       navigation.revision += 1

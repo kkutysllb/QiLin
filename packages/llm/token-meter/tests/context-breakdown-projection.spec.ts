@@ -476,7 +476,8 @@ describe('contextBreakdown session projection', () => {
     contexts.push(ctx)
     await ctx.use(SessionStore)
     await ctx.use(SessionProjectionRegistry)
-    const meterFiber = await ctx.use(TokenMeter)
+    const meterFiber = ctx.use(TokenMeter)
+    await meterFiber
     const session = ctx.sessions.create()
     appendSystem(session, 'You are terse.')
     appendUser(session, 'abcd')

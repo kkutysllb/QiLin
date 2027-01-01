@@ -216,7 +216,11 @@ export async function mountHarness(
         },
       }))
     }
-    if (options.loadAuto !== false) auto = await ctx.use(AutoReview, config)
+    if (options.loadAuto !== false) {
+      const autoFiber = ctx.use(AutoReview, config)
+      await autoFiber
+      auto = autoFiber
+    }
     await mountAgentLoopTestHarness(ctx)
   } catch (error) {
     await dispose()

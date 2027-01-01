@@ -502,10 +502,32 @@ class WebFetchOutput(TypedDict):
     body: WebFetchOutputBody1 | WebFetchOutputBody2
     truncated: bool
 
+class WebSearchArgsImageRegion(TypedDict):
+    x_min: NotRequired[float]
+    y_min: NotRequired[float]
+    x_max: NotRequired[float]
+    y_max: NotRequired[float]
+
+class WebSearchArgsImage(TypedDict):
+    # An http(s) image URL, or an image in this conversation: its sha256 id or the read-only path shown with it.
+    source: str
+    # Search with only this part of the image. Bounds are fractions of the image width and height, from 0 at the left and top edges to 1 at the right and bottom edges; an omitted bound keeps that edge.
+    region: NotRequired[WebSearchArgsImageRegion]
+
 class WebSearchArgs(TypedDict):
-    # 1–10 search queries; their results are merged.
-    queries: list[str]
+    # 1–10 search queries; their results are merged. Required unless image is set. A search by an existing image takes at most one query, which narrows the match.
+    queries: NotRequired[list[str]]
+    # What to return: web pages (default) or images with their source pages.
+    type: NotRequired[Literal["web", "image"]]
+    # An existing image to search by: finds the pages it appears on and similar images. Omit it to find images from a text description; set type to "image" for that.
+    image: NotRequired[WebSearchArgsImage]
     # Additional keys beyond those declared are allowed.
+
+class WebSearchOutputSourcesImage(TypedDict):
+    url: str
+    thumbnailUrl: NotRequired[str]
+    originUrl: NotRequired[str]
+    alt: NotRequired[str]
 
 class WebSearchOutputSources(TypedDict):
     url: str
@@ -513,6 +535,7 @@ class WebSearchOutputSources(TypedDict):
     snippet: NotRequired[str]
     summary: NotRequired[str]
     publishedAt: NotRequired[str]
+    image: NotRequired[WebSearchOutputSourcesImage]
 
 class WebSearchOutput(TypedDict):
     content: NotRequired[str]
@@ -588,7 +611,7 @@ class Tools(Protocol):
     async def web_fetch(self, args: WebFetchArgs) -> WebFetchOutput:
         """Fetch the content of a specific HTTP(S) URL and return it decoded to text."""
     async def web_search(self, args: WebSearchArgs) -> WebSearchOutput:
-        """Search the web for current information. Returns an optional summary answer and a list of source URLs."""
+        """Search the web for current information or images. Returns an optional summary answer and a list of source URLs."""
     async def working_directory(self, args: WorkingDirectoryArgs) -> WorkingDirectoryOutput:
         """Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories."""
     async def write(self, args: WriteArgs) -> WriteOutput:

@@ -29,7 +29,8 @@ function deleteIntent(ctx: Context, t: FsTarget, actor: object | undefined): Pro
 
 async function setup() {
   const ctx = new Context()
-  const fiber = await ctx.use(FsPolicy)
+  const fiber = ctx.use(FsPolicy)
+  await fiber
   return { ctx, fiber }
 }
 
@@ -223,7 +224,8 @@ describe('disposal releases recorded state (HMR safety)', () => {
   it('a fresh plugin after disposal starts with no inherited state', async () => {
     const ctx = new Context()
     const exec = ownerExec({})
-    const fiber = await ctx.use(FsPolicy)
+    const fiber = ctx.use(FsPolicy)
+    await fiber
     ctx.emit('fs/observed', target('a.txt'), present('v0'), exec)
     expect(await editIntent(ctx, target('a.txt'), exec)).toEqual({ version: 'v0' })
     await fiber.dispose()
@@ -235,7 +237,8 @@ describe('disposal releases recorded state (HMR safety)', () => {
 
   it('no listeners remain after disposal (the gate no longer decides)', async () => {
     const ctx = new Context()
-    const fiber = await ctx.use(FsPolicy)
+    const fiber = ctx.use(FsPolicy)
+    await fiber
     await fiber.dispose()
     // With no listener, the waterfall falls through to the bare default.
     expect(await writeIntent(ctx, target('a.txt'), ownerExec({}))).toBeUndefined()

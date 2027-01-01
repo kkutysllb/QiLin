@@ -32,11 +32,12 @@ it.skipIf(executable === undefined || executable === '')(
       await ctx.use(ComputerUse)
       await ctx.use(SystemPrompt)
       await ctx.use(ToolRuntime)
-      const provider = await ctx.use(Provider, {
+      const provider = ctx.use(Provider, {
         command: executable,
         args: driverArguments(),
         reconnect: { enabled: false },
       })
+      await provider
       expect(ctx.computerUse.providerName).toBe('cua-driver-mcp')
       const schemas = ctx.tools.schemas()
       expect(schemas.length).toBeGreaterThan(0)

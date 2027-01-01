@@ -21,7 +21,7 @@ it('forwards full graphs and rebuilt frames, contains wire errors and closes its
   })
   const fiber = ctx.use({ apply, inject })
   try {
-    await fiber.await()
+    await fiber
     const graph = { rev: 'r', entries: [], batches: [] }
     receive({ data: JSON.stringify({ type: 'graph', graph }) })
     receive({ data: JSON.stringify({ type: 'rebuilt', id: 'a', rev: 'r1' }) })

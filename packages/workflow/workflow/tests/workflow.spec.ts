@@ -45,7 +45,8 @@ describe('qilin-workflow (interface)', () => {
 
   it('registers as ctx.workflowEngine and unregisters when its fiber is disposed (HMR safety)', async () => {
     const ctx = new Context()
-    const fiber = await ctx.use(StubEngine)
+    const fiber = ctx.use(StubEngine)
+    await fiber
     expect(ctx.get('workflowEngine')).toBeInstanceOf(StubEngine)
     await fiber.dispose()
     expect(ctx.get('workflowEngine')).toBeUndefined()

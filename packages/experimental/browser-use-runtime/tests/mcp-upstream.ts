@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Context } from '@qilin-agent/kylin'
-import type { Plugin } from '@qilin-agent/kylin'
+import type { Component } from '@qilin-agent/kylin'
 import Loader from '@qilin-agent/kylin-plugin-loader'
 import Include from '@qilin-agent/kylin-plugin-include'
 import BrowserUse from '@qilin-agent/browser-use'
@@ -23,7 +23,7 @@ import { expect, vi } from 'vitest'
 import type { BrowserMcpConfig } from '../src/mcp.ts'
 
 export async function verifyMcpBrowser(
-  provider: Pick<Plugin.Object<BrowserMcpConfig>, 'apply'>,
+  provider: Pick<Component.Object<BrowserMcpConfig>, 'apply'>,
   namespace: string,
   navigate: { name: string; arguments(url: string): Record<string, unknown> },
   mode: 'launch' | 'attach',

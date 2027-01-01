@@ -148,12 +148,13 @@ describe('workspaceFiles.changes — ending', () => {
       return root
     })
     let service: WorkspaceFiles | undefined
-    const fiber = await harness.ctx.use(Object.assign((ctx: Context) => {
+    const fiber = harness.ctx.use(Object.assign((ctx: Context) => {
       service = new WorkspaceFiles(ctx, {
         maxBytes: 1, maxFileBytes: 1, maxLines: 1, maxEntries: 1,
         maxSearchMatches: 1, maxSearchVisited: 1, searchExcludedDirectories: [],
       })
     }, { inject: ['fs', 'sandboxPolicy'] }))
+    await fiber
     try {
       if (service === undefined) throw new Error('plugin body did not run')
       const stream = open(service)
@@ -269,12 +270,13 @@ describe('workspaceFiles.changes — ending', () => {
 
   it('ends every open generation when the owning fiber is disposed', async () => {
     let service: WorkspaceFiles | undefined
-    const fiber = await harness.ctx.use(Object.assign((ctx: Context) => {
+    const fiber = harness.ctx.use(Object.assign((ctx: Context) => {
       service = new WorkspaceFiles(ctx, {
         maxBytes: 1, maxFileBytes: 1, maxLines: 1, maxEntries: 1,
         maxSearchMatches: 1, maxSearchVisited: 1, searchExcludedDirectories: [],
       })
     }, { inject: ['fs', 'sandboxPolicy'] }))
+    await fiber
     if (service === undefined) throw new Error('plugin body did not run')
     const stream = open(service)
     await expect(stream.next()).resolves.toEqual({ done: false, value: { kind: 'ready' } })

@@ -85,6 +85,7 @@
     "@qilin-agent/agent-default-model": "workspace:*",
     "@qilin-agent/agent-presets": "workspace:*",
     "@qilin-agent/api-gateway": "workspace:*",
+    "@qilin-agent/api-workspace-files": "workspace:*",
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/client-connection": "workspace:*",
     "@qilin-agent/client-file-upload": "workspace:*",
@@ -97,6 +98,7 @@
     "@qilin-agent/scope": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/session-persistence": "workspace:*",
+    "@qilin-agent/session-persistence-jsonl": "workspace:*",
     "@qilin-agent/session-projection": "workspace:*",
     "@qilin-agent/session-projection-cache": "workspace:*",
     "@qilin-agent/session-query": "workspace:*",
@@ -112,6 +114,9 @@
     "@qilin-agent/workspace": "workspace:*"
   },
   "peerDependenciesMeta": {
+    "@qilin-agent/api-workspace-files": {
+      "optional": true
+    },
     "@qilin-agent/jobs": {
       "optional": true
     },
@@ -131,12 +136,14 @@
     "@qilin-agent/agent-loop-testkit": "workspace:*",
     "@qilin-agent/agent-presets": "workspace:*",
     "@qilin-agent/api-gateway": "workspace:*",
+    "@qilin-agent/api-workspace-files": "workspace:*",
     "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/client-connection": "workspace:*",
     "@qilin-agent/client-file-upload": "workspace:*",
     "@qilin-agent/client-store": "workspace:*",
     "@qilin-agent/client-test-runtime": "workspace:*",
     "@qilin-agent/commands": "workspace:*",
+    "@qilin-agent/fs-exec-host": "workspace:*",
     "@qilin-agent/file-reference": "workspace:*",
     "@qilin-agent/fs": "workspace:*",
     "@qilin-agent/fs-local": "workspace:*",

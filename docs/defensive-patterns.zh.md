@@ -37,3 +37,7 @@
 ## 通过 getter 读取 fiber 活动状态，而不是 state 枚举
 
 Cordis 可能新增生命周期状态，因此按 `fiber.state` 或 `FiberState` 分支会漏掉新状态。请使用 `fiber.isLive`、`fiber.isReady` 与 `fiber.isDisposed` 判断；原始状态读取仅限 `scripts/fiber-state.baseline.json` 白名单中的展示与诊断文件，`verify-fiber-state` 会拒绝任何新增读取。
+
+## Cordis internal 事件是框架钩子
+
+除 `internal/update` 外，Cordis 的 `internal/*` 事件向全局服务暴露框架内部状态；业务插件应使用 `ctx.inject()`、`fiber.signal` 或所属能力公开的扩展点。`verify-cordis-internal-events` 会拒绝白名单 `scripts/cordis-internal-events.allowlist.json` 之外的新增使用。

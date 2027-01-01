@@ -1224,6 +1224,14 @@ describe('desktop main startup', () => {
     expect(harness.openExternal).not.toHaveBeenCalled()
   })
 
+  it('unloads a page that asks to confirm leaving, so quitting is never blocked without a dialog', async () => {
+    await readyForUpdate()
+    const window = harness.windows[0]!
+    const confirming = { preventDefault: vi.fn() }
+    window.webContents.emit('will-prevent-unload', confirming)
+    expect(confirming.preventDefault).toHaveBeenCalledOnce()
+  })
+
   async function readyForUpdate() {
     await import('../src/main.ts')
     await harness.preparing.promise

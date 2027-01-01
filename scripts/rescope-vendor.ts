@@ -200,7 +200,7 @@ const EXACT_EDITS: readonly ExactEdit[] = [
   {
     id: 'loader-diff-schemastery-import',
     file: 'vendor/loader/src/config/diff.ts',
-    find: "import type Schema from 'schemastery'",
+    find: "import type Schema from '@deepseek-ai/schemastery'",
     replace: "import type Schema from '@qilin-agent/schemastery'",
     expect: 1,
   },

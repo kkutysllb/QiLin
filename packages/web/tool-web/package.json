@@ -32,8 +32,10 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@qilin-agent/attachment": "workspace:*",
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/llm": "workspace:*",
+    "@qilin-agent/fs": "workspace:*",
     "@qilin-agent/system-prompt": "workspace:*",
     "@qilin-agent/tools": "workspace:*",
     "@qilin-agent/web": "workspace:*"
@@ -48,6 +50,8 @@
   "devDependencies": {
     "@qilin-agent/kylin": "workspace:~",
     "@qilin-agent/agent": "workspace:*",
+    "@qilin-agent/attachment": "workspace:*",
+    "@qilin-agent/fs": "workspace:*",
     "@qilin-agent/llm": "workspace:*",
     "@qilin-agent/session": "workspace:*",
     "@qilin-agent/spill-local": "workspace:*",
