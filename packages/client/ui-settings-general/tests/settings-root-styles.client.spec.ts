@@ -68,10 +68,10 @@ describe('SettingsRoot.module.css overlay', () => {
     expect(mark?.has('-webkit-app-region')).toBe(false)
   })
 
-  it('drops the empty shell icon slot and gap on a plugin-marked nav row only', () => {
+  it('drops the empty shell icon slot on a plugin-marked nav row and keeps its normal gap', () => {
     // A plugin row paints its glyph through ::before and hides the shell glyph,
     // so the remaining .navIcon slot would spend a second flex gap.
-    expect(declarations('.navCell:global([data-kimg-nav-images])')?.get('gap')).toBe('0')
+    expect(declarations('.navCell:global([data-kimg-nav-images])')).toBeUndefined()
     expect(declarations('.navCell:global([data-kimg-nav-images]) .navIcon')?.get('display')).toBe('none')
     // Ordinary rows keep the standard icon slot and gap.
     expect(declarations('.navCell')?.get('gap')).toBe('var(--qilin-space-2)')
